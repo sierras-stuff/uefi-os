@@ -17,8 +17,7 @@ false value ed-changed                   \ differs from the file
 16384 constant max-changes
 32 constant change-size
 4 ed-size * constant max-changed-text
-max-changes change-size * 4096 / pages constant changes
-max-changed-text 4096 / pages constant changed-text
+0 value changes  0 value changed-text
 
 0 value changes-done                     \ those that undo can take back
 0 value changes-made                     \ the same, and those that redo can repeat
@@ -132,4 +131,5 @@ create typed-char 1 allot
 
 : ed-copy  ( -- ) selected? if selection over - swap ed-at swap clip! then ;
 : ed-cut   ( -- ) ed-copy  other-step new-step  remove-selection ;
-: ed-paste ( -- ) other-step new-step  clipboard clip-length ed-replace ;
+0 value pasted                           \ memory for it, as the clipboard is not ours
+: ed-paste ( -- ) other-step new-step  pasted dup clip-size clip@ ed-replace ;

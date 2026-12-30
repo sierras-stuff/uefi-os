@@ -109,6 +109,19 @@ After Ctrl-C while no command runs, the kernel calls <code>run-desktop</code> ag
 for files of this size, and keeps everything else simple: lines are found by looking for line ends
 (<a href="source/src/forth/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/forth/editor/text.fs.html#next-line"><code>next-line</code></a>). What is selected lies between the cursor and the place where
 selecting began (<a href="source/src/forth/editor/text.fs.html#selection"><code>selection</code></a>).</p>
+<h3 id="editor-process">In user mode</h3>
+<p>The editor runs in a <a href="processes.html">process</a> (<a href="source/src/forth/editor/process.fs.html"><code>src/forth/editor/process.fs</code></a>), which <a href="source/src/forth/editor/process.fs.html#editor"><code>editor</code></a> makes when it is needed for the first time. If the editor goes
+wrong, it cannot damage anything else, and <code>discard</code> starts a new one if the old one no longer answers. The text and all variables are in the process. The words of the
+kernel call it with <a href="source/src/forth/editor/process.fs.html#in-editor"><code>in-editor</code></a>:</p>
+<pre>
+0 2 ' ed-contents in-editor        the address and length of the text, in the process
+ed-fetch                           copies that text to the kernel
+</pre>
+<p>In every frame, <a href="source/src/forth/editor/window.fs.html#editor-window"><code>editor-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The widgets work in a process as they are, but on copies of their variables. So
+<a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a> copies those that both sides need, such as the mouse and the typed key, before the window is drawn
+(<a href="source/src/forth/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards it copies back the few that a window can change (<a href="source/src/forth/ui/process.fs.html#take-values"><code>take-values</code></a>). Drawing itself is a service.</p>
+<p>To try out words of the editor at the prompt, enter <code>editor-words</code> and then <code>false to ed-separate ed-init</code>. They then run in the kernel, with variables that can be looked at.
+Most tests do this.</p>
 <h3>Undo</h3>
 <p>All changes go through two words in <a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a>: <a href="source/src/forth/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/forth/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They write down
 where the change was and which characters it was about (<a href="source/src/forth/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion is removing the
@@ -120,13 +133,13 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 <h3>Keys and copying</h3>
 <p>In <a href="source/src/forth/editor/window.fs.html"><code>src/forth/editor/window.fs</code></a>, <a href="source/src/forth/editor/window.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
 <a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/window.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
-<a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field.</p>
+<a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field. The editor reaches it with two services, <code>clip!</code> and <a href="source/src/forth/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
 <a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Files</h3>
 <ul>
-<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The text cannot be changed until it ends. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
+<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the kernel, so the kernel copies the text and runs the copy (<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, typed keys are for it and not for the editor. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
 <a href="words.html#error-place"><code>error-place</code></a>.</li>
 <li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
 </ul>

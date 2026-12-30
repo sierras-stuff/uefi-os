@@ -144,7 +144,7 @@ create fx-file max-path 1+ allot
 : (open) ( -- )
   chosen dup fx-folder? if enter-folder exit then
   ed-running? abort" the editor is running its text"
-  path-of ed-open show-editor ;
+  path-of open-text show-editor ;
 
 \ Types the command to load the file, so that it can be seen and repeated.
 create fx-command max-line allot

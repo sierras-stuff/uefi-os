@@ -72,6 +72,8 @@ unknown there. A copy takes about a megabyte and much less than a millisecond.</
 <p>The kernel never follows an address that a process gives it. <a href="source/src/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
 copies only what the process could have read or written itself.</p>
 
+<p>The <a href="desktop.html#editor-process">editor</a> runs in a process.</p>
+
 <h2>Going there and back</h2>
 <ol>
 <li><a href="source/src/forth/process.c.html#w_run_process"><code>w_run_process</code></a> puts the numbers for the word on the stack of the process, and <a href="source/src/cpu/cpu.c.html#cpu_run_user_mode"><code>cpu_run_user_mode</code></a> goes to user mode

@@ -53,6 +53,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
+- The editor runs in a process. Its variables in the kernel's dictionary are not the ones it uses, so
+  words of the kernel reach it with `in-editor`. Tests set `ed-separate` to false to look inside.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share

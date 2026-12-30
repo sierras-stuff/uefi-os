@@ -24,7 +24,8 @@ T{ 200 scroll 0 scroll 999 scroll -> 40 0 80 }T
 100 100 200 100 window: w
 : press-title 150 110 150 110 mouse! true to mouse-down true to mouse-pressed w drag-window false to mouse-pressed ;
 : drag-to to mouse-y to mouse-x w drag-window false to mouse-down w drag-window ;
-T{ press-title 170 140 drag-to w @ w cell+ @ -> 120 130 }T
+\ The place of the press moves with the window, so that it stays on the title.
+T{ press-title 170 140 drag-to w @ w cell+ @ press-x press-y -> 120 130 170 140 }T
 T{ 500 500 drag-to w @ -> 120 }T
 
 \ A text field: typing, moving, deleting, and what happens when it is full

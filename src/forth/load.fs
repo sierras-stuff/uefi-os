@@ -44,6 +44,7 @@ include ui/interface.fs
 include ui/widgets.fs
 include ui/fields.fs
 include ui/windows.fs
+include ui/process.fs
 
 include gui/apps.fs
 include gui/menu.fs
@@ -51,6 +52,7 @@ include gui/forth-window.fs
 include gui/desktop.fs
 
 include editor/text.fs
+include editor/process.fs
 include editor/changes.fs
 include editor/files.fs
 include editor/window.fs

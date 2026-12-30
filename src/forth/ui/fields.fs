@@ -53,6 +53,8 @@ clip-size 4096 / pages constant clipboard
 0 value clip-length
 : clip! ( text length -- )
   clip-size min dup to clip-length clipboard swap move ;
+: clip@ ( address size -- length ) \ copies it to there
+  clip-length min tuck clipboard -rot move ;
 
 : paste-in-field ( -- ) \ as one line
   clip-length 0 ?do

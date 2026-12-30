@@ -115,6 +115,14 @@ create service-code runs-in-kernel ,
   ['] borrow catch  r> to caller  throw
   -1 +to borrowed-count ;                \ keep it
 
+\ The same for a text of our own
+: keep-text ( address length -- text length )
+  dup text-pages pages dup 0= abort" there is not enough memory"
+  swap 2dup >r >r move  r> r> ;
+
+\ For services that fill memory of the process
+: to-caller ( text address length -- ) caller copy-to-process ;
+
 : type-borrowed ( address length -- ) borrow type ;
 2 0 ' type-borrowed service-by type
 1 0 service emit
@@ -132,4 +140,4 @@ create service-code runs-in-kernel ,
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
 public process in-process safely service service-by borrow lend answer mail
-public from-process
+public from-process keep-text to-caller

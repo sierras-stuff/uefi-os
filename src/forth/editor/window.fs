@@ -1,4 +1,5 @@
-\ The keys and the window of the editor.
+\ The keys and the window of the editor. All of this runs in its process, except for
+\ EDITOR-WINDOW.
 
 false value ed-run-next                  \ run the text after drawing
 
@@ -62,11 +63,14 @@ ed-rows line-height * constant ed-height
   endcase
   set-goal ;
 
+0 0 service show-forth
+\ The kernel has set FOCUS, but takes over ours when the window is drawn.
+: leave-editor ( -- ) show-forth command to focus ;
 : ed-key ( key -- )
   case
     key-save   of ed-save endof
     key-run    of true to ed-run-next endof
-    key-switch of show-forth endof
+    key-switch of leave-editor endof
     key-copy   of ed-copy endof
     dup moving-key if end-step else dup changing-key then
     show-cursor
@@ -129,9 +133,8 @@ create ed-title 60 allot
     rot line-height * origin-y + 12 +  2 line-height box
   else 2drop then ;
 
-: editor-window ( -- )
+: draw-editor ( -- )
   title-text editor-frame window
-  focus ed-text = if true to copies then
   ed-text key-for? if
     ed-running? if pass-typed then
     ui-key ?dup if ed-key then
@@ -146,3 +149,7 @@ create ed-title 60 allot
   cursor-line 1+ n>text 330 ed-height 30 + label
   ed-status count 12 ed-height 64 + label
   ed-run-next if false to ed-run-next ed-run then ;
+
+: editor-window ( -- )
+  focus ed-text = if true to copies then
+  ['] draw-editor ed-separate if editor draw-in-process else execute then ;

@@ -7,11 +7,11 @@ look-inside
 : speak cr ." from inside " 1 2 + . cr ;
 safely speak
 \ expect: from inside 3 
-: define cr s" : seven 7 ; seven 6 * . cr" evaluate ;
+: define cr s" : word-of-process 7 ; word-of-process 6 * . cr" evaluate ;
 safely define
 \ expect: 42 
-seven
-\ expect: error: seven is not defined
+word-of-process
+\ expect: error: word-of-process is not defined
 
 \ A process stays until it is ended. It keeps what it has changed, and we do not see it.
 variable shared  5 shared !

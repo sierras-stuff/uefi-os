@@ -1,6 +1,10 @@
 \ The editor. ED-KEY gets the keys, so that no window is needed.
 new
 look-inside
+\ Here its words run in the kernel, so that the tests can use its variables.
+false to ed-separate  ed-init
+: ed-evaluate fetch-text ed-evaluate ;
+: show-error error-offset show-error ;
 : keys over + swap ?do i c@ ed-key loop ;
 
 \ Typing and deleting. The text is what was typed, without the gap that the editor
@@ -190,3 +194,68 @@ T{ s" notes3" read-file dup -rot free-file -> 5 }T
 delete notes3
 delete notes
 delete notes2
+
+\ From here on, the editor is in its process, as it is for users. The variables here are not
+\ those that it uses.
+true to ed-separate  0 to ed-length
+: do-there ( xt -- ) 0 0 rot in-editor ;
+: key-there ( key -- ) 1 0 ['] ed-key in-editor ;
+: keys-there ( text length -- ) over + swap ?do i c@ key-there loop ;
+: there? ( text length -- flag ) 0 2 ['] ed-contents in-editor ed-fetch 2dup >r >r text= r> r> free-file ;
+: cursor-there ( -- line column ) 0 1 ['] cursor-line in-editor  0 1 ['] cursor-column in-editor ;
+s" : six 6 ;" s" notes" write-file
+s" notes" open-text
+T{ s" : six 6 ;" there? ed-length ed-work nip -> true 0 false }T
+key-end key-there s"  six" keys-there
+T{ s" : six 6 ; six" there? ed-work nip -> true true }T
+\ An error there is one here.
+s" other" open-text
+\ expect: error: the editor has unsaved changes; save or discard them
+edit-as notes
+\ expect: error: that file exists already
+shutdown
+\ expect: Not saved yet:
+\ expect:   the text in the editor, notes
+' ed-store do-there
+T{ s" notes" read-file dup -rot free-file ed-work nip -> 14 false }T
+
+\ The clipboard is the same for all.
+key-home key-there key-end key-shift + key-there key-copy key-there
+T{ clipboard clip-length s" : six 6 ; six" text= -> true }T
+s" 7 +" clip!  key-end key-there key-paste key-there
+T{ s" : six 6 ; six7 +|" lines there? -> true }T
+key-undo key-there
+
+\ Running the text happens here, so its definitions are here.
+cr ed-job
+\ expect: running notes
+T{ six -> 6 }T
+drop
+s" |1 drop no-such-word|" lines keys-there
+ed-job
+\ expect: error: no-such-word is not defined
+T{ cursor-there -> 1 19 }T
+discard
+T{ s" : six 6 ; six|" lines there? -> true }T
+
+\ A text as long as it can be, there and back
+here ed-size allot  dup ed-size char z fill  dup ed-size s" large" write-file  drop
+s" large" open-text
+T{ 0 2 ' ed-contents in-editor ed-fetch 2dup checksum -rot tuck free-file -> here ed-size - ed-size checksum ed-size }T
+0 ed-size - allot
+discard
+delete large
+delete notes
+
+\ If its process is destroyed, everything else goes on, and DISCARD brings the editor back
+\ with a new one.
+create garbage 512 allot  garbage 512 $ff fill
+garbage ' ed-reload >body 64 editor copy-to-process
+garbage first-task 512 editor copy-to-process
+discard
+\ expect some error
+T{ ed-process -> 0 }T
+s" x" keys-there
+T{ s" x" there? -> true }T
+discard
+T{ s" " there? ed-work nip -> true false }T

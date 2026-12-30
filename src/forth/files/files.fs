@@ -102,3 +102,20 @@ create new-path max-path 1+ allot
   dup 0= if 2drop true exit then  last-char dup [char] : = swap [char] / = or ;
 : copy ( "from" "to" -- )
   file-name file-name 2dup folder-name? if in-folder then copy-file ;
+
+\ The same for processes. They can use all files, like any word.
+
+: check-name-for ( name length -- name length ) 2dup borrow check-name 2drop ;
+2 2 ' check-name-for service-by check-name
+: check-writable-for ( name length -- name length ) 2dup borrow check-writable 2drop ;
+2 2 ' check-writable-for service-by check-writable
+: file-stamp-for ( name length -- n ) borrow file-stamp ;
+2 1 ' file-stamp-for service-by file-stamp
+: file-exists-for ( name length -- flag ) borrow file-exists? ;
+2 1 ' file-exists-for service-by file-exists?
+: read-file-for ( name length -- text length )
+  borrow read-file  2dup ['] lend catch  dup >r if 2drop 0 0 then
+  2swap free-file  r> throw ;
+2 2 ' read-file-for service-by read-file
+: write-file-for ( text length name length -- ) borrow 2swap borrow 2swap write-file ;
+4 0 ' write-file-for service-by write-file

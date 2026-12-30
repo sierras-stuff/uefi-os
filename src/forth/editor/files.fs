@@ -8,6 +8,14 @@
   forget-changes end-step select-none
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 
+\ Runs first in the process. Pages of the kernel are not there, so it needs its own.
+: ed-init ( -- )
+  max-changes change-size * 4096 / pages to changes
+  max-changed-text 4096 / pages to changed-text
+  clip-size 4096 / pages to pasted
+  0 ed-name c!  0 to ed-length  new-text-loaded ;
+' ed-init to ed-start
+
 : ed-load ( name length -- )
   2dup file-stamp dup -1 = if
     to ed-stamp  0 to ed-length
@@ -50,32 +58,50 @@ create line-feed 10 c,
 : ed-save ( -- )
   ['] ed-store catch if say-error else s" saved" say then ;
 
-\ Running the text. It does not become part of the program that SAVE writes,
-\ because it has its own file.
+\ Running the text. It does not become part of the program that SAVE writes, because it has its
+\ own file.
+\
+\ It runs in the kernel, in the first task, like commands in the Forth window, as that is where
+\ its definitions have to be. For that, the kernel gets a copy of the text.
 
-: ed-evaluate ( -- )
-  ed-text ed-length evaluate
-  state @ abort" the last definition is not finished" ;
-
-: show-error ( -- ) \ moves the cursor to it
-  error-place ed-text - dup 0 ed-length 1+ within if
+: ed-contents ( -- address length ) ed-text ed-length ;
+: ed-file ( -- address length ) ed-name count ;
+: show-error ( offset -- ) \ moves the cursor to where the error was, if that is in the text
+  dup 0 ed-length 1+ within if
     1- 0 max to ed-cursor select-none end-step set-goal show-cursor
   else drop then ;
 
-\ This runs in the first task, like commands in the Forth window.
+0 value run-text  0 value run-length
+: fetch-text ( -- )
+  0 2 ['] ed-contents in-editor ed-fetch to run-length to run-text ;
+: ed-evaluate ( -- )
+  run-text run-length evaluate
+  state @ abort" the last definition is not finished" ;
+: error-offset ( -- n ) error-place run-text - ;
+: type-name ( -- ) 0 2 ['] ed-file in-editor ed-fetch 2dup type free-file ;
+: ed-say ( text length -- ) ed-mail 2 0 ['] say in-editor ;
+
 : ed-job ( -- )
-  state @ if s" first finish the definition in the Forth window" say exit then
-  ." running " ed-name count type cr
-  s" running; Ctrl-C stops it" say
+  state @ if s" first finish the definition in the Forth window" ed-say exit then
+  ." running " type-name cr
+  s" running; Ctrl-C stops it" ed-say
+  fetch-text
   loading @ >r true loading !
   ['] ed-evaluate catch
   r> loading !
-  if show-error say-error else
-    0 transcript nip if cr then s" finished" say
+  if
+    error-offset 1 0 ['] show-error in-editor  0 0 ['] say-error in-editor
+  else
+    0 transcript nip if cr then s" finished" ed-say
   then
+  run-text run-length free-file
   \ What was typed in the editor is not for the Forth window.
   begin passed-key 0= until ;
-\ The text must not change meanwhile.
+\ The process asks for these two.
 : ed-running? ( -- flag ) job @ ['] ed-job = ;
+0 1 service ed-running?
+: start-text ( -- ) ['] ed-job job ! ;
+0 0 service start-text
+0 1 service busy?
 : ed-run ( -- )
-  busy? if s" a command is still running" say else ['] ed-job job ! then ;
+  busy? if s" a command is still running" say else start-text then ;

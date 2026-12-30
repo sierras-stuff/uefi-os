@@ -23,6 +23,8 @@
   mouse-down 0= if 0 to dragged then
   dup dragged = if
     mouse-x drag-x - over window-x !  mouse-y drag-y - over window-y !
+    \ The place of the press moves along, or it could soon be on a widget of the window.
+    mouse-x to press-x  mouse-y to press-y
   then
   \ Its title must not be behind the menu bar.
   window-y dup @ top-edge max swap ! ;
