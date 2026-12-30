@@ -1,0 +1,265 @@
+\ The page viewer: makes lines of text out of HTML.
+\
+\ Everything is written to WEB-TEXT, one character after the other. A line is a part of that, so
+\ breaking one only means to write down where it ends. For each character, there is a number
+\ that says which link it belongs to, and whether it is part of a heading.
+
+262144 constant text-room
+text-room 4096 / pages constant web-text
+text-room 2* 4096 / pages constant web-marks
+$8000 constant mark-heading
+$7fff constant mark-link
+16384 constant max-lines
+max-lines 8 * 4096 / pages constant web-lines
+4096 constant max-links                  \ the first is not used, as 0 means none
+max-links 16 * 4096 / pages constant web-links
+
+0 value line-count
+0 value link-count
+0 value columns
+create web-title 64 allot
+
+: web-line ( n -- address ) 8 * web-lines + ;
+4 offset: line-length                    \ after the place where it starts
+6 offset: line-indent
+: web-link ( n -- address ) 16 * web-links + ;           \ of its text and length
+
+0 value source  0 value source-end       \ what is left of the page
+0 value out                              \ how many characters we have
+0 value line-begin                       \ where the current line starts
+0 value indent
+0 value mark                             \ for the next characters
+false value gap                          \ a blank comes before the next one
+0 value gap-mark                         \ a blank before a link is not part of it
+false value as-written                   \ blanks and line ends count
+false value in-title
+
+\ ---- Lines
+
+: end-line-at ( end next -- )
+  line-count max-lines < if
+    over line-begin -  line-count web-line
+    line-begin over l!  tuck line-length w!  indent swap line-indent w!
+    1 +to line-count
+  then to line-begin drop ;
+: wrap ( -- ) \ at the last blank, if there is one
+  out 1- begin dup line-begin > while
+    dup web-text + c@ bl = if dup 1+ end-line-at exit then 1-
+  repeat drop  out 1- dup end-line-at ;
+: put ( char -- )
+  out text-room >= if drop exit then
+  out web-text + c!  mark out 2* web-marks + w!  1 +to out
+  in-title 0=  out line-begin - columns indent - > and if wrap then ;
+
+: break-line ( -- ) out dup end-line-at  false to gap ;
+\ The text of a list entry can be a paragraph. It still belongs after the star.
+: only-star? ( -- flag ) out line-begin - 1 =  web-text line-begin + c@ [char] * = and ;
+: new-line ( -- ) \ if there is something in this one
+  only-star? if true to gap exit then
+  false to gap  out line-begin > if break-line then ;
+: new-paragraph ( -- ) \ with an empty line before it, but not two
+  new-line  only-star? 0= line-count 0<> and if
+    line-count 1- web-line line-length w@ if break-line then then ;
+
+\ ---- Characters. We can only show those of ASCII, so others become something similar.
+
+: solid ( char -- )
+  gap if
+    false to gap  mark gap-mark to mark  out line-begin > if bl put then  to mark
+  then put ;
+: solid-text ( text length -- ) bounds ?do i c@ solid loop ;
+: put-blank ( char -- )
+  as-written 0= if drop  gap 0= if mark to gap-mark then  true to gap exit then
+  dup 10 = if drop break-line else 13 <> if bl put then then ;
+
+: plain-letters ( -- text ) \ for the codes from 192 on
+  s" AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy" drop ;
+: put-code ( code -- )
+  dup 128 < if dup printable? over bl <> and if solid else put-blank then exit then
+  dup 192 256 within if 192 - plain-letters + c@ solid exit then
+  dup $2010 $2016 within if drop [char] - solid exit then
+  dup $2018 $201c within if drop [char] ' solid exit then
+  dup $201c $2020 within if drop [char] " solid exit then
+  case
+    160 of bl put-blank endof
+    169 of s" (c)" solid-text endof
+    171 of [char] " solid endof
+    173 of endof                         \ only says where a word can be broken
+    183 of [char] * solid endof
+    187 of [char] " solid endof
+    $200b of endof  $feff of endof       \ these have no width
+    $2022 of [char] * solid endof
+    $2026 of s" ..." solid-text endof
+    $2190 of s" <-" solid-text endof
+    $2192 of s" ->" solid-text endof
+    $20ac of s" EUR" solid-text endof
+    $2212 of [char] - solid endof
+    [char] ? solid
+  endcase ;
+
+\ A character can have several bytes: the first says how many follow. If these are not there,
+\ the page uses the older way of one byte for each.
+: more-bytes ( char -- n )
+  dup $f0 >= if drop 3 else dup $e0 >= if drop 2 else $c0 >= if 1 else 0 then then then ;
+: followed? ( n -- flag )
+  source over + source-end > if drop false exit then
+  true swap 0 ?do source i + c@ $c0 and $80 = and loop ;
+: next-code ( -- code )
+  source c@  1 +to source
+  dup 128 < if exit then
+  dup more-bytes  dup 0= over followed? 0= or if drop exit then       \ char n
+  $3f over rshift rot and swap                           \ code n
+  0 ?do 6 lshift source c@ $3f and or  1 +to source loop ;
+
+\ Names for characters, such as &lt; for <
+: entity: ( code "name" -- ) \ the code, the length of the name, and the name
+  dup 8 rshift c, 255 and c,  parse-name dup c,  bounds do i c@ c, loop ;
+create entities
+38 entity: amp  60 entity: lt  62 entity: gt  34 entity: quot  39 entity: apos
+160 entity: nbsp  169 entity: copy  171 entity: laquo  187 entity: raquo  183 entity: middot
+$2013 entity: ndash  $2014 entity: mdash  $2018 entity: lsquo  $2019 entity: rsquo
+$201c entity: ldquo  $201d entity: rdquo  $2022 entity: bull  $2026 entity: hellip
+$2190 entity: larr  $2192 entity: rarr  $20ac entity: euro  215 entity: times
+0 c, 0 c, 0 c, align
+: find-entity ( name length -- code | 0 )
+  entities begin dup 2 + c@ while        \ name length entry
+    2 pick 2 pick 2 pick 2 + count text= if
+      nip nip dup c@ 8 lshift swap 1+ c@ or exit then
+    2 + count +
+  repeat drop 2drop 0 ;
+: digit-value ( char -- n ) \ 99 if it is none
+  capital dup [char] 0 [char] : within if [char] 0 - exit then
+  dup [char] A [char] G within if [char] A - 10 + else drop 99 then ;
+0 value number-base
+: numbered ( text length -- code | 0 ) \ "65" or "x41"
+  10 to number-base
+  2dup s" x" starts? if 1 /string  16 to number-base then
+  0 -rot bounds ?do
+    i c@ digit-value dup number-base < if swap number-base * + else drop then
+  loop ;
+: put-entity ( -- ) \ after the &
+  source  source-end over - 12 min  2dup [char] ; first-of
+  tuck = if 2drop [char] & solid exit then               \ name length
+  2dup s" #" starts? if 2dup 1 /string numbered else 2dup find-entity then
+  dup 0= if drop 2drop [char] & solid exit then
+  -rot nip 1+ +to source  put-code ;
+
+\ ---- Tags
+
+0 value tag  0 value tag-end             \ after the name, up to the >
+create tag-name 16 allot
+false value closing-tag
+
+: letter? ( char -- flag ) dup capital [char] A [char] [ within  swap [char] 0 [char] : within or ;
+: find-tag-end ( -- ) \ a > inside of quotes does not count
+  source begin dup source-end < while
+    dup c@ [char] > = if to tag-end exit then
+    dup c@ dup [char] " = swap [char] ' = or  over 1- c@ [char] = = and if
+      dup c@ >r 1+ dup source-end over - r> first-of +   \ the other quote
+    then 1+
+  repeat drop source-end to tag-end ;
+: read-tag ( -- ) \ after the <
+  source c@ [char] / = dup to closing-tag if 1 +to source then
+  0 tag-name c!
+  begin source source-end < if source c@ letter? else false then while
+    tag-name c@ 15 < if source c@ tag-name append-char then  1 +to source
+  repeat
+  source to tag  find-tag-end  tag-end 1+ source-end min to source ;
+
+: tag-blank? ( char -- flag ) dup bl <= swap [char] / = or ;
+0 value place-in-tag
+: in-tag? ( -- flag ) place-in-tag tag-end < ;
+: here-c@ ( -- char ) in-tag? if place-in-tag c@ else 0 then ;
+: skip-in-tag ( n -- ) +to place-in-tag ;
+: attribute-value ( -- text length ) \ after the name; empty if there is none
+  here-c@ [char] = <> if s" " exit then  1 skip-in-tag
+  here-c@ dup [char] " = over [char] ' = or if
+    1 skip-in-tag  place-in-tag tag-end over - 0 max  rot first-of
+    place-in-tag swap  dup 1+ skip-in-tag exit
+  then drop
+  place-in-tag begin here-c@ bl > while 1 skip-in-tag repeat  place-in-tag over - ;
+: attribute ( name length -- text length true | false )
+  tag to place-in-tag
+  begin
+    begin in-tag? if here-c@ tag-blank? else false then while 1 skip-in-tag repeat
+  in-tag? while
+    place-in-tag begin here-c@ dup bl > swap [char] = <> and while 1 skip-in-tag repeat
+    place-in-tag over -  2over text= >r  attribute-value
+    r> if 2swap 2drop true exit then 2drop
+  repeat 2drop false ;
+
+: tag? ( names length -- flag ) \ whether the name is one of these
+  begin dup while
+    2dup bl first-of  2 pick over tag-name count text= if drop 2drop true exit then
+    over min 1+ over min /string
+  repeat 2drop false ;
+
+: skip-comment ( -- ) \ after "<!--"
+  begin source source-end < while
+    source source-end over - s" -->" starts? if 3 +to source exit then  1 +to source
+  repeat ;
+: skip-content ( -- ) \ up to the end tag
+  begin source source-end over - [char] < scan drop to source  source source-end < while
+    source 1+ c@ [char] / =
+    source 2 + source-end over - 0 max tag-name count starts? and if exit then
+    1 +to source
+  repeat ;
+
+: end-title ( -- )
+  in-title if
+    web-text line-begin + out line-begin - 60 min web-title place-text
+    line-begin to out  false to in-title  false to gap
+  then ;
+: start-link ( -- )
+  0 to mark  s" href" attribute 0= if exit then
+  link-count 1+ max-links >= if 2drop exit then
+  1 +to link-count  link-count web-link tuck cell+ ! !  link-count to mark ;
+: end-link ( -- ) mark mark-heading and to mark ;
+: do-image ( -- )
+  s" alt" attribute 0= if exit then
+  dup if [char] [ solid  bounds ?do i c@ dup printable? 0= if drop bl then
+    dup bl = if put-blank else solid then loop  [char] ] solid else 2drop then ;
+: change-indent ( n -- ) indent + 0 max columns 2/ min to indent ;
+
+: do-tag ( -- )
+  s" script style template svg" tag? if closing-tag 0= if skip-content then exit then
+  s" title" tag? if closing-tag if end-title else
+    out line-begin = if true to in-title then then exit then
+  s" a" tag? if closing-tag if end-link else mark mark-heading and start-link mark or to mark then exit then
+  s" img" tag? if do-image exit then
+  s" br" tag? if break-line exit then
+  s" td th" tag? if closing-tag 0= out line-begin > and if false to gap bl put bl put then exit then
+  s" ul ol dl blockquote" tag? if
+    new-line  indent 0= if new-paragraph then
+    closing-tag if -3 else 3 then change-indent
+    indent 0= if new-paragraph then exit then
+  s" li" tag? if new-line closing-tag 0= if [char] * solid true to gap then exit then
+  s" h1 h2 h3 h4 h5 h6" tag? if
+    new-paragraph  closing-tag if 0 else mark-heading then to mark exit then
+  s" pre" tag? if new-paragraph closing-tag 0= to as-written exit then
+  s" hr" tag? if new-paragraph columns indent - 0 do [char] - put loop new-paragraph exit then
+  s" p table form figure" tag? if new-paragraph exit then
+  s" div tr dt dd section article header footer nav main aside address center caption option" tag?
+  if new-line then ;
+
+\ ---- The whole page
+
+: start-page ( -- )
+  0 to line-count  0 to link-count  0 to out  0 to line-begin  0 to indent  0 to mark
+  false to gap  false to as-written  false to in-title  0 web-title c! ;
+: end-page ( -- ) end-title new-line ;
+: next-piece ( -- )
+  source c@ [char] < = source 1+ source-end < and if
+    source 1+ c@ dup capital [char] A [char] [ within over [char] / = or if drop 1 +to source read-tag do-tag exit then
+    dup [char] ! = swap [char] ? = or if
+      source source-end over - s" <!--" starts? if 4 +to source skip-comment else
+        1 +to source read-tag then exit then
+  then
+  source c@ [char] & = if 1 +to source put-entity exit then
+  next-code put-code ;
+: read-html ( text length -- )
+  start-page  bounds to source to source-end
+  begin source source-end < while next-piece repeat  end-page ;
+: read-plain ( text length -- )
+  start-page  true to as-written  bounds to source to source-end
+  begin source source-end < while next-code put-code repeat  end-page ;

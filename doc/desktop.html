@@ -34,7 +34,7 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, and the file explorer. Each has a <a href="forth.html">wordlist</a> inside that of the layer below. The words
+window, the editor, the file explorer, and the page viewer. Each has a <a href="forth.html">wordlist</a> inside that of the layer below. The words
 named here that are not in the <a href="words.html">reference</a> can only be used from in there.</p>
 
 <h2>Widgets</h2>
@@ -138,6 +138,18 @@ has changed (<a href="source/src/forth/files/our-disk.fs.html#disk-changes"><cod
 <p>The list of all disks is not a real folder, but looks like one, so <a href="source/src/forth/explorer.fs.html#go-up"><code>go-up</code></a> and <a href="source/src/forth/explorer.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
 get anywhere. Whatever can go wrong runs under <a href="source/src/forth/explorer.fs.html#try"><code>try</code></a>, which shows the error in the window. The button Run does not load
 the file itself, but types the command for it in the Forth window.</p>
+
+<h2 id="web">The page viewer</h2>
+<p>The folder <code>src/forth/web/</code> has three steps, one in each file:</p>
+<ul>
+<li><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> gets a page from a server over a <a href="network.html#connections">connection</a>.
+<a href="source/src/forth/web/fetch.fs.html#follow-link"><code>follow-link</code></a> makes a full address out of a link, which can leave out what it has in common with the page it is on.</li>
+<li><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> decides what
+a tag does. There is no tree of elements as in a real browser, so mistakes in a page can only change how it looks. All characters are in one block of
+memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</li>
+<li><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
+page stays until the new one has arrived, and after an error.</li>
+</ul>
 </main>
 </body>
 </html>

@@ -54,6 +54,9 @@ core_start:
     incbin "src/forth/editor/window.fs"
     incbin "src/forth/editor/commands.fs"
     incbin "src/forth/explorer.fs"
+    incbin "src/forth/web/fetch.fs"
+    incbin "src/forth/web/page.fs"
+    incbin "src/forth/web/window.fs"
 core_end:
 
 section .note.GNU-stack progbits noalloc noexec nowrite

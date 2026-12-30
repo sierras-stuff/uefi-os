@@ -28,10 +28,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
-  `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
+  `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `core.asm`; load order: core, system, net, assembler, see, files, ui, gui, editor.
+  `core.asm`; load order: core, system, net, assembler, see, files, ui, gui, editor, explorer, web.
 - Includes start from `src/`: `"memory/paging.h"`.
 
 ## Constraints
@@ -67,7 +67,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - One file per topic, each able to run alone. `tests/tester.fs` has what they share. A
   comment above each group says what it tests. All about it: `doc/tests.html`.
 - A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
-- `network` and `tcp` tests talk to `tools/test_network.py` and `test_tcp.py`, never to a real network.
+- `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
   and with `MEMORY=6G`.

@@ -1,0 +1,53 @@
+"""The web pages of the test network. `answer` gets a request, and returns the answer and whether
+the connection ends after it."""
+
+FIRST = b"""<!DOCTYPE html>
+<html><head><title>The first &amp; best page</title>
+<style>p { color: red }</style><script>if (1 < 2) document.write("<p>no</p>");</script></head>
+<body><!-- not <b>this</b> --><h1>A heading</h1>
+<p>Some   text with
+a <a class=x href="/second?a=1&amp;b=2">first link</a> and <b>bold</b>.<br>After a break</p>
+<ul><li>one<li><p>two</p><ul><li>inner</ul></ul>
+<pre>  as
+    written</pre>
+<p>1 &lt; 2 &#65;&#x42; &nosuch; caf\xc3\xa9 &mdash; \xe2\x80\x9cquoted\xe2\x80\x9d a < b
+<table><tr><td>left<td>right</table>
+<img src=x alt="a picture"><a href='down/third.html'>third</a><a>no link</a>
+</body></html>"""
+PAGES = {
+    "/": ("200 OK", "text/html; charset=utf-8", FIRST),
+    "/second?a=1&b=2": ("200 OK", "text/html",
+                        b"<p>second, with <a href='#x'>here</a> <a href='mailto:a@b'>mail</a> "
+                        b"<a href='https://gate.test/'>safe</a> <a href='/'>back</a>"),
+    "/down/third.html": ("200 OK", "text/html", b"<title>Third</title><a href='../plain'>up</a>"),
+    "/plain": ("200 OK", "text/plain", b"plain <b>text</b>\r\n  second line &amp;\r\n"),
+    "/picture": ("200 OK", "image/png", b"\x89PNG"),
+    "/long": ("200 OK", "text/html", b"<p>" + b"word " * 80000),
+    "/lines": ("200 OK", "text/html", b"<br>" * 20000),
+    "/a%20b": ("200 OK", "text/plain", b"a blank"),
+}
+MOVED = {"/old": "/plain", "/circle": "/circle", "/safe": "https://gate.test/"}
+
+
+def answer(request):
+    first, *lines = request.decode("latin-1").split("\r\n")
+    path = first.split(" ")[1]
+    if not first.startswith("GET ") or not first.endswith(" HTTP/1.0") \
+            or "Host: gate.test" not in lines:
+        return b"HTTP/1.0 400 Bad Request\r\n\r\nbad request", True
+    if path == "/slow":
+        return b"", False
+    if path == "/nonsense":
+        return b"what is this, a server?\r\n", True
+    if path == "/headless":
+        return b"HTTP/1.0 200 OK\r\nContent-Type: text", True
+    if path.startswith("/random"):          # damaged, but always in the same way
+        import random
+        chance, data = random.Random(int(path[7:])), bytearray(FIRST)
+        for _ in range(40):
+            data[chance.randrange(len(data))] = chance.choice(b"<>&;\"'=/#! a\0\xe2\xff")
+        return b"HTTP/1.0 200 OK\r\n\r\n" + bytes(data[:chance.randrange(len(data))]), True
+    if path in MOVED:
+        return f"HTTP/1.0 301 Moved\r\nLocation: {MOVED[path]}\r\n\r\n".encode(), True
+    status, kind, text = PAGES.get(path, ("404 Not Found", "text/html", b"<h1>Not there</h1>"))
+    return f"HTTP/1.0 {status}\r\nServer: test\r\ncontent-type: {kind}\r\n\r\n".encode() + text, True

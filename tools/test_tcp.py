@@ -8,6 +8,8 @@ import random
 import struct
 import time
 
+from test_pages import answer
+
 END, START, RESET, PUSH, CONFIRM = 1, 2, 4, 8, 16
 TCP = 6
 SIZE, WINDOW = 1000, 5000           # not round, and small, so that the OS has to wait
@@ -21,6 +23,7 @@ PORTS = {
     13: "sends a line and ends",
     19: "sends 100000 bytes and ends",
     20: "sends parts in the wrong order, and only once",
+    80: "is a web server, see test_pages.py",
 }
 
 
@@ -37,6 +40,7 @@ class Peer:
         self.got = 0                # bytes of text
         self.first = self.confirmed = self.next = 0xfffffff0        # soon goes on with 0
         self.out, self.ending, self.room = b"", False, 0
+        self.asked = b""            # of the web server
         self.connected = self.they_ended = False
         self.window = 0 if self.port == 6 else WINDOW
         self.opened = self.moved = time.time()
@@ -117,6 +121,10 @@ class Peer:
     def text(self, data):
         if self.port in (6, 7):
             self.out += data
+        elif self.port == 80:
+            self.asked += data
+            if b"\r\n\r\n" in self.asked and not self.ending:
+                self.out, self.ending = answer(self.asked)
         elif self.port == 5:
             self.send(RESET | CONFIRM)
             self.tcp.forget(self, "broken off")
