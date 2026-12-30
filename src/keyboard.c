@@ -23,6 +23,24 @@ static const char shifted[] =
 static const char keypad[] = "789-456+1230.";
 enum { KEYPAD_FIRST = 0x47 };
 
+/* Keys that move or delete send the control characters that have long done the
+ * same in Unix command lines, so those work over the serial port, too. */
+static const struct {
+    uint8_t code;
+    char character;
+} editing_keys[] = {
+    { 0x47, CONTROL('A') },     /* Home */
+    { 0x4f, CONTROL('E') },     /* End */
+    { 0x4b, CONTROL('B') },     /* Left */
+    { 0x4d, CONTROL('F') },     /* Right */
+    { 0x48, CONTROL('P') },     /* Up */
+    { 0x50, CONTROL('N') },     /* Down */
+    { 0x53, CONTROL('D') },     /* Delete */
+    { 0x49, CONTROL('Y') },     /* Page Up */
+    { 0x51, CONTROL('V') },     /* Page Down */
+};
+enum { EDITING_KEY_COUNT = sizeof(editing_keys) / sizeof(editing_keys[0]) };
+
 static bool left_shift, right_shift, control, caps_lock, extended;
 
 void keyboard_receive(uint8_t code)
@@ -41,10 +59,13 @@ void keyboard_receive(uint8_t code)
         control = pressed;
         return;
     }
-    /* Of the other extended keys only these two on the keypad produce a
-     * character. The rest, such as the arrows, are ignored. */
-    if (is_extended && code != KEY_ENTER && code != KEY_SLASH)
+    /* Of the extended keys, two on the keypad produce ordinary characters. */
+    if (is_extended && code != KEY_ENTER && code != KEY_SLASH) {
+        for (unsigned i = 0; pressed && i < EDITING_KEY_COUNT; i++)
+            if (editing_keys[i].code == code)
+                input_put(editing_keys[i].character);
         return;
+    }
     if (code == KEY_LEFT_SHIFT)
         left_shift = pressed;
     else if (code == KEY_RIGHT_SHIFT)

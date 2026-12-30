@@ -6,7 +6,8 @@
 /* Typed characters, from the keyboard and the serial port alike. Enter is
  * '\n' and Backspace is '\b'. */
 
-enum { CONTROL_C = 3 };
+#define CONTROL(letter) ((letter) & 0x1f)
+enum { CONTROL_C = CONTROL('C') };
 
 /* Set when Ctrl-C is typed. Whoever acts on it clears it. */
 extern volatile bool input_interrupted;

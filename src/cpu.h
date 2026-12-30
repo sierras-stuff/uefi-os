@@ -31,9 +31,10 @@ struct fault {
 };
 
 /* Sets a function to recover from the next CPU exception, instead of halting.
- * It starts on an empty kernel stack and must not return. It is used only
- * once, so that a fault during recovery halts, and only for faults that happen
- * while interrupts are on, which excludes interrupt handlers. */
+ * It must not return. It runs on a stack of its own, so what is on the kernel
+ * stack survives. It is used only once, so that a fault during recovery halts,
+ * and only for faults that happen while interrupts are on, which excludes
+ * interrupt handlers. */
 void cpu_set_fault_handler(void (*handler)(const struct fault *));
 
 /* Interrupt vectors. The CPU reserves the first 32 for exceptions. */

@@ -84,6 +84,26 @@ T{ 3 area ! 4 area +! area @ -> 7 }T
 T{ multi -> 3 }T
 T{ 1 2 depth -> 1 2 start @ 2 + }T
 
+\ Errors
+: thrower 5 throw ;
+: deep ['] thrower catch 1+ throw ;
+T{ ' thrower catch ' deep catch 7 0 throw -> 5 6 7 }T
+T{ 1 2 ' + catch -> 3 0 }T
+: bad-address 0 @ ;
+T{ ' bad-address catch -> -1 }T
+\ expect: error: cannot access address $0
+: underflow begin drop again ;
+T{ ' underflow catch depth start @ - -> -1 1 }T
+\ expect: error: stack underflow
+: runaway recurse 1 ;
+: once 4 3 do i loop ;
+T{ ' runaway catch once -> -1 3 }T
+\ expect: error: return stack overflow
+T{ s" nonsense5" ' evaluate catch nip nip -> -1 }T
+\ expect: error: nonsense5 is not defined
+5 throw
+\ expect: error: nothing caught 5
+
 \ The system
 T{ uptime 100 ms uptime swap - 100 120 within -> true }T
 T{ pages-free 3 pages dup 0= swap 3 free-pages swap pages-free = -> false true }T

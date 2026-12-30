@@ -8,6 +8,10 @@
 /* Text output, sent to both the screen and the first serial port. */
 void console_init(const struct framebuffer *fb);
 
+/* While capturing, output goes to the transcript instead of the screen. The
+ * serial port still gets a copy. */
+void console_capture(bool on);
+
 void console_put(char c);
 
 /* Removes the last character. */

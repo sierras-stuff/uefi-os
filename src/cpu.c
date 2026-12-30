@@ -38,7 +38,7 @@ struct idt_entry {
 };
 
 /* entry.asm */
-extern const uint8_t stack_guard[4096], stack_top[];
+extern const uint8_t stack_guard[4096];
 extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
@@ -49,6 +49,7 @@ static void (*fault_handler)(const struct fault *);
 static struct idt_entry idt[256];
 static struct tss tss;
 static uint8_t double_fault_stack[16 * 1024] __attribute__((aligned(16)));
+static uint8_t recovery_stack[16 * 1024] __attribute__((aligned(16)));
 
 static uint64_t gdt[] = {
     0,
@@ -165,7 +166,8 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
 
     f->rip = (uint64_t)fault_handler;
     f->rdi = (uint64_t)&fault;
-    f->rsp = (uint64_t)stack_top - 8;   /* As if it had been called. */
+    /* Minus the return address that a call would have pushed. */
+    f->rsp = (uint64_t)(recovery_stack + sizeof(recovery_stack)) - 8;
     f->rbp = 0;
     f->rflags = FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
     fault_handler = NULL;
@@ -191,6 +193,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
     if (recover(f, address))
         return;
 
+    console_capture(false);
     kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
             f->vector, exception_name(f->vector), f->error);
 

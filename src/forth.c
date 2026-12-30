@@ -20,6 +20,7 @@
 #include "memory.h"
 #include "mouse.h"
 #include "paging.h"
+#include "transcript.h"
 
 typedef int64_t cell;
 typedef uint64_t ucell;
@@ -95,28 +96,70 @@ static inline cell rpop(void)
 
 /* ---- Errors */
 
-/* Gives up on whatever is running and returns to the prompt. */
+/* A CATCH that is waiting for an error, and what to restore if one comes. */
+struct catcher {
+    struct catcher *previous;
+    void *context[5];           /* for __builtin_setjmp */
+    cell *sp, *rp;
+    cell **ip;
+    const char *source;
+    cell source_length, source_position;
+};
+static struct catcher *catcher;
+static cell thrown;
+
+static _Noreturn void on_fault(const struct fault *fault);
 static _Noreturn void restart(void);
 
-static _Noreturn void quit_to_prompt(void)
+static void forget_unfinished_definition(void)
 {
-    restart_stack(restart);
+    if (defining) {
+        latest = latest_before;
+        here = here_before;
+    }
+    defining = false;
+    compiling = false;
 }
 
-/* Call before printing an error: goes back from graphics to text. */
-static void leave_canvas(void)
+/* Returns to the innermost CATCH, or to the prompt if there is none. */
+static _Noreturn void throw(cell code)
 {
+    forget_unfinished_definition();
+    input_interrupted = false;
+    cpu_set_fault_handler(on_fault);
+
+    if (!catcher)
+        restart_stack(restart);
+    thrown = code;
+    __builtin_longjmp(catcher->context, 1);
+}
+
+/* Goes back to plain text output on the screen. */
+static void leave_graphics(void)
+{
+    console_capture(false);
     if (graphics_canvas_in_use()) {
         graphics_use_canvas(false);
         console_clear();
     }
 }
 
+/* Call before printing an error. If nothing catches it, the text has to be
+ * visible at the prompt. */
+static void begin_error(void)
+{
+    if (!catcher)
+        leave_graphics();
+    kprintf("\n");
+}
+
+enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
+
 static _Noreturn void fail(const char *message)
 {
-    leave_canvas();
-    kprintf("\nerror: %s\n", message);
-    quit_to_prompt();
+    begin_error();
+    kprintf("error: %s\n", message);
+    throw(THROW_ERROR);
 }
 
 static void print(const char *text, cell length)
@@ -128,19 +171,19 @@ static void print(const char *text, cell length)
 static _Noreturn void fail_name(const char *name, cell length,
                                 const char *message)
 {
-    leave_canvas();
-    kprintf("\nerror: ");
+    begin_error();
+    kprintf("error: ");
     print(name, length);
     kprintf(" %s\n", message);
-    quit_to_prompt();
+    throw(THROW_ERROR);
 }
 
 static void check_interrupted(void)
 {
     if (input_interrupted) {
-        leave_canvas();
-        kprintf("\nstopped\n");
-        quit_to_prompt();
+        begin_error();
+        kprintf("stopped\n");
+        throw(THROW_INTERRUPTED);
     }
 }
 
@@ -154,7 +197,7 @@ static bool in_page_at(uint64_t address, const cell *end)
     return address / PAGE_SIZE == (uint64_t)end / PAGE_SIZE;
 }
 
-/* Runs on an empty stack after an exception. */
+/* Runs on a separate stack after an exception. */
 static _Noreturn void on_fault(const struct fault *fault)
 {
     if (fault->is_page_fault) {
@@ -166,9 +209,9 @@ static _Noreturn void on_fault(const struct fault *fault)
             fail("return stack overflow");
         if (in_page_at(fault->address, return_base))
             fail("return stack underflow");
-        leave_canvas();
-        kprintf("\nerror: cannot access address $%lx\n", fault->address);
-        quit_to_prompt();
+        begin_error();
+        kprintf("error: cannot access address $%lx\n", fault->address);
+        throw(THROW_ERROR);
     }
     fail(fault->name);
 }
@@ -761,6 +804,17 @@ WORD(w_number_to_text)
     push(buffer + NUMBER_SIZE - start);
 }
 
+WORD(w_capture) { console_capture(pop()); }
+WORD(w_transcript)
+{
+    uint32_t length;
+    const char *text = transcript_line(pop(), &length);
+
+    push((cell)text);
+    push(length);
+}
+WORD(w_transcript_width) { push(TRANSCRIPT_COLUMNS); }
+
 /* Graphics */
 WORD(w_box)
 {
@@ -777,6 +831,7 @@ WORD(w_canvas)
     if (!graphics_use_canvas(pop()))
         fail("there is no screen, or no memory for a canvas");
 }
+WORD(w_canvas_question) { push(-(cell)graphics_canvas_in_use()); }
 WORD(w_show) { graphics_show(); }
 WORD(w_mouse)
 {
@@ -871,7 +926,47 @@ static void evaluate(const char *text, cell length)
 }
 
 WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
-WORD(w_abort)    { quit_to_prompt(); }
+WORD(w_abort)    { throw(THROW_ERROR); }
+
+/* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
+WORD(w_catch)
+{
+    struct word *w = (struct word *)pop();
+    struct catcher new = {
+        .previous = catcher, .sp = sp, .rp = rp, .ip = ip, .source = source,
+        .source_length = source_length, .source_position = source_position,
+    };
+
+    if (__builtin_setjmp(new.context) == 0) {
+        catcher = &new;
+        execute(w);
+        catcher = catcher->previous;
+        push(0);
+    } else {
+        /* throw() got us here. Only memory is sure to have survived. */
+        sp = catcher->sp;
+        rp = catcher->rp;
+        ip = catcher->ip;
+        source = catcher->source;
+        source_length = catcher->source_length;
+        source_position = catcher->source_position;
+        catcher = catcher->previous;
+        push(thrown);
+    }
+}
+
+WORD(w_throw)
+{
+    cell code = pop();
+
+    if (!code)
+        return;
+    if (!catcher) {
+        begin_error();
+        kprintf("error: nothing caught %ld\n", (long)code);
+    }
+    throw(code);
+}
 
 static struct word primitives[] = {
 #define ENTRY(text, function, attributes) \
@@ -924,6 +1019,7 @@ static struct word primitives[] = {
     P("char", w_char), I("s\"", w_s_quote), C("(s\")", w_string_run),
     P("state", w_state), P("base", w_base), P(">in", w_to_in),
     P("evaluate", w_evaluate), P("abort", w_abort),
+    P("catch", w_catch), P("throw", w_throw),
 
     P("key", w_key), P("key?", w_key_question), P("accept", w_accept),
     P("emit", w_emit), P("type", w_type), P("cr", w_cr), P("page", w_page),
@@ -931,7 +1027,9 @@ static struct word primitives[] = {
     P(".s", w_dot_s),
 
     P("n>text", w_number_to_text),
-    P("box", w_box), P("draw-text", w_draw_text), P("canvas", w_canvas),
+    P("capture", w_capture), P("transcript", w_transcript),
+    P("transcript-width", w_transcript_width),
+    P("canvas?", w_canvas_question), P("box", w_box), P("draw-text", w_draw_text), P("canvas", w_canvas),
     P("show", w_show), P("mouse", w_mouse),
 
     P("ms", w_ms), P("uptime", w_uptime),
@@ -968,18 +1066,10 @@ static _Noreturn void prompt(void)
 
 static _Noreturn void restart(void)
 {
-    /* An unfinished definition is of no use: forget it. */
-    if (defining) {
-        latest = latest_before;
-        here = here_before;
-    }
-    defining = false;
-    compiling = false;
-    input_interrupted = false;
+    leave_graphics();
     sp = stack_base;
     rp = return_base;
     ip = NULL;
-    cpu_set_fault_handler(on_fault);
     prompt();
 }
 
@@ -1018,6 +1108,6 @@ void forth_start(const struct boot_info *info)
 
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
-    kprintf("\nForth is ready. Type words for a list of commands.\n");
+    kprintf("\nForth is ready. Type words for a list of commands, or gui.\n");
     prompt();
 }

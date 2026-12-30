@@ -6,6 +6,7 @@
 #include "cpu.h"
 #include "font.h"
 #include "serial.h"
+#include "transcript.h"
 
 enum {
     SCALE = 2,
@@ -20,6 +21,7 @@ enum {
 
 static struct framebuffer fb;
 static uint32_t columns, rows, column, row;
+static bool capturing;
 
 /* What is on screen. Scrolling compares against this instead of reading the
  * framebuffer, which is very slow on real hardware. */
@@ -75,7 +77,15 @@ void console_put(char c)
     if (c == '\n')
         serial_put('\r');
     serial_put(c);
-    screen_put(c);
+    if (capturing)
+        transcript_put(c);
+    else
+        screen_put(c);
+}
+
+void console_capture(bool on)
+{
+    capturing = on;
 }
 
 void console_erase(void)
@@ -84,6 +94,10 @@ void console_erase(void)
     serial_put(' ');
     serial_put('\b');
 
+    if (capturing) {
+        transcript_erase();
+        return;
+    }
     if (column > 0)
         column--;
     else if (row > 0) {
@@ -96,6 +110,10 @@ void console_erase(void)
 
 void console_clear(void)
 {
+    if (capturing) {
+        transcript_clear();
+        return;
+    }
     if (!fb.pixels)
         return;
     /* Every pixel, because programs can draw outside of the text. */
@@ -108,7 +126,7 @@ void console_clear(void)
 
 void console_show_cursor(bool visible)
 {
-    if (rows && column < columns)
+    if (!capturing && rows && column < columns)
         draw_cell(row, column, visible);
 }
 
@@ -215,6 +233,7 @@ done:
 
 void panic(const char *message)
 {
+    capturing = false;
     kprintf("\n*** Kernel panic: %s\nSystem halted.\n", message);
     cpu_halt();
 }
