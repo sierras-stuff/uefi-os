@@ -31,6 +31,28 @@ explorer-words internals current-wordlist forth inner-lists 4 cells + !
 default-words
 : look-inside definition-changes @ 5 0 do inner-lists i cells + @ enter-wordlist loop definition-changes ! ;
 
+\ The network has a process, in which its variables are. TEST-NETWORK starts it again with one more request,
+\ and THERE makes that: it runs a word there, which has to be defined before TEST-NETWORK.
+net-words internals system-words internals
+create there-text 20 cells allot
+: there-reply { text length | out n -- text length n }
+  text cell+ @ dup to out to n
+  text 16 + @ 0 ?do text 24 + i cells + @ loop  text @ execute
+  begin n while -1 +to n there-text n cells + ! repeat  there-text out cells 0 ;
+: tested-reply dup 1000 = if drop there-reply else network-reply then ;
+: run-tested ['] tested-reply network-loop ;
+: there ( i*x in out xt -- j*x )
+  { in out xt | n } in to n
+  begin n while -1 +to n there-text 24 + n cells + ! repeat
+  xt there-text !  out there-text cell+ !  in there-text 16 + !
+  there-text in 3 + cells 1000 network-server ask-server 2drop
+  out 0 ?do dup i cells + @ swap loop drop ;
+: there@ ( value -- n ) >r 0 1 r> there ;
+: there! ( n value -- ) >body 2 0 ['] ! there ;
+: test-network network-server stop-server  ['] run-tested network-server server-main ! ;
+: normal-network network-server stop-server  ['] run-network network-server server-main ! ;
+default-words
+
 \ Writes over all memory that is free, to see that nothing needs it any more.
 : overwrite 0 600 0 do 1 pages tuck ! loop begin dup while dup @ over 4096 $ff fill swap 1 free-pages repeat drop ;
 

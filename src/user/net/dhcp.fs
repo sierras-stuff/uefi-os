@@ -1,5 +1,8 @@
 \ DHCP: asks the network for an address. It is valid for a limited time. When half of that is over,
 \ the next use of the network asks to keep it.
+\
+\ This takes several messages, and the server cannot wait. So each request for something that needs the address
+\ goes one step on, if it can, and is made again until there is an address.
 
 0 value dhcp-socket
 0 value dhcp-server
@@ -46,14 +49,11 @@ $63825363 constant dhcp-mark
   answer c@ 2 =  answer 4 + net-l@ dhcp-number = and  answer 236 + net-l@ dhcp-mark = and
   0= if false exit then
   53 option if 1 = swap c@ kind = and else false then ;
-: await-dhcp { kind ms | end -- flag }
-  uptime ms + to end
-  begin end uptime - dup 0> while
-    dhcp-socket receive-udp if
-      2drop over + to answer-end to answer
-      kind right-answer? if true exit then
-    then
-  repeat drop false ;
+: dhcp-arrived? { kind -- flag }
+  begin dhcp-socket take while
+    2drop over + to answer-end to answer
+    kind right-answer? if true exit then
+  repeat false ;
 
 : accept-lease ( -- )
   answer 16 + net-l@ to our-address
@@ -64,30 +64,52 @@ $63825363 constant dhcp-mark
   seconds 500 * uptime + to renew-at  seconds 1000 * uptime + to lease-end ;
 
 1 constant dhcp-discover  2 constant dhcp-offer  3 constant dhcp-request  5 constant dhcp-yes
-: send-discover ( -- ) alone dhcp-discover start-dhcp send-dhcp ;
+: send-discover ( -- ) dhcp-discover start-dhcp send-dhcp ;
 : send-request ( -- ) \ for the address that a server has offered
-  alone dhcp-request start-dhcp
+  dhcp-request start-dhcp
   offered-address 50 put-option-l  dhcp-server 54 put-option-l  send-dhcp ;
-: send-renewal ( -- ) alone dhcp-request start-dhcp send-dhcp ;
-: ask-for-address { ms -- done? }
-  random to dhcp-number
-  send-discover  dhcp-offer ms await-dhcp 0= if false exit then
-  answer 16 + net-l@ to offered-address  54 option-l to dhcp-server
-  send-request  dhcp-yes ms await-dhcp dup if accept-lease then ;
-: new-address ( -- )
-  0 to our-address
-  1000 3 0 do dup ask-for-address if drop unloop exit then 2* loop drop
-  true abort" the network gave no address; see use-address" ;
-: renew-address ( -- )
-  uptime 60000 + to renew-at             \ when to try again if this fails
-  random to dhcp-number  send-renewal
-  dhcp-yes 1000 await-dhcp if accept-lease then ;
+: send-renewal ( -- ) dhcp-request start-dhcp send-dhcp ;
 
-: with-dhcp ( xt -- ) \ with a socket for it
-  68 open-udp to dhcp-socket  catch  dhcp-socket close-udp  throw ;
+0 enum: dhcp-idle dhcp-asking dhcp-requesting dhcp-renewing
+dhcp-idle value dhcp-state
+0 value dhcp-due                         \ when to give up waiting for an answer
+0 value dhcp-tries
+3 constant max-dhcp-tries
+: wait-dhcp ( ms state -- ) to dhcp-state  uptime + to dhcp-due ;
+: dhcp-late? ( -- flag ) uptime dhcp-due > ;
+: begin-dhcp ( -- ) 68 for-server open-socket to dhcp-socket  random to dhcp-number  0 to dhcp-tries ;
+: end-dhcp ( -- )
+  dhcp-state dhcp-idle <> if dhcp-socket close-socket  dhcp-idle to dhcp-state then ;
+
+: dhcp-patience ( -- ms ) 1000 dhcp-tries lshift ;         \ longer each time
+: ask-dhcp ( -- )
+  dhcp-tries max-dhcp-tries = if end-dhcp  true abort" the network gave no address; see use-address" then
+  send-discover  dhcp-patience dhcp-asking wait-dhcp  1 +to dhcp-tries ;
+: accept-offer ( -- )
+  answer 16 + net-l@ to offered-address  54 option-l to dhcp-server
+  send-request  dhcp-due uptime - dhcp-requesting wait-dhcp ;
+: start-dhcp-steps ( -- )
+  begin-dhcp
+  our-address if
+    uptime 60000 + to renew-at           \ when to try again if this fails
+    send-renewal  1000 dhcp-renewing wait-dhcp
+  else ask-dhcp then ;
+: continue-dhcp ( -- )
+  dhcp-late? uptime dhcp-due - 10000 > and if end-dhcp then \ Nobody has asked for some time.
+  dhcp-state case
+    dhcp-idle of start-dhcp-steps endof
+    dhcp-asking of dhcp-offer dhcp-arrived? if accept-offer else dhcp-late? if ask-dhcp then then endof
+    dhcp-requesting of
+      dhcp-yes dhcp-arrived? if accept-lease end-dhcp else dhcp-late? if ask-dhcp then then endof
+    dhcp-renewing of
+      dhcp-yes dhcp-arrived? if accept-lease end-dhcp else dhcp-late? if end-dhcp then then endof
+  endcase ;
+
 : lease-over? ( -- flag ) lease-end 0<>  uptime lease-end > and ;
 : renew-time? ( -- flag ) renew-at 0<>  uptime renew-at > and ;
+: address-fine? ( -- flag ) our-address 0<>  renew-time? 0= and  dhcp-state dhcp-idle = and ;
 : need-address ( -- )
+  need-card
   lease-over? if 0 to our-address then
-  our-address 0= if ['] new-address with-dhcp exit then
-  renew-time? if ['] renew-address with-dhcp then ;
+  address-fine? if exit then
+  continue-dhcp  address-fine? 0= if later then ;

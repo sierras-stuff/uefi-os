@@ -16,15 +16,6 @@ $0800 constant kind-ip   $0806 constant kind-arp
   new-frame frame put-at  swap put-mac  our-mac put-mac  put-w ;
 : send-put ( -- ) frame put-length send-frame ;            \ all that was put since then
 
-\ Runs a word, which returns a flag, until that is true or the time is over. It may use what
-\ is below on the stack. Others can run meanwhile, so this is not for words with ALONE.
-: wait-until { xt ms | end -- flag }
-  uptime ms + to end
-  begin xt execute dup 0= while
-    end uptime < if exit then
-    drop wait-turn
-  repeat ;
-
 \ The place of the OS in the network. Addresses are numbers: 10.0.2.15 is $0a00020f.
 0 value our-address                      \ 0 if there is none
 0 value our-mask                         \ the bits that are the same in the whole network
@@ -39,7 +30,9 @@ $ffffffff constant all-addresses
 structure
   cell: neighbour-address
   8 bytes: neighbour-mac
-  cell: neighbour-time
+  cell: neighbour-time                   \ when it was learned, or 0
+  cell: neighbour-asked                  \ how often it was asked since then, and when
+  cell: neighbour-asked-at
 end-structure neighbour-size
 max-neighbours neighbour-size table: neighbour
 0 value next-neighbour                   \ the one that a new one replaces
@@ -48,14 +41,14 @@ max-neighbours neighbour-size table: neighbour
   max-neighbours 0 do
     i neighbour neighbour-address @ address = if i neighbour exit then
   loop 0 ;
-: known? ( address -- address flag )
-  dup find-neighbour dup if neighbour-time @ uptime neighbour-ms - > then ;
-: new-neighbour ( -- entry )
-  next-neighbour neighbour  next-neighbour 1+ max-neighbours mod to next-neighbour ;
+: known? ( entry -- flag ) neighbour-time @ dup if uptime neighbour-ms - > then ;
+: neighbour-for { address | entry -- entry } \ also a new one
+  address find-neighbour ?dup if exit then
+  next-neighbour neighbour to entry  next-neighbour 1+ max-neighbours mod to next-neighbour
+  entry neighbour-size erase  address entry neighbour-address !  entry ;
 : learn ( mac address -- )
-  alone { mac address | entry }
-  address find-neighbour ?dup 0= if new-neighbour then to entry
-  address entry neighbour-address !  uptime entry neighbour-time !
+  neighbour-for { mac entry }
+  uptime 1 max entry neighbour-time !  0 entry neighbour-asked !
   mac entry neighbour-mac move-mac ;
 
 \ ---- ARP: "who has this address?" goes to all cards, and the one that has it answers.
@@ -72,7 +65,7 @@ structure
 end-structure arp-bytes
 
 : send-arp ( address mac kind -- )
-  alone { address mac kind }
+  { address mac kind }
   mac kind-arp start-frame
   1 put-w  kind-ip put-w  mac-bytes put-c  4 put-c         \ Ethernet, IP, and their sizes
   kind put-w
@@ -92,18 +85,22 @@ end-structure arp-bytes
   for-us?  sender find-neighbour or if message arp-from-mac sender learn then
   for-us?  message arp-kind net-w@ 1 = and if sender message arp-from-mac 2 send-arp then ;
 
-\ Which card gets what is sent to an address. This can wait, for an answer and for room.
+\ Which card gets what is sent to an address. This can take several requests, for an answer and for room.
 : next-stop ( address -- address )
   dup our-address = abort" that is the address of this computer"
   dup our-address xor our-mask and 0= if exit then
   drop gateway dup 0= abort" there is no way to that address" ;
+3 constant arp-tries  1000 constant arp-patience
+: ask-neighbour { entry | waited -- }
+  uptime entry neighbour-asked-at @ - to waited
+  waited 5 arp-patience * > if 0 entry neighbour-asked ! then      \ That was for somebody else.
+  entry neighbour-asked @ 0<> waited arp-patience < and if exit then
+  entry neighbour-asked @ arp-tries = if
+    0 entry neighbour-asked !  true abort" nobody answers at that address" then
+  entry neighbour-address @ ask-for
+  1 entry neighbour-asked +!  uptime entry neighbour-asked-at ! ;
 : mac-for ( address -- mac )
-  ['] room? 2000 wait-until 0= abort" the network card does not send"
+  room? 0= if later then
   dup all-addresses = if drop all-macs exit then
-  next-stop
-  3 0 do
-    known? if find-neighbour neighbour-mac unloop exit then
-    dup ask-for  ['] known? 1000 wait-until drop
-  loop
-  known? 0= abort" nobody answers at that address"
-  find-neighbour neighbour-mac ;
+  next-stop neighbour-for
+  dup known? if neighbour-mac else ask-neighbour later then ;

@@ -101,7 +101,7 @@
   all-confirmed? if end-connection then ;
 
 : serve ( connection -- )
-  alone to tcp  phase @
+  to tcp  phase @
   dup unused = over ended = or if drop exit then
   room? 0= if drop exit then
   case

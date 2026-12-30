@@ -2,7 +2,7 @@
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
 net-words internals
-0 to our-address  need-network           \ from DHCP, even if another test has set one
+network-server stop-server               \ so that it asks for an address, even if another test has set one
 default-words
 file-words internals ui-words internals gui-words internals web-words internals
 page-memory  70 to columns  10 to web-rows

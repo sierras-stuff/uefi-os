@@ -2,19 +2,18 @@
 \
 \ Each byte has a number. The other side says up to which one it has everything, and what it
 \ does not confirm is sent again. A program only puts text in the memory of a connection, or
-\ takes it from there. All the rest is done by the task of the network:
+\ takes it from there. All the rest happens in the server:
 \   tcp.fs          this file: a connection, and the parts (segments) that are sent for it
 \   tcp-send.fs     what to send, and when to send it again
 \   tcp-receive.fs  what arrives
-\   connect.fs      the words for programs
+\   connect.fs      what programs ask for
 
 \ The numbers have 32 bits, and go on with 0 after the last one. So of two numbers, the later
 \ one is the one that is less than half of the way ahead.
 : seq+ ( number n -- number ) + $ffffffff and ;
 : seq- ( a b -- n ) - $ffffffff and $80000000 xor $80000000 - ;
 
-\ ---- A connection. These words are about the one in TCP, so words that use them begin with ALONE
-\ and set it. It is not kept while something waits.
+\ ---- A connection. These words are about the one in TCP.
 
 0 value tcp
 : tcp: ( offset "name" -- offset ) dup ['] tcp >body part-of: cell+ ;
@@ -52,7 +51,7 @@ structure
   \ Receiving
   tcp: receive-next
   tcp: taken                             \ the first that the program still needs
-  tcp: held                              \ how many it reads now
+  tcp: first-byte                        \ the number of the first one in the text
   tcp: window-end                        \ the other side was told of room up to here
   tcp: owe-answer                        \ whether something has to be confirmed
   tcp: early-start                       \ a part that came before the ones in front of it
@@ -67,7 +66,6 @@ end-structure connection-size
 \ Why it ended
 1 enum: refused no-answer cut-off
 
-16 constant max-connections
 max-connections connection-size table: connection
 : find-connection { near far address -- connection | 0 }
   max-connections 0 do
@@ -99,7 +97,8 @@ ring-size 2* 4096 / constant ring-pages
 : out-of-ring ( address length number ring -- ) ['] move-back move-ring ;
 
 : free-rings ( -- ) rings @ ?dup if ring-pages free-pages  0 rings ! then ;
-: release-connection ( -- ) free-rings  unused phase ! ;
+: connection-place ( -- place ) tcp 0 connection - connection-size / ;
+: release-connection ( -- ) free-rings  connection-place free-handle  unused phase ! ;
 : break-off ( why -- ) \ the program hears of it when it uses the connection
   broken !  closing @ if release-connection else ended phase ! then ;
 

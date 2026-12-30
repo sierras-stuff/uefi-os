@@ -1,4 +1,4 @@
-\ TCP: what arrives. All of this runs in the task of the network, as part of its word with ALONE.
+\ TCP: what arrives
 
 0 value in-flags                         \ of the segment that has arrived
 0 value in-number  0 value in-confirms
@@ -43,7 +43,7 @@
   in-confirms sent-end @ <> if send-refusal exit then
   flag-reset flag? if refused break-off exit then
   flag-start flag? 0= if exit then
-  in-number 1 seq+ dup receive-next !  dup taken !  window-end !
+  in-number 1 seq+ dup receive-next !  dup taken !  dup first-byte !  window-end !
   in-confirms dup confirmed !  dup send-next !  repair-end !
   option-size max-segment min 64 max far-size !
   in-data segment-window net-w@ far-window !

@@ -121,7 +121,8 @@ and the window with a simulated mouse, in the kernel and in its process</td></tr
 <tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, and the clock application: its angles, its window and its process</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files</td></tr>
 <tr><th>The whole system</th><th></th></tr>
-<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, also lost and damaged ones</td></tr>
+<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, also lost and damaged ones, processes that use the network, and what its
+server may do</td></tr>
 <tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, also in a bad network and with another
 side that violates the protocol</td></tr>
 <tr><td><a href="source/tests/web.fs.html"><code>web</code></a></td><td>The page viewer: addresses, damaged pages, and the
@@ -159,6 +160,8 @@ skips the rest of the line, which may contain a test.</p>
 <li>Delete the files that a test has written, so that they do not change the result of later ones.</li>
 <li>Do not measure exact times or count how often tasks switch, as this depends on the computer. Wait until
 something has happened.</li>
+<li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in it. That process only knows words from before
+<code>test-network</code>, which starts it.</li>
 <li>Look at each new test failing once, for example without the change that it is for.</li>
 <li>Keep lines under 200 characters. The prompt does not take more.</li>
 <li>A new file also needs a place in <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and in the table above.</li>

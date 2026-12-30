@@ -18,6 +18,7 @@
 240 offset: process-started              \ whether START-IN-PROCESS has started its word
 248 offset: process-not-yet              \ whether its last service has to be tried again
 256 offset: process-server               \ for servers.fs
+264 offset: process-number               \ not used again for another one, unlike the address
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
 
@@ -118,7 +119,7 @@ false value only-servers
     state-free of endof  state-held of endof  -1 process end-run
   endcase ;
 \ What the kernel has kept for a process has to go with it: servers.fs, sharing.fs.
-4 cells buffer: when-ended  0 value when-ended-count
+8 cells buffer: when-ended  0 value when-ended-count
 : when-process-ends ( xt -- ) \ process --
   when-ended-count cells when-ended + !  1 +to when-ended-count ;
 : end-process ( process -- )
@@ -126,6 +127,7 @@ false value only-servers
     dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-server help-processes help-servers schedule-servers process-exists? process-next process-ready process-state
+export process-server process-number process-exists? process-next process-ready process-state
+export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

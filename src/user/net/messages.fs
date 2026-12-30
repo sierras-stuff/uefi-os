@@ -5,8 +5,6 @@
 \ last one, so a definition with them reads like the description of the message:
 \
 \   kind put-w  our-mac put-mac  our-address put-l
-\
-\ There is only one place for all tasks, so these are for words that begin with ALONE.
 
 6 constant mac-bytes
 : move-mac ( from to -- ) mac-bytes move ;

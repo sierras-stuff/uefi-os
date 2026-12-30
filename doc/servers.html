@@ -54,6 +54,8 @@ answer. The word for asking is the same in the kernel and in a process, and a se
 If the whole process ends, whoever waits gets the error <q>the server has ended</q>, and the next question starts it again. All that it has kept in its variables is lost
 then.</p>
 <p><a href="words.html#tell-server"><code>tell-server</code></a> does not wait, and gets no answer.</p>
+<p>A server that keeps something for others can ask for <a href="words.html#message-sender"><code>message-sender</code></a>, and later with <a href="words.html#sender-exists%3F"><code>sender-exists?</code></a> whether that process still exists. A server that cannot
+answer yet must not wait, or all others would have to. The <a href="network.html#server">network</a> shows how it can do without.</p>
 
 <h2 id="messages">Messages</h2>
 <p><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a> keeps the messages in memory that only the kernel can reach. Each has up to 2048 bytes of text. The server gets a copy, so nothing can change
@@ -63,7 +65,7 @@ while it looks at it, and it does not learn any address of the kernel. Servers a
 <tr><td><code>message-sent</code></td><td>The server has not seen it yet. It gets the oldest first</td></tr>
 <tr><td><code>message-taken</code></td><td>The server works on it</td></tr>
 <tr><td><code>message-answered</code>, <code>message-refused</code></td><td>The answer or an error is there, and the sender can get it</td></tr>
-<tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. The memory can be used again when it is needed</td></tr>
+<tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. It stays until the next message of that task</td></tr>
 </table>
 <p>There is room for 32 messages, and one sender can have 8 that have not been read. After that, a process has to wait with the next one, and in the kernel it is an error.
 The kernel waits 5 seconds for an answer at most, because the desktop would stand still. Then it ends the server.</p>
@@ -104,6 +106,8 @@ A server can have four interrupts, which are counted together. <a href="words.ht
 <p><strong>What cannot wait.</strong> A server gets no time while a word runs that lets nothing else in. If a device cannot keep its data for so long, <a href="words.html#collects"><code>collects</code></a> names a
 word of the kernel that fetches it during the interrupt. The server gets the data later, with a service. Its interrupts then stay off until it waits for the first time, so that it can set up
 the device and read the answers.</p>
+<p><strong>Other events.</strong> <a href="words.html#wakes-on"><code>wakes-on</code></a> names a word of the kernel that says whether there is something to do, for a server that waits for more than messages and
+interrupts. The one for the <a href="network.html#server">network</a> looks for frames, and at the time.</p>
 <p>Processes only go on while some word calls <code>schedule</code>. At the text prompt, no word does. For servers with an interrupt, <a href="words.html#watch-server"><code>watch-server</code></a> starts a
 task that does it when an interrupt or a message has come (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts it as well.</p>
 <p>The same task starts a watched server again, one second after an error has ended it (<a href="source/src/kernel/system/messages.fs.html#revive"><code>revive</code></a>). After five times it gives up. A server that ends without

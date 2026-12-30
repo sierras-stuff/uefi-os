@@ -107,6 +107,7 @@ here constant kinds-end
 \ ---- The command
 
 0 value wanted-kind  0 value wanted-server
+0 value dns-ms                           \ how long the answer took
 create back-name 32 allot
 \ The name that belongs to an address is found with a name made of the address, which has the
 \ numbers in reverse order.
@@ -132,8 +133,16 @@ create back-name 32 allot
   10 header-w s" also:" .facts
   2 header-w $200 and if cr ." There is more, but it does not fit in one message." then
   cr ." from " dns-server .address ."  in " dns-ms 0 .r ."  ms" cr ;
-: show-answer ( text length kind server -- )
-  to dns-server 1232 make-question  ask-server .answer ;
+
+\ Whatever a name server sends is only read in a process. That one gets a copy of the variables here, so
+\ it has the answer without asking for it.
+: in-own-process ( xt -- )
+  process { shower }  0 0 rot shower ['] in-process catch  shower end-process  throw ;
+: show-answer ( name length kind server -- )
+  dup >r query-names r>  alone { text length ms server }
+  server to dns-server  ms to dns-ms  length max-message min to length
+  text dns-answer length move  dns-answer to dns-start  dns-answer length + to dns-end
+  ['] .answer in-own-process ;
 
 : server-option ( -- ) \ "@" and the name of one, if that comes next
   >in @ parse-name                       \ before text length
@@ -142,12 +151,12 @@ create back-name 32 allot
 : kind-option ( -- ) \ what is no kind is the next command
   >in @ parse-name find-kind if to wanted-kind drop else >in ! then ;
 : read-and-dig ( "name" "kind" "@server" -- )
-  need-network  name-server to wanted-server
+  network-status drop nip nip nip to wanted-server         \ the usual one
   server-option  host-name
   2dup text>address if nip nip name-of-address 12 else 1 then to wanted-kind
   server-option kind-option server-option
   wanted-server 0= abort" there is no name server"
-  wanted-kind wanted-server ['] show-answer with-dns ;
+  wanted-kind wanted-server show-answer ;
 : dig ( "name" "kind" "@server" -- )
   base @ >r decimal  ['] read-and-dig catch  r> base ! throw ;
 

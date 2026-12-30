@@ -41,11 +41,17 @@ messages max-messages message-bytes * erase
   dup message-state @ message-taken = if false swap message-wanted ! else free-message then ;
 : free-place ( -- message | 0 )
   max-messages 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
-\ Those of tasks that were stopped while they waited, and answers that tasks have read
+\ Those of tasks that were stopped while they waited, or after they read the answer
 : free-lost ( -- )
   max-messages 0 do
-    i nth-message dup message-state @ message-kept =
-    over message-from @ dup process-exists? swap task-exists? or 0= or if forget-message else drop then
+    i nth-message dup message-from @ dup process-exists? swap task-exists? or
+    if drop else forget-message then
+  loop ;
+\ The answer that a task has read stays until it sends the next message.
+: free-read { sender -- }
+  max-messages 0 do
+    i nth-message dup message-state @ message-kept =  over message-from @ sender = and
+    if free-message else drop then
   loop ;
 
 \ ---- Sending. This returns 0 if there is no room for now.
@@ -54,7 +60,7 @@ messages max-messages message-bytes * erase
   length 0 mail-size 1+ within 0= abort" that message is too long"
   server start-server
   server server-process @ sender = abort" a server cannot ask itself"
-  sender unread-from max-unread = if 0 exit then
+  sender free-read  sender unread-from max-unread = if 0 exit then
   free-place to message
   message 0= if free-lost free-place to message then
   message 0= if 0 exit then
@@ -75,7 +81,7 @@ messages max-messages message-bytes * erase
   dup message-text over message-length @ rot message-code @ ;
 
 \ In the kernel. Tasks and the desktop would wait forever for a server that hangs, so there is a limit.
-\ The text of the answer stays until the next message.
+\ The text of the answer stays until the next message of this task.
 5000 value answer-patience
 : await { message | end -- }
   uptime answer-patience + to end
@@ -95,7 +101,9 @@ messages max-messages message-bytes * erase
   server server-process @ to process
   process alive? 0= if false exit then
   process process-state @ state-waiting <> if true exit then
-  server server-pending if true exit then  process message-sent oldest-to 0<> ;
+  server server-pending if true exit then
+  server server-event @ ?dup if execute if true exit then then
+  process message-sent oldest-to 0<> ;
 : servers-busy? ( -- flag )
   alone false server-count 0 ?do i nth-server server-busy? or loop ;
 
@@ -196,6 +204,19 @@ messages max-messages message-bytes * erase
 3 0 ' answer-message-for service-by answer-message
 1 0 ' refuse-message-for service-by refuse-message
 
+\ Who has sent the message: 0 for the kernel, or the number of a process, or -1 if that has ended. A server
+\ that keeps something for others can ask whether that process still exists.
+: message-sender ( -- n ) wait-message ;
+: sender-exists? ( n -- flag ) wait-message ;
+: message-sender-for ( -- n )
+  current-message message-from @ dup 0= if drop -1 exit then
+  dup process-exists? if process-number @ else drop 0 then ;
+: sender-exists-for ( n -- flag )
+  first-process @ begin dup while 2dup process-number @ = if 2drop true exit then process-next @ repeat
+  nip ;
+0 1 ' message-sender-for service-by message-sender
+1 1 ' sender-exists-for service-by sender-exists?
+
 \ Waits for either: an interrupt, or a message, and then returns 0
 : wait-event ( -- interrupts ) wait-interrupt ;
 : wait-event-for ( -- n )
@@ -218,5 +239,6 @@ messages max-messages message-bytes * erase
   loop ;
 ' drop-messages when-process-ends
 
-export post-message await-answer wait-message message? answer-message refuse-message wait-event
+export post-message await-answer message-sender sender-exists?
+export wait-message message? answer-message refuse-message wait-event
 export watch-server attend-drivers

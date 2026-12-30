@@ -132,20 +132,9 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
 <tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>What the driver of the keyboard and the mouse can ask the kernel for</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
-<tr><td><a href="source/src/kernel/net/main.fs.html"><code>src/kernel/net/main.fs</code></a></td><td>The network: its wordlist and its files</td></tr>
+<tr><td><a href="source/src/kernel/net/main.fs.html"><code>src/kernel/net/main.fs</code></a></td><td>The kernel's part of the network, and the wordlist for all of it</td></tr>
 <tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Network card</td></tr>
-<tr><td><a href="source/src/kernel/net/messages.fs.html"><code>src/kernel/net/messages.fs</code></a></td><td>Writing messages part by part</td></tr>
-<tr><td><a href="source/src/kernel/net/ethernet.fs.html"><code>src/kernel/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
-<tr><td><a href="source/src/kernel/net/ip.fs.html"><code>src/kernel/net/ip.fs</code></a></td><td>Packets, echoes</td></tr>
-<tr><td><a href="source/src/kernel/net/udp.fs.html"><code>src/kernel/net/udp.fs</code></a></td><td>Messages</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp.fs.html"><code>src/kernel/net/tcp.fs</code></a></td><td>Connections: their memory and segments</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp-send.fs.html"><code>src/kernel/net/tcp-send.fs</code></a></td><td>Connections: what to send, and when again</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp-receive.fs.html"><code>src/kernel/net/tcp-receive.fs</code></a></td><td>Connections: what arrives</td></tr>
-<tr><td><a href="source/src/kernel/net/connect.fs.html"><code>src/kernel/net/connect.fs</code></a></td><td>Connections: the words for programs</td></tr>
-<tr><td><a href="source/src/kernel/net/dhcp.fs.html"><code>src/kernel/net/dhcp.fs</code></a></td><td>Getting an address</td></tr>
-<tr><td><a href="source/src/kernel/net/dns.fs.html"><code>src/kernel/net/dns.fs</code></a></td><td>Names of computers</td></tr>
-<tr><td><a href="source/src/kernel/net/network.fs.html"><code>src/kernel/net/network.fs</code></a></td><td>The task of the network, <code>ping</code> and others</td></tr>
-<tr><td><a href="source/src/kernel/net/dig.fs.html"><code>src/kernel/net/dig.fs</code></a></td><td><code>dig</code></td></tr>
+<tr><td><a href="source/src/kernel/net/frames.fs.html"><code>src/kernel/net/frames.fs</code></a></td><td>Exchanging frames with the server for the network</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
 <tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>What both sides of a window in a process need</td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
@@ -182,6 +171,13 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Asking servers, and answering</td></tr>
+<tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
+<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
+<tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
+<tr><td><a href="source/src/common/net/addresses.fs.html"><code>src/common/net/addresses.fs</code></a></td><td>Addresses as text</td></tr>
+<tr><td><a href="source/src/common/net/network.fs.html"><code>src/common/net/network.fs</code></a></td><td>Requests, sockets and connections</td></tr>
+<tr><td><a href="source/src/common/net/commands.fs.html"><code>src/common/net/commands.fs</code></a></td><td><code>network</code>, <code>host</code>, <code>ping</code></td></tr>
+<tr><td><a href="source/src/common/net/dig.fs.html"><code>src/common/net/dig.fs</code></a></td><td><code>dig</code></td></tr>
 <tr><td><a href="source/src/common/assembler/main.fs.html"><code>src/common/assembler/main.fs</code></a></td><td>The assembler: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/common/assembler/code.fs.html"><code>src/common/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
 <tr><td><a href="source/src/common/assembler/operands.fs.html"><code>src/common/assembler/operands.fs</code></a></td><td>What stands behind an instruction</td></tr>
@@ -204,6 +200,20 @@ similar widgets</td></tr>
 <h3 id="files-user">Processes</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The server for the network: loads its files</td></tr>
+<tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames from the kernel and to it</td></tr>
+<tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>Writing messages part by part</td></tr>
+<tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
+<tr><td><a href="source/src/user/net/ip.fs.html"><code>src/user/net/ip.fs</code></a></td><td>Packets, echoes</td></tr>
+<tr><td><a href="source/src/user/net/handles.fs.html"><code>src/user/net/handles.fs</code></a></td><td>Who has which socket or connection</td></tr>
+<tr><td><a href="source/src/user/net/udp.fs.html"><code>src/user/net/udp.fs</code></a></td><td>Messages</td></tr>
+<tr><td><a href="source/src/user/net/dhcp.fs.html"><code>src/user/net/dhcp.fs</code></a></td><td>Getting an address</td></tr>
+<tr><td><a href="source/src/user/net/dns.fs.html"><code>src/user/net/dns.fs</code></a></td><td>Names of computers</td></tr>
+<tr><td><a href="source/src/user/net/tcp.fs.html"><code>src/user/net/tcp.fs</code></a></td><td>Connections: their memory and segments</td></tr>
+<tr><td><a href="source/src/user/net/tcp-send.fs.html"><code>src/user/net/tcp-send.fs</code></a></td><td>Connections: what to send, and when again</td></tr>
+<tr><td><a href="source/src/user/net/tcp-receive.fs.html"><code>src/user/net/tcp-receive.fs</code></a></td><td>Connections: what arrives</td></tr>
+<tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>Connections: what programs can ask for</td></tr>
+<tr><td><a href="source/src/user/net/server.fs.html"><code>src/user/net/server.fs</code></a></td><td>Requests, and the loop of the server</td></tr>
 <tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
 <tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
 <tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Keys to characters</td></tr>

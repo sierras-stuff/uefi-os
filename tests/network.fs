@@ -9,15 +9,26 @@ hex cr $0a09004d .address decimal cr
 \ expect: 10.9.0.77
 
 \ Nothing is sent before something needs the network. Then DHCP gives the OS an address.
-net-words internals
-T{ card-works network-task our-address -> false 0 0 }T
+net-words internals system-words internals
+: open-sockets 0 max-sockets 0 do i socket socket-port @ if 1+ then loop ;
+: socket-of ( handle -- socket ) handle-place max-connections - socket ;
+: waiting-in ( handle -- n ) socket-of waiting ;
+: port-of ( handle -- port ) socket-of socket-port @ ;
+: gate-entry $0a090001 find-neighbour ;
+: forget-gate 0 gate-entry neighbour-address ! ;
+: miscount ( -- ) 100000 0 0 wait-frames drop ;
+: distrust-gate 0 gate-entry neighbour-time ! ;
+test-network
+T{ card-user network-server server-process @ -> 0 0 }T
 network
 \ expect: address       10.9.0.77
 \ expect: network mask  255.255.255.0
 \ expect: gateway       10.9.0.1
 \ expect: name server   10.9.0.1
 \ expect: network card  52:54:00:12:34:56
-T{ card-works network-alive? 68 find-socket -> true true 0 }T
+network-server server-process @ constant first-server
+T{ card-user first-server = 68 1 1 ' find-socket there -> true 0 }T
+' gateway there@ to gateway
 
 \ Names. An answer can have another name first. A question that gets lost is asked again.
 host gate.test
@@ -34,8 +45,7 @@ host loop.test
 \ expect: error: the name server sent something wrong
 host two..dots
 \ expect: error: that is not the name of a computer
-: open-sockets 0 max-sockets 0 do i socket socket-port @ if 1+ then loop ;
-T{ open-sockets -> 0 }T
+T{ ' open-sockets there@ -> 0 }T
 
 \ DIG shows what a name server says. The kind can be in small letters, and comes after the name.
 dig gate.test
@@ -102,7 +112,7 @@ dig short.test
 \ expect: error: the name server sent something wrong
 dig
 \ expect: error: say which computer: its name or address
-T{ open-sockets dns-user -> 0 0 }T
+T{ ' open-sockets there@ -> 0 }T
 
 \ Two tasks that ask at the same time get their own answers.
 variable right  0 right !
@@ -134,11 +144,12 @@ T{ big 1473 gateway 7 s ' send-udp catch nip nip nip nip nip -> -1 }T
 T{ s" with options" s" options" order get text= -> true }T
 
 \ A socket keeps eight messages, and drops more. A port has only one.
-T{ s release s" many 12" order 100 ms s waiting -> 8 }T
-T{ get s" message 0" text= get s" message 1" text= s waiting -> true true 7 }T
+: waiting? ( -- n ) s 1 1 ['] waiting-in there ;
+T{ s" many 12" order 100 ms waiting? -> 8 }T
+T{ get s" message 0" text= get s" message 1" text= waiting? -> true true 6 }T
 : rest 0 begin 0 s receive-udp while 2drop 2drop 1+ repeat ;
 T{ rest -> 6 }T
-T{ s socket-port @ ' open-udp catch nip -> -1 }T
+T{ s 1 1 ' port-of there ' open-udp catch nip -> -1 }T
 \ expect: error: that port is in use already
 T{ 70000 ' open-udp catch nip -> -1 }T
 \ expect: error: a port is a number up to 65535
@@ -147,17 +158,52 @@ T{ 70000 ' open-udp catch nip -> -1 }T
 T{ s" echo 56" order get s" echo is right" text= s" echo 1472" order get s" echo is right" text= -> true true }T
 T{ s" echo 0" order get s" echo is right" text= s" echo 33" order get s" echo is right" text= -> true true }T
 
+\ Processes use the network with the same words. The last one leaves its socket open.
+: in-user ( i*x in out xt -- j*x ) process >r r@ ['] in-process catch  r> end-process throw ;
+: echo-there ( -- flag )
+  0 open-udp { mine } s" from there" $0a090001 7 mine send-udp
+  2000 mine receive-udp if 2drop s" from there" text= else false then  mine close-udp ;
+T{ 0 1 ' echo-there in-user -> true }T
+: found-there ( -- address ) s" far.test" find-address ;
+T{ 0 1 ' found-there in-user -> $c0000205 }T
+: leaves-open ( -- ) 0 open-udp drop ;
+T{ ' open-sockets there@ 0 0 ' leaves-open in-user ' open-sockets there@ swap - -> 1 }T
+T{ 2500 ms ' open-sockets there@ -> 1 }T
+\ A socket of the kernel is none for a process.
+: steals ( socket -- ) 1 no-data net-close-udp ask-network 2drop drop ;
+s 1 0 ' steals in-user
+\ expect: error: that socket is not open
+
+\ The card is only for the server, and that one gets nothing by asking for more frames than there are.
+0 0 ' open-card in-user
+\ expect: error: this process is not a server
+: other-server open-card drop ;
+server: impostor other-server
+: ask-impostor here 0 1 impostor ask-server ;
+ask-impostor
+\ expect: error: this server may not use the network card
+\ expect: error: the server has ended
+0 0 ' miscount there
+\ expect: error: the server for the network has lost count
+T{ gateway echo nip -> true }T
+\ Requests that make no sense
+: ask-badly ( n kind -- ) >r 1 no-data r> ask-network 2drop drop ;
+1 99 ask-badly
+\ expect: error: the network knows no such request
+1 net-send-udp ask-badly
+\ expect: error: that request is too short
+
 \ What is damaged, cut off, for others, or only a part never arrives.
-T{ s" bad" order get s" the good one" text= 50 ms s waiting -> true 1 }T
+T{ s" bad" order get s" the good one" text= 50 ms waiting? -> true 0 }T
 T{ rest -> 0 }T
 
 \ Frames with random damage. Afterwards everything still works.
 s" random 1500" order 400 ms
-T{ rest drop network-alive? gateway echo nip -> true true }T
+T{ rest drop gateway echo nip network-server server-process @ first-server = -> true true }T
 
 \ The first frames get lost. ARP asks again.
-T{ 0 gateway find-neighbour neighbour-time ! s" lose 1" order -> }T
-T{ 0 gateway find-neighbour neighbour-address ! gateway echo nip -> true }T
+T{ 0 0 ' distrust-gate there s" lose 1" order -> }T
+T{ 0 0 ' forget-gate there gateway echo nip -> true }T
 
 \ More frames than there is memory for at a time, in both directions
 : many-echoes 0 300 0 do gateway echo if drop 1+ then loop ;
@@ -166,8 +212,8 @@ T{ many-echoes -> 300 }T
 T{ flood gateway echo nip -> true }T
 
 \ When half of the time is over, it asks to keep the address, and gets a new one at the end.
-T{ uptime 1- to renew-at need-network renew-at uptime - 1700000 > our-address -> true $0a09004d }T
-T{ uptime 1- to lease-end need-network lease-end uptime - 3500000 > our-address -> true $0a09004d }T
+T{ uptime 1- ' renew-at there! need-network ' renew-at there@ uptime - 1700000 > ' our-address there@ -> true $0a09004d }T
+T{ uptime 1- ' lease-end there! need-network ' lease-end there@ uptime - 3500000 > ' our-address there@ -> true $0a09004d }T
 
 \ Another task can use the network at the same time.
 variable others  0 others !
@@ -175,7 +221,7 @@ variable others  0 others !
 T{ ' other-task start-task many-echoes swap finish others @ -> 300 50 }T
 
 \ An address without DHCP
-T{ $0a090050 $ffffff00 0 0 use-address gateway our-address -> 0 $0a090050 }T
+T{ $0a090050 $ffffff00 0 0 use-address ' gateway there@ ' our-address there@ -> 0 $0a090050 }T
 host gate.test
 \ expect: error: there is no name server
 ping 192.0.2.5
@@ -187,4 +233,14 @@ s close-udp
 T{ pages-free 0 open-udp close-udp pages-free = -> true }T
 0 s receive-udp
 \ expect: error: that socket is not open
+\ After an error in the server, it starts again, with a new address. What was open is lost.
+0 open-udp to s
+network-server stop-server
+T{ card-user 0 -> 0 0 }T
+0 s receive-udp
+\ expect: error: that socket is not open
+T{ gateway echo nip -> true }T
+s close-udp
+\ expect: error: that socket is not open
+normal-network
 default-words

@@ -45,6 +45,7 @@ struct process {
     /* Only for Forth: whether START-IN-PROCESS has started the word, whether the last service has to
      * be tried again, and the server that it is, or 0 (servers.fs) */
     cell started, not_yet, server;
+    cell number;                /* Never used again, unlike the address */
     struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
@@ -63,6 +64,7 @@ _Static_assert(offsetof(struct process, ready) == 192, "layout");
 _Static_assert(offsetof(struct process, next) == 200, "layout");
 _Static_assert(offsetof(struct process, processor) == 232, "layout");
 _Static_assert(offsetof(struct process, server) == 256, "layout");
+_Static_assert(offsetof(struct process, number) == 264, "layout");
 
 bool user_mode;
 
@@ -217,6 +219,7 @@ static void free_process(struct process *p)
 /* NEW-PROCESS ( -- process ) */
 WORD(w_new_process)
 {
+    static cell last_number;
     struct process *p = pages_alloc(1);
 
     if (p && !fill_process(p)) {
@@ -226,6 +229,7 @@ WORD(w_new_process)
     if (!p)
         fail("there is not enough memory for a process");
     set_variables(p);
+    p->number = ++last_number;
     *link_to(NULL) = p;
     push((cell)p);
 }

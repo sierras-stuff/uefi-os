@@ -17,6 +17,8 @@ structure
   max-irqs cells bytes: server-irqs
   cell: server-collector                 \ a word of the kernel that runs in its interrupts, or 0
   cell: server-input                     \ whether it can type keys and move the mouse
+  cell: server-network                   \ whether it can use the network card
+  cell: server-event                     \ a word that says whether there is something to do, or 0
   cell: server-watched                   \ whether the kernel starts it again if it fails
   cell: server-failures  cell: server-retry              \ how often it has, and when to start it
   cell: server-device                    \ the address of its registers, and how many pages these are
@@ -54,6 +56,9 @@ max-servers server-size table: nth-server
 \ This word runs in the kernel, during the interrupt. It must be short, like any that CONNECT-IRQ gets.
 : collects ( xt -- ) last-server server-collector ! ;
 : uses-input ( -- ) true last-server server-input ! ;
+: uses-network ( -- ) true last-server server-network ! ;
+\ For a server that does not only wait for messages and interrupts: a word of the kernel, which returns a flag
+: wakes-on ( xt -- ) last-server server-event ! ;
 \ The registers must not be in a page with anything else. A device that writes to memory on its own can
 \ reach all of it, whatever its driver is allowed to do.
 : uses-device ( address bytes -- )
@@ -109,5 +114,5 @@ max-servers server-size table: nth-server
 0 1 ' interrupts-for service-by interrupts
 0 1 ' wait-interrupt-for service-by wait-interrupt
 
-export server: uses-ports uses-interrupt collects uses-input uses-device
+export server: uses-ports uses-interrupt collects uses-input uses-network uses-device wakes-on
 export start-server stop-server interrupts wait-interrupt

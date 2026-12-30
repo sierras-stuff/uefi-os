@@ -1,5 +1,8 @@
 \ The network card. This is the virtual one of QEMU and others, called virtio, which is much simpler
 \ than real ones: it reads the places of the frames from shared memory.
+\
+\ The protocols are a server in user mode (user/net), and the card stays here, because it writes to memory
+\ on its own: whoever tells it where can change all of it. The server only gets the memory of the frames.
 
 \ ---- Finding its registers. There are several groups. For each, the settings of the device
 \ have an item that says in which area the group is, and where. The items form a list.
@@ -34,21 +37,14 @@
 40 register: queue-given
 48 register: queue-returned
 
-\ ---- Queues, one for each direction. The memory of a queue has a table of frames, a ring in
-\ which the driver gives frames to the card, and a ring in which it returns them. The counts of
-\ these go up forever, in 16 bits.
+\ ---- Queues, one for each direction. A queue has a table of frames, a ring in which the kernel gives
+\ frames to the card, and a ring in which the card returns them. The counts of these go up forever, in 16
+\ bits. Only the kernel can reach a queue.
 
 32 constant queue-length
-2048 constant frame-room                 \ memory for one frame, and for what is before it
-12 constant before-frame                 \ bytes about features that are not used
-1518 constant max-frame
    0 offset: frame-table                 \ a slot for each
 1024 offset: given                       \ flags, count, numbers of frames
 2048 offset: returned                    \ flags, count; for each: number and length
-
-0 value receive-queue  0 value send-queue
-0 value receive-bell   0 value send-bell           \ writing there wakes the card
-0 value received  0 value sent           \ how many have been dealt with
 
 structure
   cell: slot-address
@@ -57,20 +53,20 @@ structure
   2 +                                    \ for frames in several pieces, which are not used
 end-structure slot-bytes
 : slot-of ( n queue -- slot ) frame-table swap slot-bytes * + ;
-
-: frame-memory ( n queue -- address ) 4096 + swap frame-room * + ;
-: given-count    ( queue -- n ) given 2 + w@ ;
-: returned-count ( queue -- n ) returned 2 + w@ ;
 : count- ( a b -- n ) - $ffff and ;
+: returned-count ( queue -- n ) returned 2 + w@ ;
+: returned-frame ( n queue -- address ) returned 4 + swap queue-length mod 8 * + ;
 : give { n queue | count -- }
-  queue given-count to count
+  queue given 2 + w@ to count
   n  queue given 4 + count queue-length mod 2* +  w!
   count 1+ queue given 2 + w! ;          \ the card may use it from here on
 
-: fill-table { flags queue | slot -- }
+: new-queue ( old -- queue )
+  ?dup 0= if 1 pages dup 0= abort" there is no memory for the network" then  dup 4096 erase ;
+: fill-table { rooms flags queue | slot -- } \ rooms: the memory of the frames
   queue-length 0 do
     i queue slot-of to slot
-    i queue frame-memory slot slot-address !
+    rooms i frame-room * + slot slot-address !
     frame-room slot slot-length l!  flags slot slot-flags w!
   loop ;
 : start-queue { queue n bells bell-distance -- bell }
@@ -82,14 +78,13 @@ end-structure slot-bytes
   queue returned queue-returned address!
   queue-bell w@ bell-distance * bells +  1 queue-enabled w! ;
 
+0 value receive-queue  0 value send-queue
+0 value receive-bell   0 value send-bell           \ writing there wakes the card
+
 \ ---- Starting the card
 
-create our-mac 8 allot
-false value card-works
-: queue-pages ( -- n ) queue-length frame-room * 4096 / 1+ ;
-: new-queue ( old -- queue )
-  ?dup 0= if queue-pages pages dup 0= abort" there is no memory for the network" then
-  dup queue-pages 4096 * erase ;
+0 value card-user                        \ the process of the server that has the card, or 0
+0 value board                            \ the memory that both use, see user/net/frames.fs
 : add-status ( n -- ) card-status c@ or card-status c! ;
 : choose-features ( -- ) \ only those that are needed: 5 has the address, and 32 is this design
   0 offered-choice l!  offered-features l@ $20 and  0 wanted-choice l!  wanted-features l!
@@ -98,55 +93,31 @@ false value card-works
   card-status c@ 8 and 0= abort" this network card needs a newer driver" ;
 : read-mac ( device -- )
   4 map-group dup 0= abort" the network card has no address"
-  6 0 do dup i + c@ our-mac i + c! loop drop ;
+  6 0 do dup i + c@ board board-mac i + c! loop drop ;
 
-: start-card ( -- )
-  undisturbed card-works if exit then
-  find-card { device | bells bell-distance }
-  device 0< abort" there is no network card"
-  device enable-device
-  device 1 map-group dup 0= abort" this network card needs an older driver" to card-registers
-  0 card-status c!                       \ forgets what the firmware did
+\ Resetting the card also ends its access to memory, which can be freed then.
+: reset-card ( -- )
+  0 card-status c!
   uptime begin card-status c@ while
     dup too-late? abort" the network card does not start"
-  repeat drop
+  repeat drop ;
+: stop-card ( -- )
+  0 to card-user  card-registers if reset-card then
+  board if board unshare-memory  0 to board then ;
+
+: start-card { server | device bells bell-distance -- }
+  find-card to device  device 0< abort" there is no network card"
+  device enable-device
+  device 1 map-group dup 0= abort" this network card needs an older driver" to card-registers
+  stop-card
+  board-pages server share-pages to board
   1 add-status  2 add-status  choose-features  device read-mac
   receive-queue new-queue to receive-queue  send-queue new-queue to send-queue
-  0 to received  0 to sent
-  2 receive-queue fill-table             \ the card writes to these
-  0 send-queue fill-table
+  board receive-rooms 2 receive-queue fill-table           \ the card writes to these
+  board send-rooms    0 send-queue    fill-table
   device 2 map-group to bells  device device 2 find-group 16 + pci@ to bell-distance
   receive-queue 0 bells bell-distance start-queue to receive-bell
   send-queue 1 bells bell-distance start-queue to send-bell
   4 add-status
   queue-length 0 do i receive-queue give loop  0 receive-bell w!
-  true to card-works ;
-
-\ ---- Frames. All of these are for words that begin with ALONE.
-
-\ What has arrived. Only one task may read it, and says when it is done with a frame.
-: frame-waiting? ( -- flag ) receive-queue returned-count received <> ;
-: next-returned ( -- address ) received queue-length mod 8 * receive-queue returned 4 + + ;
-: next-frame ( -- frame length )
-  next-returned dup l@ queue-length mod receive-queue frame-memory before-frame +
-  swap 4 + l@ frame-room min before-frame - 0 max ;
-: frame-done ( -- )
-  next-returned l@ queue-length mod receive-queue give  0 receive-bell w!
-  received 1+ $ffff and to received ;
-
-\ A frame is put together at FRAME, and then sent. If the card still has all that it was given,
-\ the frame is lost, as can happen anywhere in a network. Words that can wait for room do so before,
-\ without ALONE, because what arrives has to be read meanwhile.
-0 value frame
-create lost-frame frame-room allot
-: room? ( -- flag ) sent send-queue returned-count count- queue-length < ;
-: new-frame ( -- )
-  room? if sent queue-length mod send-queue frame-memory else lost-frame then
-  before-frame + to frame ;
-: send-frame ( length -- )
-  undisturbed { length | n }
-  frame before-frame - lost-frame = if exit then
-  length 60 < if frame length + 60 length - erase  60 to length then     \ no frame is shorter
-  sent queue-length mod to n
-  length before-frame + n send-queue slot-of slot-length l!
-  n send-queue give  sent 1+ $ffff and to sent  1 send-bell w! ;
+  server server-process @ to card-user ;

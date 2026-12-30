@@ -36,8 +36,7 @@
 <main>
 <h1>Network</h1>
 <p class="lead">The OS can get an address, look up names, answer and ask for echoes (<code>ping</code>), exchange
-messages with UDP, and open connections with TCP. All of this is Forth, in the folder
-<code>src/kernel/net/</code>.</p>
+messages with UDP, and open connections with TCP. All of this is Forth. The protocols run in user mode, and only the driver of the card is a part of the kernel.</p>
 
 <h2>Using it</h2>
 <pre>network                      shows the address of the OS and that of the gateway
@@ -70,7 +69,8 @@ dig 1.1.1.1                  the name that belongs to an address</pre>
 </table>
 <p>Each line has the name, for how many seconds the fact may be kept, its kind and its content. Other kinds are shown as bytes. In
 texts, a control character appears as its code, such as <code>\027</code>, because it could change the screen.</p>
-<p>In <a href="source/src/kernel/net/dns.fs.html"><code>src/kernel/net/dns.fs</code></a>, <a href="source/src/kernel/net/dns.fs.html#with-dns"><code>with-dns</code></a> lets one task ask at a time, since there is only room for one question.</p>
+<p>Whatever a name server sends is only read in user mode. The <a href="#server">server for the network</a> gets the answer, and <a href="source/src/common/net/dig.fs.html#show-answer"><code>show-answer</code></a> starts a process
+of its own to show it.</p>
 
 <h2 id="messages">Messages from a program</h2>
 <p>A message goes to an address and a port, a number that tells which program there gets it. <a href="words.html#open-udp"><code>open-udp</code></a> returns a
@@ -118,76 +118,96 @@ is the most there can be.</li>
 which it does not have.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
 
-<h2>Layers</h2>
-<p>Each file uses the ones above it.</p>
+<h2 id="server">The server</h2>
+<p>All that arrives from outside is read in user mode, by a <a href="servers.html">server</a>. A mistake there cannot damage the kernel. The network has three parts:</p>
+<table>
+<tr><th>Folder</th><th>What it does</th></tr>
+<tr><td><code>src/kernel/net/</code></td><td>Drives the card, and exchanges frames with the server</td></tr>
+<tr><td><code>src/user/net/</code></td><td>The server: all protocols, and what is open</td></tr>
+<tr><td><code>src/common/net/</code></td><td>The words for programs and the commands. They work in the kernel and in processes, and send requests to the server</td></tr>
+</table>
+<p>Others need the server, too, so it must not wait. If something is not ready, such as the answer of a name server, it does what it can for now, for example asks again, and
+answers <a href="source/src/common/net/requests.fs.html#later-code"><code>later-code</code></a>. Whoever has asked sends the same request again a millisecond later, until there is an answer or an error. So the server does not
+have to know who is waiting, and forgets a question to a name server that nobody asks for any more. Inside the server, <a href="source/src/user/net/frames.fs.html#later"><code>later</code></a> throws an error that
+<a href="source/src/user/net/server.fs.html#network-reply"><code>network-reply</code></a> turns into this answer.</p>
+<p>Sockets and connections are known by numbers, their handles, which are never used again. A process cannot use what another one has opened, and what it has opened is closed
+when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>).</p>
+<p>If the server fails, those who wait get the error <q>the server has ended</q>, and the next request starts it again. It then asks for an address, and all that was open is
+lost. An address from <a href="words.html#use-address"><code>use-address</code></a> has to be set again.</p>
 <table>
 <tr><th>File</th><th>What it does</th></tr>
-<tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Drives the card, which sends and receives frames</td></tr>
-<tr><td><a href="source/src/kernel/net/messages.fs.html"><code>src/kernel/net/messages.fs</code></a></td><td>The words that all others write messages with</td></tr>
-<tr><td><a href="source/src/kernel/net/ethernet.fs.html"><code>src/kernel/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
-<tr><td><a href="source/src/kernel/net/ip.fs.html"><code>src/kernel/net/ip.fs</code></a></td><td>IP: packets between networks; ICMP: echoes</td></tr>
-<tr><td><a href="source/src/kernel/net/udp.fs.html"><code>src/kernel/net/udp.fs</code></a></td><td>UDP: messages between programs</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp.fs.html"><code>src/kernel/net/tcp.fs</code></a></td><td>TCP: a connection, its memory, and the segments that are sent</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp-send.fs.html"><code>src/kernel/net/tcp-send.fs</code></a></td><td>What to send, and when to send it again</td></tr>
-<tr><td><a href="source/src/kernel/net/tcp-receive.fs.html"><code>src/kernel/net/tcp-receive.fs</code></a></td><td>What arrives for connections</td></tr>
-<tr><td><a href="source/src/kernel/net/connect.fs.html"><code>src/kernel/net/connect.fs</code></a></td><td>Connections as programs use them</td></tr>
-<tr><td><a href="source/src/kernel/net/dhcp.fs.html"><code>src/kernel/net/dhcp.fs</code></a></td><td>DHCP: gets an address from the network</td></tr>
-<tr><td><a href="source/src/kernel/net/dns.fs.html"><code>src/kernel/net/dns.fs</code></a></td><td>DNS: finds the address of a name</td></tr>
-<tr><td><a href="source/src/kernel/net/network.fs.html"><code>src/kernel/net/network.fs</code></a></td><td>The task that deals with what arrives, and the commands</td></tr>
-<tr><td><a href="source/src/kernel/net/dig.fs.html"><code>src/kernel/net/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
+<tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Finds and starts the card, and has its queues</td></tr>
+<tr><td><a href="source/src/kernel/net/frames.fs.html"><code>src/kernel/net/frames.fs</code></a></td><td>Exchanges frames with the server</td></tr>
+<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>Describes the memory that both use for that</td></tr>
+<tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames, as the server reads and writes them</td></tr>
+<tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>The words that the files below write messages with</td></tr>
+<tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
+<tr><td><a href="source/src/user/net/ip.fs.html"><code>src/user/net/ip.fs</code></a></td><td>IP: packets between networks; ICMP: echoes</td></tr>
+<tr><td><a href="source/src/user/net/handles.fs.html"><code>src/user/net/handles.fs</code></a></td><td>Who has which socket or connection</td></tr>
+<tr><td><a href="source/src/user/net/udp.fs.html"><code>src/user/net/udp.fs</code></a></td><td>UDP: messages between programs</td></tr>
+<tr><td><a href="source/src/user/net/dhcp.fs.html"><code>src/user/net/dhcp.fs</code></a></td><td>DHCP: gets an address from the network</td></tr>
+<tr><td><a href="source/src/user/net/dns.fs.html"><code>src/user/net/dns.fs</code></a></td><td>DNS: finds the address of a name</td></tr>
+<tr><td><a href="source/src/user/net/tcp.fs.html"><code>src/user/net/tcp.fs</code></a></td><td>TCP: a connection, its memory, and the segments that are sent</td></tr>
+<tr><td><a href="source/src/user/net/tcp-send.fs.html"><code>src/user/net/tcp-send.fs</code></a></td><td>What to send, and when to send it again</td></tr>
+<tr><td><a href="source/src/user/net/tcp-receive.fs.html"><code>src/user/net/tcp-receive.fs</code></a></td><td>What arrives for connections</td></tr>
+<tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>What programs can ask for about connections</td></tr>
+<tr><td><a href="source/src/user/net/server.fs.html"><code>src/user/net/server.fs</code></a></td><td>Deals with what arrives, and answers requests</td></tr>
+<tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests</td></tr>
+<tr><td><a href="source/src/common/net/addresses.fs.html"><code>src/common/net/addresses.fs</code></a></td><td>Addresses as text</td></tr>
+<tr><td><a href="source/src/common/net/network.fs.html"><code>src/common/net/network.fs</code></a></td><td>The words for programs</td></tr>
+<tr><td><a href="source/src/common/net/commands.fs.html"><code>src/common/net/commands.fs</code></a></td><td><code>network</code>, <code>host</code> and <code>ping</code></td></tr>
+<tr><td><a href="source/src/common/net/dig.fs.html"><code>src/common/net/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
 </table>
 
 <h2>The card</h2>
-<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in the memory of the OS, one for each
+<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in the memory of the kernel, one for each
 direction. Each has a
 table that says where the memory for 32 frames is. <a href="source/src/kernel/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
 returns it in another, when the frame is sent or filled. <a href="source/src/kernel/net/card.fs.html#start-card"><code>start-card</code></a> finds the registers and sets this up.</p>
-<p>The card makes no interrupts. <a href="source/src/kernel/net/network.fs.html#network-loop"><code>network-loop</code></a> is a <a href="forth.html#tasks">task</a> that looks at the ring at least every millisecond, which
-only takes a look at memory.</p>
+<p>The card writes to memory on its own, so whoever fills these tables could change everything. That is why they stay in the kernel. The server only gets the memory of the
+frames, which it <a href="servers.html#shared">shares</a> with the kernel, so no frame has to be copied. A page called the board says which frames have come and how long they are. The kernel
+does not rely on what the server writes there: it checks each length and each count.</p>
+<p><a href="source/src/kernel/net/frames.fs.html#wait-frames"><code>wait-frames</code></a> is the only <a href="processes.html">service</a> for this. The server says how many frames it has read and written, and waits until there is a new one, a request, or
+something to do at a certain time. The card makes no interrupts. The <a href="servers.html#devices">task for servers</a> looks at the ring at least every millisecond, which only takes a look
+at memory (<a href="source/src/kernel/net/frames.fs.html#network-event%3F"><code>network-event?</code></a>). When the server ends, the kernel resets the card before the memory is used for something else.</p>
 
 <h2>What arrives</h2>
-<p><a href="source/src/kernel/net/network.fs.html#handle-frame"><code>handle-frame</code></a> passes a frame on by its kind, and <a href="source/src/kernel/net/ip.fs.html#open-packet"><code>open-packet</code></a> checks a packet before anything else reads it.
+<p><a href="source/src/user/net/server.fs.html#handle-frame"><code>handle-frame</code></a> passes a frame on by its kind, and <a href="source/src/user/net/ip.fs.html#open-packet"><code>open-packet</code></a> checks a packet before anything else reads it.
 The contents of a frame cannot be trusted, so each length is compared with what has arrived. Frames that are damaged,
 incomplete or meant for another computer are dropped without a message.</p>
-<p>Answers are made at once, in the same turn. <a href="source/src/kernel/net/udp.fs.html#put-message"><code>put-message</code></a> copies messages to their socket, where they wait for the
+<p>Answers are made at once, in the same turn. <a href="source/src/user/net/udp.fs.html#put-message"><code>put-message</code></a> copies messages to their socket, where they wait for the
 program.</p>
 
 <h2>Sending</h2>
-<p>This has two steps, and they must not be mixed:</p>
-<ol>
-<li><a href="source/src/kernel/net/ethernet.fs.html#mac-for"><code>mac-for</code></a> finds the card that the frame has to go to. If it is not known, this asks for it and waits. Other tasks
-have to run meanwhile, above all the one that reads the answer.</li>
-<li>The frame is put together and sent by one word that begins with <a href="words.html#alone"><code>alone</code></a>, because there is only one place for that,
-<a href="source/src/kernel/net/card.fs.html#frame"><code>frame</code></a>.</li>
-</ol>
-<p>Each layer puts its header behind the last one, item by item, with words such as <code>put-w</code> from <a href="source/src/kernel/net/messages.fs.html"><code>src/kernel/net/messages.fs</code></a>.
-So <a href="source/src/kernel/net/ethernet.fs.html#send-arp"><code>send-arp</code></a> or <a href="source/src/kernel/net/dhcp.fs.html#start-dhcp"><code>start-dhcp</code></a> can be read like the description of the message. The lengths and
+<p><a href="source/src/user/net/ethernet.fs.html#mac-for"><code>mac-for</code></a> finds the card that the frame has to go to. If it is not known, this asks for it and says <code>later</code>. Then the frame is put
+together in the next free memory, <a href="source/src/user/net/frames.fs.html#frame"><code>frame</code></a>, and the kernel gives it to the card at the next <code>wait-frames</code>.</p>
+<p>Each layer puts its header behind the last one, item by item, with words such as <code>put-w</code> from <a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a>.
+So <a href="source/src/user/net/ethernet.fs.html#send-arp"><code>send-arp</code></a> or <a href="source/src/user/net/dhcp.fs.html#start-dhcp"><code>start-dhcp</code></a> can be read like the description of the message. The lengths and
 checksums before the data are filled in at the end, when the data is there.</p>
-<p>If the card has no room, the frame is lost. Waiting in the second step would stop the task that reads, and if the other side
-did the same, neither would go on. <a href="source/src/kernel/net/ethernet.fs.html#wait-until"><code>wait-until</code></a> is for all other waiting.</p>
+<p>If the card has no room, the frame is lost, as can happen anywhere in a network. What can wait looks at <a href="source/src/user/net/frames.fs.html#room%3F"><code>room?</code></a> before.</p>
 
 <h2 id="tcp">How a connection works</h2>
 <p>TCP sends text in segments, which can get lost like any packet. Each byte has a number, and the other side confirms up to which one
-it has everything. A program only puts text in a ring in memory or takes it out. The task of the network does everything
-else: at each turn, <a href="source/src/kernel/net/tcp-send.fs.html#serve"><code>serve</code></a> looks at what a connection needs. So nothing has to wait to send, and all changes are made in
-words that begin with <a href="words.html#alone"><code>alone</code></a>.</p>
+it has everything. A program only puts text in a ring in the memory of the server or takes it out. The server does everything
+else: after each event, <a href="source/src/user/net/tcp-send.fs.html#serve"><code>serve</code></a> looks at what a connection needs. While there is one, that
+happens at least every 10 milliseconds. A program that reads says how much it has read so far, so nothing is lost if an answer does not reach it.</p>
 <table>
 <tr><th>Problem</th><th>Response</th></tr>
 <tr><td>A segment is lost</td><td>If the same number is confirmed three times more, the segment after it is missing, and
-<a href="source/src/kernel/net/tcp-send.fs.html#fill-gap"><code>fill-gap</code></a> sends that again. Otherwise <a href="source/src/kernel/net/tcp-send.fs.html#too-late"><code>too-late</code></a> sends all again after some time. That depends on how long answers usually take,
+<a href="source/src/user/net/tcp-send.fs.html#fill-gap"><code>fill-gap</code></a> sends that again. Otherwise <a href="source/src/user/net/tcp-send.fs.html#too-late"><code>too-late</code></a> sends all again after some time. That depends on how long answers usually take,
 and doubles each time. After 8 times, the connection is broken</td></tr>
-<tr><td>Segments arrive in the wrong order</td><td><a href="source/src/kernel/net/tcp-receive.fs.html#keep-early"><code>keep-early</code></a> keeps one part that came too early. If there is a second gap, the other side has
+<tr><td>Segments arrive in the wrong order</td><td><a href="source/src/user/net/tcp-receive.fs.html#keep-early"><code>keep-early</code></a> keeps one part that came too early. If there is a second gap, the other side has
 to send what is after it again</td></tr>
 <tr><td>The other side has no room</td><td>The OS sends only as much as it says. If that is nothing,
-<a href="source/src/kernel/net/tcp-send.fs.html#ask-for-room"><code>ask-for-room</code></a> sends one byte at intervals,
+<a href="source/src/user/net/tcp-send.fs.html#ask-for-room"><code>ask-for-room</code></a> sends one byte at intervals,
 because the message that there is room again could be lost</td></tr>
-<tr><td>The OS has no room</td><td><a href="source/src/kernel/net/tcp.fs.html#update-window"><code>update-window</code></a>
+<tr><td>The OS has no room</td><td><a href="source/src/user/net/tcp.fs.html#update-window"><code>update-window</code></a>
 tells the other side how much the OS can accept, in large steps, so that it does not send
 tiny segments</td></tr>
 <tr><td>The network has no room</td><td>The OS begins with four segments at a time. It sends more as they are confirmed, and
 less after a loss</td></tr>
 <tr><td>A third computer sends forged segments</td><td>Segments with wrong numbers are ignored. The numbers start with a
-<a href="source/src/kernel/net/udp.fs.html#random"><code>random</code></a> one</td></tr>
+<a href="source/src/user/net/udp.fs.html#random"><code>random</code></a> one</td></tr>
 </table>
 <p>Each connection goes through these phases:</p>
 <table>
@@ -202,7 +222,7 @@ if the confirmation was lost</td></tr>
 
 <h2>The address of the OS</h2>
 <p>The address is valid for a limited time. When half of that is over,
-<a href="source/src/kernel/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to keep it, but only when a
+<a href="source/src/user/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to keep it, but only when a
 program
 uses the network. If no program used it before the time ended, the next one that does causes a request for a new address. In
 a network without DHCP, use
@@ -210,7 +230,7 @@ a network without DHCP, use
 
 <h2>Security</h2>
 <p>Nothing is encrypted, and any computer in the same network can pretend to be another one.
-<a href="source/src/kernel/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
+<a href="source/src/user/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
 answer has to repeat hard to guess, but not impossible. Do not trust what arrives, and do not use this for secrets.</p>
 </main>
 </body>

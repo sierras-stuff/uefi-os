@@ -1,7 +1,10 @@
 \ TCP connections. The other side is tools/test_tcp.py, which behaves differently at each port, and
 \ collects the mistakes of the OS. The messages to port 9 with "tcp-" are for it.
-net-words internals
-0 to our-address  need-network           \ from DHCP, even if another test has set one
+net-words internals system-words internals
+\ These run in the process of the server.
+: count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
+: be-patient ( handle -- ) handle-place connection to tcp 240000 usual-time ! 0 usual-change ! new-patience ;
+test-network  need-network
 0 value s  0 open-udp to s
 : get ( -- text length ) 2000 s receive-udp if 2drop else s" nothing" then ;
 : order ( text length -- text length ) gateway 9 s send-udp get ;
@@ -18,9 +21,8 @@ net-words internals
 create data 100000 allot  : fill-data 100000 0 do i pattern data i + c! loop ;  fill-data
 
 \ In use, not counting those that are only kept for a while after the end
-: in-use ( -- n ) alone 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
-: none-left? ( -- flag ) in-use 0= ;
-: all-closed ( -- flag ) ['] none-left? 5000 wait-until ;
+: in-use ( -- n ) ['] count-used there@ ;
+: all-closed ( -- flag ) 500 0 do in-use 0= if true unloop exit then 10 ms loop false ;
 variable before
 
 \ The numbers of the bytes go on with 0 after the last one.
@@ -33,7 +35,7 @@ cr 2000 c receive-tcp . type cr
 \ expect: -1 hello from port
 T{ 2000 c receive-tcp rot drop -> 4 true }T
 T{ 2000 c receive-tcp rot drop 2000 c receive-tcp rot drop -> 0 true 0 true }T
-T{ c close-tcp all-closed pages-free before @ = s" tcp-how?" order s" closed" text= -> true true true }T
+T{ c close-tcp all-closed before @ pages-free - ring-pages < s" tcp-how?" order s" closed" text= -> true true true }T
 c close-tcp
 \ expect: error: that connection is not open
 s" x" c send-tcp
@@ -53,9 +55,10 @@ T{ 19 open to c all c close-tcp -> 0 100000 }T
 : send-all ( -- ) data 100000 c send-tcp ;
 T{ 7 open to c ' send-all start-task 100000 until-amount rot finish c close-tcp -> 0 100000 }T
 
-\ Closing does not lose what was sent just before. What comes back after that is refused.
-T{ 7 open to c data 30000 c send-tcp c close-tcp all-closed -> true }T
-T{ s" tcp-how?" order s" reset" text= s" tcp-got?" order s" 30000" text= -> true true }T
+\ Closing does not lose what was sent just before. What comes back after that is refused. It is more than
+\ there is memory for, so not all of it can arrive before.
+T{ 7 open to c data 60000 c send-tcp c close-tcp all-closed -> true }T
+T{ s" tcp-how?" order s" reset" text= s" tcp-got?" order s" 60000" text= -> true true }T
 
 \ When there is no connection
 81 open
@@ -66,10 +69,10 @@ $ffffffff 80 open-tcp
 \ expect: error: that is not the address of one computer
 s" 10.9.0.99" find-address 80 open-tcp
 \ expect: error: nobody answers at that address
-T{ s" tcp-starts?" order 2drop 2 to connect-tries -> }T
+T{ s" tcp-starts?" order 2drop 2 ' connect-tries there! -> }T
 4 open
 \ expect: error: that computer does not answer
-T{ 5 to connect-tries s" tcp-starts?" order s" 2" text= in-use -> true 0 }T
+T{ 5 ' connect-tries there! s" tcp-starts?" order s" 2" text= in-use -> true 0 }T
 
 \ The other side breaks off. What had arrived can still be read, so only then it is an error.
 T{ 5 open to c s" x" c send-tcp -> }T
@@ -86,7 +89,7 @@ T{ 20 open to c 100 ms 2000 c receive-tcp drop s" one two three " text= c close-
 T{ 6 open to c data 9000 c send-tcp 9000 until-amount c close-tcp all-closed fine? -> 0 9000 true true }T
 
 \ One lost segment is sent again when the others are confirmed, long before the time is over.
-: very-patient ( connection -- ) alone to tcp 240000 usual-time ! 0 usual-change ! new-patience ;
+: very-patient ( connection -- ) 1 0 ['] be-patient there ;
 T{ 7 open to c c very-patient data 2000 c send-tcp 2000 until-amount c very-patient -> 0 2000 }T
 T{ s" tcp-lose 1" order 2drop uptime data 9000 c send-tcp 9000 until-amount rot uptime swap - 5000 < -> 0 9000 true }T
 T{ c close-tcp all-closed -> true }T
@@ -105,15 +108,16 @@ T{ 7 open to c data 10 c send-tcp 10 until-amount s" tcp-bad" order 2drop -> 0 1
 T{ 50 c receive-tcp data 5000 c send-tcp 5000 until-amount fine? -> false 0 5000 true }T
 T{ c close-tcp all-closed -> true }T
 
+network-server server-process @ constant same-server
 \ Random segments. The connection may break, and everything else has to go on. Afterwards the two do
 \ not agree on what was sent, so the other side has to forget it.
-T{ 7 open to c s" tcp-random 2000" order 2drop 300 ms s" tcp-forget" order 2drop c close-tcp all-closed network-alive? -> true true }T
+T{ 7 open to c s" tcp-random 2000" order 2drop 300 ms s" tcp-forget" order 2drop c close-tcp all-closed network-server server-process @ same-server = -> true true }T
 T{ s" tcp-wrong?" order nip 0<> -> true }T
 T{ 13 open to c 2000 c receive-tcp nip nip 50 ms c close-tcp all-closed -> true true }T
 
 \ The other side does not end. The OS waits for a while, and then tells it.
-T{ 1000 to wait-for-end 8 open to c c close-tcp 200 ms in-use -> 1 }T
-T{ all-closed 10000 to wait-for-end s" tcp-how?" order s" reset" text= -> true true }T
+T{ 1000 ' wait-for-end there! 8 open to c c close-tcp 200 ms in-use -> 1 }T
+T{ all-closed 10000 ' wait-for-end there! s" tcp-how?" order s" reset" text= -> true true }T
 
 \ There are 16 at a time. Those that have ended make room when it is needed.
 create many max-connections cells allot
@@ -134,10 +138,11 @@ cr ." waiting" cr
 \ until: stopped
 T{ in-use -> 0 }T
 
-\ Memory comes back, and the other side has none left either. The task above may have needed a page
-\ table for its place in memory. The kernel keeps that, but it is much less than a connection has.
+\ Memory comes back, and the other side has none left either. The task above and the server may have needed
+\ a page table for a place in memory. That stays, but it is much less than a connection has.
 T{ before @ pages-free - ring-pages < -> true }T
 T{ s" tcp-open?" order s" 0" text= -> true }T
 T{ fine? -> true }T
 s close-udp
+normal-network
 default-words

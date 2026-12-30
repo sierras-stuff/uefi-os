@@ -24,7 +24,7 @@ def remove_all(forth):
 
 
 def remove_one(forth):
-    (forth / "kernel/net/udp.fs").unlink()
+    (forth / "user/net/udp.fs").unlink()
 
 
 def change(name, text):
@@ -61,8 +61,8 @@ NO_WEB = "error: web is not defined"
 CASES = {
     "no-files": (remove_all, ["error: no SATA disk has the files of Forth, in the folder forth",
                               "Forth is not complete.", NO_PROMPT]),
-    "one-missing": (remove_one, ["error: kernel/net/udp.fs is not on the disk of the system",
-                                 "in forth/kernel/net/main.fs, line ", "Forth is not complete.", "3  ok"]),
+    "one-missing": (remove_one, ["error: user/net/udp.fs is not on the disk of the system",
+                                 "in forth/user/net/main.fs, line ", "Forth is not complete.", "3  ok"]),
     "early": (change("kernel/system/keys.fs", "oops"),
               ["error: oops is not defined", "in forth/kernel/system/keys.fs, line 1",
                "Forth is not complete.", NO_PROMPT]),

@@ -62,7 +62,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Name the values of a definition with `{ a b | c -- d }` when it would need more than a little `swap` and `over`:
   that is faster, too. `exit` then needs no `unloop`, and `alone` has to come first (`locals.c`).
 - Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
-  device decides them. Network messages are written with the `put-` words of `kernel/net/messages.fs`, under `alone`.
+  device decides them. Network messages are written with the `put-` words of `user/net/messages.fs`.
   Names that lead to values or words are lists (`names:`, `common/language/names.fs`), as for HTML tags. Menus are lists of `items:`.
 - A word for a function in C is one line, `1 procedure: emit console_put`, in `common/language/functions.fs`, or in `first.fs`
   if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `c-word:`
@@ -113,9 +113,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives it words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
-- Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
-  frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.
-- TCP: only the network task sends (`serve`). Words about the connection in `tcp` need `alone`, and set it first.
+- Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
+  anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
+  frame together. Compare every length in a frame with what arrived.
+- The kernel only has the card (`kernel/net`). It checks what the server writes in shared memory, and never gives it the tables of the card.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
   rest. `main.fs` of a folder names the lists it uses, after `default-words`. Words for others go on the
@@ -132,6 +133,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - One file per topic, each able to run alone. `tests/tester.fs` has what they share. A
   comment above each group says what it tests. All about it: `doc/tests.html`.
 - A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
+- The variables of the network are in its process. Tests look at them with `there@`, and run words with `there`. These words have to be
+  defined before `test-network`, and `normal-network` comes last (`tests/tester.fs`).
 - `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`

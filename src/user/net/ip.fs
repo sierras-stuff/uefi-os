@@ -42,7 +42,7 @@ end-structure ip-header
   packet ip-header net-checksum packet ip-checksum w!
   send-put ;
 
-\ The packet that has arrived. Only the task of the network uses these.
+\ The packet that has arrived
 0 value from-mac  0 value from-address  0 value to-address
 0 value in-packet  0 value in-data  0 value in-length
 
@@ -76,17 +76,27 @@ end-structure ip-header
 
 8 constant echo-question
 $464f constant echo-name                 \ whose question it is: that of the OS
+8 constant max-echoes                    \ of which the server still knows when they were sent
+structure
+  cell: echo-asked                       \ the number of the question
+  cell: echo-sent
+  cell: echo-arrived                     \ when that was, or 0
+end-structure echo-size
+max-echoes echo-size table: nth-echo
 0 value echo-number
-0 value echo-arrived                     \ the number of the last answer
-0 value echo-time                        \ when that was
+: echo-for ( number -- echo ) max-echoes mod nth-echo ;
+: note-answer ( number -- )
+  dup echo-for swap over echo-asked @ = if uptime 1 max swap echo-arrived ! else drop then ;
 
 : finish-echo ( -- )
   ip-data dup put-length net-checksum ip-data 2 + w!  send-packet ;
-: send-echo ( mac address -- )
-  alone protocol-icmp rot start-packet
+: send-echo ( mac address -- number )
+  protocol-icmp rot start-packet
   echo-number 1+ $ffff and to echo-number
   echo-question put-c 0 put-c  0 put-w  echo-name put-w  echo-number put-w  32 put-zeros
-  finish-echo ;
+  finish-echo
+  echo-number dup echo-for { echo }
+  echo-number echo echo-asked !  uptime echo echo-sent !  0 echo echo-arrived ! ;
 : answer-echo ( -- )
   in-length max-ip-data > if exit then
   from-address protocol-icmp from-mac start-packet
@@ -97,9 +107,9 @@ $464f constant echo-name                 \ whose question it is: that of the OS
   in-data in-length net-checksum if exit then
   in-data c@ echo-question = if answer-echo exit then
   in-data c@ 0=  in-data 4 + net-w@ echo-name = and if
-    in-data 6 + net-w@ to echo-arrived  uptime to echo-time then ;
+    in-data 6 + net-w@ note-answer then ;
 
-: echoed? ( -- flag ) echo-arrived echo-number = ;
-: echo ( address -- ms true | false )
-  dup mac-for swap send-echo  uptime
-  ['] echoed? 1000 wait-until if echo-time swap - 0 max true else drop false then ;
+: echo-time { number | echo -- ms } \ how long the answer took
+  number echo-for to echo
+  echo echo-asked @ number = if echo echo-arrived @ 0= else true then if later then
+  echo echo-arrived @ echo echo-sent @ - 0 max ;
