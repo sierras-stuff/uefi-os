@@ -58,7 +58,7 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 That is also how the <a href="tests.html">tests</a> type.</p>
 <ul>
 <li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
-Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/keys.c.html#key_available"><code>key_available</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets
+Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/system/keys.fs.html#key%3F"><code>key?</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets
 <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if nobody reads. The editor needs it as a key to copy, and sets
 <a href="source/src/drivers/input.c.html#input_takes_control_c"><code>input_takes_control_c</code></a>. Then it does go in the queue, but if it is still there half a second later, the next
 one interrupts again (<a href="source/src/drivers/input.c.html#control_c_is_character"><code>control_c_is_character</code></a>).</li>

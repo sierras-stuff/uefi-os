@@ -1,4 +1,4 @@
-/* Text: reading source text, and converting and printing numbers. */
+/* Text: reading source text and the numbers in it. numbers.fs writes numbers. */
 #include <string.h>
 
 #include "display/console.h"
@@ -132,53 +132,4 @@ void print(const char *text, cell length)
 {
     for (cell i = 0; i < length; i++)
         console_put(text[i]);
-}
-
-/* Writes a number to the end of a buffer and returns where it starts. */
-static char *format_number(char *buffer, ucell value, bool negative)
-{
-    char *at = buffer + NUMBER_SIZE;
-
-    if (task->base < 2 || task->base > 36) {
-        task->base = 10;
-        fail("BASE must be from 2 to 36; it is now 10");
-    }
-    if (negative)
-        value = -value;
-    do {
-        *--at = "0123456789abcdefghijklmnopqrstuvwxyz"[value % task->base];
-        value /= task->base;
-    } while (value);
-    if (negative)
-        *--at = '-';
-    return at;
-}
-
-void print_number(ucell value, bool negative, cell width)
-{
-    char buffer[NUMBER_SIZE];
-    char *start = format_number(buffer, value, negative);
-    cell length = buffer + NUMBER_SIZE - start;
-
-    for (; width > length; width--)
-        console_put(' ');
-    print(start, length);
-}
-
-WORD(w_number_to_text)
-{
-    cell a = pop();
-    char *start = format_number(task->number, a, a < 0);
-
-    push((cell)start);
-    push(task->number + NUMBER_SIZE - start);
-}
-
-WORD(w_dot_s)
-{
-    kprintf("<%ld> ", (long)(task->stack_base - task->sp));
-    for (cell *at = task->stack_base; at-- > task->sp;) {
-        print_number(*at, *at < 0, 0);
-        console_put(' ');
-    }
 }

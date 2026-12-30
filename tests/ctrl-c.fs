@@ -13,6 +13,21 @@ spin
 cr ." still alive" cr
 \ until: still alive
 
+\ UNDISTURBED makes Ctrl-C wait until a word is done, as FORGET needs it, but not longer.
+\ An error in such a word must not leave it that way, or all tests below would hang.
+variable reached  0 reached !
+: spend ( ms -- ) uptime + begin uptime over > until drop ;
+: holds undisturbed 900 spend 1 reached ! ;
+: holds-then-goes-on holds 900 spend 2 reached ! ;
+holds-then-goes-on
+\ wait: 0.4
+\ press: ctrl-c
+cr ." held for a while" cr
+\ until: held for a while
+T{ reached @ -> 1 }T
+: fails-inside undisturbed 5 throw ;
+T{ ' fails-inside catch -> 5 }T
+
 \ One in machine code never gets back to the interpreter, so an interrupt has to
 \ stop it.
 code hang .x: jmp .x end-code

@@ -67,7 +67,6 @@
 : cell+   8 + ;
 : chars   ;
 : char+   1+ ;
-: ?       @ . ;
 : count   ( address -- address+1 length ) dup 1+ swap c@ ;
 : erase   0 fill ;
 : place-text ( text length address -- ) \ for COUNT to get back
@@ -108,15 +107,6 @@
 : ."      state @ if postpone s" postpone type
           else [char] " parse type then ; immediate
 : .(      [char] ) parse type ; immediate
-
-: dump ( address length -- )
-  base @ >r hex
-  bounds ?do
-    cr i 0 u.r ." : "
-    16 0 do i j + c@ dup 16 < if ." 0" then 0 u.r space loop
-    16 0 do i j + c@ dup printable? 0= if drop [char] . then emit loop
-  16 +loop
-  r> base ! ;
 
 \ Reports an error if the flag is true.
 : abort"  postpone if postpone s" postpone error postpone then

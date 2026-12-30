@@ -1,5 +1,6 @@
 /* The dictionary: finding words and defining new ones, in the current wordlist.
- * wordlists.c has the tree of them, and code.c the words in machine code. */
+ * wordlists.c and
+ * wordlists.fs have the tree of them, and code.c the words in machine code. */
 #include <string.h>
 
 #include "forth/internal.h"
@@ -58,12 +59,12 @@ void create_parsed(const void *code)
     create(name, length, code);
 }
 
-struct word *find_in(const struct wordlist *list, const char *name,
-                     cell length)
+static struct word *find_in(const struct wordlist *list, const char *name,
+                            cell length)
 {
     for (struct word *w = list->latest; w; w = w->previous)
-        if (!(w->flags & HIDDEN) &&
-            same_text(w->name, w->length, name, length))
+        if (w->length == length && !(w->flags & HIDDEN) &&
+            same_text(w->name, length, name, length))
             return w;
     return NULL;
 }
@@ -96,17 +97,17 @@ void check_not_defining(void)
         fail("already in a definition; end it with ;");
 }
 
-static bool others_define(bool only_code)
+static bool others_write_code(void)
 {
     for (const struct task *t = task->next; t != task; t = t->next)
-        if (only_code ? t->assembler != NULL : t->defining)
+        if (t->assembler)
             return true;
     return false;
 }
 
-void wait_for_definitions(bool only_code)
+void wait_for_code(void)
 {
-    while (others_define(only_code)) {
+    while (others_write_code()) {
         if (task->alone)
             fail("another task is defining a word");
         wait_turn();

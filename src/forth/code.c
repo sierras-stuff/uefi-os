@@ -13,7 +13,7 @@
 enum {
     CODE_BLOCKS = 16,
     CODE_BLOCK_PAGES = 16,
-    CODE_PAGES = CODE_BLOCKS * CODE_BLOCK_PAGES,
+    CODE_PAGES = CODE_BLOCKS * CODE_BLOCK_PAGES,    /* CODE_AREA_SIZE in macros.asm */
     CODE_ALIGNMENT = 16,
     /* Where code begins in a block. FORGET looks for addresses at every byte of the
      * data. At the start of a block, they could be as round as $180000, which is
@@ -24,7 +24,9 @@ enum {
 static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
 enum { CODE_EXTRA = sizeof(trap) + CODE_ALIGNMENT };
 
-static uint8_t *code_area;
+_Static_assert(CODE_PAGES * PAGE_SIZE == 0x100000, "layout");
+
+uint8_t *code_area;
 static struct wordlist *block_owner[CODE_BLOCKS];
 static bool code_area_open;     /* Writable, so nothing in it can run. */
 
@@ -68,11 +70,6 @@ static void find_code_room(void)
     fail("there is no room for more machine code");
 }
 
-bool is_code_address(uint64_t address)
-{
-    return address - (uint64_t)code_area < CODE_PAGES * PAGE_SIZE;
-}
-
 void free_code_blocks(const struct wordlist *list)
 {
     for (int i = 0; i < CODE_BLOCKS; i++) {
@@ -95,7 +92,7 @@ void free_code_blocks(const struct wordlist *list)
 WORD(w_start_code)
 {
     check_not_defining();
-    wait_for_definitions(true);     /* The assembler has only one buffer. */
+    wait_for_code();     /* The assembler has only one buffer. */
     find_code_room();
     begin_definition(run_user);
     task->assembler = (struct word *)pop();

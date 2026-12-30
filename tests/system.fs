@@ -6,7 +6,21 @@ T{ uptime 100 ms uptime swap - 100 120 within -> true }T
 \ Pages of memory have an address, and can be given back.
 T{ pages-free 3 pages dup 0= swap 3 free-pages swap pages-free = -> false true }T
 
-\ Numbers as text
+\ ACCEPT reads a line from the keyboard. What does not fit is ignored, and Backspace works.
+create typed-text 8 allot
+typed-text 5 accept constant typed-size
+\ press: abcdefg
+\ press: backspace
+X
+T{ typed-text typed-size s" abcdX" text= -> true }T
+
+\ Numbers as text, in other bases, and at both ends of what fits
+T{ 255 16 base ! n>text decimal s" ff" text= -> true }T
+T{ -1 1 rshift invert 2 base ! n>text decimal nip -> 65 }T
+\ Printing a number does not change the result of N>TEXT.
+T{ 77 n>text 5 . s" 77" text= -> true }T
+5 1 base ! .
+\ expect: error: BASE must be from 2 to 36; it is now 10
 T{ -1234 n>text swap c@ -> 5 45 }T
 
 \ What the words for output print

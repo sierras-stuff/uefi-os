@@ -1,22 +1,25 @@
-; Text output, and typed keys
+; Text output, and typed characters
 
-CWORD "key", w_key
-
-CODE "key?", key_question
-    ccall key_available
+; Typed characters that nobody has taken. keys.fs says for whom they are.
+CODE "typed?", typed
+    ccall input_ready
     flag
     dpush rax
     ret
 END_CODE
 
-CWORD "accept", w_accept
-CWORD "pass-key", w_pass_key
-CWORD "passed-key", w_passed_key
+CODE "take-typed", take_typed   ; -- char, if there is one
+    ccall input_take
+    movzx eax, al
+    dpush rax
+    ret
+END_CODE
 
-%macro print_char 1
-    mov edi, %1
-    ccall console_put
-%endmacro
+CODE "show-cursor", show_cursor ; flag --
+    pop_bool
+    ccall console_show_cursor
+    ret
+END_CODE
 
 CODE "emit", emit
     dpop rax
@@ -33,7 +36,8 @@ CODE "type", type
 END_CODE
 
 CODE "cr", cr
-    print_char 10
+    mov edi, 10
+    ccall console_put
     ret
 END_CODE
 
@@ -42,53 +46,15 @@ CODE "page", page
     ret
 END_CODE
 
-%macro print_signed 0           ; number in rdi, width in rdx
-    xor esi, esi
-    test rdi, rdi
-    sets sil
-    ccall print_number
-%endmacro
-
-CODE ".", dot
-    dpop rdi
-    xor edx, edx
-    print_signed
-    print_char ' '
+CODE "erase-char", erase_char   ; removes the last one
+    ccall console_erase
     ret
 END_CODE
 
-CODE "u.", u_dot
-    dpop rdi
-    xor esi, esi
-    xor edx, edx
-    ccall print_number
-    print_char ' '
-    ret
-END_CODE
-
-CODE ".r", dot_r                ; n width --
-    dpop rdx
-    dpop rdi
-    print_signed
-    ret
-END_CODE
-
-CODE "u.r", u_dot_r
-    dpop rdx
-    dpop rdi
-    xor esi, esi
-    ccall print_number
-    ret
-END_CODE
-
-CWORD ".s", w_dot_s
-CWORD "n>text", w_number_to_text
+TASK_ADDRESS "number-buffer", number_buffer, TASK_NUMBER
 
 CODE "capture", capture
-    dpop rax
-    xor edi, edi
-    test rax, rax
-    setnz dil
+    pop_bool
     ccall console_capture
     ret
 END_CODE

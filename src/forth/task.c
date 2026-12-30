@@ -232,17 +232,9 @@ WORD(w_pause)
         switch_to(next_task());
 }
 
-/* MS ( n -- ) */
-WORD(w_ms)
-{
-    cell duration = pop();
-    uint64_t start = uptime_ms();
-
-    while ((cell)(uptime_ms() - start) < duration) {
-        wait_turn();
-        check_interrupted();
-    }
-}
+/* WAIT-TURN ( -- ) lets others run. Call it until what this task waits for has
+ * happened. */
+WORD(w_wait_turn) { wait_turn(); }
 
 static bool task_exists(const struct task *t)
 {
@@ -253,12 +245,6 @@ static bool task_exists(const struct task *t)
             return true;
     while ((other = other->next) != task);
     return false;
-}
-
-/* TASK-EXISTS? ( task -- flag ) */
-WORD(w_task_exists)
-{
-    push(-(cell)task_exists((struct task *)pop()));
 }
 
 /* STOP-TASK ( task -- ) */
@@ -276,22 +262,4 @@ WORD(w_stop_task)
     forget_unfinished_definition(t);
     take_out(t);
     free_task(t);
-}
-
-/* TASKS ( -- ) shows them, in the order of their turns. */
-WORD(w_tasks)
-{
-    struct task *t = task;
-
-    do {
-        kprintf("\n$%lx: ", (uint64_t)t);
-        if (t->word)
-            print(t->word->name, t->word->length);
-        else
-            kprintf("the first task");
-        if (t == task)
-            kprintf(" (running)");
-        t = t->next;
-    } while (t != task);
-    kprintf("\n");
 }

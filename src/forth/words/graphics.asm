@@ -30,10 +30,7 @@ CODE "draw-text", draw_text     ; text length colour x y --
 END_CODE
 
 CODE "canvas", canvas
-    dpop rax
-    xor edi, edi
-    test rax, rax
-    setnz dil
+    pop_bool
     ccall graphics_use_canvas
     test al, al
     jz .failed

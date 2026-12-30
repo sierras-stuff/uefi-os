@@ -193,29 +193,10 @@ ADDRESS "(call-forth)", call_forth, call_forth
 
 CWORD "error-about", w_error_about
 CWORD "error", w_error
-CWORD "interpret-line", w_interpret_line
 
-CODE "program-text", program_text
-    mov rax, [program]
-    dpush rax
-    mov rax, [program_finished]
-    dpush rax
-    ret
-END_CODE
-
-CODE "clear-program", clear_program
-    mov qword [program_length], 0
-    mov qword [program_finished], 0
-    ret
-END_CODE
-
-CODE "add-to-program", add_to_program
-    dpop rsi
-    dpop rdi
-    ccall add_to_program
-    mov byte [line_is_in_program], 1
-    ret
-END_CODE
+; For system/program.fs. An error changes these, too.
+ADDRESS "program-length", program_length, program_length
+ADDRESS "program-finished", program_finished, program_finished
 
 CWORD "evaluate", w_evaluate
 

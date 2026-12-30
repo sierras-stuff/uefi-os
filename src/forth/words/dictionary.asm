@@ -69,13 +69,8 @@ END_CODE
 
 ; ---- Wordlists
 
-CWORD "wordlist", w_wordlist
-CWORD "end-wordlist", w_end_wordlist
-CWORD "export", w_export
-CWORD "public", w_public
-CWORD "forget", w_forget
-CWORD "words", w_words
-CWORD "wordlists", w_wordlists
+; Most of this is in system/wordlists.fs and system/forget.fs.
+
 TASK_VALUE "current-wordlist", current_wordlist, TASK_LIST
 
 CODE "enter-wordlist", enter_wordlist   ; wordlist --
@@ -93,10 +88,74 @@ CODE "next-wordlist", next_wordlist     ; wordlist | 0 -- wordlist | 0
     ret
 END_CODE
 
-CODE "word-exists?", word_exists        ; xt -- flag
-    mov rdi, [rbp]
-    ccall word_exists
-    flag
-    mov [rbp], rax
+CODE "claim-wordlist", claim_wordlist   ; wordlist --, before adding to it
+    dpop rdi
+    ccall claim_wordlist
+    ret
+END_CODE
+
+TASK_ADDRESS "defining", defining, TASK_DEFINING
+
+; ---- What FORGET needs to know about the kernel
+
+; Looks at every address for a cell that has a number from low up to high. Without one,
+; it returns the end twice.
+CODE "next-pointer", next_pointer       ; address end low high -- address end
+    dpop rcx
+    dpop rdx
+    mov rsi, [rbp]
+    mov rdi, [rbp + 8]
+    sub rcx, rdx
+    lea r8, [rsi - 8]
+.next:
+    cmp rdi, r8
+    ja .none
+    mov rax, [rdi]
+    sub rax, rdx
+    cmp rax, rcx
+    jb .done
+    inc rdi
+    jmp .next
+.none:
+    mov rdi, rsi
+.done:
+    mov [rbp + 8], rdi
+    ret
+END_CODE
+
+; The tops of the three stacks, without what these words add
+CODE "sp@", sp_fetch
+    mov rax, rbp
+    dpush rax
+    ret
+END_CODE
+INNER "rp@", rp_fetch, COMPILE_ONLY
+    dpush r12
+    ret
+END_CODE
+CODE "kernel-sp", kernel_sp
+    lea rax, [rsp + 8]
+    dpush rax
+    ret
+END_CODE
+
+; The memory for all machine code of the user
+VALUE "code-area", code_area, code_area
+CODE "code-area-size", code_area_size
+    mov eax, CODE_AREA_SIZE
+    dpush rax
+    ret
+END_CODE
+
+CODE "free-code-blocks", free_code_blocks       ; wordlist --
+    dpop rdi
+    ccall free_code_blocks
+    ret
+END_CODE
+
+CODE "replace-in-catch", replace_in_catch       ; old new --
+    dpop rsi
+    dpop rdi
+    ccall catch_replace_wordlist
     ret
 END_CODE

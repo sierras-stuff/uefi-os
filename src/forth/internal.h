@@ -18,10 +18,7 @@ enum {
     COMPILE_ONLY = 2,           /* Makes no sense outside a definition. */
     HIDDEN = 4,                 /* Still being defined. */
     IS_CODE = 8,                /* Other machine code can call it. */
-    IN_USE = 16,                /* These two are only for forget.c. */
-    SEARCHED = 32,
-    SIZE_SHIFT = 8,             /* Above: the size of a forgotten word, with its
-                                 * name and data. */
+    /* forget.fs has more, for words that are forgotten. */
 };
 
 struct word {
@@ -55,13 +52,22 @@ struct wordlist {
     struct task *writer;        /* The last to add to it, see claim_wordlist */
 };
 
-/* The words in words/ use these. */
+/* The words in words/ use these, and wordlists.fs has them again. */
 _Static_assert(offsetof(struct wordlist, latest) == 0, "layout");
 _Static_assert(offsetof(struct wordlist, here) == 8, "layout");
 _Static_assert(offsetof(struct wordlist, end) == 16, "layout");
 _Static_assert(offsetof(struct wordlist, code_here) == 24, "layout");
+_Static_assert(offsetof(struct wordlist, start) == 40, "layout");
+_Static_assert(offsetof(struct wordlist, parent) == 48, "layout");
+_Static_assert(offsetof(struct wordlist, first_child) == 56, "layout");
+_Static_assert(offsetof(struct wordlist, next_sibling) == 64, "layout");
+_Static_assert(offsetof(struct wordlist, name) == 72, "layout");
+_Static_assert(offsetof(struct wordlist, freed) == 80, "layout");
+_Static_assert(sizeof(struct wordlist) == 120, "layout");
 _Static_assert(offsetof(struct word, code) == 8, "layout");
 _Static_assert(offsetof(struct word, does) == 16, "layout");
+_Static_assert(offsetof(struct word, name) == 24, "layout");
+_Static_assert(offsetof(struct word, length) == 32, "layout");
 _Static_assert(offsetof(struct word, flags) == 36, "layout");
 _Static_assert(offsetof(struct word, body) == 40, "layout");
 _Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
@@ -89,7 +95,7 @@ struct source_text {
     cell length, position;
 };
 
-enum { NUMBER_SIZE = 65 };      /* 64 digits in base 2, and a sign */
+enum { NUMBER_ROOM = 2 * 65 };  /* Two numbers in base 2, with a sign */
 
 /* Everything that belongs to one thread of work. What is not in here, such as the
  * dictionary, the program and the screen, is shared.
@@ -109,25 +115,26 @@ struct task {
     cell alone;                 /* Above 0, no other task gets a turn. */
     cell leaves;                /* A variable of DO and LEAVE, see core.fs */
     cell loading;               /* Whether a file is running, see programs.fs */
-
-    cell *stack_limit, *return_base, *return_limit;
-    struct catcher *catcher;    /* The innermost CATCH, see errors.c */
+    cell undisturbed;           /* Above 0, Ctrl-C has to wait, too. */
+    struct task *next;          /* They form a ring. */
+    struct word *word;          /* What it was started with */
+    cell *return_base;
     struct wordlist *line_wordlist; /* The current one before this line */
-    struct word *assembler;     /* If set, reads the source instead of us. */
+    uint64_t *kernel_sp;        /* While it is not running */
+    uint8_t *stack_guard, *stack_top;   /* The kernel stack */
+    cell defining;              /* Whether it is between : and ; */
+    char number[NUMBER_ROOM];   /* For numbers.fs */
 
-    /* Between : and ; and what to go back to if the definition fails */
-    bool defining;
+    /* Forth does not use what follows. */
+    cell *stack_limit, *return_limit;
+    struct catcher *catcher;    /* The innermost CATCH, see errors.c */
+    struct word *assembler;     /* If set, reads the source instead of us. */
+    bool waiting;               /* It only looks whether it can go on. */
+
+    /* What to go back to if a definition fails */
     struct word *latest_before;
     uint8_t *here_before;
     cell *sp_before;
-
-    char number[NUMBER_SIZE];   /* The result of N>TEXT */
-
-    struct word *word;          /* What it was started with */
-    bool waiting;               /* It only looks whether it can go on. */
-    uint8_t *stack_guard, *stack_top;   /* The kernel stack */
-    uint64_t *kernel_sp;        /* While it is not running */
-    struct task *next;          /* They form a ring. */
 };
 extern struct task *task;       /* The one that is running */
 extern struct task main_task;   /* The one that runs what the user enters */
@@ -137,7 +144,7 @@ extern struct task main_task;   /* The one that runs what the user enters */
 extern struct task *key_task;
 extern struct task *ui_task;    /* or NULL */
 
-/* The words in words/ use these. */
+/* The words in words/ use these, and tasks.fs has some of them again. */
 _Static_assert(offsetof(struct task, sp) == 0, "layout");
 _Static_assert(offsetof(struct task, rp) == 8, "layout");
 _Static_assert(offsetof(struct task, ip) == 16, "layout");
@@ -151,6 +158,16 @@ _Static_assert(offsetof(struct task, definition_changes) == 88, "layout");
 _Static_assert(offsetof(struct task, alone) == 96, "layout");
 _Static_assert(offsetof(struct task, leaves) == 104, "layout");
 _Static_assert(offsetof(struct task, loading) == 112, "layout");
+_Static_assert(offsetof(struct task, undisturbed) == 120, "layout");
+_Static_assert(offsetof(struct task, next) == 128, "layout");
+_Static_assert(offsetof(struct task, word) == 136, "layout");
+_Static_assert(offsetof(struct task, return_base) == 144, "layout");
+_Static_assert(offsetof(struct task, line_wordlist) == 152, "layout");
+_Static_assert(offsetof(struct task, kernel_sp) == 160, "layout");
+_Static_assert(offsetof(struct task, stack_guard) == 168, "layout");
+_Static_assert(offsetof(struct task, stack_top) == 176, "layout");
+_Static_assert(offsetof(struct task, defining) == 184, "layout");
+_Static_assert(offsetof(struct task, number) == 192, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
@@ -167,11 +184,9 @@ static inline cell pop(void)
 /* Whether to run the graphical desktop. If not, there is a text prompt. */
 extern cell in_desktop;
 
-/* The program: every line entered at a prompt that defined something. Lines of
- * a definition count only once it is finished. */
-extern char *program;
+/* The length of the program, which is in program.fs. An error takes back what is after
+ * the end of the last definition. */
 extern cell program_length, program_finished;
-void add_to_program(const char *text, cell length);
 
 /* Allocates pages that Forth cannot do without. */
 void *require_pages(cell count);
@@ -191,7 +206,9 @@ _Noreturn void throw(cell code);
 /* These report an error, and throw. */
 _Noreturn void fail(const char *message);
 _Noreturn void fail_name(const char *name, cell length, const char *message);
-void check_interrupted(void);       /* Only if Ctrl-C was typed for this task. */
+
+/* Stops this task if Ctrl-C was typed for it, unless that has to wait. */
+void check_interrupted(void);
 
 /* Makes every CATCH that would go back to one list go back to another. */
 void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new);
@@ -207,7 +224,6 @@ void comma(cell value);
 struct word *create(const char *name, cell length, const void *code);
 void create_parsed(const void *code);
 struct word *find(const char *name, cell length);
-struct word *find_in(const struct wordlist *list, const char *name, cell length);
 
 /* Reads a name and starts a word, which stays hidden until end_definition(). */
 void begin_definition(const void *code);
@@ -215,13 +231,13 @@ void end_definition(cell length);
 void forget_unfinished_definition(struct task *t);
 void check_not_defining(void);
 
-/* Waits until no other task is in a definition, or in one of machine code. */
-void wait_for_definitions(bool only_code);
+/* Waits until no other task is in a definition of machine code. */
+void wait_for_code(void);
 
 /* ---- code.c */
 
 void code_init(void);
-bool is_code_address(uint64_t address);     /* in the area for machine code */
+extern uint8_t *code_area;                  /* All machine code of the user is here. */
 
 /* Gives back the blocks for machine code that have no word of the list. */
 void free_code_blocks(const struct wordlist *list);
@@ -232,20 +248,16 @@ void close_code_area(void);
 /* ---- wordlists.c */
 
 extern struct wordlist root_list;
-enum { WORDLIST_PAGES = 256 };      /* Memory for each other list */
 
 void wordlists_init(void);
 void enter_wordlist(struct wordlist *list);
 
 /* Call before adding to a list. Only one task at a time can do that. */
 void claim_wordlist(struct wordlist *list);
-bool is_inside(const struct wordlist *list, const struct wordlist *branch);
-void unlink_word(const struct word *w);
 
 /* Goes through the whole tree, parents first, and then the forgotten lists that
  * are still in use. NULL stands for the start and the end. */
 struct wordlist *next_wordlist(const struct wordlist *list);
-bool word_exists(const struct word *w);
 
 /* ---- task.c */
 
@@ -268,11 +280,6 @@ extern bool turn_owed;
 /* Set while the running task has to stop because of Ctrl-C */
 extern volatile bool stop_running;
 
-/* ---- forget.c */
-
-/* Frees the forgotten words that nothing uses any more. */
-void free_forgotten(void);
-
 /* ---- text.c */
 
 /* Returns the text up to a delimiter, and moves past the delimiter. */
@@ -283,11 +290,5 @@ const char *parse_name(cell *length);
 struct word *parse_word(void);
 bool parse_number(const char *s, cell length, cell *value);
 void print(const char *text, cell length);
-void print_number(ucell value, bool negative, cell width);
-
-/* ---- keys.c */
-
-bool key_available(void);
-cell read_line(char *line, cell size);
 
 #endif

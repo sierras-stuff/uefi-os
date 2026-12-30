@@ -6,6 +6,8 @@ forget dup
 \ expect: error: dup is not a wordlist
 forget forth
 \ expect: error: forth is in use; leave it first
+forget system-words
+\ expect: error: system-words is needed by the system
 
 \ First free what earlier files left, so that it is not counted below. The first lists
 \ in a part of the memory also need page tables, which stay, so this makes some lists.

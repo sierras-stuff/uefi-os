@@ -30,6 +30,10 @@ TASK_CHANGES    equ 88
 TASK_ALONE      equ 96
 TASK_LEAVES     equ 104
 TASK_LOADING    equ 112
+TASK_UNDISTURBED equ 120
+TASK_DEFINING   equ 184
+TASK_NUMBER     equ 192
+CODE_AREA_SIZE  equ 0x100000    ; code.c
 
 ; Offsets in struct framebuffer, boot.h
 FB_WIDTH        equ 8
@@ -62,20 +66,20 @@ section .text
 
 ; State of the interpreter, see internal.h
 EXTERN task, main_task, key_task, ui_task, display
-EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
+EXTERN in_desktop, program_length, program_finished, code_area
 
 ; Functions in the C files of this folder
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
-EXTERN enter_wordlist, next_wordlist, word_exists
+EXTERN enter_wordlist, next_wordlist, free_code_blocks, catch_replace_wordlist
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
-EXTERN print, print_number, key_available, add_to_program
+EXTERN print
 
 ; Functions elsewhere in the kernel
-EXTERN console_put, console_clear, console_capture
+EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase
 EXTERN transcript_line, transcript_count
 EXTERN graphics_box, graphics_text, graphics_use_canvas
 EXTERN graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
-EXTERN input_takes_control_c
+EXTERN input_takes_control_c, input_ready, input_take
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, disk_count, disk_sectors, disk_read
 EXTERN disk_write, disk_flush, disk_writable, disk_allow_writing
@@ -114,6 +118,14 @@ TRANSCRIPT_COLUMNS equ 64       ; transcript.h
 %macro flag 0
     movzx eax, al
     neg rax
+%endmacro
+
+; Takes a flag from the stack for a C function that expects a bool.
+%macro pop_bool 0
+    dpop rax
+    xor edi, edi
+    test rax, rax
+    setnz dil
 %endmacro
 
 %macro FAIL 1

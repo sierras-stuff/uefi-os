@@ -27,11 +27,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC, PCI; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
-- In `src/forth`, large parts have a folder: `words/` (built-in words), `assembler/`,
+- In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
   `see/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `core.asm`; load order: core, assembler, see, files, ui, gui, editor.
+  `core.asm`; load order: core, system, assembler, see, files, ui, gui, editor.
 - Includes start from `src/`: `"memory/paging.h"`.
 
 ## Constraints
@@ -44,7 +44,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
-  offsets in `words/macros.asm`.
+  offsets in `words/macros.asm`, `system/wordlists.fs` and `system/tasks.fs`.
+- New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
+  faults, or for every pixel. Forth that must not stop halfway begins with `undisturbed`.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.

@@ -33,7 +33,7 @@ drop
 \ expect: error: stack overflow
 : endless recurse 1 ; endless
 \ expect: error: return stack overflow
-: unbalanced r> r> r> r> ; unbalanced
+: unbalanced begin r> drop again ; unbalanced
 \ expect: error: return stack underflow
 : again-and-again s" again-and-again" evaluate ; again-and-again
 \ expect: error: kernel stack overflow

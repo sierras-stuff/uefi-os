@@ -30,8 +30,6 @@ create see-buffer max-see allot
 \ ---- Words. See struct word in internal.h.
 
 16 offset: >does                         \ what is after DOES>, or the length of the body
-: word-name  ( xt -- text length ) dup 24 + @ swap 32 + l@ ;
-: word-flags ( xt -- flags ) 36 + l@ ;
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
 
 \ What WORD-KIND returns

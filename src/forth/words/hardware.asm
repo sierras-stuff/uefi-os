@@ -1,6 +1,5 @@
 ; Time, pages of memory, the screen, the disk, and turning the computer off
 
-CWORD "ms", w_ms
 RESULT "uptime", uptime, uptime_ms
 
 CODE "port-c@", port_c_fetch

@@ -1,0 +1,45 @@
+\ The program, and the text prompt.
+\
+\ The program is every line entered at a prompt that defined something. SAVE writes it to a
+\ file. Lines of a definition count only once that is finished. THROW, in errors.c, takes
+\ those back that do not.
+
+256 4096 * constant program-size
+program-size 4096 / pages constant program-start
+false value line-is-in-program           \ LOAD has already added it
+
+: program-text  ( -- text length ) program-start program-finished @ ;
+: clear-program ( -- ) 0 program-length !  0 program-finished ! ;
+: extend-program ( text length -- ) \ which is only what the user enters in the first task
+  this-task first-task <> if 2drop exit then
+  dup 0 program-size program-length @ - 1+ within 0=
+  abort" the program is too long to be saved"
+  tuck  program-start program-length @ + swap move  program-length +! ;
+: add-to-program ( text length -- ) extend-program  true to line-is-in-program ;
+
+\ Runs a line from a prompt, and adds it to the program if it belongs there.
+create end-of-line 10 c, align
+: interpret-line ( text length -- )
+  this-task first-task <> if evaluate exit then
+  definition-changes @ >r  state @ >r    \ below, only what the line uses is on the stack
+  false to line-is-in-program
+  2dup >r >r evaluate r> r>
+  r> state @ or  definition-changes @ r@ <> or  line-is-in-program 0= and if
+    2dup extend-program  end-of-line 1 extend-program
+  then 2drop
+  state @ 0= if program-length @ program-finished ! then
+  \ The line may itself have been run by one that did not define anything.
+  r> definition-changes !  true to line-is-in-program ;
+
+\ forth.c starts this, and again after each error that nothing caught.
+256 constant max-typed
+max-typed buffer: typed-line
+: (prompt) ( -- )
+  begin
+    typed-line dup max-typed accept
+    current-wordlist this-task task-line-list !
+    interpret-line
+    state @ if ."  compiled" else ."  ok" then cr
+  again ;
+
+public program-text clear-program add-to-program interpret-line (prompt)

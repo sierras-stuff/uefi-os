@@ -12,7 +12,7 @@
 ; Words here may change all other registers. Users may also change r12 and rbx,
 ; because run_user saves them.
 ;
-; A few words stay in C. CWORD lists them.
+; CWORD defines the few words that are written in C.
 ;
 ; Both stacks lie between unmapped pages, so using a missing item causes a page
 ; fault, which errors.c reports. That is why a word has to read even an item that

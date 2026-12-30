@@ -14,7 +14,7 @@ struct catcher {
     struct source_text source;
     struct wordlist *wordlist;
     ucell definition_changes;
-    cell alone;
+    cell alone, undisturbed;
 };
 static cell thrown;
 
@@ -88,7 +88,10 @@ _Noreturn void fail_name(const char *name, cell length, const char *message)
 
 void check_interrupted(void)
 {
+    if (task->undisturbed)
+        return;
     if (stop_running || (input_interrupted && task == &main_task)) {
+        console_show_cursor(false);     /* It may have waited for a key. */
         begin_error();
         kprintf("stopped\n");
         throw(THROW_INTERRUPTED);
@@ -143,6 +146,9 @@ WORD(w_error_about)
     report((const char *)pop(), name_length, message, length);
 }
 
+/* CHECK-STOP ( -- ) */
+WORD(w_check_stop) { check_interrupted(); }
+
 void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new)
 {
     struct task *t = task;
@@ -163,6 +169,7 @@ WORD(w_catch)
         .sp = task->sp, .rp = task->rp, .ip = task->ip,
         .source = task->source, .wordlist = task->current_list,
         .definition_changes = task->definition_changes, .alone = task->alone,
+        .undisturbed = task->undisturbed,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
@@ -182,6 +189,7 @@ WORD(w_catch)
         task->ip = self->ip;
         task->definition_changes = self->definition_changes;
         task->alone = self->alone;
+        task->undisturbed = self->undisturbed;
         if (!task->alone && turn_owed)
             attention = true;
         task->source = self->source;
