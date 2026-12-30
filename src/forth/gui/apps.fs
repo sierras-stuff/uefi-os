@@ -54,7 +54,9 @@ create apps max-apps cells allot
   closed or if
     app-index remove-app  -1 to raised  0 to focus  false to closed
   else
-    mouse-pressed press-window 0<> and press-window current-window = and
+    \ Its menu counts as well.
+    mouse-pressed press-window 0<> and
+    press-window current-window = press-window current-window 1+ = or and
     if app-index to raised then
     1 +to app-index
   then ;

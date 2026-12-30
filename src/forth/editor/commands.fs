@@ -46,6 +46,7 @@
 : show-editor ( -- )
   current-editor ?dup 0= if unused-editor then show-text ;
 : new-text ( -- ) unused-editor show-text ;
+' new-text to new-text-word
 ' new-text ' execute s" Editor" register
 : show-first-text ( -- ) 0 next-text ?dup 0= if unused-editor then show-text ;
 ' show-first-text to other-window
@@ -80,7 +81,6 @@
 : close-text ( editor -- ) dup end-editor close-window ;
 : close-job ( -- )
   close-signal closing editor-process @ ask-process if closing close-text then ;
-: say-busy ( -- ) s" a command is still running" say ;
 : ask-or-close ( editor -- )
   \ If it cannot even say whether it has changes, there is nothing to save.
   ['] ed-unsaved? over editor-is?        \ editor unsaved?
@@ -116,6 +116,29 @@ create ed-question 240 allot
   dup stop-signal = swap close-signal = or  ed-unsaved? and if ask-to-save false else true then ;
 : ed-begin ( editor -- ) ed-init ['] ed-signal on-signal ;
 ' ed-begin to ed-start
+
+\ Opening and saving with a dialog. These are jobs, as the first task has to wait for the answer.
+\ After an error, they ask again.
+
+: open-job ( -- )
+  s" Open which file?"
+  begin
+    s" Open|Cancel" true ask if 2drop exit then
+    ['] open-text catch dup -28 = if throw then
+  while 2drop s" " repeat show-editor ;
+' open-job job-open cells file-jobs + !
+
+: save-in ( name length -- ) \ in the editor that has asked
+  dup 0= abort" a file needs a name"
+  file-editor ed-mail 2 0 ['] save-named file-editor in-editor ;
+: save-as-job ( -- )
+  s" Save it under which name?"
+  begin
+    s" Save|Cancel" true ask if 2drop exit then
+    ['] save-in catch dup -28 = if throw then
+  while 2drop s" " repeat
+  s" saved" file-editor ed-mail 2 0 ['] say file-editor in-editor ;
+' save-as-job job-save-as cells file-jobs + !
 
 \ For looking at an editor from the prompt: from now on, there is only the first one, and it
 \ is in the kernel. ED-APART ends that.

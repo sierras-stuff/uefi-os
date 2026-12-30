@@ -185,26 +185,32 @@ with <code>this-task key-task !</code> in the task.</li>
 </ul>
 
 <h2 id="editing">Editing files</h2>
-<p><code>edit name</code> opens a file, or starts a new one.</p>
+<p><code>edit name</code> opens a file, or starts a new one. The menus File, Edit and Search of the window have everything that it can do, and the most
+common things have a button or a key as well.</p>
 <table>
 <tr><th>To</th><th>Press</th></tr>
-<tr><td>Save, run</td><td>Ctrl-S, Ctrl-R. After an error, the cursor is where that happened</td></tr>
+<tr><td>Open, save</td><td>Ctrl-O, Ctrl-S, or the buttons. Save as is in the menu File</td></tr>
+<tr><td>Run the text</td><td>Ctrl-R. After an error, the cursor is where that happened</td></tr>
 <tr><td>Select</td><td>Shift with the arrows, Home, End, Page Up or Page Down, or drag the mouse</td></tr>
 <tr><td>Copy, cut, paste</td><td>Ctrl-C, Ctrl-X, Ctrl-V</td></tr>
 <tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
 <tr><td>Find</td><td>Ctrl-F, then type. What you have selected is already in the field</td></tr>
-<tr><td>Go to the next match</td><td>Enter or Down in the field, Ctrl-G in the text, or the button Find</td></tr>
-<tr><td>Go to the match before</td><td>Up in the field</td></tr>
-<tr><td>Return to the text</td><td>Esc. The match stays selected</td></tr>
+<tr><td>Go to the next match</td><td>Enter or Down in the dialog, or Ctrl-G anywhere</td></tr>
+<tr><td>Go to the match before</td><td>Up in the dialog, or Previous</td></tr>
+<tr><td>Replace</td><td>Ctrl-K. Tab goes to the second field, and Enter there replaces the match that is selected and goes to the next one</td></tr>
+<tr><td>Close the dialog</td><td>Esc. The match stays selected</td></tr>
 </table>
-<p>Finding takes capital and small letters as the same. At the end of the text it goes on from the start, and says so.</p>
+<p>The dialogs for finding, replacing and going to a line stay open while you work in the text. Finding takes capital and small letters as the same. At the end of the text it goes on from the start, and says so.
+Replace all changes the whole text, and one Ctrl-Z takes that back.</p>
+<p>The dialogs for opening and saving have a list of files. Click a name or use the arrows, or type one. Up goes to the folder around the one that is shown, and
+from the outermost one to the list of all disks. A name that you type can begin with a disk, such as <code>shared:notes.txt</code>.</p>
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo goes back to when the file was opened, also past saving.</p>
 <p>Every file has a window of its own, and up to 8 can be open. <code>edit</code> with the name of an open file brings its window back, and
 without a name, it goes to the last text. Ctrl-W goes through all of them and then to the Forth window. Editor in the menu Applications begins a
 new text. Closing a window, or turning the computer off, asks what to do with changes that are not saved.</p>
 <p>These commands are about the text that you used last: <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
-name. A new text gets its name from <code>edit-as</code>, or when you are asked to save it. If a file changes elsewhere while you edit
+name. A new text gets its name when you save it. If a file changes elsewhere while you edit
 it, the editor does not overwrite it.</p>
 
 <h2>Drawing an interface</h2>
@@ -218,6 +224,13 @@ clicked.</p>
   count @ n&gt;text 20 20 label
   s" Add" 20 60 120 40 button if 1 count +! then ;
 ' counter open-window</pre>
+<p>A window can have menus. They are drawn like buttons, but last, because an open one lies over the rest:</p>
+<pre>  400 menu-bar
+  s" Count" menu if
+    s" Add" s" " menu-item if 1 count +! then
+    s" Reset" s" " menu-item if 0 count ! then
+  then</pre>
+<p>The second text of <a href="words.html#menu-item"><code>menu-item</code></a> is shown at the right, for a key that does the same. It does not react to that key itself.</p>
 <p>To start it from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
 <pre>' counter window-app Counter         a word that draws a window
 ' ui-demo command-app Demo           a word that does something else

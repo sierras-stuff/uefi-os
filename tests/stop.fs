@@ -131,13 +131,41 @@ open-dialog
   dialog-frame to press-window true to mouse-pressed 0 dialog-with false to mouse-pressed true to mouse-released 0 dialog-with false to mouse-released ;
 T{ click-second dialog-choice -> 1 }T
 close-dialog
-\ With a field, keys go there, and Enter is still the first choice.
+\ With a field, keys go there, and Enter is still the first choice. The name gets the folder
+\ that the list shows.
 true prepare open-dialog
 char a dialog-with char b dialog-with
 T{ focus dialog-name = dialog-choice dialog-name field-text s" ab" text= -> true -1 true }T
-T{ key-enter dialog-with dialog-choice -> 0 }T
+T{ key-enter dialog-with dialog-choice dialog-path count s" ab" text= -> 0 true }T
 close-dialog
 T{ dialog-open -> false }T
+\ The arrows choose from the list. A name that ends like a folder goes there instead, and
+\ Backspace in the empty field goes up.
+: field? ( text length -- flag ) dialog-name field-text text= ;
+: shown? ( text length -- flag ) dialog-list 3 cells + @ count text= ;
+s" 1" s" aaa" write-file
+open-dialog dialog-name clear-field
+key-up dialog-with
+T{ s" aaa" field? dialog-choice -> true -1 }T
+s" 2:" dialog-name set-field key-enter dialog-with
+T{ dialog-choice s" " field? s" 2:" shown? -> -1 true true }T
+key-page-up dialog-with key-down dialog-with
+T{ s" docs/" field? -> true }T
+key-enter dialog-with
+T{ s" 2:docs" shown? dialog-choice -> true -1 }T
+char x dialog-with key-enter dialog-with
+T{ dialog-choice dialog-path count s" 2:docs/x" text= -> 0 true }T
+-1 to dialog-choice  dialog-name clear-field  key-backspace dialog-with
+T{ s" 2:" shown? -> true }T
+key-backspace dialog-with  s" your disk:" dialog-name set-field  0 to ui-key
+T{ dialog-list 4 cells + @ -> true }T
+key-page-up dialog-with key-enter dialog-with
+T{ s" " shown? dialog-list 4 cells + @ -> true false }T
+\ Another path does not depend on the list. The explorer has a list of its own.
+s" 3:docs/y" dialog-name set-field
+T{ fx-path c@ key-enter dialog-with fx-path c@ = dialog-path count s" 3:docs/y" text= dialog-list 3 cells + @ fx-path = -> true true false }T
+close-dialog
+delete aaa
 false canvas page
 
 \ On the real desktop, the task that draws it asks, and the answer goes back to the command.

@@ -44,11 +44,13 @@ include ui/interface.fs
 include ui/widgets.fs
 include ui/fields.fs
 include ui/windows.fs
+include ui/menus.fs
 include ui/process.fs
 
 include gui/apps.fs
 include gui/menu.fs
 include gui/forth-window.fs
+include gui/file-list.fs
 include gui/dialog.fs
 include gui/desktop.fs
 include gui/stop.fs
@@ -58,6 +60,8 @@ include editor/process.fs
 include editor/changes.fs
 include editor/files.fs
 include editor/search.fs
+include editor/keys.fs
+include editor/dialogs.fs
 include editor/window.fs
 include editor/commands.fs
 

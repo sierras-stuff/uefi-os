@@ -1,9 +1,12 @@
 \ A question to the user, in a window in front of all others. While it is open, nothing else
 \ gets keys or clicks. ASK, in stop.fs, opens it and waits.
+\
+\ If the answer needs the name of a file, there is a field for it, and a list to choose from.
 
 240 buffer: dialog-question
 100 buffer: dialog-choices               \ with a | between them
-255 field: dialog-name
+max-path field: dialog-name
+create dialog-path max-path 1+ allot     \ the same, with its folder
 false value dialog-named                 \ whether there is a field for a name
 false value dialog-open
 -1 value dialog-choice                   \ -1 until there is one
@@ -16,14 +19,18 @@ false value dialog-open
   2dup [char] | scan nip - ;
 
 56 constant dialog-columns
-160 constant dialog-height
-0 0 dialog-columns text-width 32 + dialog-height title-height + window: dialog-frame
+160 constant plain-height
+plain-height fx-height + 48 + constant list-dialog-height
+: dialog-height ( -- n ) dialog-named if list-dialog-height else plain-height then ;
+0 0 dialog-columns text-width 32 + plain-height title-height + window: dialog-frame
 
 : dialog-focus ( -- field ) dialog-named if dialog-name else dialog-frame then ;
 : open-dialog ( -- )
-  alone  screen-width dialog-frame window-width @ - 2/ dialog-frame window-x !
+  alone  dialog-height title-height + dialog-frame window-height !
+  screen-width dialog-frame window-width @ - 2/ dialog-frame window-x !
   screen-height dialog-frame window-height @ - 2/ dialog-frame window-y !
-  0 to menu-open  0 to dragged  -1 to dialog-choice
+  dialog-named if ['] refresh in-dialog-list then  0 dialog-path c!
+  0 to menu-open  0 to open-bar  0 to dragged  -1 to dialog-choice
   focus to focus-before  true to dialog-open  2 to frames-due ;
 : close-dialog ( -- )
   alone  false to dialog-open  focus-before to focus  2 to frames-due ;
@@ -36,6 +43,43 @@ false value dialog-open
   dup >r choice-text  dup 2 + text-width >r            \ x text length
   2 pick dialog-height 48 - r@ 32 button
   r> swap if r@ to dialog-choice then  r> drop  + 16 + ;
+
+\ The list. Choosing an entry puts its name in the field, and those of folders end in a / or a
+\ colon. Such a name in the field goes to the folder instead of closing the dialog.
+
+create entry-label max-path 2 + allot
+: selected-label ( -- text length )
+  fx-selected fx-count < 0= if s" " exit then
+  fx-selected fx-entry  dup fx-name max-path min entry-label place-text
+  fx-folder? if fx-disks? if [char] : else [char] / then entry-label append-char then
+  entry-label count ;
+: take-entry ( -- ) selected-label dialog-name set-field ;
+: go-to-typed ( name length -- )
+  2dup selected-label text= if 2drop fx-selected fx-entry enter-folder exit then
+  2dup last-char [char] / = if 1- then
+  2dup [char] : scan nip if go-to else path-to go-to then ;
+: accept-name ( -- )
+  dialog-name field-text dup if 2dup last-char dup [char] / = swap [char] : = or else false then
+  if go-to-typed  dialog-name clear-field exit then
+  \ Without a folder, it is in the one that is shown.
+  dup 0<> fx-disks? 0= and if 2dup [char] : scan nip 0= if path-to then then
+  dialog-path place-text  0 to dialog-choice ;
+
+: dialog-key ( -- ) \ those that are for the list
+  ui-key 0= if exit then  fx-quiet
+  ui-key list-key if take-entry 0 to ui-key exit then
+  ui-key key-backspace = dialog-name field-text nip 0= and if go-up 0 to ui-key then ;
+false value name-chosen                  \ in this frame
+: draw-file-part ( -- )
+  ['] dialog-key try  false to name-chosen
+  fx-title 16 54 label
+  s" Up" fx-columns text-width 72 + 78 100 32 button if ['] go-up try dialog-name clear-field then
+  66 +to origin-y  true draw-list if take-entry then  -66 +to origin-y
+  dialog-name 16 fx-height 92 + dialog-columns text-width text-field if true to name-chosen then
+  fx-status count 16 fx-height 132 + label
+  fx-open-next if false to fx-open-next take-entry true to name-chosen then ;
+: finish-name ( -- ) ['] accept-name try ;
+
 : draw-dialog ( -- )
   dialog-open 0= if exit then
   s" Question" dialog-frame window
@@ -43,10 +87,13 @@ false value dialog-open
   2dup dialog-columns min 16 14 label
   dialog-columns /string 0 max dialog-columns min 16 34 label
   ui-key key-escape = if last-choice to dialog-choice  0 to ui-key then
-  dialog-named if
-    dialog-name 16 64 dialog-columns text-width text-field if 0 to dialog-choice then
-  else
+  dialog-named if ['] draw-file-part in-dialog-list else
     ui-key key-enter = if 0 to dialog-choice then  0 to ui-key
   then
   16 choice-count 0 do i choice-button loop drop
+  dialog-named if
+    \ The first button is the same as Enter.
+    dialog-choice 0= if -1 to dialog-choice true to name-chosen then
+    name-chosen if ['] finish-name in-dialog-list then
+  then
   closed if last-choice to dialog-choice  false to closed then ;

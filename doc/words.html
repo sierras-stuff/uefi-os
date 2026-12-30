@@ -368,6 +368,9 @@
 <h2 id="widgets-words">Widgets</h2>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="menu-bar"><td><a href="source/src/forth/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a></td><td><code>width --</code></td><td>Begin the menus of a window, below its title. Draw them last</td></tr>
+<tr id="menu"><td><a href="source/src/forth/ui/menus.fs.html#menu"><code>menu</code></a></td><td><code>text length -- open?</code></td><td>A menu in it. If it is open, its items have to follow</td></tr>
+<tr id="menu-item"><td><a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a></td><td><code>text length key length -- chosen?</code></td><td>An item, and the text for the key that does the same</td></tr>
 <tr id="window:"><td><a href="source/src/forth/ui/windows.fs.html#window%3A"><code>window:</code></a></td><td><code>x y width height "name" --</code></td><td>Create a window</td></tr>
 <tr id="window"><td><a href="source/src/forth/ui/windows.fs.html#window"><code>window</code></a></td><td><code>text length window --</code></td><td>Draw it with this title. What follows is placed inside</td></tr>
 <tr id="label"><td><a href="source/src/forth/ui/widgets.fs.html#label"><code>label</code></a></td><td><code>text length x y --</code></td><td>Text</td></tr>
@@ -435,7 +438,7 @@
 <tr id="cycles"><td><a href="source/src/forth/words/hardware.asm.html#cycles"><code>cycles</code></a></td><td><code>-- n</code></td><td>A counter of the processor, for measuring short times</td></tr>
 <tr id="shutdown"><td><a href="source/src/forth/gui/stop.fs.html#shutdown"><code>shutdown</code></a></td><td><code>--</code></td><td>Turn the computer off, after asking about what is not saved</td></tr>
 <tr id="reboot"><td><a href="source/src/forth/gui/stop.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it, in the same way</td></tr>
-<tr id="ask"><td><a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a></td><td><code>question length choices length name? -- name length choice</code></td><td>Ask the user, in a dialog or at the text prompt. The choices have a <code>|</code> between them, and the answer is the number of one, from 0. With NAME?, the user can also type a name</td></tr>
+<tr id="ask"><td><a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a></td><td><code>question length choices length name? -- name length choice</code></td><td>Ask the user, in a dialog or at the text prompt. The choices have a <code>|</code> between them, and the answer is the number of one, from 0. With NAME?, the user can also choose or type the name of a file</td></tr>
 <tr id="ask-process"><td><a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a></td><td><code>signal process -- flag</code></td><td>Send a signal and ask the questions of the process. True if it agrees</td></tr>
 <tr id="save-choices"><td><a href="source/src/forth/gui/stop.fs.html#save-choices"><code>save-choices</code></a></td><td><code>-- text length</code></td><td>Save, don’t save or cancel, for <code>ask</code></td></tr>
 <tr id="port-c@"><td><a href="source/src/forth/words/hardware.asm.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>

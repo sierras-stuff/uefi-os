@@ -10,7 +10,8 @@
 
 \ Runs first in the process. Pages of the kernel are not there, so it needs its own.
 : ed-init ( editor -- )
-  dup text-focus to editor-frame  find-focus to find-field
+  >body  dup >frame to editor-frame  dup >dialog-place to dialog-place
+  dup >find-field to find-field  dup >replace-field to replace-field  >line-field to line-field
   max-changes change-size * 4096 / pages to changes
   max-changed-text 4096 / pages to changed-text
   clip-size 4096 / pages to pasted
@@ -59,7 +60,22 @@ create line-feed 10 c,
   complete-text end-step
   ed-text ed-length ed-name count write-file
   ed-name count file-stamp to ed-stamp  false to ed-changed ;
+
+\ What needs the user or another process is a job as well. The process asks for it by number,
+\ and COMMANDS.FS fills in the words.
+create file-jobs 0 , 0 ,
+0 constant job-open  1 constant job-save-as
+0 value file-editor                      \ which one has asked
+: start-file-job ( n -- )
+  dup 2 u< 0= abort" there is no such job"
+  caller-editor to file-editor  cells file-jobs + @ job ! ;
+1 0 service start-file-job
+0 1 service busy?
+: say-busy ( -- ) s" a command is still running" say ;
+: file-job ( n -- ) busy? if drop say-busy else start-file-job then ;
+
 : ed-save ( -- )
+  ed-unnamed? if job-save-as file-job exit then
   ['] ed-store catch if say-error else s" saved" say then ;
 
 \ Running the text. It does not become part of the program that SAVE writes, because it has its
@@ -110,6 +126,5 @@ create line-feed 10 c,
 0 1 service ed-running?
 : start-text ( -- ) caller-editor to run-editor  ['] ed-job job ! ;
 0 0 service start-text
-0 1 service busy?
 : ed-run ( -- )
-  busy? if s" a command is still running" say else start-text then ;
+  busy? if say-busy else start-text then ;

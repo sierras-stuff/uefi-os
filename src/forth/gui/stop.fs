@@ -22,7 +22,7 @@
   choice-count 0 do i 1+ . i choice-text type 2 spaces loop
   typed-choice dup 1+ . cr
   dup 0= dialog-named and if
-    ." Name: " typed-name dup 255 accept dialog-name set-field cr
+    ." Name: " typed-name dup 255 accept dialog-path place-text cr
   then ;
 
 \ Returns the name that was typed, if there is one, and the number of the choice, from 0. The
@@ -33,10 +33,10 @@
   dup if exit then 2drop  on-desktop? if last-error else s" Try again?" then ;
 : ask ( question length choices length name? -- name length choice )
   this-task first-task <> abort" only the first task can ask"
-  to dialog-named  dialog-name clear-field
+  to dialog-named  dialog-name clear-field  0 dialog-path c!
   99 min dialog-choices place-text  or-error 239 min dialog-question place-text
   on-desktop? if ask-on-desktop else ask-in-text then
-  dialog-name field-text rot ;
+  dialog-path count rot ;
 
 \ Processes
 

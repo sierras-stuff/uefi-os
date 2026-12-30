@@ -116,7 +116,7 @@ s" 12345678|" lines ed-text swap move 9 to ed-length forget-changes to-end
 : grow begin ed-length 2* ed-size <= while double repeat ; grow
 T{ ed-length -> 73728 }T
 all key-copy ed-key to-end
-: replace-all 12 0 do all key-paste ed-key loop ; replace-all
+: paste-often 12 0 do all key-paste ed-key loop ; paste-often
 T{ changes-done 2 > changed-text-end max-changed-text <= there-and-back -> true true true }T
 
 \ What does not fit is not pasted, and the selection stays.
@@ -238,6 +238,63 @@ T{ sought s" r" text= selection -> true 7 8 }T
 s" one|two" lines dup to ed-length ed-text swap move  0 to ed-mark ed-length to ed-cursor  key-find ed-key
 T{ sought s" r" text= -> true }T
 editor-frame to focus  0 to ed-length at-start  forget-changes  false to ed-changed
+
+\ Replacing the match that is selected, and going to the next one. Without one, it only goes there.
+: text: ( text length -- ) lines dup to ed-length ed-text swap move  at-start  forget-changes ;
+: with: ( text length -- ) replace-field set-field ;
+s" a pear, a Pear|pear" text:  s" pear" find:  s" fig" with:
+T{ replace-next s" a pear, a Pear|pear" lines text? selection -> true 2 6 }T
+T{ replace-next s" a fig, a Pear|pear" lines text? selection -> true 9 13 }T
+T{ find-next replace-next s" a fig, a Pear|fig" lines text? -> true }T
+
+\ Replacing all of them is one step for undo. The new text can have the old one in it, be
+\ longer, or be empty.
+: status? ( text length -- flag ) ed-status count text= ;
+s" a pear, a Pear|pear." text:
+replace-all
+T{ s" a fig, a fig|fig." lines text? s" replaced 3" status? cursor-line cursor-column -> true true 1 3 }T
+ed-undo
+T{ s" a pear, a Pear|pear." lines text? changes-done -> true 0 }T
+ed-redo
+T{ s" a fig, a fig|fig." lines text? -> true }T
+s" aaaa" text:  s" aa" find:  s" xaax" with:  replace-all
+T{ s" xaaxxaax" text? -> true }T
+s" xx" find:  s" " with:  replace-all
+T{ s" xaaaax" text? s" replaced 1" status? -> true true }T
+s" xaaaax" find:  replace-all
+T{ ed-length s" replaced 1" status? ed-undo s" xaaaax" text? -> 0 true true }T
+s" plum" find:  replace-all
+T{ s" not found" status? s" xaaaax" text? -> true true }T
+s" " find:  replace-all
+T{ s" there is nothing to look for" status? -> true }T
+\ As long as the text can be, and one more than that
+ed-text ed-size char z fill  ed-size to ed-length  at-start forget-changes
+s" z" find:  s" y" with:  replace-all
+T{ ed-length 0 ed-at c@ ed-size 1- ed-at c@ -> ed-size char y char y }T
+s" y" find:  s" yy" with:  
+T{ pages-free replace-all pages-free = s" the text would be too long" status? ed-length ed-size = -> true true true }T
+
+\ The dialogs. Tab goes from one field to the other, and Enter in the second one replaces.
+s" one two one" text:  close-ed-dialog  s" one" find:
+key-replace ed-key
+T{ ed-dialog focus find-field = -> replace-dialog true }T
+9 find-key drop
+T{ focus replace-field = -> true }T
+s" six" with:  find-next  key-enter find-key drop
+T{ s" six two one" text? selection -> true 8 11 }T
+9 find-key drop  key-enter find-key drop
+T{ focus find-field = s" six two one" text? -> true true }T
+key-undo find-key drop
+T{ s" one two one" text? -> true }T
+key-find find-key drop
+T{ ed-dialog find-dialog = -> true }T
+\ Going to a line. One that does not exist is the last one, and other characters do not count.
+s" a|b|c" text:  start-line
+T{ ed-dialog focus line-field = -> line-dialog true }T
+: line: ( text length -- line ) start-line line-field set-field go-to-line cursor-line 1+ ;
+T{ s" 2" line: s" 99" line: s" " line: s" x3" line: s" 99999999999999999999999" line: -> 2 3 1 3 3 }T
+T{ ed-dialog text-focus? -> no-dialog true }T
+0 to ed-length at-start  forget-changes  false to ed-changed  s" " find:
 
 \ From here on, the editor is in its process, as it is for users. The variables here are not
 \ those that it uses.
@@ -413,6 +470,44 @@ with-third ask-or-close
 \ expect some error
 T{ closed with-third editor-process @ -> true 0 }T
 false to closed
+
+\ Opening and saving with a dialog. At the text prompt, that asks for a name.
+close-all
+s" pear" s" kept" write-file
+cr open-job
+1kept
+\ expect: Open which file?
+T{ s" pear" there? -> true }T
+cr open-job
+2
+\ An error leads to the same question again.
+s" none|" lines 2dup + 1- 0 swap c! s" zeros" write-file
+cr open-job
+1zeros
+2
+\ expect: error: that is not a text file
+\ expect: Try again?
+delete zeros
+current-editor to file-editor  key-end key-there s" s" keys-there
+cr save-as-job
+1kept
+1kept2
+\ expect: Save it under which name?
+\ expect: error: that file exists already
+: named-there? ( text length -- flag ) name-there 2dup >r >r text= r> r> free-file ;
+T{ s" kept2" named-there? unsaved-there? -> true false }T
+T{ s" kept2" read-file 2dup s" pears|" lines text= -rot free-file -> true }T
+\ Saving a new text asks for a name as well.
+unused-editor to current-editor  s" new" keys-there  ' ed-save do-there
+T{ job @ ' save-as-job = file-editor current-editor = -> true true }T
+0 job !
+\ Not while a command runs
+' other-job job !  ' ed-save do-there
+T{ job @ ' other-job = unsaved-there? -> true true }T
+0 job !
+close-all
+delete kept
+delete kept2
 
 \ Keys reach only the text that has the focus.
 close-all

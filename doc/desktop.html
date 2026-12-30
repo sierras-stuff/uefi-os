@@ -85,6 +85,11 @@ the mouse. Windows cannot be dragged behind it
 <p><a href="source/src/forth/gui/dialog.fs.html"><code>src/forth/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name. <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before
 these, <a href="source/src/forth/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> tells them that the mouse is over the dialog and that it has the keys, so they do not react. Enter is the first choice, Esc the last one.
 The task of the desktop draws it, while the command that asked waits in the first task (<a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> in <a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a>).</p>
+<p>If the answer is the name of a file, the dialog has a list as well (<a href="source/src/forth/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It is the same as in the file explorer, <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a>, but shows a folder of its own:
+<a href="source/src/forth/gui/file-list.fs.html#in-dialog-list"><code>in-dialog-list</code></a> exchanges the values that the list works with. A name that ends like a folder does not close the dialog but goes there (<a href="source/src/forth/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>).</p>
+<h3>Menus in windows</h3>
+<p><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a> has menus for any window. While one is open, <a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is over another window, <a href="source/src/forth/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so
+the widgets below do not react. That window does not exist. It is the address of the real one plus one.</p>
 <p>The list of applications counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
 <a href="words.html#drop-app"><code>drop-app</code></a> takes it off the menu.</p>
 <h3>Two tasks</h3>
@@ -140,22 +145,27 @@ same characters, and the other way round, so <a href="source/src/forth/editor/ch
 replaced it. If the list is full, the older half is dropped (<a href="source/src/forth/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only
 <a href="source/src/forth/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without the list, and clears it.</p>
 <h3>Keys and copying</h3>
-<p>In <a href="source/src/forth/editor/window.fs.html"><code>src/forth/editor/window.fs</code></a>, <a href="source/src/forth/editor/window.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
-<a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/window.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
+<p>In <a href="source/src/forth/editor/keys.fs.html"><code>src/forth/editor/keys.fs</code></a>, <a href="source/src/forth/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
+<a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
 <a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field. The editor reaches it with two services, <code>clip!</code> and <a href="source/src/forth/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
 <a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
-<h3>Finding</h3>
+<h3>Finding and replacing</h3>
 <p><a href="source/src/forth/editor/search.fs.html"><code>src/forth/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.
 <a href="source/src/forth/editor/search.fs.html#select-match"><code>select-match</code></a> selects what was found, so showing, copying and replacing it needs nothing new.
-Every character typed in the field searches again from the same place (<a href="source/src/forth/editor/search.fs.html#find-from"><code>find-from</code></a>), so a longer text can still match where the shorter one did.
-<a href="source/src/forth/editor/window.fs.html#draw-find"><code>draw-find</code></a> handles the field and its keys.</p>
+Every character typed in the field searches again from the same place (<a href="source/src/forth/editor/search.fs.html#find-from"><code>find-from</code></a>), so a longer text can still match where the shorter one did.</p>
+<p><a href="source/src/forth/editor/search.fs.html#replace-all"><code>replace-all</code></a> would have to move the rest of the text for every match, and write all of them down for undo. So it builds the new text in other memory, from the first match
+to the last one, and then replaces that part in one step.</p>
+<p>The dialogs in <a href="source/src/forth/editor/dialogs.fs.html"><code>src/forth/editor/dialogs.fs</code></a> are windows that the same process draws after its own (<a href="source/src/forth/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). For the desktop they are one, so
+<a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> says at the end which of the two was pressed. Unlike a question, they do not hold up anything.</p>
 <h3>Files</h3>
 <ul>
 <li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the kernel, so the kernel copies the text and runs the copy (<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, typed keys are for it and not for the editor. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
 <a href="words.html#error-place"><code>error-place</code></a>.</li>
 <li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
+<li>Opening and saving under a name need an answer from the user, and opening needs another process. So the process asks for a job by its number (<a href="source/src/forth/editor/files.fs.html#start-file-job"><code>start-file-job</code></a>). The jobs are <a href="source/src/forth/editor/commands.fs.html#open-job"><code>open-job</code></a> and
+<a href="source/src/forth/editor/commands.fs.html#save-as-job"><code>save-as-job</code></a>. After an error, they ask again.</li>
 </ul>
 <p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. <a href="source/src/forth/editor/commands.fs.html#ed-signal"><code>ed-signal</code></a> asks what to do with a text that is not saved, and
 <a href="source/src/forth/editor/commands.fs.html#ed-answered"><code>ed-answered</code></a> does it. If saving fails, the error is the next question, with a field for another name.</p>
@@ -163,11 +173,11 @@ Every character typed in the field searches again from the same place (<a href="
 because the task of the desktop cannot wait for an answer that it has to draw itself.</p>
 
 <h2>The file explorer</h2>
-<p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> shows one folder at a time. <a href="source/src/forth/explorer.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
+<p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> has the window, and <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/forth/gui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
 <a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when you go somewhere, and when a file
 has changed (<a href="source/src/forth/files/our-disk.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
-<p>The list of all disks is not a real folder, but looks like one, so <a href="source/src/forth/explorer.fs.html#go-up"><code>go-up</code></a> and <a href="source/src/forth/explorer.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
-get anywhere. Whatever can go wrong runs under <a href="source/src/forth/explorer.fs.html#try"><code>try</code></a>, which shows the error in the window. The button Run does not load
+<p>The list of all disks is not a real folder, but looks like one, so <a href="source/src/forth/gui/file-list.fs.html#go-up"><code>go-up</code></a> and <a href="source/src/forth/gui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
+get anywhere. Whatever can go wrong runs under <a href="source/src/forth/gui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button Run does not load
 the file itself, but types the command for it in the Forth window.</p>
 
 <h2 id="web">The page viewer</h2>

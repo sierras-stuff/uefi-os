@@ -39,4 +39,38 @@ T{ key-clear type-key f field-text nip -> 0 }T
 
 \ Only the window on top reacts to the mouse.
 T{ 110 110 110 110 w to top-window click 0 to top-window -> false }T
+
+\ Menus of a window. Pressing a title opens one, and letting go on an item chooses it. The
+\ first frame after moving only notes what is under the mouse.
+0 value chosen-item
+: draw-menus
+  w to current-window  0 to top-so-far  400 menu-bar
+  s" One" menu if
+    s" a" s" Ctrl-A" menu-item if 1 to chosen-item then  s" b" s" " menu-item if 2 to chosen-item then then
+  s" Two" menu if s" c" s" " menu-item if 3 to chosen-item then then ;
+: menu-frame ( -- ) draw-menus top-so-far w max to top-window ;
+: move-to ( x y -- ) to mouse-y to mouse-x menu-frame menu-frame ;
+: press-there ( -- )
+  mouse-x to press-x mouse-y to press-y  top-window to press-window
+  true to mouse-down true to mouse-pressed menu-frame false to mouse-pressed menu-frame ;
+: let-go ( -- ) false to mouse-down true to mouse-released menu-frame false to mouse-released menu-frame ;
+0 to origin-x 0 to origin-y  w to top-window
+20 10 move-to press-there let-go
+T{ open-bar w = open-title chosen-item -> true 1 0 }T
+\ Its items are on top of the window. Choosing one closes the menu.
+20 60 move-to
+T{ top-window w = press-there chosen-item let-go chosen-item open-bar -> false 0 2 0 }T
+\ Pressing the title again closes it, and so do Esc and pressing something else.
+20 10 move-to press-there let-go press-there let-go
+T{ open-bar -> 0 }T
+press-there let-go key-escape to ui-key menu-frame
+T{ open-bar ui-key -> 0 0 }T
+press-there let-go  300 200 move-to press-there let-go
+T{ open-bar chosen-item -> 0 2 }T
+\ The other title: with a click, and by moving there with the button down
+20 10 move-to press-there let-go 100 10 move-to
+T{ open-title press-there let-go open-bar w = open-title -> 1 true 2 }T
+press-there let-go  20 10 move-to press-there 100 10 move-to
+T{ open-title 100 40 move-to let-go chosen-item open-bar -> 2 3 0 }T
+no-window
 false canvas page

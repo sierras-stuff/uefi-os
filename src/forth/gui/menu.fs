@@ -76,8 +76,6 @@ create system-entries max-system-entries application-size * allot
 \ The menu bar. It is drawn after all windows and acts like one that is always on top.
 \ The number that stands for it among the windows is the address of the list.
 
-28 constant bar-height
-24 constant row-height
 max-title 2 + text-width constant menu-width
 0 value menu-open                        \ the entries of the open menu, or 0
 0 value menu-count                       \ how many these are

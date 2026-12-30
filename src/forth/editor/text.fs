@@ -22,9 +22,12 @@ variable ed-top                          \ first visible line
 0 value ed-left                          \ first visible column
 
 \ These are different in each process, because the kernel compares them: the window, which is
-\ also what FOCUS is while its text gets the keys, and the field for finding.
+\ also what FOCUS is while its text gets the keys, and those of the dialogs, with their fields.
 0 value editor-frame
+0 value dialog-place                     \ the window of a dialog, of which there is one at a time
 0 value find-field
+0 value replace-field
+0 value line-field
 : text-focus? ( -- flag ) focus editor-frame = ;
 
 : say ( text length -- )
