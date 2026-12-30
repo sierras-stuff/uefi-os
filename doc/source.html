@@ -21,6 +21,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
 <ul>
@@ -108,6 +109,13 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <tr><td><a href="source/src/forth/system/sata.fs.html"><code>src/forth/system/sata.fs</code></a></td><td>SATA disks</td></tr>
 <tr><td><a href="source/src/forth/system/power.fs.html"><code>src/forth/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/forth/system/forget.fs.html"><code>src/forth/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
+<tr><td><a href="source/src/forth/net/card.fs.html"><code>src/forth/net/card.fs</code></a></td><td>Network card</td></tr>
+<tr><td><a href="source/src/forth/net/ethernet.fs.html"><code>src/forth/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
+<tr><td><a href="source/src/forth/net/ip.fs.html"><code>src/forth/net/ip.fs</code></a></td><td>Packets, echoes</td></tr>
+<tr><td><a href="source/src/forth/net/udp.fs.html"><code>src/forth/net/udp.fs</code></a></td><td>Messages</td></tr>
+<tr><td><a href="source/src/forth/net/dhcp.fs.html"><code>src/forth/net/dhcp.fs</code></a></td><td>Getting an address</td></tr>
+<tr><td><a href="source/src/forth/net/dns.fs.html"><code>src/forth/net/dns.fs</code></a></td><td>Names of computers</td></tr>
+<tr><td><a href="source/src/forth/net/network.fs.html"><code>src/forth/net/network.fs</code></a></td><td>The task of the network, <code>ping</code> and others</td></tr>
 <tr><td><a href="source/src/forth/assembler/code.fs.html"><code>src/forth/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
 <tr><td><a href="source/src/forth/assembler/operands.fs.html"><code>src/forth/assembler/operands.fs</code></a></td><td>What stands behind an instruction</td></tr>
 <tr><td><a href="source/src/forth/assembler/instructions.fs.html"><code>src/forth/assembler/instructions.fs</code></a></td><td>All instructions</td></tr>
@@ -137,6 +145,7 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <tr><td><a href="source/linker.ld.html"><code>linker.ld</code></a></td><td>Layout of the program</td></tr>
 <tr><td><code>tests/*.fs</code></td><td>The tests, a file for each topic. See <a href="tests.html">Tests</a></td></tr>
 <tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks what it prints</td></tr>
+<tr><td><a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a></td><td>The network that the tests use</td></tr>
 <tr><td><a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a></td><td>Creates a disk image</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the FAT disks for the tests</td></tr>
 <tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Looks at them after the tests</td></tr>

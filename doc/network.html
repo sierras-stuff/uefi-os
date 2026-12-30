@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>Network</h1>
+<p class="lead">The OS can get an address, look up names, answer and ask for echoes (<code>ping</code>), and exchange
+messages with UDP. There is no TCP yet, so it cannot open web pages. All of this is Forth, in the folder
+<code>src/forth/net/</code>.</p>
+
+<h2>Using it</h2>
+<pre>network                      shows our address and that of the gateway
+ping 10.0.2.2                asks a computer for an answer, four times
+host example.com             shows the address of a name</pre>
+<p>Nothing is sent before a word needs the network. The first one that does starts the card, and asks for an address.
+After that, others can also ask us for an echo.</p>
+<p>With <code>make run</code>, QEMU stands between the OS and your network. The OS can reach other computers, but they cannot reach
+it. The computer that runs QEMU is 10.0.2.2, with everything that listens there. An echo from outside may not come
+back, because many systems do not let QEMU ask for one. <code>make run NETWORK=</code> starts without a network card.</p>
+
+<h2 id="messages">Messages from a program</h2>
+<p>A message goes to an address and a port, a number that tells which program there gets it. <a href="words.html#open-udp"><code>open-udp</code></a> returns a
+socket, which collects the messages that arrive for our own port. This sends a text and shows the answer:</p>
+<pre>0 value s
+: say ( text length -- )
+  s" 10.0.2.2" find-address 5000 s send-udp
+  5000 s receive-udp if 2drop type else ." no answer" then ;
+0 open-udp to s
+: hello s" hello" say ;
+hello
+s close-udp</pre>
+<p>To answer it, run this on the computer with QEMU, and type a line when the text appears:
+<code>nc -u -l 5000</code> (some versions want <code>nc -u -l -p 5000</code>).</p>
+<ul>
+<li>Messages can get lost, so <a href="words.html#receive-udp"><code>receive-udp</code></a> has a time after which it gives up. Up to 8 wait in a socket.</li>
+<li>The text stays where it is until the next message is read from that socket.</li>
+<li>Close the socket in the end, also after an error (see <a href="words.html#catch"><code>catch</code></a>). Otherwise it keeps its port and 16 KiB of memory.</li>
+</ul>
+
+<h2>Layers</h2>
+<p>Each file uses the ones above it.</p>
+<table>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><a href="source/src/forth/net/card.fs.html"><code>src/forth/net/card.fs</code></a></td><td>Drives the card, which sends and receives frames</td></tr>
+<tr><td><a href="source/src/forth/net/ethernet.fs.html"><code>src/forth/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
+<tr><td><a href="source/src/forth/net/ip.fs.html"><code>src/forth/net/ip.fs</code></a></td><td>IP: packets between networks; ICMP: echoes</td></tr>
+<tr><td><a href="source/src/forth/net/udp.fs.html"><code>src/forth/net/udp.fs</code></a></td><td>UDP: messages between programs</td></tr>
+<tr><td><a href="source/src/forth/net/dhcp.fs.html"><code>src/forth/net/dhcp.fs</code></a></td><td>DHCP: gets an address from the network</td></tr>
+<tr><td><a href="source/src/forth/net/dns.fs.html"><code>src/forth/net/dns.fs</code></a></td><td>DNS: finds the address of a name</td></tr>
+<tr><td><a href="source/src/forth/net/network.fs.html"><code>src/forth/net/network.fs</code></a></td><td>The task that deals with what arrives, and the commands</td></tr>
+</table>
+
+<h2>The card</h2>
+<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in our memory, one for each direction. Each has a
+table that says where the memory for 32 frames is. <a href="source/src/forth/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
+returns it in another, when the frame is sent or filled. <a href="source/src/forth/net/card.fs.html#start-card"><code>start-card</code></a> finds the registers and sets this up.</p>
+<p>The card makes no interrupts. <a href="source/src/forth/net/network.fs.html#network-loop"><code>network-loop</code></a> is a <a href="forth.html#tasks">task</a> that looks at the ring at least every millisecond, which
+only takes a look at memory.</p>
+
+<h2>What arrives</h2>
+<p><a href="source/src/forth/net/network.fs.html#handle-frame"><code>handle-frame</code></a> passes a frame on by its kind, and <a href="source/src/forth/net/ip.fs.html#open-packet"><code>open-packet</code></a> checks a packet before anything else reads it.
+A frame can have anything in it, so each length is compared with what has really arrived. What is damaged, only a
+part, or not for us is dropped without a message.</p>
+<p>Answers are made at once, in the same turn. <a href="source/src/forth/net/udp.fs.html#put-message"><code>put-message</code></a> copies messages to their socket, where they wait for the
+program.</p>
+
+<h2>What we send</h2>
+<p>This has two steps, and they must not be mixed:</p>
+<ol>
+<li><a href="source/src/forth/net/ethernet.fs.html#mac-for"><code>mac-for</code></a> finds the card that the frame has to go to. If it is not known, this asks for it and waits. Other tasks
+have to run meanwhile, above all the one that reads the answer.</li>
+<li>The frame is put together and sent by one word that begins with <a href="words.html#alone"><code>alone</code></a>, because there is only one place for that,
+<a href="source/src/forth/net/card.fs.html#frame"><code>frame</code></a>.</li>
+</ol>
+<p>If the card has no room, the frame is lost. Waiting in the second step would stop the task that reads, and if the other side
+did the same, neither would go on. <a href="source/src/forth/net/ethernet.fs.html#wait-until"><code>wait-until</code></a> is for all other waiting.</p>
+
+<h2>Our address</h2>
+<p>We have it for a limited time. When half of that is over, <a href="source/src/forth/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to keep it, but only when a program
+uses the network. If nobody did until the end, the next one gets a new address. In a network without DHCP, use
+<a href="words.html#use-address"><code>use-address</code></a>.</p>
+
+<h2>How safe it is</h2>
+<p>Nothing is encrypted, and anybody in the same network can pretend to be another computer. <a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
+answer has to repeat hard to guess, but not impossible. Do not trust what arrives, and do not use this for secrets.</p>
+</main>
+</body>
+</html>

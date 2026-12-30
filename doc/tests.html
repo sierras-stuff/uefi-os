@@ -21,6 +21,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
 <ul>
@@ -40,7 +41,8 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
-<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them, and a shared folder. For each file there
+<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them, and a shared folder.
+The network is not a real one either: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> plays the other computers in it. For each file there
 is one line, and one for each problem with the place to look at:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
 FAIL stack          21 tests    0 lines of output   0.1 s
@@ -97,6 +99,7 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
 <tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
 <tr><th>The whole system</th><th></th></tr>
+<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, echoes and messages, also lost and damaged ones</td></tr>
 <tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs and nothing else, and copies in the editor</td></tr>
 <tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
 </table>

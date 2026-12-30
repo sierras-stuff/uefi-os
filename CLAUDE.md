@@ -28,10 +28,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
-  `see/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
+  `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `core.asm`; load order: core, system, assembler, see, files, ui, gui, editor.
+  `core.asm`; load order: core, system, net, assembler, see, files, ui, gui, editor.
 - Includes start from `src/`: `"memory/paging.h"`.
 
 ## Constraints
@@ -52,6 +52,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   variables begin with `alone`.
 - Commands always run in the first task. The desktop is drawn by a task of its own, and
   gives it words to run (`job` in `gui/apps.fs`).
+- Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
+  frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.
 - The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file or folder after core
   has its own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
@@ -64,6 +66,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - One file per topic, each able to run alone. `tests/tester.fs` has what they share. A
   comment above each group says what it tests. All about it: `doc/tests.html`.
 - A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
+- `network` tests talk to `tools/test_network.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
   and with `MEMORY=6G`.

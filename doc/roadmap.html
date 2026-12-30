@@ -21,6 +21,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
 <ul>
@@ -34,11 +35,11 @@
 <h1>Roadmap</h1>
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
-<h2>1. Networking</h2>
-<p><a href="source/src/forth/system/pci.fs.html#find-device"><code>find-device</code></a> can already find the card. It needs
-a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, all in Forth.
-TCP is much more work. It would be easier once there are tasks, because packets arrive at any
-time.</p>
+<h2>1. TCP</h2>
+<p>The <a href="network.html">network</a> has single messages that can get lost. Most services, such as web pages, need TCP, which
+turns them into a connection: it repeats what was lost, puts parts in order, and does not send more than the other
+side can take. The hard part is all the states that a connection can be in. <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> can already lose frames, which is what the tests
+need most. After that, a word to fetch a file from a web server, though most of these insist on encryption.</p>
 
 <h2>2. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

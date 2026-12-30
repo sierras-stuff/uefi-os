@@ -6,7 +6,7 @@ and Forth as a learning project.
 It takes over the machine from the firmware and starts a graphical desktop with a
 Forth system, which is both its command line and its programming language. It has
 a file system, an editor, a file explorer, an assembler and a disassembler. It reads and writes FAT disks,
-and shares the folder `shared/` with your computer.
+shares the folder `shared/` with your computer, and can send and receive messages over a network.
 
 ## Building and running
 
@@ -29,6 +29,7 @@ Then try this in the Forth window:
 2 3 + .                    prints 5
 : square dup * ;           defines a new word
 12 square .                prints 144
+ping 10.0.2.2              asks the computer that runs QEMU for an answer
 see square                 shows how it is defined
 ui-demo                    shows what an interface can do; Esc closes it
 shutdown

@@ -27,6 +27,15 @@ PORT_STORE "port-w!", port_w_store, ax
 PORT_FETCH "port-l@", port_l_fetch, eax
 PORT_STORE "port-l!", port_l_store, eax
 
+; Counts so fast that nobody can tell what the lowest digits will be.
+CODE "cycles", cycles           ; -- n
+    rdtsc
+    shl rdx, 32
+    or rax, rdx
+    dpush rax
+    ret
+END_CODE
+
 CODE "pages", pages
     mov rdi, [rbp]
     ccall pages_alloc

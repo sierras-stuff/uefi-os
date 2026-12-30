@@ -21,6 +21,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
 <ul>
@@ -43,7 +44,7 @@ disk.</p>
 <p><strong>PCI</strong> devices are found by asking every possible slot, in <a href="source/src/forth/system/pci.fs.html"><code>src/forth/system/pci.fs</code></a>.
 <a href="source/src/forth/system/pci.fs.html#next-device"><code>next-device</code></a> goes from one to the next, <a href="source/src/forth/system/pci.fs.html#find-device"><code>find-device</code></a> looks for a kind of device, and
 <a href="source/src/forth/system/pci.fs.html#device-area"><code>device-area</code></a> returns the address of its registers.</p>
-<p>Drivers that nothing needs before Forth runs are written in Forth, like this one and the two at the end of this page.
+<p>Drivers that nothing needs before Forth runs are written in Forth, like this one and those at the end of this page.
 They reach the hardware with <a href="words.html#port-c%40"><code>port-c@</code></a> and similar words, and with
 <a href="words.html#map-device"><code>map-device</code></a>.</p>
 
@@ -102,6 +103,8 @@ of their own. For other disks, <a href="source/src/forth/system/sata.fs.html#dri
 is in a program in AML, the bytecode of ACPI. A full interpreter for that would be large.
 In <a href="source/src/forth/system/power.fs.html"><code>src/forth/system/power.fs</code></a>, <a href="source/src/forth/system/power.fs.html#off-codes"><code>off-codes</code></a> just searches for the definition of <code>_S5</code>, which is always a constant.
 <a href="source/src/forth/system/power.fs.html#%28shutdown%29"><code>(shutdown)</code></a> does the rest.</p>
+<h2>The network card</h2>
+<p>See <a href="network.html">Network</a>.</p>
 </main>
 </body>
 </html>

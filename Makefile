@@ -38,6 +38,10 @@ ACCEL ?= kvm
 endif
 ACCEL ?= tcg
 
+# The network of "make run": QEMU stands between the OS and the network of this computer, so
+# the OS can reach others but not the reverse. NETWORK= turns it off. Tests have their own.
+NETWORK ?= -nic user,model=virtio-net-pci
+
 QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
@@ -50,7 +54,7 @@ all: $(EFI) doc
 
 run: $(EFI) $(B)/vars.fd $(DISK)
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
-	    $(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) \
+	    $(QEMU) $(QEMUFLAGS) $(NETWORK) -drive format=raw,file=$(DISK) \
 	    -drive format=raw,file=$(B)/shared.img -serial stdio
 
 $(DISK):

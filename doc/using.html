@@ -21,6 +21,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
 <ul>
@@ -108,6 +109,12 @@ Files that you add there while it runs are not visible until the next <code>make
 about this is in <a href="files.html#shared-folder">Files and the disk</a>.</p>
 <p>Other FAT disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
 restarts. Do not use it on a disk that another system has not shut down properly.</p>
+
+<h2 id="network">The network</h2>
+<pre>network                              shows the address of the OS
+ping 10.0.2.2                        asks the computer that runs QEMU for an answer
+host example.com                     looks up a name</pre>
+<p>What else there is, and how a program sends messages, is in <a href="network.html">Network</a>.</p>
 
 <h2 id="explorer">The file explorer</h2>
 <p>Choose Files in the menu. The window shows the files on your disk. Backspace or the button Up leads to the list of all
