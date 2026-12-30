@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booting - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Booting</h1>
+<p class="lead">The loader and the kernel are one EFI program. It collects what it needs from the
+firmware, tells the firmware to stop, and carries on as the kernel.</p>
+
+<h2>Building an EFI program without an EFI compiler</h2>
+<p>EFI programs are Windows-style PE files, which GNU <code>ld</code> does not write directly. So the
+build makes a position-independent ELF file and lets <code>objcopy</code> convert it.
+<a href="source/linker.ld.html"><code>linker.ld</code></a> places each section where the PE file will have it. Two details matter:</p>
+<ul>
+<li>The firmware may load the program at any address. A pointer in initialised data is wrong until
+the real address is added to it, which <a href="source/src/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.</li>
+<li>The PE file must say that it can be moved, so <a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a> contains a
+<code>.reloc</code> section with nothing useful in it.</li>
+</ul>
+
+<h2>In the firmware's hands</h2>
+<p>The firmware calls <a href="source/src/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
+<a href="source/src/boot/efi.h.html"><code>src/boot/efi.h</code></a>. It fills in <a href="source/src/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
+<ol>
+<li><a href="source/src/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
+screen's memory. Without a usable display, the kernel works over the serial port.</li>
+<li><a href="source/src/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> notes where the hardware is described.</li>
+<li><a href="source/src/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> fetches the memory map and ends the firmware's services. The firmware
+only accepts this with the key of the current map. Asking can itself change the map, so it
+tries a second time.</li>
+</ol>
+<p>From here on, the firmware does nothing for us: no text output, no memory, no disk.</p>
+
+<h2>Starting the kernel</h2>
+<p><a href="source/src/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to our own and calls <a href="source/src/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
+<a href="source/src/boot/kernel.c.html"><code>src/boot/kernel.c</code></a>. That starts each part once the ones it needs are there:</p>
+<table>
+<tr><th>Call</th><th>What works after it</th></tr>
+<tr><td><a href="source/src/display/console.c.html#console_init"><code>console_init</code></a></td><td>Text output, so that the rest can report problems</td></tr>
+<tr><td><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a></td><td>Exceptions are reported. A breakpoint right after it shows that they reach us and return</td></tr>
+<tr><td><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a></td><td>The page allocator</td></tr>
+<tr><td><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a></td><td>Our own page tables</td></tr>
+<tr><td><a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a></td><td>The firmware's memory is free too. <a href="source/src/boot/kernel.c.html#test_pages"><code>test_pages</code></a> then tries out the allocator</td></tr>
+<tr><td><a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a>, <a href="source/src/platform/apic.c.html#apic_init"><code>apic_init</code></a></td><td>Interrupts and the timer</td></tr>
+<tr><td><a href="source/src/drivers/mouse.c.html#mouse_init"><code>mouse_init</code></a>, <a href="source/src/drivers/ps2.c.html#ps2_init"><code>ps2_init</code></a>, <a href="source/src/drivers/serial.c.html#serial_start_input"><code>serial_start_input</code></a></td><td>Input</td></tr>
+<tr><td><a href="source/src/drivers/disk.c.html#disk_init"><code>disk_init</code></a></td><td>The disk, if there is one of ours</td></tr>
+<tr><td><a href="source/src/display/graphics.c.html#graphics_init"><code>graphics_init</code></a></td><td>Drawing</td></tr>
+<tr><td><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a></td><td>Forth. This never returns</td></tr>
+</table>
+
+<h2>Starting Forth</h2>
+<p><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
+interprets the parts of Forth that are written in Forth, which <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a> includes in
+the program as text. Finally it runs the file <code>startup</code>, if there is one, with
+<a href="source/src/forth/files.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
+</main>
+</body>
+</html>

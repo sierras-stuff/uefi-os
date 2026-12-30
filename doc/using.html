@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using the OS - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Using the OS</h1>
+<p class="lead">Start it with <code>make run</code>. It opens a desktop with a Forth window,
+where you type commands.</p>
+
+<h2>Forth in five minutes</h2>
+<p>Forth reads words separated by spaces and runs them from left to right. Numbers go on a
+stack, where other words find them.</p>
+<pre>2 3 + .                              prints 5
+: square dup * ;                     defines a new word
+12 square .                          prints 144
+: stars 0 ?do [char] * emit loop ;   a counted loop
+20 stars</pre>
+<p>The comment <code>( a b -- c )</code> after a name tells what a word takes from the stack
+and what it leaves there; the last one is on top. Numbers are decimal unless they start with
+<code>$</code> or <code>0x</code> (hexadecimal) or <code>%</code> (binary), and
+<code>'A'</code> is the code of a character.</p>
+<p><a href="words.html#words"><code>words</code></a> lists all words, <a href="words.html#.s"><code>.s</code></a> shows the stack, and <a href="words.html#see"><code>see</code></a> shows how a word is defined.
+Ctrl-C stops a running program. A mistake, even a bad memory access, brings you back to the
+prompt with an empty stack.</p>
+
+<h2>The desktop</h2>
+<table>
+<tr><th>To</th><th>Do this</th></tr>
+<tr><td>Recall an earlier line</td><td>Up and Down</td></tr>
+<tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
+<tr><td>Move a window</td><td>Drag its title</td></tr>
+<tr><td>Bring back a closed Forth window</td><td>The button at the top left</td></tr>
+<tr><td>Switch between the editor and the Forth window</td><td>Ctrl-W</td></tr>
+<tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words.html#console"><code>console</code></a>, and <a href="words.html#gui"><code>gui</code></a></td></tr>
+<tr><td>Turn off or restart</td><td><a href="words.html#shutdown"><code>shutdown</code></a>, <a href="words.html#reboot"><code>reboot</code></a>. If something is not saved, repeat it</td></tr>
+</table>
+<p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
+the mouse again.</p>
+
+<h2>Saving your work</h2>
+<p>The OS remembers each line you enter that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a
+file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
+<table>
+<tr><th>Command</th><th></th></tr>
+<tr><td><code>save name</code></td><td>Save the program. Later, <code>save</code> alone is enough</td></tr>
+<tr><td><code>load name</code></td><td>Run a file and add it to the program</td></tr>
+<tr><td><code>program</code></td><td>Show what <code>save</code> would write</td></tr>
+<tr><td><code>new</code></td><td>Start an empty program. Words that are already defined keep working</td></tr>
+<tr><td><code>files</code>, <code>view name</code>, <code>delete name</code></td><td>List, show and delete files</td></tr>
+</table>
+<p>A file called <code>startup</code> runs by itself when the OS starts. Lines that only change
+something, such as <code>5 count !</code>, are not saved, so put them in a definition if a
+program needs them. How this works is in <a href="files.html">Files and the disk</a>.</p>
+
+<h2>Editing files</h2>
+<p><code>edit name</code> opens a file, or starts a new one. Ctrl-S saves it. Ctrl-R runs it, and
+after an error the cursor is where that happened. The editor keeps its text when you close its
+window. <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
+name.</p>
+
+<h2>Drawing an interface</h2>
+<p>An interface is a word that draws everything. <a href="words.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
+There is nothing to register: <a href="words.html#button"><code>button</code></a> draws a button and returns whether it was just
+clicked.</p>
+<pre>variable count
+300 200 400 200 window: main
+: counter
+  s" Counter" main window
+  count @ n&gt;text 20 20 label
+  s" Add" 20 60 120 40 button if 1 count +! then ;
+' counter open-window</pre>
+<p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop, and <code>run-ui</code> on the whole screen until you
+press Esc. <a href="words.html#ui-demo"><code>ui-demo</code></a> is a larger example. See <a href="desktop.html">Desktop and
+widgets</a>.</p>
+
+<h2>Writing words in assembly</h2>
+<p>Between <a href="words.html#code"><code>code</code></a> and <code>end-code</code> you write x86-64 instructions with the syntax of
+NASM.</p>
+<pre>code sum-to ( n -- sum )
+  dpop rcx              ; take n from the stack of Forth
+  xor eax, eax
+.next:                  ; labels start with a dot
+  add rax, rcx
+  dec rcx
+  jnz .next
+  dpush rax             ; leave the result
+  ret
+end-code
+100 sum-to .            prints 5050</pre>
+<p>The rules are in <a href="assembler.html">Assembler and see</a>.</p>
+
+<h2>Limits</h2>
+<ul>
+<li>The editor holds one file of up to 128 KiB, and cannot select, copy or undo.</li>
+<li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
+format is our own.</li>
+<li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB.</li>
+<li>The desktop waits while a command runs, and shows its output when it is done.</li>
+<li>Reading or writing the wrong address can still crash the kernel, if the kernel uses that
+address.</li>
+</ul>
+</main>
+</body>
+</html>

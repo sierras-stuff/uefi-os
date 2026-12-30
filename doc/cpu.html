@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processor and interrupts - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Processor and interrupts</h1>
+<p class="lead">How the kernel hears from devices, and what happens when a program does something
+impossible.</p>
+
+<h2>Tables</h2>
+<p><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a> installs three tables that the CPU reads by itself:</p>
+<ul>
+<li>The <strong>GDT</strong> defines segments. In 64-bit mode they do hardly anything, but the CPU
+insists on them. <a href="source/src/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is in assembly because the code segment only changes with a jump.</li>
+<li>The <strong>IDT</strong> has an entry for each of the <a href="source/src/cpu/cpu.h.html#VECTOR_COUNT"><code>VECTOR_COUNT</code></a> interrupt vectors we
+use: 0 to 31 are exceptions, 32 is the timer, and those above are devices.</li>
+<li>The <strong>TSS</strong> has the addresses of the stacks for interrupts.</li>
+</ul>
+
+<h2>From an interrupt to C</h2>
+<p>Each vector starts at a small piece of code in <a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a>, which pushes the number of the
+vector. <a href="source/src/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> adds all registers, which together with what the CPU pushed form a
+<a href="source/src/cpu/cpu.h.html#struct-interrupt_frame"><code>struct interrupt_frame</code></a>. Then it calls <a href="source/src/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>. Whatever that changes in the
+frame ends up in the registers when the interrupt returns.</p>
+
+<h2>Stacks for interrupts</h2>
+<p>Interrupts do not use the kernel stack, because a program may have nearly filled it. There are three
+others: for interrupts, for exceptions, and for serious problems such as a double fault. An exception can
+happen during an interrupt, and a serious problem during either, so each needs its own.
+<a href="source/src/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses.</p>
+
+<h2>Recovering from mistakes</h2>
+<p>In most systems, a kernel that touches a wrong address is finished. Here it is usually a typing
+mistake in Forth, so the kernel can go on.</p>
+<ol>
+<li>Forth registers its function <a href="source/src/forth/forth.c.html#on_fault"><code>on_fault</code></a> with <a href="source/src/cpu/cpu.c.html#cpu_set_fault_handler"><code>cpu_set_fault_handler</code></a>.</li>
+<li>When an exception happens, <a href="source/src/cpu/cpu.c.html#recover"><code>recover</code></a> checks that this is safe: interrupts have to be on, which
+rules out faults in interrupt handlers, and it must not be a serious problem.</li>
+<li><a href="source/src/cpu/cpu.c.html#divert"><code>divert</code></a> changes the frame so that the interrupt "returns" to <code>on_fault</code>, on a separate
+stack.</li>
+<li>That prints an error and goes back to the prompt or to <a href="words.html#catch"><code>catch</code></a>.</li>
+</ol>
+<p>The handler is used only once, and is set again when recovery is complete. A second fault in between
+therefore halts the kernel with a report of all registers, instead of repeating forever.</p>
+
+<h2>Ctrl-C</h2>
+<p>The Forth interpreter checks <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a> between words. Machine code that you wrote
+does not check anything, so for that there is <a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each interrupt,
+<a href="source/src/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was your code and Ctrl-C was typed, it diverts to the same
+<code>on_fault</code>. Since the timer interrupts every millisecond, this works at once, unless the code has
+turned interrupts off.</p>
+
+<h2>Other things in cpu.h</h2>
+<p><a href="source/src/cpu/cpu.h.html"><code>src/cpu/cpu.h</code></a> also has the small functions for instructions that C does not know, such as
+<a href="source/src/cpu/cpu.h.html#inb"><code>inb</code></a> and <a href="source/src/cpu/cpu.h.html#outb"><code>outb</code></a> for ports. <a href="source/src/cpu/cpu.h.html#wait_for_interrupt"><code>wait_for_interrupt</code></a> sleeps until something happens; the CPU guarantees that
+no interrupt can slip in between turning them on and going to sleep. <a href="source/src/cpu/cpu.c.html"><code>src/cpu/cpu.c</code></a> also has
+<a href="source/src/cpu/cpu.c.html#cpu_reset"><code>cpu_reset</code></a>, which restarts the computer.</p>
+</main>
+</body>
+</html>

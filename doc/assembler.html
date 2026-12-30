@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembler and see - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Assembler and see</h1>
+<p class="lead">The assembler turns instructions into machine code, and <code>see</code> turns machine code
+back into instructions, and definitions back into Forth. Both are written in Forth.</p>
+
+<h2>Rules for words in assembly</h2>
+<ul>
+<li><code>rbp</code> points to the top of the Forth stack, which grows down in steps of 8 bytes.
+<code>dpop</code> and <code>dpush</code> move a 64-bit register from and to it. You can also use
+<code>[rbp]</code>, <code>[rbp+8]</code> and so on.</li>
+<li>End with <code>ret</code>, with <code>rsp</code> as it was. All other registers are free to use.</li>
+<li>The name of a constant or <code>value</code> stands for its value at that moment, and that of a variable for its
+address: <code>inc qword [count]</code>.</li>
+<li><code>call</code> and <code>jmp</code> accept labels, and any word that works at the prompt:
+<code>call dup</code>, <code>call .</code>, or one of your own. A call can change all registers except
+<code>rbp</code> and <code>rsp</code>. Constants and variables are not called; their value or address is
+used.</li>
+<li>Labels start with a dot. So do some words, such as <code>.s</code>. Call those from a word in Forth
+instead.</li>
+<li><code>db</code>, <code>dw</code>, <code>dd</code> and <code>dq</code> put data in the code. It is read-only.
+Get its address with <code>lea rax, [.name]</code>.</li>
+<li>Instructions for whole numbers and the system are there, but none for floating point, SSE or AVX, because the
+kernel does not save those registers.</li>
+</ul>
+
+<h2>How the assembler works</h2>
+<p>It is in <a href="source/src/forth/asm.fs.html"><code>src/forth/asm.fs</code></a>. <a href="source/src/forth/asm.fs.html#code"><code>code</code></a> starts a definition and gives the outer interpreter a word to use in
+its place. Until <code>end-code</code>, all text goes to <a href="source/src/forth/asm.fs.html#assemble"><code>assemble</code></a>. That is why <code>and</code> can be an
+instruction here and a Forth word elsewhere.</p>
+<ol>
+<li><a href="source/src/forth/asm.fs.html#write-instruction"><code>write-instruction</code></a> looks up the instruction. The list has a word that writes it, and a parameter such as the
+opcode, so that <code>add</code> and <code>sub</code> can share one. Conditions, as in <code>jne</code>, are
+taken apart by <a href="source/src/forth/asm.fs.html#find-instruction"><code>find-instruction</code></a>.</li>
+<li><a href="source/src/forth/asm.fs.html#read-term"><code>read-term</code></a> reads the parts of the operands. Names in Forth may contain operators, so it tries the longest
+text first: with a word called <code>a-b</code>, that is what <code>a-b</code> means.</li>
+<li>The bytes go in <a href="source/src/forth/asm.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
+<a href="source/src/forth/asm.fs.html#fixups"><code>fixups</code></a>.</li>
+<li><code>end-code</code> fills in the distances with <a href="source/src/forth/asm.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/forth.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
+executable memory. For that moment the memory is writable, and nothing in it can run.</li>
+</ol>
+<p>The address is known from the start (<a href="source/src/forth/words.asm.html#code-origin"><code>code-origin</code></a>), so distances to the kernel are right although the code is
+put together elsewhere.</p>
+
+<h2>Calling Forth from assembly</h2>
+<p>Words in Forth have no machine code to call. For each one that is used, <a href="source/src/forth/asm.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions
+after the code. They load the xt and jump to <a href="source/src/forth/words.asm.html#call_forth"><code>call_forth</code></a>, which runs the word with
+<a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> and returns.</p>
+
+<h2>Looking at words with see</h2>
+<pre>see abs
+: abs dup 0&lt; if negate then ;
+
+see dup
+code dup
+  mov rax, [rbp]                  ; 488b4500
+  dpush rax                       ; 488d6df848894500
+  ret                             ; c3
+end-code</pre>
+<p><a href="source/src/forth/see.fs.html"><code>src/forth/see.fs</code></a> decides with <a href="words.html#word-kind"><code>word-kind</code></a> what a word is. The result could be typed in again to define
+the same word. It is collected in <a href="source/src/forth/see.fs.html#see-text"><code>see-text</code></a> before it is printed, so programs can use it too.</p>
+
+<h3>Forth</h3>
+<p>In a compiled definition, <code>if</code> and <code>begin</code> are gone and only jumps are left. <a href="source/src/forth/see.fs.html#show-item"><code>show-item</code></a> works
+out what they were:</p>
+<ul>
+<li>A conditional jump forward is <code>if</code>, or <code>while</code> if it leaves a loop
+(<a href="source/src/forth/see.fs.html#while%3F"><code>while?</code></a>).</li>
+<li>A jump back is <code>repeat</code>, <code>again</code> or <code>until</code>.</li>
+<li><code>over = if drop</code> is an <code>of</code>, if all the parts of a <code>case</code> are there
+(<a href="source/src/forth/see.fs.html#case-end%3F"><code>case-end?</code></a>).</li>
+<li>A text followed by <a href="words.html#type"><code>type</code></a> was <code>."</code>.</li>
+</ul>
+<p><a href="source/src/forth/see.fs.html#show-items"><code>show-items</code></a> does this twice if the result does not fit in one line, the second time with a line for each
+part.</p>
+
+<h3>Machine code</h3>
+<p><a href="source/src/forth/see.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first finds out where jumps go, so that the second can put labels there.
+<a href="source/src/forth/see.fs.html#decode-main"><code>decode-main</code></a> handles most instructions. Those without operands come from the assembler's own list
+(<a href="source/src/forth/see.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, for which
+<a href="source/src/forth/words.asm.html#NAME"><code>NAME</code></a> collects the names.</p>
+
+<h3>What is lost</h3>
+<ul>
+<li>Comments and the names of labels. Characters appear as numbers, as do most constants in assembly.</li>
+<li>Which of two names an instruction had: <code>jz</code> appears as <code>je</code>.</li>
+<li>Data between instructions appears as instructions too, or as <code>db</code>.</li>
+</ul>
+</main>
+</body>
+</html>

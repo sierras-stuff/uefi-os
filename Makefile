@@ -36,8 +36,8 @@ endif
 
 EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 
-.PHONY: all run test clean
-all: $(EFI)
+.PHONY: all run test doc clean
+all: $(EFI) doc
 
 run: $(EFI) $(B)/vars.fd $(DISK)
 	$(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) -serial stdio
@@ -45,11 +45,16 @@ run: $(EFI) $(B)/vars.fd $(DISK)
 $(DISK):
 	tools/make-disk.sh $@
 
-test: $(EFI) $(B)/vars.fd
+test: $(EFI) $(B)/vars.fd doc
 	rm -f $(B)/test-disk.img
 	tools/make-disk.sh $(B)/test-disk.img 1M
 	QEMU="$(QEMU)" tools/boot-test.sh $(B)/serial.log $(QEMUFLAGS) \
 	    -drive format=raw,file=$(B)/test-disk.img
+
+# Checks the pages in doc/ against the source, which they link to, and makes
+# doc/source/ from it.
+doc:
+	tools/make-docs.py
 
 $(EFI): $(B)/kernel.elf
 	@mkdir -p $(@D)
@@ -78,6 +83,6 @@ $(B):
 	mkdir -p $@
 
 clean:
-	rm -rf $(B)
+	rm -rf $(B) doc/source
 
 -include $(OBJS:.o=.d)

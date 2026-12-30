@@ -10,18 +10,26 @@ QEMU.
 
 ## Building and running
 
-Requires GCC, GNU binutils, NASM, GNU make, and QEMU with its bundled UEFI
+Requires GCC, GNU binutils, NASM, GNU make, Python 3, and QEMU with its bundled UEFI
 firmware.
 
 | Command | What it does |
 |---|---|
-| `make` | Builds `build/esp/EFI/BOOT/BOOTX64.EFI` |
+| `make` | Builds `build/esp/EFI/BOOT/BOOTX64.EFI` and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal |
 | `make test` | Boots it without a window and runs `tests/forth.fs` in it |
-| `make clean` | Deletes `build/` |
+| `make doc` | Only checks the documentation, and makes the pages with the source |
+| `make clean` | Deletes what was built |
 
 If your firmware files are not in `/usr/share/qemu`, pass their paths:
 `make run OVMF_CODE=... OVMF_VARS=...`
+
+## Documentation
+
+After `make`, open `doc/index.html` in a browser. It explains how each part works,
+with links to the code, and lists the words of Forth. When you change the code,
+update the page about it: `doc/source.html` tells how, and `make` reports broken
+links and what is not documented.
 
 ## Using Forth
 
@@ -263,8 +271,9 @@ The drawing words take screen coordinates; inside a window, add `origin-x` and
 | `src/drivers/` | Disk, keyboard, mouse, serial port, and the input queue |
 | `src/display/` | Text console, font, drawing, and the record of printed text |
 | `src/forth/` | The Forth interpreter, and what is written in Forth: files, widgets, desktop, editor |
+| `doc/` | Documentation as HTML |
 | `tests/` | What `make test` types into the OS |
-| `tools/` | Scripts for creating the disk and running the tests |
+| `tools/` | Scripts for creating the disk, running the tests and making the documentation |
 
 The build picks up new `.c` and `.asm` files in these folders by itself. A new
 `.fs` file also has to be listed in `src/forth/core.asm`. Includes start from

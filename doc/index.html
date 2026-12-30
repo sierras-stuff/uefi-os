@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>uefi-os</h1>
+<p class="lead">A small x86-64 operating system that boots through UEFI. It takes over the
+machine from the firmware and starts a graphical desktop with a Forth system, which is
+both its command line and its programming language.</p>
+
+<p>These pages explain how it works, with links to the code that does it. A name such as
+<a href="source/src/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> opens its definition in a copy of the source, where the names link on to
+their own definitions.</p>
+
+<h2>Where to start</h2>
+<ul>
+<li>To use it, read <a href="using.html">Using the OS</a>, and look words up in the
+<a href="words.html">word reference</a>.</li>
+<li>To understand it, follow it from power-on: <a href="boot.html">Booting</a>,
+<a href="memory.html">Memory</a>, <a href="cpu.html">Processor and interrupts</a>, and then
+<a href="forth.html">The Forth interpreter</a>.</li>
+<li>To change it, see <a href="source.html">Source files</a> for what is where, and for how
+to build, test and document a change.</li>
+</ul>
+
+<h2>Layers</h2>
+<p>Everything is one program, <code>BOOTX64.EFI</code>. Each layer uses the ones below it.</p>
+<div class="layers">
+<div><a href="desktop.html">Desktop, editor, widgets</a><span>Forth</span></div>
+<div><a href="files.html">Files</a><span>Forth</span></div>
+<div><a href="assembler.html">Assembler and <code>see</code></a><span>Forth</span></div>
+<div><a href="forth.html">Forth interpreter and built-in words</a><span>Assembly, C, Forth</span></div>
+<div><a href="display.html">Text and graphics</a> &middot; <a href="devices.html">Disk, keyboard, mouse, serial port, timer</a><span>C</span></div>
+<div><a href="memory.html">Memory</a> &middot; <a href="cpu.html">Processor and interrupts</a><span>C, assembly</span></div>
+<div><a href="boot.html">UEFI loader</a><span>C</span></div>
+</div>
+
+<h2>Ideas that shape it</h2>
+<ul>
+<li><strong>No processes and no protection from the user.</strong> Forth runs with full
+access to the machine. The kernel recovers from mistakes, but does not prevent them.</li>
+<li><strong>Addresses are physical.</strong> Memory is mapped where it really is, so a
+pointer can be given to a device as it is.</li>
+<li><strong>Memory is never both writable and executable.</strong> That includes the machine
+code you write yourself.</li>
+<li><strong>The hardware finds the mistakes.</strong> Stacks lie between unmapped pages, so
+that no word has to check whether there is something on the stack.</li>
+<li><strong>One thing at a time.</strong> One processor core runs one program. Interrupts only
+collect input and count time.</li>
+</ul>
+</main>
+</body>
+</html>

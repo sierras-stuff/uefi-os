@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devices - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Devices</h1>
+<p class="lead">Finding the hardware, and the drivers for the timer, keyboard, mouse, serial port and
+disk.</p>
+
+<h2>Finding the hardware</h2>
+<p><strong>ACPI</strong> is a set of tables in which the firmware describes the computer.
+<a href="source/src/platform/acpi.c.html#acpi_find_table"><code>acpi_find_table</code></a> in <a href="source/src/platform/acpi.c.html"><code>src/platform/acpi.c</code></a> finds one by its four letters. The layouts are in
+<a href="source/src/platform/acpi.h.html"><code>src/platform/acpi.h</code></a>.</p>
+<p><strong>PCI</strong> devices are found by asking every possible slot. <a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> in
+<a href="source/src/platform/pci.c.html"><code>src/platform/pci.c</code></a> looks for a kind of device and returns the address of its registers
+(<a href="source/src/platform/pci.h.html"><code>src/platform/pci.h</code></a>).</p>
+
+<h2>Interrupt controllers and the timer</h2>
+<p><a href="source/src/platform/apic.c.html"><code>src/platform/apic.c</code></a> sets up two kinds of controllers. The I/O APICs collect the interrupts of devices,
+and the local APIC delivers them to the processor. A driver only needs <a href="source/src/platform/apic.c.html#irq_connect"><code>irq_connect</code></a> from
+<a href="source/src/platform/apic.h.html"><code>src/platform/apic.h</code></a>.</p>
+<p>The local APIC also has a timer, but its speed is not documented anywhere the kernel can read.
+<a href="source/src/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> measures it for 10 ms against the ACPI timer, whose speed is fixed. After that it
+interrupts every millisecond, and <a href="source/src/platform/apic.c.html#timer_interrupt"><code>timer_interrupt</code></a> counts. <a href="source/src/platform/apic.c.html#uptime_ms"><code>uptime_ms</code></a> and <a href="source/src/platform/apic.c.html#sleep_ms"><code>sleep_ms</code></a>
+use the count, as do <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a>.</p>
+
+<h2>Input</h2>
+<p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
+That is also how the tests type.</p>
+<ul>
+<li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
+<a href="source/src/drivers/input.c.html#input_get"><code>input_get</code></a> waits, with the processor asleep. Ctrl-C does not go in the queue but sets
+<a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if nobody reads.</li>
+<li><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
+(<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</li>
+<li><a href="source/src/drivers/keyboard.c.html"><code>src/drivers/keyboard.c</code></a> turns the codes of keys into characters (<a href="source/src/drivers/keyboard.h.html"><code>src/drivers/keyboard.h</code></a>).
+Keys such as the arrows become control characters, listed in <a href="source/src/drivers/keyboard.c.html#EDITING_KEY_COUNT"><code>editing_keys</code></a>. They are the same ones
+that Unix command lines use, so they also work over the serial port.</li>
+<li><a href="source/src/drivers/mouse.c.html"><code>src/drivers/mouse.c</code></a> puts together messages of three bytes, or four if there is a wheel
+(<a href="source/src/drivers/mouse.h.html"><code>src/drivers/mouse.h</code></a>). <a href="source/src/drivers/ps2.c.html#enable_wheel"><code>enable_wheel</code></a> sends the odd sequence that makes a mouse admit that it has
+one.</li>
+<li><a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> drives the first serial port (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>). If the queue is full,
+it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_get"><code>input_get</code></a> has made room.</li>
+</ul>
+
+<h2>The disk</h2>
+<p><a href="source/src/drivers/disk.c.html"><code>src/drivers/disk.c</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and
+waits for it.</p>
+<ul>
+<li><a href="source/src/drivers/disk.c.html#disk_init"><code>disk_init</code></a> tries all ports, but only uses a disk that starts with the signature
+<code>UEFIOSFS</code>. <a href="source/src/drivers/disk.c.html#try_port"><code>try_port</code></a> checks this, so the other disks in a computer are safe.
+<a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a> creates an image with the signature.</li>
+<li><a href="source/src/drivers/disk.c.html#run"><code>run</code></a> writes a command to memory, in the layout of <a href="source/src/drivers/disk.c.html#struct-command_memory"><code>struct command_memory</code></a>, and tells the
+controller to fetch it. All data passes through one <a href="source/src/drivers/disk.c.html#buffer"><code>buffer</code></a>, so callers can use any
+address.</li>
+<li><a href="source/src/drivers/disk.c.html#disk_write"><code>disk_write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
+of their own.</li>
+</ul>
+<p><a href="source/src/drivers/disk.h.html"><code>src/drivers/disk.h</code></a> works with sectors of 512 bytes. The <a href="files.html">files</a> are a layer
+above it.</p>
+
+<h2>Turning off</h2>
+<p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code
+is in a program in AML, the bytecode of ACPI. A full interpreter for that would be large.
+<a href="source/src/platform/acpi.c.html#find_off_codes"><code>find_off_codes</code></a> just searches for the definition of <code>_S5</code>, which is always a constant.
+<a href="source/src/platform/acpi.c.html#acpi_power_off"><code>acpi_power_off</code></a> does the rest.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Forth interpreter - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>The Forth interpreter</h1>
+<p class="lead">Forth has two interpreters: the outer one reads text, and the inner one runs what the outer
+one has compiled.</p>
+
+<h2>Words</h2>
+<p>Each word has a <a href="source/src/forth/forth.c.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or
+<em>xt</em>: what <a href="words.html#%27"><code>&#x27;</code></a> returns.</p>
+<table>
+<tr><th>Offset</th><th>Field</th><th>Contents</th></tr>
+<tr><td>0</td><td><code>previous</code></td><td>The word defined before this one, so that all form a list</td></tr>
+<tr><td>8</td><td><code>code</code></td><td>Address of the machine code that runs it</td></tr>
+<tr><td>16</td><td>one of several</td><td>Length of the code or definition, where the part after <a href="words.html#does%3E"><code>does&gt;</code></a> is, or a C function</td></tr>
+<tr><td>24</td><td><code>name</code>, <code>length</code></td><td>The name</td></tr>
+<tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate</td></tr>
+<tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
+</table>
+<p>The dictionary only grows. <a href="source/src/forth/forth.c.html#find"><code>find</code></a> starts at the newest word, so a new definition hides an older one
+of the same name. Words that already use the old one keep it.</p>
+
+<h2>Reading text: the outer interpreter</h2>
+<p><a href="source/src/forth/forth.c.html#interpret"><code>interpret</code></a> takes the next word of the text and looks it up. If it exists, it runs. If not, it has to
+be a number, which goes on the stack.</p>
+<p>After <a href="words.html#%3A"><code>:</code></a> the interpreter is compiling: instead of running a word, it adds its xt to the new definition.
+<em>Immediate</em> words run even then. That is all it takes to have control structures, and so <a href="words.html#if"><code>if</code></a>,
+<a href="words.html#do"><code>do</code></a> and the others are written in Forth, in <a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a>:</p>
+<pre>: if    postpone 0branch here 0 , ; immediate compile-only
+: then  here swap ! ; immediate compile-only</pre>
+<p><code>if</code> compiles a jump with an unknown target and leaves the place of the target on the stack.
+<code>then</code> fills it in.</p>
+
+<h2>Running definitions: the inner interpreter</h2>
+<p>The body of <code>: square dup * ;</code> is a list of three xts:</p>
+<pre>[dup] [*] [exit]</pre>
+<p><a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> in <a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a> steps through such a list. It takes the xt that
+<code>rbx</code> points to, moves <code>rbx</code> on, and calls the word's machine code:</p>
+<table>
+<tr><th>Kind of word</th><th>Its code</th><th>What that does</th></tr>
+<tr><td>Written in assembly, built in</td><td>its own</td><td></td></tr>
+<tr><td>Written in assembly by you</td><td><a href="source/src/forth/words.asm.html#run_user"><code>run_user</code></a></td><td>Saves the interpreter's registers and calls it</td></tr>
+<tr><td>Written in Forth</td><td><a href="source/src/forth/words.asm.html#run_definition"><code>run_definition</code></a></td><td>Puts <code>rbx</code> on the return stack and points it to the body. <a href="source/src/forth/words.asm.html#exit"><code>exit</code></a> undoes this</td></tr>
+<tr><td>Constant or value</td><td><a href="source/src/forth/words.asm.html#run_constant"><code>run_constant</code></a></td><td>Puts the number on the stack</td></tr>
+<tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/forth/words.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
+<tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/forth/words.asm.html#run_does"><code>run_does</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
+<tr><td>Written in C</td><td><a href="source/src/forth/words.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers where C finds them, and calls the function</td></tr>
+</table>
+<p>Numbers and jumps are words that use the next cell of the list, such as <a href="source/src/forth/words.asm.html#%28literal%29"><code>(literal)</code></a> and
+<a href="source/src/forth/words.asm.html#0branch"><code>0branch</code></a>.</p>
+
+<h2>Registers</h2>
+<table>
+<tr><th>Register</th><th>Use</th></tr>
+<tr><td><code>rbp</code></td><td>Top of the data stack, which grows down</td></tr>
+<tr><td><code>r12</code></td><td>Top of the return stack</td></tr>
+<tr><td><code>rbx</code></td><td>The next cell to run, or 0</td></tr>
+<tr><td><code>rdi</code></td><td>The word that is starting</td></tr>
+</table>
+<p>C functions preserve the first three. While C runs, they are also in <code>forth_sp</code>,
+<code>forth_rp</code> and <code>forth_ip</code>.</p>
+
+<h2>What is written in what</h2>
+<ul>
+<li><a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a>: nearly all built-in words. Macros such as <a href="source/src/forth/words.asm.html#CODE"><code>CODE</code></a> create the
+dictionary entries when the kernel is built.</li>
+<li><a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a>: the dictionary, reading text, errors, and the few words that consist mostly of these,
+such as <a href="source/src/forth/forth.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/forth.c.html#w_catch"><code>catch</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of the kernel sees.</li>
+<li><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a>: control structures, output, and simple words made of others. It is interpreted at
+every start, so words you add there are part of the OS.</li>
+</ul>
+
+<h2>Errors</h2>
+<p>Both stacks lie between unmapped pages (<a href="source/src/forth/forth.c.html#new_stack"><code>new_stack</code></a>). Using a missing item causes a page fault, and
+<a href="source/src/forth/forth.c.html#on_fault"><code>on_fault</code></a> tells from the address that it was a stack underflow. This costs the words nothing, but each has to
+read even an item that it only drops.</p>
+<p>All errors end in <a href="source/src/forth/forth.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
+<a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>
+goes back to the desktop or to the prompt.</p>
+
+<h2>Remembering the program</h2>
+<p><a href="source/src/forth/forth.c.html#interpret_line"><code>interpret_line</code></a> runs a line that was typed. If the dictionary has changed afterwards
+(<a href="source/src/forth/forth.c.html#definition_changes"><code>definition_changes</code></a> counts that), the line defined something and is added to the program that
+<a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
+
+<h2>Sizes</h2>
+<p>Each stack has room for 2048 numbers, the dictionary has 16 MiB, and the program and the area for machine code
+have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and the constants next to it.</p>
+</main>
+</body>
+</html>

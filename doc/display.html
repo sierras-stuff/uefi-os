@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text and graphics - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Text and graphics</h1>
+<p class="lead">Two ways to the screen: a console for text, and drawing for the desktop.</p>
+
+<h2>The console</h2>
+<p>All text goes through <a href="source/src/display/console.c.html#console_put"><code>console_put</code></a> in <a href="source/src/display/console.c.html"><code>src/display/console.c</code></a>
+(<a href="source/src/display/console.h.html"><code>src/display/console.h</code></a>). The serial port always gets a copy. The rest depends on
+<a href="source/src/display/console.c.html#console_capture"><code>console_capture</code></a>:</p>
+<ul>
+<li>While capturing, text goes to the <strong>transcript</strong>, the last 512 lines in memory
+(<a href="source/src/display/transcript.c.html"><code>src/display/transcript.c</code></a>, <a href="source/src/display/transcript.h.html"><code>src/display/transcript.h</code></a>). The Forth window shows them. This is so from
+the start, which is why the messages from booting are at the top of that window.</li>
+<li>Otherwise it goes straight to the screen, as after <a href="words.html#console"><code>console</code></a>.</li>
+</ul>
+<p>Reading the screen's memory is very slow on real hardware. The console therefore remembers in
+<a href="source/src/display/console.c.html#cells"><code>cells</code></a> what is where, and compares with that when it scrolls.</p>
+<p><a href="source/src/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel
+cannot recover from and halts. <a href="source/src/display/console.c.html#console_show_report"><code>console_show_report</code></a> first makes sure that the report can be
+seen.</p>
+
+<h2>Drawing</h2>
+<p><a href="source/src/display/graphics.c.html"><code>src/display/graphics.c</code></a> has two basic operations (<a href="source/src/display/graphics.h.html"><code>src/display/graphics.h</code></a>):
+<a href="source/src/display/graphics.c.html#graphics_box"><code>graphics_box</code></a> fills a rectangle, and <a href="source/src/display/graphics.c.html#graphics_text"><code>graphics_text</code></a> draws characters from the
+8&times;8 font in <a href="source/src/display/font.c.html"><code>src/display/font.c</code></a> (<a href="source/src/display/font.h.html"><code>src/display/font.h</code></a>) at twice their size. Everything else is
+made of these. A line, for example, is many boxes of one pixel.</p>
+<p>Anything drawn piece by piece on the screen flickers. So the desktop draws on a <strong>canvas</strong> in
+memory, and <a href="source/src/display/graphics.c.html#graphics_show"><code>graphics_show</code></a> copies the result to the screen. It keeps a second copy of what is
+shown, and writes only the pixels that changed. The mouse pointer is put on the canvas just before that and
+removed just after.</p>
+<p>In Forth, these are <a href="words.html#box"><code>box</code></a>, <a href="words.html#draw-text"><code>draw-text</code></a>, <a href="words.html#canvas"><code>canvas</code></a> and <a href="words.html#show"><code>show</code></a>.</p>
+</main>
+</body>
+</html>

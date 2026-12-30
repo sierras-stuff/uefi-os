@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files and the disk - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Files and the disk</h1>
+<p class="lead">The file system is small enough to describe completely: a signature, a directory, and the
+files. It is written in Forth, in <code>files.fs</code>.</p>
+
+<h2>Layout</h2>
+<table>
+<tr><th>Sectors</th><th>Contents</th></tr>
+<tr><td>0</td><td>The signature <code>UEFIOSFS</code></td></tr>
+<tr><td>1 to 16</td><td>The <a href="source/src/forth/files.fs.html#directory"><code>directory</code></a>: 128 entries of 64 bytes</td></tr>
+<tr><td>17 and up</td><td>The files, each in consecutive sectors</td></tr>
+</table>
+<p>An <a href="source/src/forth/files.fs.html#entry"><code>entry</code></a> in the directory has:</p>
+<table>
+<tr><th>Offset</th><th>Contents</th></tr>
+<tr><td>0</td><td>Length of the name in one byte, or 0 if the entry is free, and then the name of up to 47 characters</td></tr>
+<tr><td>48</td><td>First sector</td></tr>
+<tr><td>52</td><td>Size in bytes</td></tr>
+<tr><td>56</td><td><a href="words.html#checksum"><code>checksum</code></a> of the contents</td></tr>
+</table>
+<p>There is no list of free sectors. <a href="source/src/forth/files.fs.html#find-place"><code>find-place</code></a> tries the first sector and moves behind any file that is in the
+way, until there is none. With 128 files that is fast enough. An empty disk needs no formatting beyond the signature,
+because zeros are free entries.</p>
+
+<h2>Writing safely</h2>
+<p><a href="source/src/forth/files.fs.html#write-file"><code>write-file</code></a> in <a href="source/src/forth/files.fs.html"><code>src/forth/files.fs</code></a> never writes over the old version. The new one goes to a free place, and
+then one directory entry changes. An entry lies within one sector, which a disk writes completely or not at all. So
+after a crash, there is either the old version or the new one. The price is that the disk needs room for both.</p>
+<p><a href="source/src/forth/files.fs.html#read-file"><code>read-file</code></a> compares the checksum, and reports a damaged file instead of returning it. It returns the contents in
+memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
+
+<h2>Saving programs</h2>
+<p>What <a href="words.html#save"><code>save</code></a> writes is the text of the lines that defined something, not compiled code. <a href="words.html#load"><code>load</code></a> interprets it
+again. See <a href="forth.html">The Forth interpreter</a> for how lines are chosen.</p>
+<p>Two things protect your work. <code>save</code> refuses to replace a file that you did not load or save before, and a
+file that has changed since then (<a href="source/src/forth/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> warns once if there is something that is not
+saved (<a href="source/src/forth/editor.fs.html#may-stop%3F"><code>may-stop?</code></a>).</p>
+<p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/forth/files.fs.html#loading"><code>loading</code></a> keeps
+track of that.</p>
+</main>
+</body>
+</html>

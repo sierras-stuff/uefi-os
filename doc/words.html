@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word reference - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+</ul>
+</nav>
+<main>
+<h1>Word reference</h1>
+<p class="lead">The words of the system by subject. Each name links to its definition.</p>
+<p>The stack is shown as <code>before -- after</code>, with the top at the right. <code>"name"</code> is read from the text after the word. A text is an address and a length, and an <em>xt</em> is the address of a word. The words that are left out here are parts of the ones listed. <a href="words.html#words"><code>words</code></a> lists those too, and <a href="words.html#see"><code>see</code></a> shows how any of them is defined.</p>
+<ul class="columns">
+<li><a href="#stack-words">Stack</a></li>
+<li><a href="#arithmetic-words">Arithmetic</a></li>
+<li><a href="#comparing-words">Comparing</a></li>
+<li><a href="#memory-words">Memory</a></li>
+<li><a href="#defining-words-words">Defining words</a></li>
+<li><a href="#control-structures-words">Control structures</a></li>
+<li><a href="#text-and-numbers-words">Text and numbers</a></li>
+<li><a href="#errors-words">Errors</a></li>
+<li><a href="#files-words">Files</a></li>
+<li><a href="#desktop-words">Desktop</a></li>
+<li><a href="#widgets-words">Widgets</a></li>
+<li><a href="#drawing-words">Drawing</a></li>
+<li><a href="#the-computer-words">The computer</a></li>
+<li><a href="#looking-at-the-system-words">Looking at the system</a></li>
+<li><a href="#extending-the-interpreter-words">Extending the interpreter</a></li>
+</ul>
+<h2 id="stack-words">Stack</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="dup"><td><a href="source/src/forth/words.asm.html#dup"><code>dup</code></a></td><td><code>n -- n n</code></td><td>Copy the top item</td></tr>
+<tr id="drop"><td><a href="source/src/forth/words.asm.html#drop"><code>drop</code></a></td><td><code>n --</code></td><td>Remove it</td></tr>
+<tr id="swap"><td><a href="source/src/forth/words.asm.html#swap"><code>swap</code></a></td><td><code>a b -- b a</code></td><td>Exchange two</td></tr>
+<tr id="over"><td><a href="source/src/forth/words.asm.html#over"><code>over</code></a></td><td><code>a b -- a b a</code></td><td>Copy the second</td></tr>
+<tr id="nip"><td><a href="source/src/forth/words.asm.html#nip"><code>nip</code></a></td><td><code>a b -- b</code></td><td>Remove the second</td></tr>
+<tr id="tuck"><td><a href="source/src/forth/core.fs.html#tuck"><code>tuck</code></a></td><td><code>a b -- b a b</code></td><td>Copy the top below the second</td></tr>
+<tr id="rot"><td><a href="source/src/forth/words.asm.html#rot"><code>rot</code></a></td><td><code>a b c -- b c a</code></td><td>Bring the third to the top</td></tr>
+<tr id="-rot"><td><a href="source/src/forth/words.asm.html#-rot"><code>-rot</code></a></td><td><code>a b c -- c a b</code></td><td>Move the top below two others</td></tr>
+<tr id="?dup"><td><a href="source/src/forth/words.asm.html#%3Fdup"><code>?dup</code></a></td><td><code>n -- n n, or 0 -- 0</code></td><td>Copy it unless it is 0</td></tr>
+<tr id="pick"><td><a href="source/src/forth/words.asm.html#pick"><code>pick</code></a></td><td><code>... n -- ... item</code></td><td>Copy the item that has n others above it. <code>0 pick</code> is <code>dup</code></td></tr>
+<tr id="2dup"><td><a href="source/src/forth/words.asm.html#2dup"><code>2dup</code></a></td><td><code>a b -- a b a b</code></td><td>Copy two</td></tr>
+<tr id="2drop"><td><a href="source/src/forth/words.asm.html#2drop"><code>2drop</code></a></td><td><code>a b --</code></td><td>Remove two</td></tr>
+<tr id="2swap"><td><a href="source/src/forth/core.fs.html#2swap"><code>2swap</code></a></td><td><code>a b c d -- c d a b</code></td><td>Exchange two pairs</td></tr>
+<tr id="2over"><td><a href="source/src/forth/core.fs.html#2over"><code>2over</code></a></td><td><code>a b c d -- a b c d a b</code></td><td>Copy the second pair</td></tr>
+<tr id="depth"><td><a href="source/src/forth/words.asm.html#depth"><code>depth</code></a></td><td><code>-- n</code></td><td>Number of items on the stack</td></tr>
+<tr id=".s"><td><a href="source/src/forth/words.asm.html#.s"><code>.s</code></a></td><td><code>--</code></td><td>Show the stack without changing it</td></tr>
+<tr id="&gt;r"><td><a href="source/src/forth/words.asm.html#%3Er"><code>&gt;r</code></a></td><td><code>n --</code></td><td>Move to the return stack. Take it back before the definition ends</td></tr>
+<tr id="r&gt;"><td><a href="source/src/forth/words.asm.html#r%3E"><code>r&gt;</code></a></td><td><code>-- n</code></td><td>Move back from there</td></tr>
+<tr id="r@"><td><a href="source/src/forth/words.asm.html#r%40"><code>r@</code></a></td><td><code>-- n</code></td><td>Copy from there</td></tr>
+</table>
+<h2 id="arithmetic-words">Arithmetic</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="+"><td><a href="source/src/forth/words.asm.html#%2B"><code>+</code></a></td><td><code>a b -- sum</code></td><td></td></tr>
+<tr id="-"><td><a href="source/src/forth/words.asm.html#-"><code>-</code></a></td><td><code>a b -- a-b</code></td><td></td></tr>
+<tr id="*"><td><a href="source/src/forth/words.asm.html#%2A"><code>*</code></a></td><td><code>a b -- product</code></td><td></td></tr>
+<tr id="/"><td><a href="source/src/forth/words.asm.html#%2F"><code>/</code></a></td><td><code>a b -- a/b</code></td><td>Division rounds towards zero</td></tr>
+<tr id="mod"><td><a href="source/src/forth/words.asm.html#mod"><code>mod</code></a></td><td><code>a b -- remainder</code></td><td>Has the sign of a</td></tr>
+<tr id="/mod"><td><a href="source/src/forth/core.fs.html#%2Fmod"><code>/mod</code></a></td><td><code>a b -- remainder a/b</code></td><td></td></tr>
+<tr id="u/"><td><a href="source/src/forth/words.asm.html#u%2F"><code>u/</code></a></td><td><code>a b -- a/b</code></td><td>Without signs</td></tr>
+<tr id="umod"><td><a href="source/src/forth/words.asm.html#umod"><code>umod</code></a></td><td><code>a b -- remainder</code></td><td>Without signs</td></tr>
+<tr id="*/"><td><a href="source/src/forth/core.fs.html#%2A%2F"><code>*/</code></a></td><td><code>a b c -- a*b/c</code></td><td>The product can have 128 bits</td></tr>
+<tr id="*/mod"><td><a href="source/src/forth/words.asm.html#%2A%2Fmod"><code>*/mod</code></a></td><td><code>a b c -- remainder a*b/c</code></td><td>The same with the remainder</td></tr>
+<tr id="1+"><td><a href="source/src/forth/core.fs.html#1%2B"><code>1+</code></a></td><td><code>n -- n+1</code></td><td></td></tr>
+<tr id="1-"><td><a href="source/src/forth/core.fs.html#1-"><code>1-</code></a></td><td><code>n -- n-1</code></td><td></td></tr>
+<tr id="2*"><td><a href="source/src/forth/core.fs.html#2%2A"><code>2*</code></a></td><td><code>n -- n*2</code></td><td></td></tr>
+<tr id="2/"><td><a href="source/src/forth/words.asm.html#2%2F"><code>2/</code></a></td><td><code>n -- n/2</code></td><td>Rounds down</td></tr>
+<tr id="negate"><td><a href="source/src/forth/words.asm.html#negate"><code>negate</code></a></td><td><code>n -- -n</code></td><td></td></tr>
+<tr id="abs"><td><a href="source/src/forth/core.fs.html#abs"><code>abs</code></a></td><td><code>n -- n</code></td><td>Without the sign</td></tr>
+<tr id="min"><td><a href="source/src/forth/core.fs.html#min"><code>min</code></a></td><td><code>a b -- n</code></td><td>The smaller one</td></tr>
+<tr id="max"><td><a href="source/src/forth/core.fs.html#max"><code>max</code></a></td><td><code>a b -- n</code></td><td>The larger one</td></tr>
+<tr id="and"><td><a href="source/src/forth/words.asm.html#and"><code>and</code></a></td><td><code>a b -- n</code></td><td>Bit by bit, like the next four</td></tr>
+<tr id="or"><td><a href="source/src/forth/words.asm.html#or"><code>or</code></a></td><td><code>a b -- n</code></td><td></td></tr>
+<tr id="xor"><td><a href="source/src/forth/words.asm.html#xor"><code>xor</code></a></td><td><code>a b -- n</code></td><td></td></tr>
+<tr id="invert"><td><a href="source/src/forth/words.asm.html#invert"><code>invert</code></a></td><td><code>n -- n</code></td><td>Change every bit</td></tr>
+<tr id="lshift"><td><a href="source/src/forth/words.asm.html#lshift"><code>lshift</code></a></td><td><code>n bits -- n</code></td><td>Move the bits left</td></tr>
+<tr id="rshift"><td><a href="source/src/forth/words.asm.html#rshift"><code>rshift</code></a></td><td><code>n bits -- n</code></td><td>Move them right, and fill up with zeros</td></tr>
+</table>
+<h2 id="comparing-words">Comparing</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="="><td><a href="source/src/forth/words.asm.html#%3D"><code>=</code></a></td><td><code>a b -- flag</code></td><td>A flag is -1 for true and 0 for false</td></tr>
+<tr id="&lt;&gt;"><td><a href="source/src/forth/words.asm.html#%3C%3E"><code>&lt;&gt;</code></a></td><td><code>a b -- flag</code></td><td>Not equal</td></tr>
+<tr id="&lt;"><td><a href="source/src/forth/words.asm.html#%3C"><code>&lt;</code></a></td><td><code>a b -- flag</code></td><td></td></tr>
+<tr id="&gt;"><td><a href="source/src/forth/words.asm.html#%3E"><code>&gt;</code></a></td><td><code>a b -- flag</code></td><td></td></tr>
+<tr id="&lt;="><td><a href="source/src/forth/core.fs.html#%3C%3D"><code>&lt;=</code></a></td><td><code>a b -- flag</code></td><td></td></tr>
+<tr id="&gt;="><td><a href="source/src/forth/core.fs.html#%3E%3D"><code>&gt;=</code></a></td><td><code>a b -- flag</code></td><td></td></tr>
+<tr id="u&lt;"><td><a href="source/src/forth/words.asm.html#u%3C"><code>u&lt;</code></a></td><td><code>a b -- flag</code></td><td>Without signs, for addresses</td></tr>
+<tr id="u&gt;"><td><a href="source/src/forth/words.asm.html#u%3E"><code>u&gt;</code></a></td><td><code>a b -- flag</code></td><td></td></tr>
+<tr id="0="><td><a href="source/src/forth/words.asm.html#0%3D"><code>0=</code></a></td><td><code>n -- flag</code></td><td>Also turns a flag into its opposite</td></tr>
+<tr id="0&lt;&gt;"><td><a href="source/src/forth/core.fs.html#0%3C%3E"><code>0&lt;&gt;</code></a></td><td><code>n -- flag</code></td><td></td></tr>
+<tr id="0&lt;"><td><a href="source/src/forth/words.asm.html#0%3C"><code>0&lt;</code></a></td><td><code>n -- flag</code></td><td></td></tr>
+<tr id="0&gt;"><td><a href="source/src/forth/core.fs.html#0%3E"><code>0&gt;</code></a></td><td><code>n -- flag</code></td><td></td></tr>
+<tr id="within"><td><a href="source/src/forth/core.fs.html#within"><code>within</code></a></td><td><code>n low high -- flag</code></td><td>Whether low &le; n &lt; high</td></tr>
+<tr id="true"><td><a href="source/src/forth/core.fs.html#true"><code>true</code></a></td><td><code>-- -1</code></td><td></td></tr>
+<tr id="false"><td><a href="source/src/forth/core.fs.html#false"><code>false</code></a></td><td><code>-- 0</code></td><td></td></tr>
+<tr id="text="><td><a href="source/src/forth/words.asm.html#text%3D"><code>text=</code></a></td><td><code>text length text length -- flag</code></td><td>Compares texts. Upper and lower case are the same</td></tr>
+</table>
+<h2 id="memory-words">Memory</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="@"><td><a href="source/src/forth/words.asm.html#%40"><code>@</code></a></td><td><code>address -- n</code></td><td>Read 64 bits</td></tr>
+<tr id="!"><td><a href="source/src/forth/words.asm.html#%21"><code>!</code></a></td><td><code>n address --</code></td><td>Write 64 bits</td></tr>
+<tr id="+!"><td><a href="source/src/forth/words.asm.html#%2B%21"><code>+!</code></a></td><td><code>n address --</code></td><td>Add to the number there</td></tr>
+<tr id="c@"><td><a href="source/src/forth/words.asm.html#c%40"><code>c@</code></a></td><td><code>address -- byte</code></td><td>Read 8 bits</td></tr>
+<tr id="c!"><td><a href="source/src/forth/words.asm.html#c%21"><code>c!</code></a></td><td><code>byte address --</code></td><td></td></tr>
+<tr id="w@"><td><a href="source/src/forth/words.asm.html#w%40"><code>w@</code></a></td><td><code>address -- n</code></td><td>Read 16 bits</td></tr>
+<tr id="w!"><td><a href="source/src/forth/words.asm.html#w%21"><code>w!</code></a></td><td><code>n address --</code></td><td></td></tr>
+<tr id="l@"><td><a href="source/src/forth/words.asm.html#l%40"><code>l@</code></a></td><td><code>address -- n</code></td><td>Read 32 bits</td></tr>
+<tr id="l!"><td><a href="source/src/forth/words.asm.html#l%21"><code>l!</code></a></td><td><code>n address --</code></td><td></td></tr>
+<tr id="?"><td><a href="source/src/forth/core.fs.html#%3F"><code>?</code></a></td><td><code>address --</code></td><td>Print the number there</td></tr>
+<tr id="dump"><td><a href="source/src/forth/core.fs.html#dump"><code>dump</code></a></td><td><code>address length --</code></td><td>Show memory in hexadecimal and as text</td></tr>
+<tr id="move"><td><a href="source/src/forth/words.asm.html#move"><code>move</code></a></td><td><code>from to length --</code></td><td>Copy bytes. The areas may overlap</td></tr>
+<tr id="fill"><td><a href="source/src/forth/words.asm.html#fill"><code>fill</code></a></td><td><code>address length byte --</code></td><td></td></tr>
+<tr id="erase"><td><a href="source/src/forth/core.fs.html#erase"><code>erase</code></a></td><td><code>address length --</code></td><td>Fill with zeros</td></tr>
+<tr id="cells"><td><a href="source/src/forth/core.fs.html#cells"><code>cells</code></a></td><td><code>n -- bytes</code></td><td>A cell has 8 bytes</td></tr>
+<tr id="cell+"><td><a href="source/src/forth/core.fs.html#cell%2B"><code>cell+</code></a></td><td><code>address -- address</code></td><td>Add the size of a cell</td></tr>
+<tr id="chars"><td><a href="source/src/forth/core.fs.html#chars"><code>chars</code></a></td><td><code>n -- bytes</code></td><td>Does nothing: a character has 1 byte</td></tr>
+<tr id="char+"><td><a href="source/src/forth/core.fs.html#char%2B"><code>char+</code></a></td><td><code>address -- address</code></td><td>Add 1</td></tr>
+<tr id="count"><td><a href="source/src/forth/core.fs.html#count"><code>count</code></a></td><td><code>address -- text length</code></td><td>For a text that starts with its length in one byte</td></tr>
+<tr id="place-text"><td><a href="source/src/forth/core.fs.html#place-text"><code>place-text</code></a></td><td><code>text length address --</code></td><td>Stores such a text</td></tr>
+<tr id="pages"><td><a href="source/src/forth/words.asm.html#pages"><code>pages</code></a></td><td><code>n -- address</code></td><td>Allocate pages of 4 KiB. The address is 0 if there are none</td></tr>
+<tr id="free-pages"><td><a href="source/src/forth/words.asm.html#free-pages"><code>free-pages</code></a></td><td><code>address n --</code></td><td>Give them back</td></tr>
+<tr id="pages-free"><td><a href="source/src/forth/words.asm.html#pages-free"><code>pages-free</code></a></td><td><code>-- n</code></td><td>Number of free pages</td></tr>
+</table>
+<h2 id="defining-words-words">Defining words</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id=":"><td><a href="source/src/forth/words.asm.html#%3A"><code>:</code></a></td><td><code>"name" --</code></td><td>Start a definition</td></tr>
+<tr id=";"><td><a href="source/src/forth/words.asm.html#%3B"><code>;</code></a></td><td><code>--</code></td><td>End it</td></tr>
+<tr id="variable"><td><a href="source/src/forth/words.asm.html#variable"><code>variable</code></a></td><td><code>"name" --</code></td><td>Create a variable, which is 0. Its name gives the address</td></tr>
+<tr id="constant"><td><a href="source/src/forth/words.asm.html#constant"><code>constant</code></a></td><td><code>n "name" --</code></td><td>Create a word that gives n</td></tr>
+<tr id="value"><td><a href="source/src/forth/core.fs.html#value"><code>value</code></a></td><td><code>n "name" --</code></td><td>The same, for numbers that <code>to</code> changes</td></tr>
+<tr id="to"><td><a href="source/src/forth/core.fs.html#to"><code>to</code></a></td><td><code>n "name" --</code></td><td>Change a value</td></tr>
+<tr id="+to"><td><a href="source/src/forth/core.fs.html#%2Bto"><code>+to</code></a></td><td><code>n "name" --</code></td><td>Add to a value</td></tr>
+<tr id="create"><td><a href="source/src/forth/words.asm.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
+<tr id="does&gt;"><td><a href="source/src/forth/words.asm.html#does%3E"><code>does&gt;</code></a></td><td><code>--</code></td><td>In a definition: words made with <code>create</code> run what follows, with their address on the stack</td></tr>
+<tr id="buffer:"><td><a href="source/src/forth/core.fs.html#buffer%3A"><code>buffer:</code></a></td><td><code>size "name" --</code></td><td>Create a word for an area of memory</td></tr>
+<tr id="here"><td><a href="source/src/forth/words.asm.html#here"><code>here</code></a></td><td><code>-- address</code></td><td>Where the next data goes</td></tr>
+<tr id="allot"><td><a href="source/src/forth/words.asm.html#allot"><code>allot</code></a></td><td><code>n --</code></td><td>Reserve n bytes there</td></tr>
+<tr id=","><td><a href="source/src/forth/words.asm.html#%2C"><code>,</code></a></td><td><code>n --</code></td><td>Store a cell there</td></tr>
+<tr id="c,"><td><a href="source/src/forth/words.asm.html#c%2C"><code>c,</code></a></td><td><code>byte --</code></td><td>Store a byte there</td></tr>
+<tr id="align"><td><a href="source/src/forth/words.asm.html#align"><code>align</code></a></td><td><code>--</code></td><td>Continue at a multiple of 8</td></tr>
+<tr id="unused"><td><a href="source/src/forth/words.asm.html#unused"><code>unused</code></a></td><td><code>-- bytes</code></td><td>Room left in the dictionary</td></tr>
+<tr id="immediate"><td><a href="source/src/forth/words.asm.html#immediate"><code>immediate</code></a></td><td><code>--</code></td><td>Makes the newest word run even while compiling</td></tr>
+<tr id="compile-only"><td><a href="source/src/forth/words.asm.html#compile-only"><code>compile-only</code></a></td><td><code>--</code></td><td>Makes it an error to use the newest word outside of a definition</td></tr>
+<tr id="code"><td><a href="source/src/forth/asm.fs.html#code"><code>code</code></a></td><td><code>"name" --</code></td><td>Start a definition in assembly, up to <code>end-code</code></td></tr>
+</table>
+<h2 id="control-structures-words">Control structures</h2>
+<p>These work only inside a definition.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="if"><td><a href="source/src/forth/core.fs.html#if"><code>if</code></a></td><td><code>flag --</code></td><td>Run what follows if the flag is not 0</td></tr>
+<tr id="else"><td><a href="source/src/forth/core.fs.html#else"><code>else</code></a></td><td><code>--</code></td><td>Otherwise, run this</td></tr>
+<tr id="then"><td><a href="source/src/forth/core.fs.html#then"><code>then</code></a></td><td><code>--</code></td><td>The end of <code>if</code></td></tr>
+<tr id="begin"><td><a href="source/src/forth/core.fs.html#begin"><code>begin</code></a></td><td><code>--</code></td><td>Start of a loop</td></tr>
+<tr id="until"><td><a href="source/src/forth/core.fs.html#until"><code>until</code></a></td><td><code>flag --</code></td><td>Repeat from <code>begin</code> until the flag is true</td></tr>
+<tr id="again"><td><a href="source/src/forth/core.fs.html#again"><code>again</code></a></td><td><code>--</code></td><td>Repeat forever</td></tr>
+<tr id="while"><td><a href="source/src/forth/core.fs.html#while"><code>while</code></a></td><td><code>flag --</code></td><td>Leave the loop if the flag is 0</td></tr>
+<tr id="repeat"><td><a href="source/src/forth/core.fs.html#repeat"><code>repeat</code></a></td><td><code>--</code></td><td>End of a loop with <code>while</code></td></tr>
+<tr id="do"><td><a href="source/src/forth/core.fs.html#do"><code>do</code></a></td><td><code>limit first --</code></td><td>Count from first up to, but not including, the limit</td></tr>
+<tr id="?do"><td><a href="source/src/forth/core.fs.html#%3Fdo"><code>?do</code></a></td><td><code>limit first --</code></td><td>The same, but skip the loop if they are equal</td></tr>
+<tr id="loop"><td><a href="source/src/forth/core.fs.html#loop"><code>loop</code></a></td><td><code>--</code></td><td>Add 1 and repeat</td></tr>
+<tr id="+loop"><td><a href="source/src/forth/core.fs.html#%2Bloop"><code>+loop</code></a></td><td><code>n --</code></td><td>Add n and repeat</td></tr>
+<tr id="i"><td><a href="source/src/forth/words.asm.html#i"><code>i</code></a></td><td><code>-- n</code></td><td>The number of this round</td></tr>
+<tr id="j"><td><a href="source/src/forth/words.asm.html#j"><code>j</code></a></td><td><code>-- n</code></td><td>The same for the loop around this one</td></tr>
+<tr id="leave"><td><a href="source/src/forth/core.fs.html#leave"><code>leave</code></a></td><td><code>--</code></td><td>Leave a counted loop</td></tr>
+<tr id="unloop"><td><a href="source/src/forth/words.asm.html#unloop"><code>unloop</code></a></td><td><code>--</code></td><td>Needed before <code>exit</code> in a counted loop</td></tr>
+<tr id="exit"><td><a href="source/src/forth/words.asm.html#exit"><code>exit</code></a></td><td><code>--</code></td><td>Return from the word</td></tr>
+<tr id="recurse"><td><a href="source/src/forth/words.asm.html#recurse"><code>recurse</code></a></td><td><code>--</code></td><td>Call the word that is being defined</td></tr>
+<tr id="case"><td><a href="source/src/forth/core.fs.html#case"><code>case</code></a></td><td><code>n -- n</code></td><td>Choose by a number: <code>case 1 of ... endof 2 of ... endof ... endcase</code></td></tr>
+<tr id="of"><td><a href="source/src/forth/core.fs.html#of"><code>of</code></a></td><td><code>n x -- n, or nothing</code></td><td>Run what follows if n = x</td></tr>
+<tr id="endof"><td><a href="source/src/forth/core.fs.html#endof"><code>endof</code></a></td><td><code>--</code></td><td>Go on after <code>endcase</code></td></tr>
+<tr id="endcase"><td><a href="source/src/forth/core.fs.html#endcase"><code>endcase</code></a></td><td><code>n --</code></td><td>Remove the number</td></tr>
+</table>
+<h2 id="text-and-numbers-words">Text and numbers</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="s&quot;"><td><a href="source/src/forth/words.asm.html#s%22"><code>s&quot;</code></a></td><td><code>-- text length</code></td><td>A text up to the next <code>"</code></td></tr>
+<tr id=".&quot;"><td><a href="source/src/forth/core.fs.html#.%22"><code>.&quot;</code></a></td><td><code>--</code></td><td>Print a text up to the next <code>"</code></td></tr>
+<tr id=".("><td><a href="source/src/forth/core.fs.html#.%28"><code>.(</code></a></td><td><code>--</code></td><td>Print a text up to <code>)</code>, even while compiling</td></tr>
+<tr id="("><td><a href="source/src/forth/words.asm.html#%28"><code>(</code></a></td><td><code>--</code></td><td>A comment up to <code>)</code></td></tr>
+<tr id="\"><td><a href="source/src/forth/words.asm.html#%5C"><code>\</code></a></td><td><code>--</code></td><td>A comment up to the end of the line</td></tr>
+<tr id="char"><td><a href="source/src/forth/words.asm.html#char"><code>char</code></a></td><td><code>"x" -- char</code></td><td>Code of the next character</td></tr>
+<tr id="[char]"><td><a href="source/src/forth/core.fs.html#%5Bchar%5D"><code>[char]</code></a></td><td><code>-- char</code></td><td>The same in a definition</td></tr>
+<tr id="bl"><td><a href="source/src/forth/core.fs.html#bl"><code>bl</code></a></td><td><code>-- char</code></td><td>A space</td></tr>
+<tr id="type"><td><a href="source/src/forth/words.asm.html#type"><code>type</code></a></td><td><code>text length --</code></td><td>Print a text</td></tr>
+<tr id="emit"><td><a href="source/src/forth/words.asm.html#emit"><code>emit</code></a></td><td><code>char --</code></td><td>Print a character</td></tr>
+<tr id="cr"><td><a href="source/src/forth/words.asm.html#cr"><code>cr</code></a></td><td><code>--</code></td><td>Start a new line</td></tr>
+<tr id="space"><td><a href="source/src/forth/core.fs.html#space"><code>space</code></a></td><td><code>--</code></td><td></td></tr>
+<tr id="spaces"><td><a href="source/src/forth/core.fs.html#spaces"><code>spaces</code></a></td><td><code>n --</code></td><td></td></tr>
+<tr id="page"><td><a href="source/src/forth/words.asm.html#page"><code>page</code></a></td><td><code>--</code></td><td>Clear the screen</td></tr>
+<tr id="."><td><a href="source/src/forth/words.asm.html#."><code>.</code></a></td><td><code>n --</code></td><td>Print a number and a space</td></tr>
+<tr id="u."><td><a href="source/src/forth/words.asm.html#u."><code>u.</code></a></td><td><code>n --</code></td><td>Without a sign</td></tr>
+<tr id=".r"><td><a href="source/src/forth/words.asm.html#.r"><code>.r</code></a></td><td><code>n width --</code></td><td>At the right of a column</td></tr>
+<tr id="u.r"><td><a href="source/src/forth/words.asm.html#u.r"><code>u.r</code></a></td><td><code>n width --</code></td><td></td></tr>
+<tr id="n&gt;text"><td><a href="source/src/forth/words.asm.html#n%3Etext"><code>n&gt;text</code></a></td><td><code>n -- text length</code></td><td>A number as text, until the next <code>n&gt;text</code></td></tr>
+<tr id="text&gt;n"><td><a href="source/src/forth/words.asm.html#text%3En"><code>text&gt;n</code></a></td><td><code>text length -- n true, or false</code></td><td>The reverse</td></tr>
+<tr id="hex"><td><a href="source/src/forth/core.fs.html#hex"><code>hex</code></a></td><td><code>--</code></td><td>Use hexadecimal numbers from now on</td></tr>
+<tr id="decimal"><td><a href="source/src/forth/core.fs.html#decimal"><code>decimal</code></a></td><td><code>--</code></td><td></td></tr>
+<tr id="base"><td><a href="source/src/forth/words.asm.html#base"><code>base</code></a></td><td><code>-- address</code></td><td>The base for numbers, a variable</td></tr>
+<tr id="scan"><td><a href="source/src/forth/words.asm.html#scan"><code>scan</code></a></td><td><code>text length char -- text length</code></td><td>The rest of a text from a character on</td></tr>
+<tr id="count-char"><td><a href="source/src/forth/words.asm.html#count-char"><code>count-char</code></a></td><td><code>text length char -- n</code></td><td>How often it occurs</td></tr>
+<tr id="key"><td><a href="source/src/forth/words.asm.html#key"><code>key</code></a></td><td><code>-- char</code></td><td>Wait for a key</td></tr>
+<tr id="key?"><td><a href="source/src/forth/words.asm.html#key%3F"><code>key?</code></a></td><td><code>-- flag</code></td><td>Whether one is waiting</td></tr>
+<tr id="accept"><td><a href="source/src/forth/words.asm.html#accept"><code>accept</code></a></td><td><code>address size -- length</code></td><td>Read a line</td></tr>
+</table>
+<h2 id="errors-words">Errors</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="abort&quot;"><td><a href="source/src/forth/core.fs.html#abort%22"><code>abort&quot;</code></a></td><td><code>flag --</code></td><td>Report the text up to <code>"</code> as an error, if the flag is not 0</td></tr>
+<tr id="abort"><td><a href="source/src/forth/words.asm.html#abort"><code>abort</code></a></td><td><code>--</code></td><td>Return to the prompt</td></tr>
+<tr id="catch"><td><a href="source/src/forth/words.asm.html#catch"><code>catch</code></a></td><td><code>xt -- 0, or code</code></td><td>Run a word and return what it threw, or 0</td></tr>
+<tr id="throw"><td><a href="source/src/forth/words.asm.html#throw"><code>throw</code></a></td><td><code>code --</code></td><td>Return to <code>catch</code>, unless the code is 0</td></tr>
+<tr id="error"><td><a href="source/src/forth/words.asm.html#error"><code>error</code></a></td><td><code>text length --</code></td><td>Report an error</td></tr>
+<tr id="error-about"><td><a href="source/src/forth/words.asm.html#error-about"><code>error-about</code></a></td><td><code>name length text length --</code></td><td>Report an error about a name</td></tr>
+<tr id="error-place"><td><a href="source/src/forth/words.asm.html#error-place"><code>error-place</code></a></td><td><code>-- address</code></td><td>Where in its source the last error happened</td></tr>
+</table>
+<h2 id="files-words">Files</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="save"><td><a href="source/src/forth/files.fs.html#save"><code>save</code></a></td><td><code>"name" --</code></td><td>Save the program</td></tr>
+<tr id="load"><td><a href="source/src/forth/files.fs.html#load"><code>load</code></a></td><td><code>"name" --</code></td><td>Run a file and add it to the program</td></tr>
+<tr id="program"><td><a href="source/src/forth/files.fs.html#program"><code>program</code></a></td><td><code>--</code></td><td>Show the program</td></tr>
+<tr id="new"><td><a href="source/src/forth/files.fs.html#new"><code>new</code></a></td><td><code>--</code></td><td>Start an empty one</td></tr>
+<tr id="files"><td><a href="source/src/forth/files.fs.html#files"><code>files</code></a></td><td><code>--</code></td><td>List all files</td></tr>
+<tr id="view"><td><a href="source/src/forth/files.fs.html#view"><code>view</code></a></td><td><code>"name" --</code></td><td>Show a file</td></tr>
+<tr id="delete"><td><a href="source/src/forth/files.fs.html#delete"><code>delete</code></a></td><td><code>"name" --</code></td><td>Delete a file</td></tr>
+<tr id="edit"><td><a href="source/src/forth/editor.fs.html#edit"><code>edit</code></a></td><td><code>"name" --</code></td><td>Open a file in the editor</td></tr>
+<tr id="edit-as"><td><a href="source/src/forth/editor.fs.html#edit-as"><code>edit-as</code></a></td><td><code>"name" --</code></td><td>Continue under another name</td></tr>
+<tr id="discard"><td><a href="source/src/forth/editor.fs.html#discard"><code>discard</code></a></td><td><code>--</code></td><td>Drop the changes in the editor</td></tr>
+<tr id="read-file"><td><a href="source/src/forth/files.fs.html#read-file"><code>read-file</code></a></td><td><code>name length -- text length</code></td><td>Read a file into new memory</td></tr>
+<tr id="free-file"><td><a href="source/src/forth/files.fs.html#free-file"><code>free-file</code></a></td><td><code>text length --</code></td><td>Give that memory back</td></tr>
+<tr id="write-file"><td><a href="source/src/forth/files.fs.html#write-file"><code>write-file</code></a></td><td><code>text length name length --</code></td><td>Create or replace a file</td></tr>
+<tr id="file-exists?"><td><a href="source/src/forth/files.fs.html#file-exists%3F"><code>file-exists?</code></a></td><td><code>name length -- flag</code></td><td></td></tr>
+<tr id="delete-file"><td><a href="source/src/forth/files.fs.html#delete-file"><code>delete-file</code></a></td><td><code>name length --</code></td><td></td></tr>
+</table>
+<h2 id="desktop-words">Desktop</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="gui"><td><a href="source/src/forth/gui.fs.html#gui"><code>gui</code></a></td><td><code>--</code></td><td>Go to the desktop</td></tr>
+<tr id="console"><td><a href="source/src/forth/gui.fs.html#console"><code>console</code></a></td><td><code>--</code></td><td>Go to a text prompt on the whole screen</td></tr>
+<tr id="open-window"><td><a href="source/src/forth/gui.fs.html#open-window"><code>open-window</code></a></td><td><code>xt --</code></td><td>Add a window that this word draws</td></tr>
+<tr id="run-ui"><td><a href="source/src/forth/ui.fs.html#run-ui"><code>run-ui</code></a></td><td><code>xt --</code></td><td>Run an interface on the whole screen</td></tr>
+<tr id="close-ui"><td><a href="source/src/forth/ui.fs.html#close-ui"><code>close-ui</code></a></td><td><code>--</code></td><td>End it</td></tr>
+<tr id="ui-demo"><td><a href="source/src/forth/ui.fs.html#ui-demo"><code>ui-demo</code></a></td><td><code>--</code></td><td>An example</td></tr>
+<tr id="in-desktop"><td><a href="source/src/forth/words.asm.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
+</table>
+<h2 id="widgets-words">Widgets</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="window:"><td><a href="source/src/forth/ui.fs.html#window%3A"><code>window:</code></a></td><td><code>x y width height "name" --</code></td><td>Create a window</td></tr>
+<tr id="window"><td><a href="source/src/forth/ui.fs.html#window"><code>window</code></a></td><td><code>text length window --</code></td><td>Draw it with this title. What follows is placed inside</td></tr>
+<tr id="label"><td><a href="source/src/forth/ui.fs.html#label"><code>label</code></a></td><td><code>text length x y --</code></td><td>Text</td></tr>
+<tr id="button"><td><a href="source/src/forth/ui.fs.html#button"><code>button</code></a></td><td><code>text length x y width height -- flag</code></td><td>True when it is clicked</td></tr>
+<tr id="checkbox"><td><a href="source/src/forth/ui.fs.html#checkbox"><code>checkbox</code></a></td><td><code>text length variable x y --</code></td><td>Switches a variable on and off</td></tr>
+<tr id="slider"><td><a href="source/src/forth/ui.fs.html#slider"><code>slider</code></a></td><td><code>variable max x y width --</code></td><td>Sets a variable from 0 to max</td></tr>
+<tr id="field:"><td><a href="source/src/forth/ui.fs.html#field%3A"><code>field:</code></a></td><td><code>size "name" --</code></td><td>Create a text field</td></tr>
+<tr id="text-field"><td><a href="source/src/forth/ui.fs.html#text-field"><code>text-field</code></a></td><td><code>field x y width -- flag</code></td><td>Draw and edit it. True when Enter is pressed</td></tr>
+<tr id="field-text"><td><a href="source/src/forth/ui.fs.html#field-text"><code>field-text</code></a></td><td><code>field -- text length</code></td><td>What was typed</td></tr>
+<tr id="set-field"><td><a href="source/src/forth/ui.fs.html#set-field"><code>set-field</code></a></td><td><code>text length field --</code></td><td></td></tr>
+<tr id="clear-field"><td><a href="source/src/forth/ui.fs.html#clear-field"><code>clear-field</code></a></td><td><code>field --</code></td><td></td></tr>
+<tr id="scrollbar"><td><a href="source/src/forth/ui.fs.html#scrollbar"><code>scrollbar</code></a></td><td><code>variable lines visible x y height --</code></td><td>Sets the number of lines above the visible ones</td></tr>
+<tr id="progress"><td><a href="source/src/forth/ui.fs.html#progress"><code>progress</code></a></td><td><code>n max x y width --</code></td><td>A bar</td></tr>
+<tr id="ui-key"><td><a href="source/src/forth/ui.fs.html#ui-key"><code>ui-key</code></a></td><td><code>-- char</code></td><td>The key that was just typed, or 0</td></tr>
+<tr id="origin-x"><td><a href="source/src/forth/ui.fs.html#origin-x"><code>origin-x</code></a></td><td><code>-- x</code></td><td>Corner of the current window, on the screen</td></tr>
+<tr id="origin-y"><td><a href="source/src/forth/ui.fs.html#origin-y"><code>origin-y</code></a></td><td><code>-- y</code></td><td></td></tr>
+</table>
+<h2 id="drawing-words">Drawing</h2>
+<p>A colour is <code>$rrggbb</code>. Positions are pixels from the top left of the screen.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="pixel"><td><a href="source/src/forth/core.fs.html#pixel"><code>pixel</code></a></td><td><code>colour x y --</code></td><td></td></tr>
+<tr id="line"><td><a href="source/src/forth/ui.fs.html#line"><code>line</code></a></td><td><code>colour x1 y1 x2 y2 --</code></td><td></td></tr>
+<tr id="box"><td><a href="source/src/forth/words.asm.html#box"><code>box</code></a></td><td><code>colour x y width height --</code></td><td>A filled rectangle</td></tr>
+<tr id="frame"><td><a href="source/src/forth/ui.fs.html#frame"><code>frame</code></a></td><td><code>colour x y width height --</code></td><td>Its outline</td></tr>
+<tr id="draw-text"><td><a href="source/src/forth/words.asm.html#draw-text"><code>draw-text</code></a></td><td><code>text length colour x y --</code></td><td>Characters are 16 pixels wide and high</td></tr>
+<tr id="canvas"><td><a href="source/src/forth/words.asm.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
+<tr id="canvas?"><td><a href="source/src/forth/words.asm.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
+<tr id="show"><td><a href="source/src/forth/words.asm.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
+<tr id="mouse"><td><a href="source/src/forth/words.asm.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
+<tr id="mouse-wheel"><td><a href="source/src/forth/words.asm.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
+<tr id="screen"><td><a href="source/src/forth/words.asm.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
+<tr id="screen-width"><td><a href="source/src/forth/words.asm.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
+<tr id="screen-height"><td><a href="source/src/forth/words.asm.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>
+<tr id="screen-stride"><td><a href="source/src/forth/words.asm.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row to the next</td></tr>
+</table>
+<h2 id="the-computer-words">The computer</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="uptime"><td><a href="source/src/forth/words.asm.html#uptime"><code>uptime</code></a></td><td><code>-- ms</code></td><td>Time since the start</td></tr>
+<tr id="ms"><td><a href="source/src/forth/words.asm.html#ms"><code>ms</code></a></td><td><code>n --</code></td><td>Wait</td></tr>
+<tr id="shutdown"><td><a href="source/src/forth/editor.fs.html#shutdown"><code>shutdown</code></a></td><td><code>--</code></td><td>Turn the computer off</td></tr>
+<tr id="reboot"><td><a href="source/src/forth/editor.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it</td></tr>
+<tr id="port-c@"><td><a href="source/src/forth/words.asm.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>
+<tr id="port-c!"><td><a href="source/src/forth/words.asm.html#port-c%21"><code>port-c!</code></a></td><td><code>byte port --</code></td><td></td></tr>
+<tr id="map-device"><td><a href="source/src/forth/words.asm.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>
+<tr id="disk-size"><td><a href="source/src/forth/words.asm.html#disk-size"><code>disk-size</code></a></td><td><code>-- sectors</code></td><td>0 if there is no disk</td></tr>
+<tr id="disk-read"><td><a href="source/src/forth/words.asm.html#disk-read"><code>disk-read</code></a></td><td><code>address bytes sector --</code></td><td></td></tr>
+<tr id="disk-write"><td><a href="source/src/forth/words.asm.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
+<tr id="checksum"><td><a href="source/src/forth/words.asm.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
+</table>
+<h2 id="looking-at-the-system-words">Looking at the system</h2>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="words"><td><a href="source/src/forth/words.asm.html#words"><code>words</code></a></td><td><code>--</code></td><td>List all words</td></tr>
+<tr id="see"><td><a href="source/src/forth/see.fs.html#see"><code>see</code></a></td><td><code>"name" --</code></td><td>Show how a word is defined</td></tr>
+<tr id="see-word"><td><a href="source/src/forth/see.fs.html#see-word"><code>see-word</code></a></td><td><code>xt --</code></td><td>The same, but leave it in <code>see-text</code></td></tr>
+<tr id="see-text"><td><a href="source/src/forth/see.fs.html#see-text"><code>see-text</code></a></td><td><code>-- text length</code></td><td></td></tr>
+<tr id="&#x27;"><td><a href="source/src/forth/words.asm.html#%27"><code>&#x27;</code></a></td><td><code>"name" -- xt</code></td><td>The address of a word</td></tr>
+<tr id="[&#x27;]"><td><a href="source/src/forth/core.fs.html#%5B%27%5D"><code>[&#x27;]</code></a></td><td><code>-- xt</code></td><td>The same in a definition</td></tr>
+<tr id="&gt;body"><td><a href="source/src/forth/words.asm.html#%3Ebody"><code>&gt;body</code></a></td><td><code>xt -- address</code></td><td>Its data</td></tr>
+<tr id="execute"><td><a href="source/src/forth/words.asm.html#execute"><code>execute</code></a></td><td><code>xt --</code></td><td>Run it</td></tr>
+<tr id="code-of"><td><a href="source/src/forth/words.asm.html#code-of"><code>code-of</code></a></td><td><code>xt -- address length</code></td><td>Its machine code</td></tr>
+<tr id="word-kind"><td><a href="source/src/forth/words.asm.html#word-kind"><code>word-kind</code></a></td><td><code>xt -- n</code></td><td>How it is defined. <code>see.fs</code> has names for the numbers</td></tr>
+<tr id="newest"><td><a href="source/src/forth/words.asm.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last</td></tr>
+</table>
+<h2 id="extending-the-interpreter-words">Extending the interpreter</h2>
+<p>Mostly used by the system itself.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="postpone"><td><a href="source/src/forth/words.asm.html#postpone"><code>postpone</code></a></td><td><code>"name" --</code></td><td>Compile a word that is immediate, or compile later one that is not</td></tr>
+<tr id="literal"><td><a href="source/src/forth/words.asm.html#literal"><code>literal</code></a></td><td><code>n --</code></td><td>Compile a number</td></tr>
+<tr id="compile,"><td><a href="source/src/forth/words.asm.html#compile%2C"><code>compile,</code></a></td><td><code>xt --</code></td><td>Compile a word</td></tr>
+<tr id="["><td><a href="source/src/forth/words.asm.html#%5B"><code>[</code></a></td><td><code>--</code></td><td>Stop compiling for a moment</td></tr>
+<tr id="]"><td><a href="source/src/forth/words.asm.html#%5D"><code>]</code></a></td><td><code>--</code></td><td>Continue</td></tr>
+<tr id="state"><td><a href="source/src/forth/words.asm.html#state"><code>state</code></a></td><td><code>-- address</code></td><td>A variable: whether the interpreter is compiling</td></tr>
+<tr id="evaluate"><td><a href="source/src/forth/words.asm.html#evaluate"><code>evaluate</code></a></td><td><code>text length --</code></td><td>Interpret a text</td></tr>
+<tr id="interpret-line"><td><a href="source/src/forth/words.asm.html#interpret-line"><code>interpret-line</code></a></td><td><code>text length --</code></td><td>The same for a line that was typed, which may become part of the program</td></tr>
+<tr id="source"><td><a href="source/src/forth/words.asm.html#source"><code>source</code></a></td><td><code>-- text length</code></td><td>The text that is being interpreted</td></tr>
+<tr id="&gt;in"><td><a href="source/src/forth/words.asm.html#%3Ein"><code>&gt;in</code></a></td><td><code>-- address</code></td><td>A variable: how much of it has been read</td></tr>
+<tr id="parse"><td><a href="source/src/forth/words.asm.html#parse"><code>parse</code></a></td><td><code>char -- text length</code></td><td>Read up to a character</td></tr>
+<tr id="parse-name"><td><a href="source/src/forth/words.asm.html#parse-name"><code>parse-name</code></a></td><td><code>-- text length</code></td><td>Read the next word</td></tr>
+<tr id="branch"><td><a href="source/src/forth/words.asm.html#branch"><code>branch</code></a></td><td><code>--</code></td><td>Jump to the address in the next cell</td></tr>
+<tr id="0branch"><td><a href="source/src/forth/words.asm.html#0branch"><code>0branch</code></a></td><td><code>flag --</code></td><td>The same if the flag is 0</td></tr>
+<tr id="leaves"><td><a href="source/src/forth/core.fs.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop</td></tr>
+<tr id="end-loop"><td><a href="source/src/forth/core.fs.html#end-loop"><code>end-loop</code></a></td><td><code>... --</code></td><td>Used by <code>loop</code> and <code>+loop</code></td></tr>
+<tr id="start-code"><td><a href="source/src/forth/words.asm.html#start-code"><code>start-code</code></a></td><td><code>xt "name" --</code></td><td>Start a word in machine code. The xt reads the source</td></tr>
+<tr id="finish-code"><td><a href="source/src/forth/words.asm.html#finish-code"><code>finish-code</code></a></td><td><code>address length --</code></td><td>End it with this code</td></tr>
+<tr id="code-origin"><td><a href="source/src/forth/words.asm.html#code-origin"><code>code-origin</code></a></td><td><code>-- address</code></td><td>Where the code will be</td></tr>
+<tr id="word-value"><td><a href="source/src/forth/words.asm.html#word-value"><code>word-value</code></a></td><td><code>name length -- n true, or false</code></td><td>What a name stands for in assembly</td></tr>
+<tr id="find-callable"><td><a href="source/src/forth/words.asm.html#find-callable"><code>find-callable</code></a></td><td><code>name length -- xt, or 0</code></td><td>A word that assembly can call</td></tr>
+<tr id="program-text"><td><a href="source/src/forth/words.asm.html#program-text"><code>program-text</code></a></td><td><code>-- text length</code></td><td>The program that <code>save</code> writes</td></tr>
+<tr id="add-to-program"><td><a href="source/src/forth/words.asm.html#add-to-program"><code>add-to-program</code></a></td><td><code>text length --</code></td><td></td></tr>
+<tr id="clear-program"><td><a href="source/src/forth/words.asm.html#clear-program"><code>clear-program</code></a></td><td><code>--</code></td><td></td></tr>
+<tr id="definition-changes"><td><a href="source/src/forth/words.asm.html#definition-changes"><code>definition-changes</code></a></td><td><code>-- address</code></td><td>A variable that counts changes to the dictionary</td></tr>
+<tr id="capture"><td><a href="source/src/forth/words.asm.html#capture"><code>capture</code></a></td><td><code>flag --</code></td><td>Send output to the transcript instead of the screen</td></tr>
+<tr id="transcript"><td><a href="source/src/forth/words.asm.html#transcript"><code>transcript</code></a></td><td><code>n -- text length</code></td><td>A line of it. 0 is the newest</td></tr>
+<tr id="transcript-lines"><td><a href="source/src/forth/words.asm.html#transcript-lines"><code>transcript-lines</code></a></td><td><code>-- n</code></td><td>How many there are</td></tr>
+<tr id="transcript-width"><td><a href="source/src/forth/words.asm.html#transcript-width"><code>transcript-width</code></a></td><td><code>-- n</code></td><td>Their greatest length</td></tr>
+</table>
+</main>
+</body>
+</html>
