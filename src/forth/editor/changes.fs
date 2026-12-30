@@ -14,7 +14,12 @@ false value ed-changed                   \ differs from the file
 \ Like the clipboard, these have pages of their own. All of the text can be replaced
 \ in one step, which is two changes, and more must fit.
 16384 constant max-changes
-32 constant change-size
+structure
+  cell: change-place
+  cell: change-length
+  cell: change-start
+  cell: change-joined
+end-structure change-size
 4 ed-size * constant max-changed-text
 0 value changes  0 value changed-text
 
@@ -22,10 +27,6 @@ false value ed-changed                   \ differs from the file
 0 value changes-made                     \ the same, and those that redo can repeat
 
 : change ( n -- change ) change-size * changes + ;
- 0 offset: change-place
- 8 offset: change-length
-16 offset: change-start
-24 offset: change-joined
 
 : changed-text-end ( -- n )
   changes-done if
@@ -49,8 +50,7 @@ false value ed-changed                   \ differs from the file
 
 \ Which changes make up a step. Typing continues the last step, unless the cursor was
 \ moved in between, and so does deleting.
-0 constant other-step  1 constant typing-step
-2 constant backspace-step  3 constant delete-step
+0 enum: other-step typing-step backspace-step delete-step
 other-step value last-step
 false value same-step
 

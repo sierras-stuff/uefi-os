@@ -34,6 +34,7 @@ T{ 2 5 see13 2 3 see13 -> 10 7 }T
 \ Every word that is part of the system can be shown.
 : see-list @ begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
 : see-all 0 begin next-wordlist dup while dup see-list repeat drop ;
+\ This would notice a kind of word for which SEE leaves something on the stack.
 T{ see-all -> }T
 
 \ Machine code, too, can be assembled again from what SEE shows.
@@ -54,6 +55,11 @@ see see9
 \ expect:   jne .1                          ; 75fb
 \ expect:   call see1                       ; e807000000
 \ expect: end-code
+3 24 table: see17
+T{ ' see17 again-from-see 2 see17 0 see17 - -> 48 }T
+T{ ' split same-text? 24 offset: see16 ' see16 again-from-see 1 see16 -> true 25 }T
+see see16
+\ expect: 24 offset: see16
 see bl
 \ expect: 32 constant bl
 5 see6 plus5  see plus5

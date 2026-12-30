@@ -13,6 +13,14 @@
       s" create " out dup word-name out
       s"   \ Its data is at " out dup >body out-hex
       s" . The first cell is " out >body @ n>text out endof
+    kind-offset   of clear-text
+      dup >body @ n>text out s"  offset: " out word-name out endof
+    kind-part     of clear-text
+      dup >body @ n>text out s"  ' " out dup >body cell+ @ 0 >body - word-name out
+      s"  >body part-of: " out word-name out endof
+    kind-table    of clear-text
+      dup >body cell+ @ n>text out s"  " out dup >body @ n>text out
+      s"  table: " out word-name out endof
     kind-wordlist of clear-text
       s" wordlist " out word-name out endof
     drop clear-text s" \ " out word-name out

@@ -26,24 +26,25 @@
 : all-confirmed? ( -- flag ) \ also our end
   closing @ 0<>  confirmed @ put-end @ seq- 0> and ;
 
-: send-part ( length flags -- ) \ from SEND-NEXT on
-  send-next @ over start-segment
-  over ip-data segment-header + swap send-next @ send-ring out-of-ring
-  flag-end and if 1 else 0 then over + send-next @ swap seq+ send-next !
+: send-part { length flags -- } \ from SEND-NEXT on
+  send-next @ flags start-usual
+  put-place length send-next @ send-ring out-of-ring  length +to put-place
+  send-next @ length seq+  flags flag-end and if 1 seq+ then  send-next !
   send-next @ sent-end @ seq- 0> if send-next @ sent-end !  start-timing then
-  segment-header + finish-segment ;
+  finish-segment ;
 
 : may-send ( -- n ) \ what both sides and the network have room for
   far-window @ allowed @ min  send-next @ confirmed @ seq- -  0 max ;
 \ Small segments are sent only if that is all there is, or if nothing is on its way.
 : send-more ( -- flag ) \ whether it sent something
-  unsent dup 0< if drop false exit then
-  dup may-send min far-size @ min        \ unsent length
-  2dup =  dup closing @ and              \ unsent length last? end?
-  dup 3 pick or 0= if 2drop 2drop false exit then
-  over  3 pick far-size @ = or  send-next @ confirmed @ = or 0= if 2drop 2drop false exit then
-  if flag-end else 0 then  swap if flag-push or then  flag-confirm or
-  send-part drop true ;
+  unsent { left | length last? flags }
+  left 0< if false exit then
+  left may-send min far-size @ min to length
+  length left = to last?
+  last? closing @ and if flag-end to flags then
+  length flags or 0= if false exit then
+  last?  length far-size @ = or  send-next @ confirmed @ = or 0= if false exit then
+  length  last? if flags flag-push or else flags then  send-part true ;
 
 \ The first segment again, without going back for the rest
 : fill-gap ( -- )
@@ -60,7 +61,7 @@
 \ If there is no room on the other side, we send one byte now and then. The answer says
 \ whether there is some now. Otherwise we would wait forever if that message gets lost.
 : ask-for-room ( -- )
-  confirmed @ send-next !  1 flag-confirm send-part  confirmed @ send-next ! ;
+  confirmed @ send-next !  1 0 send-part  confirmed @ send-next ! ;
 
 : too-late ( -- )
   tries @ max-tries >= if no-answer break-off exit then
@@ -73,11 +74,9 @@
 : wait-for-answer ( -- ) uptime patience @ + due ! ;
 
 : send-start ( -- )
-  confirmed @ flag-start start-segment
-  0 ip-data segment-confirms l!          \ there is nothing yet that we could confirm
-  segment-header 4 + 10 lshift flag-start or ip-data segment-flags net-w!
-  $02040000 max-segment or ip-data segment-header + net-l!    \ the longest that we take
-  segment-header 4 + finish-segment ;
+  \ There is nothing yet that we could confirm. The option is the longest that we take.
+  confirmed @ 0 segment-header 4 + flag-start start-segment
+  2 put-c 4 put-c max-segment put-w  finish-segment ;
 : ask-again ( -- )
   tries @ connect-tries >= if no-answer break-off exit then
   tries @ if double-patience then  1 tries +!

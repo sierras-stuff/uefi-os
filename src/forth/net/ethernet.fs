@@ -1,33 +1,29 @@
 \ Ethernet frames, and ARP, which finds the card that belongs to an address.
 \
 \ A frame begins with the numbers of two cards (their MAC addresses, 6 bytes), to and from,
-\ and what is in it. Networks send the highest byte of a number first, unlike the CPU.
+\ and what is in it.
 
-: swap-bytes ( n -- n ) dup 8 rshift 255 and swap 255 and 8 lshift or ;
-: net-w@ ( address -- n ) w@ swap-bytes ;
-: net-w! ( n address -- ) swap swap-bytes swap w! ;
-: net-l@ ( address -- n ) dup net-w@ 16 lshift swap 2 + net-w@ or ;
-: net-l! ( n address -- ) over 16 rshift over net-w!  2 + net-w! ;
-
-6 constant mac-bytes
-: move-mac ( from to -- ) mac-bytes move ;
 create all-macs $ff c, $ff c, $ff c, $ff c, $ff c, $ff c, align        \ everybody
 
- 6 offset: frame-from
-12 offset: frame-kind   $0800 constant kind-ip   $0806 constant kind-arp
-14 constant frame-header
+structure
+  mac-bytes bytes: frame-to
+  mac-bytes bytes: frame-from
+  w: frame-kind
+end-structure frame-header
+$0800 constant kind-ip   $0806 constant kind-arp
 
 : start-frame ( mac kind -- )
-  new-frame  frame frame-kind net-w!  frame move-mac  our-mac frame frame-from move-mac ;
+  new-frame frame put-at  swap put-mac  our-mac put-mac  put-w ;
+: send-put ( -- ) frame put-length send-frame ;            \ all that was put since then
 
 \ Runs a word, which returns a flag, until that is true or the time is over. It may use what
 \ is below on the stack. Others can run meanwhile, so this is not for words with ALONE.
-: wait-until ( xt ms -- flag )
-  uptime + >r >r                         \ return stack: end xt
-  begin r@ execute dup 0= while
-    drop  r> r@ uptime < swap >r if r> r> 2drop false exit then
-    wait-turn
-  repeat r> r> 2drop ;
+: wait-until { xt ms | end -- flag }
+  uptime ms + to end
+  begin xt execute dup 0= while
+    end uptime < if exit then
+    drop wait-turn
+  repeat ;
 
 \ Our place in the network. Addresses are numbers: 10.0.2.15 is $0a00020f.
 0 value our-address                      \ 0 if we have none
@@ -39,60 +35,62 @@ $ffffffff constant all-addresses
 \ ---- The cards we know. They are asked again after a while, because they can change.
 
 16 constant max-neighbours
-24 constant neighbour-size
 60000 constant neighbour-ms
-create neighbours max-neighbours neighbour-size * allot
-neighbours max-neighbours neighbour-size * erase
+structure
+  cell: neighbour-address
+  8 bytes: neighbour-mac
+  cell: neighbour-time
+end-structure neighbour-size
+max-neighbours neighbour-size table: neighbour
 0 value next-neighbour                   \ the one that a new one replaces
- 0 offset: neighbour-address
- 8 offset: neighbour-mac
-16 offset: neighbour-time
 
-: neighbour ( n -- entry ) neighbour-size * neighbours + ;
-: find-neighbour ( address -- entry | 0 )
+: find-neighbour { address -- entry | 0 }
   max-neighbours 0 do
-    dup i neighbour neighbour-address @ = if drop i neighbour unloop exit then
-  loop drop 0 ;
+    i neighbour neighbour-address @ address = if i neighbour exit then
+  loop 0 ;
 : known? ( address -- address flag )
   dup find-neighbour dup if neighbour-time @ uptime neighbour-ms - > then ;
 : new-neighbour ( -- entry )
   next-neighbour neighbour  next-neighbour 1+ max-neighbours mod to next-neighbour ;
 : learn ( mac address -- )
-  alone dup find-neighbour ?dup 0= if new-neighbour then     \ mac address entry
-  tuck neighbour-address !  uptime over neighbour-time !  neighbour-mac move-mac ;
+  alone { mac address | entry }
+  address find-neighbour ?dup 0= if new-neighbour then to entry
+  address entry neighbour-address !  uptime entry neighbour-time !
+  mac entry neighbour-mac move-mac ;
 
 \ ---- ARP: "who has this address?" goes to everybody, and that one answers.
 
-$0001080006040001 constant arp-question  \ the start of it: Ethernet, IP, sizes, question
- 6 offset: arp-kind
- 8 offset: arp-from-mac
-14 offset: arp-from
-18 offset: arp-to-mac
-24 offset: arp-to
-28 constant arp-bytes
+structure
+  w: arp-network
+  w: arp-protocol                        \ whose addresses it is about
+  w: arp-sizes                           \ of a MAC address and of the other kind
+  w: arp-kind                            \ 1 for a question, 2 for an answer
+  mac-bytes bytes: arp-from-mac
+  l: arp-from
+  mac-bytes bytes: arp-to-mac
+  l: arp-to
+end-structure arp-bytes
 
 : send-arp ( address mac kind -- )
-  alone over kind-arp start-frame
-  frame frame-header +                   \ address mac kind message
-  arp-question 32 rshift over net-l!  arp-question over 4 + net-l!
-  tuck arp-kind net-w!  tuck arp-to-mac move-mac  tuck arp-to net-l!
-  our-mac over arp-from-mac move-mac  our-address swap arp-from net-l!
-  frame-header arp-bytes + send-frame ;
+  alone { address mac kind }
+  mac kind-arp start-frame
+  1 put-w  kind-ip put-w  mac-bytes put-c  4 put-c         \ Ethernet, IP, and their sizes
+  kind put-w
+  our-mac put-mac  our-address put-l
+  mac put-mac  address put-l  send-put ;
 : ask-for ( address -- ) all-macs 1 send-arp ;
 
-: about-ip? ( message -- flag ) dup net-l@ $00010800 =  swap 4 + net-w@ $0604 = and ;
-: handle-arp ( message length -- )
-  arp-bytes < if drop exit then
-  dup about-ip? 0= if drop exit then
-  dup arp-from net-l@ 0= if drop exit then             \ it only wants to know if we exist
-  dup arp-to net-l@ our-address =  our-address 0<> and
+: about-ip? ( message -- flag )
+  dup net-l@ $00010800 =  swap arp-sizes net-w@ $0604 = and ;
+: handle-arp { message length | sender for-us? -- }
+  length arp-bytes < if exit then
+  message about-ip? 0= if exit then
+  message arp-from net-l@ to sender
+  sender 0= if exit then                 \ it only wants to know if we exist
+  message arp-to net-l@ our-address =  our-address 0<> and to for-us?
   \ Others that ask for each other would fill our table.
-  dup 2 pick arp-from net-l@ find-neighbour 0<> or if
-    over arp-from-mac 2 pick arp-from net-l@ learn
-  then                                   \ message for-us?
-  over arp-kind net-w@ 1 = and if
-    dup arp-from net-l@ swap arp-from-mac 2 send-arp
-  else drop then ;
+  for-us?  sender find-neighbour or if message arp-from-mac sender learn then
+  for-us?  message arp-kind net-w@ 1 = and if sender message arp-from-mac 2 send-arp then ;
 
 \ Which card gets what we send to an address. This can wait, for an answer and for room.
 : next-stop ( address -- address )

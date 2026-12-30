@@ -5,14 +5,15 @@
 
 24 constant max-applications
 24 constant max-title
-48 constant application-size
- 0 offset: entry-word
- 8 offset: entry-starter
-16 offset: entry-title
-create applications max-applications application-size * allot
+structure
+  cell: entry-word
+  cell: entry-starter
+  max-title 8 + bytes: entry-title
+end-structure application-size
+max-applications application-size table: application
+0 application constant applications
 0 value application-count
 
-: application ( n -- address ) application-size * applications + ;
 : application-title ( n -- text length ) application entry-title count ;
 : find-application  ( title length -- n | -1 )
   application-count 0 ?do
@@ -66,11 +67,11 @@ create applications max-applications application-size * allot
 \ change them.
 
 2 constant max-system-entries
-create system-entries max-system-entries application-size * allot
+max-system-entries application-size table: system-entry
 0 value system-count
 : system-command ( xt title length -- )
   ['] start-command -rot
-  system-count application-size * system-entries + fill-entry
+  system-count system-entry fill-entry
   1 +to system-count ;
 
 \ The menu bar. It is drawn after all windows and acts like one that is always on top.
@@ -115,5 +116,5 @@ max-title 2 + text-width constant menu-width
   window-colour rect box
   edge-colour 0 bar-height 1- screen-width 1 box
   applications application-count s" Applications" 0 menu-title
-  system-entries system-count s" System" 14 text-width menu-title
+  0 system-entry system-count s" System" 14 text-width menu-title
   menu-open if draw-menu then ;

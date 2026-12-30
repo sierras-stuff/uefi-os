@@ -4,15 +4,17 @@
 \
 \ What the kernel knows about each is an editor: a word that draws the window, with this data.
 
- 0 offset: >number                       \ its place in EDITORS
- 8 offset: >process                      \ 0 if there is no text
-16 offset: >frame                        \ like WINDOW: makes one
-48 offset: >dialog-place
-80 offset: >find-field                   \ like FIELD: makes one
-168 offset: >replace-field
-256 offset: >line-field
-344 constant editor-size
 60 constant find-size
+find-size 28 + constant find-field-size  \ with the cells before the text and what aligns it
+structure
+  cell: >number                          \ its place in EDITORS
+  cell: >process                         \ 0 if there is no text
+  window-size bytes: >frame              \ like WINDOW: makes one
+  window-size bytes: >dialog-place
+  find-field-size bytes: >find-field     \ like FIELD: makes one
+  find-field-size bytes: >replace-field
+  find-field-size bytes: >line-field
+end-structure editor-size
 : editor-process ( editor -- address ) >body >process ;
 : text-focus     ( editor -- focus ) >body >frame ;
 : find-focus     ( editor -- focus ) >body >find-field ;

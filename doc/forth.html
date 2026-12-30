@@ -118,10 +118,12 @@ be a number, which goes on the stack.</p>
 <tr><td>Written in Forth</td><td><a href="source/src/forth/words/interpreter.asm.html#run_definition"><code>run_definition</code></a></td><td>Puts <code>rbx</code> on the return stack and points it to the body. <a href="source/src/forth/words/compiling.asm.html#exit"><code>exit</code></a> undoes this</td></tr>
 <tr><td>Constant or value</td><td><a href="source/src/forth/words/interpreter.asm.html#run_constant"><code>run_constant</code></a></td><td>Puts the number on the stack</td></tr>
 <tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
+<tr><td>Part of a structure</td><td><a href="source/src/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, <a href="source/src/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a></td><td>Adds its offset to the address on the stack, or to the one in a value</td></tr>
+<tr><td>Made with <code>table:</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a></td><td>Turns the number on the stack into the address of that structure</td></tr>
 <tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_does"><code>run_does</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
 <tr><td>Written in C</td><td><a href="source/src/forth/words/interpreter.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds them, and calls the function</td></tr>
 </table>
-<p>Numbers and jumps are words that use the next cell of the list, such as <a href="source/src/forth/words/compiling.asm.html#%28literal%29"><code>(literal)</code></a> and
+<p>Numbers and jumps are words that use the next cell of the list (<code>HAS_OPERAND</code> in their flags), such as <a href="source/src/forth/words/compiling.asm.html#%28literal%29"><code>(literal)</code></a> and
 <a href="source/src/forth/words/compiling.asm.html#0branch"><code>0branch</code></a>.</p>
 
 <h2 id="values">Named values</h2>
@@ -140,6 +142,25 @@ in a loop, so <code>r12</code> would not do. Every call has its own values, and
 <p><a href="source/src/forth/words/compiling.asm.html#%28local%29"><code>(local)</code></a> takes about as long as <a href="words.html#dup"><code>dup</code></a>, because all items of the stack are in memory. So names
 cost nothing where they replace two or more words like <code>swap</code>. A short definition with one or two items is faster and as clear without them.</p>
 <p><a href="source/src/forth/locals.c.html"><code>src/forth/locals.c</code></a> finds the names while it compiles. They stay in the definition, so <a href="words.html#see"><code>see</code></a> can show them.</p>
+
+<h2 id="structures">Describing data</h2>
+<p>A <em>structure</em> is memory with parts that have names. The words between <a href="words.html#structure"><code>structure</code></a> and
+<a href="words.html#end-structure"><code>end-structure</code></a> say how long each part is, so nobody has to count offsets:</p>
+<pre>structure
+  cell: neighbour-address
+  8 bytes: neighbour-mac
+  cell: neighbour-time
+end-structure neighbour-size
+
+16 neighbour-size table: neighbour      \ 16 of them
+
+3 neighbour neighbour-time @            \ the time of number 3</pre>
+<p>The offset is on the stack between these lines, and each word adds its size. The names have their own kind of machine code,
+<a href="source/src/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, because they are used so often. Structures that C or a device
+has as well, with parts that we do not need, use <a href="words.html#offset%3A"><code>offset:</code></a> with the number.</p>
+<p>Some files work on one structure at a time, such as a TCP connection or a FAT volume, whose address is in a value.
+<a href="words.html#part-of%3A"><code>part-of:</code></a> makes words that add their offset to that, so <code>send-next @</code> is enough.
+<a href="words.html#enum%3A"><code>enum:</code></a> makes constants that count up, for example for the states of a connection.</p>
 
 <h2>Registers</h2>
 <table>

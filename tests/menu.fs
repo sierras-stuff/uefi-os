@@ -56,7 +56,7 @@ T{ menu-open -> 0 }T
 \ The second menu turns the computer off or restarts it. Pressing the other title goes
 \ from one menu to the other.
 : press-system on-bar 240 10 240 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar press-system menu-open system-entries = menu-count -> true 2 }T
+T{ press-bar press-system menu-open 0 system-entry = menu-count -> true 2 }T
 : choose-system ( row -- ) row-height * bar-height + 5 + 240 swap 2dup mouse! false true frame-with ;
 T{ 0 choose-system menu-open job @ ' run-started = started ' reboot = -> 0 true true }T
 0 job !

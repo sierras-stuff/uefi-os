@@ -3,26 +3,26 @@
 
 \ ---- Beginning
 
-: free-near-port ( -- port )
-  begin random 16384 mod 49152 +
-    false max-connections 0 do
-      i connection to tcp  phase @ 0<> near-port @ 3 pick = and or loop
-  while drop repeat ;
-: in-phase ( phase -- connection | 0 )
+: port-used? { port -- flag }
   max-connections 0 do
-    i connection to tcp  phase @ over = if drop tcp unloop exit then loop drop 0 ;
+    i connection to tcp  phase @ 0<> near-port @ port = and if true exit then
+  loop false ;
+: free-near-port ( -- port )
+  begin random 16384 mod 49152 + dup port-used? while drop repeat ;
+: in-phase { wanted -- connection | 0 }
+  max-connections 0 do i connection to tcp  phase @ wanted = if tcp exit then loop 0 ;
 : new-connection ( address port mac -- connection )
-  undisturbed
-  over 1 65536 within 0= abort" a port is a number up to 65535"
-  free-near-port
-  unused in-phase ?dup 0= if lingering in-phase then           \ address port mac near-port connection
-  dup 0= abort" too many connections are open"
+  undisturbed { address port mac | near new }
+  port 1 65536 within 0= abort" a port is a number up to 65535"
+  free-near-port to near
+  unused in-phase ?dup 0= if lingering in-phase then to new
+  new 0= abort" too many connections are open"
   ring-pages pages dup 0= abort" there is no memory for a connection"
-  swap to tcp  tcp connection-size erase  rings !
-  near-port !  far-mac move-mac  far-port !  far-address !
+  new to tcp  tcp connection-size erase  rings !
+  near near-port !  mac far-mac move-mac  port far-port !  address far-address !
   random dup confirmed !  dup send-next !  1 seq+ dup sent-end !  put-end !
   1000 patience !  uptime 1 max due !
-  asking phase !  tcp ;
+  asking phase !  new ;
 
 : check-connection ( connection -- ) \ and sets TCP to it, so this is used after ALONE
   to tcp  phase @ unused =  phase @ lingering = or  closing @ or
@@ -49,9 +49,9 @@
 \ ---- Sending
 
 : put-text ( text length connection -- n ) \ as much as there is room for
-  alone check-connection explain
-  ring-size put-end @ confirmed @ seq- - min
-  tuck put-end @ send-ring into-ring  dup put-end @ swap seq+ put-end ! ;
+  alone check-connection explain { text length }
+  ring-size put-end @ confirmed @ seq- - length min to length
+  text length put-end @ send-ring into-ring  put-end @ length seq+ put-end !  length ;
 \ This waits as long as the other side takes nothing.
 : send-text ( text length connection -- )
   >r begin
@@ -68,7 +68,7 @@
 : take-text ( connection -- text length )
   alone check-connection
   unread 0= if they-ended @ 0= if explain then then
-  receive-ring to ring  unread taken @ ring-part  dup held ! ;
+  unread taken @ receive-ring ring-part  dup held ! ;
 
 \ The text stays where it is until the next RECEIVE-TCP or CLOSE-TCP. If its length is 0, the
 \ other side has ended.

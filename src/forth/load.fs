@@ -14,6 +14,7 @@ include system/processes.fs
 include system/forget.fs
 
 include net/card.fs
+include net/messages.fs
 include net/ethernet.fs
 include net/ip.fs
 include net/udp.fs

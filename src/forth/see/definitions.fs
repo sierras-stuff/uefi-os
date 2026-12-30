@@ -30,12 +30,12 @@ create see-buffer max-see allot
 \ ---- Words. See struct word in internal.h.
 
 16 offset: >does                         \ what is after DOES>, or the length of the body
+64 constant operand-flag                 \ of words that use the next cell of a definition
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
 
 \ What WORD-KIND returns
-0 constant kind-built-in   1 constant kind-code      2 constant kind-forth
-3 constant kind-constant   4 constant kind-created   5 constant kind-does
-6 constant kind-c          7 constant kind-wordlist
+0 enum: kind-built-in kind-code kind-forth kind-constant kind-created
+5 enum: kind-does kind-c kind-wordlist kind-offset kind-part kind-table
 
 \ Goes through the words of all wordlists, whether they are in use or not. Each
 \ word starts with a link to the one before it.
@@ -70,13 +70,11 @@ create see-buffer max-see allot
 
 0 value items-start  0 value items-end
 : item-size ( item -- n )
+  dup @ word-flags operand-flag and 0= if drop 8 exit then
   dup @ case
     x-text of cell+ @ 23 + -8 and endof
     x-locals of 12 + l@ 16 + endof       \ see struct locals in locals.c
-    x-literal of drop 16 endof  x-branch of drop 16 endof  x-0branch  of drop 16 endof
-    x-?do     of drop 16 endof  x-loop   of drop 16 endof  x-+loop    of drop 16 endof
-    x-local   of drop 16 endof  x-to-local of drop 16 endof  x-+to-local of drop 16 endof
-    nip 8 swap
+    2drop 16 0
   endcase ;
 : next-item ( item -- item ) dup item-size + ;
 

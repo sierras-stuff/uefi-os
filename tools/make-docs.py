@@ -76,7 +76,9 @@ TAKES_NAME = {":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "buffer:", "code", "see", "wordlist", "forget",
               "include"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
-           "buffer:", "code", "wordlist"}
+           "buffer:", "code", "wordlist", "table:", "offset:", "part-of:", "c:", "w:", "l:",
+           "cell:", "bytes:", "end-structure", "register:", "tcp:", "volume-cell:"}
+TAKES_NAME |= DEFINES
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
 
 

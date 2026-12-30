@@ -73,7 +73,7 @@ taken apart by <a href="source/src/forth/assembler/assemble.fs.html#find-instruc
 <li><a href="source/src/forth/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the operands. Names in Forth may contain operators, so it tries the longest
 text first: with a word called <code>a-b</code>, that is what <code>a-b</code> means.</li>
 <li>The bytes go in <a href="source/src/forth/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
-<a href="source/src/forth/assembler/code.fs.html#fixups"><code>fixups</code></a>.</li>
+<a href="source/src/forth/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
 <li><code>end-code</code> fills in the distances with <a href="source/src/forth/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. For that moment the memory is writable, and nothing in it can run.</li>
 </ol>

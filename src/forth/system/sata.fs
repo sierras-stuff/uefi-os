@@ -12,15 +12,15 @@
 \ ---- What we know about each disk
 
 9 constant max-drives                    \ a name of a file has one digit for it
-32 constant drive-header
-create drive-table max-drives drive-header * allot
- 0 offset: drive-port                    \ address of its registers
- 8 offset: drive-memory                  \ a page for its commands
-16 offset: drive-sectors
-24 offset: drive-allowed                 \ whether it can be written
+structure
+  cell: drive-port                       \ address of its registers
+  cell: drive-memory                     \ a page for its commands
+  cell: drive-sectors
+  cell: drive-allowed                    \ whether it can be written
+end-structure drive-bytes
+max-drives drive-bytes table: drive
 0 value drives                           \ how many there are
 -1 value our-drive                       \ the number of ours
-: drive  ( n -- drive ) drive-header * drive-table + ;
 : drive? ( n -- flag ) drives u< ;
 
 16 4096 * constant buffer-bytes

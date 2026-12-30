@@ -6,11 +6,13 @@
 : flag? ( flag -- flag ) in-flags and 0<> ;
 
 : open-segment ( -- flag )
+  { | flags size }
   in-length segment-header <  to-address our-address <> or if false exit then
   in-packet in-data in-length protocol-tcp data-sum if false exit then
-  in-data segment-flags net-w@  dup 63 and to in-flags
-  12 rshift 4 *  dup segment-header <  over in-length > or if drop false exit then
-  dup in-data + to in-text  in-length swap - to in-size
+  in-data segment-flags net-w@ to flags
+  flags 63 and to in-flags  flags 12 rshift 4 * to size
+  size segment-header <  size in-length > or if false exit then
+  in-data size + to in-text  in-length size - to in-size
   in-data segment-number net-l@ to in-number
   in-data segment-confirms net-l@ to in-confirms  true ;
 
@@ -18,24 +20,24 @@
 : send-refusal ( -- )
   flag-reset flag? if exit then
   from-address protocol-tcp from-mac start-packet
-  flag-confirm flag? if 0 in-confirms flag-reset else
-    in-number in-size +  flag-start flag? if 1+ then  flag-end flag? if 1+ then
-    $ffffffff and 0 flag-reset flag-confirm or
-  then put-header
-  in-data segment-to w@ ip-data w!  in-data w@ ip-data segment-to w!
-  segment-header finish-segment ;
+  in-data segment-to net-w@  in-data segment-from net-w@
+  flag-confirm flag? if in-confirms 0 segment-header flag-reset else
+    0  in-number in-size +  flag-start flag? if 1+ then  flag-end flag? if 1+ then
+    $ffffffff and  segment-header  flag-reset flag-confirm or
+  then 0 put-header  finish-segment ;
 
 \ ---- The answer to our first segment. It has options: a number, a length, the content.
 
 : option-size ( -- n ) \ the longest segment that the other side takes
-  in-data segment-header + begin dup 4 + in-text <= while
-    dup c@ case
-      0 of drop default-size exit endof
-      1 of 1+ endof
-      2 of 2 + net-w@ exit endof
-      over 1+ c@ 2 max rot + swap
+  in-data segment-header + { at }
+  begin at 4 + in-text <= while
+    at c@ case
+      0 of default-size exit endof
+      1 of 1 +to at endof
+      2 of at 2 + net-w@ exit endof
+      at 1+ c@ 2 max +to at
     endcase
-  repeat drop default-size ;
+  repeat default-size ;
 : handle-first ( -- )
   flag-confirm flag? 0= if exit then
   in-confirms sent-end @ <> if send-refusal exit then
@@ -70,15 +72,17 @@
   1 repeats +!  repeats @ 3 = repairing? 0= and if
     slow-down  careful-from @ allowed !  sent-end @ repair-end !  true gap? ! then ;
 : handle-confirms ( -- flag ) \ whether it makes sense
+  { | new window }
   in-confirms sent-end @ seq- 0> if true owe-answer ! false exit then
-  in-confirms confirmed @ seq-  dup 0< if drop true exit then
-  in-data segment-window net-w@          \ n window
-  over 0=  over far-window @ = and  in-size 0= and  unconfirmed 0> and
+  in-confirms confirmed @ seq- to new  new 0< if true exit then
+  in-data segment-window net-w@ to window
+  new 0=  window far-window @ = and  in-size 0= and  unconfirmed 0> and
   flag-end flag? 0= and if confirmed-again then
-  over 0>  in-number receive-next @ seq- 0< 0= or if
-    dup far-window !  0= if 0 tries ! then      \ it is alive, so we go on asking for room
-  else drop then
-  ?dup if newly-confirmed then  true ;
+  new 0>  in-number receive-next @ seq- 0< 0= or if
+    window far-window !
+    window 0= if 0 tries ! then          \ it is alive, so we go on asking for room
+  then
+  new if new newly-confirmed then  true ;
 
 \ ---- Data. What comes too early is kept, but only one such part.
 
@@ -92,30 +96,31 @@
 : no-early ( -- ) 0 early-start !  0 early-end ! ;
 : keep-early ( -- )
   in-size 0= if exit then
-  in-number in-size seq+                 \ end
-  early-start @ early-end @ = if in-number early-start !  dup early-end ! then
-  in-number early-end @ seq- 0>  over early-start @ seq- 0< or if drop exit then
+  in-number in-size seq+ { end }
+  early-start @ early-end @ = if in-number early-start !  end early-end ! then
+  in-number early-end @ seq- 0>  end early-start @ seq- 0< or if exit then
   store-text
   in-number early-start @ seq- 0< if in-number early-start ! then
-  dup early-end @ seq- 0> if early-end ! else drop then ;
+  end early-end @ seq- 0> if end early-end ! then ;
 : use-early ( -- ) \ if the gap in front of it is closed
   early-start @ early-end @ = if exit then
   early-start @ receive-next @ seq- 0> if exit then
   early-end @ receive-next @ seq- 0> if early-end @ receive-next ! then  no-early ;
 
 : handle-text ( -- )
-  in-size 0=  flag-end flag? 0= and  in-number receive-next @ seq- 0< 0= and if exit then
+  in-number receive-next @ seq- { ahead }
+  in-size 0=  flag-end flag? 0= and  ahead 0< 0= and if exit then
   they-ended @ if true owe-answer ! exit then
-  in-number receive-next @ seq-          \ how far it is ahead
-  dup 0< if
+  ahead 0< if
     true owe-answer !
-    negate dup in-size > if drop exit then  already 0
+    ahead negate in-size > if exit then
+    ahead negate already  0 to ahead
   then
   \ Nobody reads this any more. Say so, but not before the other side has all that we sent.
   closing @ in-size 0> and if
-    drop all-confirmed? if send-reset release-connection then exit then
-  dup cut-to-window
-  0> if keep-early send-answer exit then
+    all-confirmed? if send-reset release-connection then exit then
+  ahead cut-to-window
+  ahead 0> if keep-early send-answer exit then
   store-text  receive-next @ in-size seq+ receive-next !  true owe-answer !
   flag-end flag? if receive-next @ 1 seq+ receive-next !  true they-ended !  no-early
   else use-early then ;

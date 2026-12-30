@@ -6,6 +6,7 @@
 IMMEDIATE       equ 1
 COMPILE_ONLY    equ 2
 IS_CODE         equ 8
+HAS_OPERAND     equ 64
 WORD_CODE       equ 8           ; offsets in struct word
 WORD_DOES       equ 16
 WORD_LENGTH     equ 16          ; the same field, for machine code

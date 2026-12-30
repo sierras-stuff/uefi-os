@@ -4,11 +4,12 @@
 32 constant title-height
 0 value dragged  0 value drag-x  0 value drag-y
 
-\ These four cells are all that a window consists of.
- 0 offset: window-x
- 8 offset: window-y
-16 offset: window-width
-24 offset: window-height
+structure                                \ all that a window consists of
+  cell: window-x
+  cell: window-y
+  cell: window-width
+  cell: window-height
+end-structure window-size
 : window: ( x y width height "name" -- )
   create 2swap swap , , swap , , ;
 

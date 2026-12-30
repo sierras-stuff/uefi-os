@@ -135,6 +135,10 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="@"><td><a href="source/src/forth/words/memory.asm.html#%40"><code>@</code></a></td><td><code>address -- n</code></td><td>Read 64 bits</td></tr>
 <tr id="!"><td><a href="source/src/forth/words/memory.asm.html#%21"><code>!</code></a></td><td><code>n address --</code></td><td>Write 64 bits</td></tr>
+<tr id="net-w@"><td><a href="source/src/forth/words/memory.asm.html#net-w%40"><code>net-w@</code></a></td><td><code>address -- n</code></td><td>Read two bytes with the highest one first, as in the messages of a network</td></tr>
+<tr id="net-w!"><td><a href="source/src/forth/words/memory.asm.html#net-w%21"><code>net-w!</code></a></td><td><code>n address --</code></td><td></td></tr>
+<tr id="net-l@"><td><a href="source/src/forth/words/memory.asm.html#net-l%40"><code>net-l@</code></a></td><td><code>address -- n</code></td><td>The same for four bytes</td></tr>
+<tr id="net-l!"><td><a href="source/src/forth/words/memory.asm.html#net-l%21"><code>net-l!</code></a></td><td><code>n address --</code></td><td></td></tr>
 <tr id="+!"><td><a href="source/src/forth/words/memory.asm.html#%2B%21"><code>+!</code></a></td><td><code>n address --</code></td><td>Add to the number there</td></tr>
 <tr id="c@"><td><a href="source/src/forth/words/memory.asm.html#c%40"><code>c@</code></a></td><td><code>address -- byte</code></td><td>Read 8 bits</td></tr>
 <tr id="c!"><td><a href="source/src/forth/words/memory.asm.html#c%21"><code>c!</code></a></td><td><code>byte address --</code></td><td></td></tr>
@@ -172,7 +176,18 @@
 <tr id="create"><td><a href="source/src/forth/words/dictionary.asm.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
 <tr id="does&gt;"><td><a href="source/src/forth/words/compiling.asm.html#does%3E"><code>does&gt;</code></a></td><td><code>--</code></td><td>In a definition: words made with <code>create</code> run what follows, with their address on the stack</td></tr>
 <tr id="buffer:"><td><a href="source/src/forth/core.fs.html#buffer%3A"><code>buffer:</code></a></td><td><code>size "name" --</code></td><td>Create a word for an area of memory</td></tr>
-<tr id="offset:"><td><a href="source/src/forth/core.fs.html#offset%3A"><code>offset:</code></a></td><td><code>n &quot;name&quot; --</code></td><td>Make a word that adds n, for a part of a structure</td></tr>
+<tr id="structure"><td><a href="source/src/forth/core.fs.html#structure"><code>structure</code></a></td><td><code>-- offset</code></td><td>Start a list of the parts of a structure. See <a href="forth.html#structures">describing data</a></td></tr>
+<tr id="c:"><td><a href="source/src/forth/core.fs.html#c%3A"><code>c:</code></a></td><td><code>offset &quot;name&quot; -- offset</code></td><td>The next part, one byte, for <code>c@</code>. Its name adds the offset of the part to an address</td></tr>
+<tr id="w:"><td><a href="source/src/forth/core.fs.html#w%3A"><code>w:</code></a></td><td><code>offset &quot;name&quot; -- offset</code></td><td>The same for two bytes, for <code>w@</code></td></tr>
+<tr id="l:"><td><a href="source/src/forth/core.fs.html#l%3A"><code>l:</code></a></td><td><code>offset &quot;name&quot; -- offset</code></td><td>Four bytes, for <code>l@</code></td></tr>
+<tr id="cell:"><td><a href="source/src/forth/core.fs.html#cell%3A"><code>cell:</code></a></td><td><code>offset &quot;name&quot; -- offset</code></td><td>Eight bytes, for <code>@</code></td></tr>
+<tr id="bytes:"><td><a href="source/src/forth/core.fs.html#bytes%3A"><code>bytes:</code></a></td><td><code>offset n &quot;name&quot; -- offset</code></td><td>n bytes</td></tr>
+<tr id="end-structure"><td><a href="source/src/forth/core.fs.html#end-structure"><code>end-structure</code></a></td><td><code>offset &quot;name&quot; --</code></td><td>End the list, and make a constant of the size</td></tr>
+<tr id="offset:"><td><a href="source/src/forth/words/dictionary.asm.html#offset%3A"><code>offset:</code></a></td><td><code>n &quot;name&quot; --</code></td><td>Make a word that adds n to an address, for a structure whose offsets others have decided</td></tr>
+<tr id="part-of:"><td><a href="source/src/forth/words/dictionary.asm.html#part-of%3A"><code>part-of:</code></a></td><td><code>n address &quot;name&quot; --</code></td><td>Make a word that adds n to the address that is stored at an address, for a structure of which one is the current one</td></tr>
+<tr id="table:"><td><a href="source/src/forth/core.fs.html#table%3A"><code>table:</code></a></td><td><code>n size &quot;name&quot; --</code></td><td>Make room for n structures of a size, all 0. The name takes a number and gives the address of that one</td></tr>
+<tr id="enum:"><td><a href="source/src/forth/core.fs.html#enum%3A"><code>enum:</code></a></td><td><code>n &quot;names&quot; --</code></td><td>Make a constant of each name on the line, counting up from n</td></tr>
+<tr id="more-names?"><td><a href="source/src/forth/core.fs.html#more-names%3F"><code>more-names?</code></a></td><td><code>-- flag</code></td><td>Whether there are more words on this line, before a comment</td></tr>
 <tr id="here"><td><a href="source/src/forth/words/dictionary.asm.html#here"><code>here</code></a></td><td><code>-- address</code></td><td>Where the next data goes</td></tr>
 <tr id="allot"><td><a href="source/src/forth/words/dictionary.asm.html#allot"><code>allot</code></a></td><td><code>n --</code></td><td>Reserve n bytes there</td></tr>
 <tr id=","><td><a href="source/src/forth/words/dictionary.asm.html#%2C"><code>,</code></a></td><td><code>n --</code></td><td>Store a cell there</td></tr>
@@ -296,6 +311,7 @@
 <tr id="base"><td><a href="source/src/forth/words/source.asm.html#base"><code>base</code></a></td><td><code>-- address</code></td><td>The base for numbers, a variable</td></tr>
 <tr id="scan"><td><a href="source/src/forth/words/source.asm.html#scan"><code>scan</code></a></td><td><code>text length char -- text length</code></td><td>The rest of a text from a character on</td></tr>
 <tr id="count-char"><td><a href="source/src/forth/words/source.asm.html#count-char"><code>count-char</code></a></td><td><code>text length char -- n</code></td><td>How often it occurs</td></tr>
+<tr id="split"><td><a href="source/src/forth/core.fs.html#split"><code>split</code></a></td><td><code>text length char -- rest length first length</code></td><td>Cut a text at the first such character, which is then in neither part</td></tr>
 <tr id="last-char"><td><a href="source/src/forth/core.fs.html#last-char"><code>last-char</code></a></td><td><code>text length -- char</code></td><td></td></tr>
 <tr id="/string"><td><a href="source/src/forth/core.fs.html#%2Fstring"><code>/string</code></a></td><td><code>text length n -- text length</code></td><td>Leave out the first n characters</td></tr>
 <tr id="-trailing"><td><a href="source/src/forth/core.fs.html#-trailing"><code>-trailing</code></a></td><td><code>text length -- text length</code></td><td>Leave out the blanks at the end</td></tr>

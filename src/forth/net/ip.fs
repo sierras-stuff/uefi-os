@@ -3,39 +3,44 @@
 \ The checksum of all these protocols: the sum of all 16-bit numbers, where what does not
 \ fit is added again, inverted. The order of the bytes makes no difference for this.
 \ Over data that has the right checksum in it, the result is 0.
-: add-up ( n address length -- n )
-  dup 1 and if 1- 2dup + c@ >r rot r> + -rot then
-  bounds ?do i w@ + 2 +loop ;
+: add-up { n address length -- n }
+  length 1 and if -1 +to length  address length + c@ +to n then
+  address length bounds ?do i w@ +to n 2 +loop n ;
 : finish-sum ( n -- checksum )
   begin dup 16 rshift ?dup while swap $ffff and + repeat $ffff xor ;
 : net-checksum ( address length -- checksum ) 0 -rot add-up finish-sum ;
 
 \ The header of a packet
- 2 offset: ip-length                     \ with the header
- 4 offset: ip-number
- 6 offset: ip-part                       \ for packets that were split
- 8 offset: ip-life                       \ how many computers may pass it on
- 9 offset: ip-protocol   1 constant protocol-icmp   17 constant protocol-udp   6 constant protocol-tcp
-10 offset: ip-checksum
-12 offset: ip-from
-16 offset: ip-to
-20 constant ip-header
+structure
+  c: ip-version                          \ and in the lower half the size of the header
+  c: ip-service
+  w: ip-length                           \ with the header
+  w: ip-number
+  w: ip-part                             \ for packets that were split
+  c: ip-life                             \ how many computers may pass it on
+  c: ip-protocol
+  w: ip-checksum
+  l: ip-from
+  l: ip-to
+end-structure ip-header
+1 constant protocol-icmp   17 constant protocol-udp   6 constant protocol-tcp
 1480 constant max-ip-data
 
 : packet  ( -- address ) frame frame-header + ;        \ the one that we put together
 : ip-data ( -- address ) packet ip-header + ;
 0 value packet-number
 
-: start-packet ( address protocol mac -- )
-  kind-ip start-frame  packet ip-header erase
-  $45 packet c!  packet ip-protocol c!  64 packet ip-life c!
-  packet-number 1+ $ffff and to packet-number  packet-number packet ip-number net-w!
-  $4000 packet ip-part net-w!            \ do not split it
-  our-address packet ip-from net-l!  packet ip-to net-l! ;
-: send-packet ( length -- ) \ of the data
-  ip-header + dup packet ip-length net-w!
+: start-packet { address protocol mac -- } \ the data comes next, with PUT- words
+  packet-number 1+ $ffff and to packet-number
+  mac kind-ip start-frame
+  $45 put-c  0 put-c  0 put-w            \ version 4 and 5 cells of header; no length yet
+  packet-number put-w  $4000 put-w       \ do not split it
+  64 put-c  protocol put-c  0 put-w      \ no checksum yet
+  our-address put-l  address put-l ;
+: send-packet ( -- )
+  packet put-length packet ip-length net-w!
   packet ip-header net-checksum packet ip-checksum w!
-  frame-header + send-frame ;
+  send-put ;
 
 \ The packet that has arrived. Only the task of the network uses these.
 0 value from-mac  0 value from-address  0 value to-address
@@ -46,23 +51,26 @@
   swap our-address our-mask invert $ffffffff and or = or       \ everybody in our network
   our-address 0= or ;                    \ then we wait for one
 \ Returns the protocol, or 0 if we have no use for the packet.
-: open-packet ( packet length -- protocol | 0 )
-  over to in-packet
-  dup ip-header < if 2drop 0 exit then
-  over c@ dup 4 rshift 4 <> swap 15 and 4 * dup ip-header < rot or   \ packet length header bad?
-  over 4 pick ip-length net-w@ > or
-  3 pick ip-length net-w@ 3 pick > or if 2drop drop 0 exit then
-  nip                                    \ packet header
-  2dup net-checksum if 2drop 0 exit then
-  over ip-part net-w@ $3fff and if 2drop 0 exit then   \ one part of a packet
-  over ip-to net-l@ dup to to-address for-us? 0= if 2drop 0 exit then
-  2dup + to in-data  over ip-length net-w@ swap - to in-length
-  dup ip-from net-l@ to from-address  ip-protocol c@ ;
+: open-packet { start length | header -- protocol | 0 }
+  start to in-packet
+  length ip-header < if 0 exit then
+  start c@ 4 rshift 4 <> if 0 exit then
+  start c@ 15 and 4 * to header
+  header ip-header <  header start ip-length net-w@ > or
+  start ip-length net-w@ length > or if 0 exit then
+  start header net-checksum if 0 exit then
+  start ip-part net-w@ $3fff and if 0 exit then            \ one part of a packet
+  start ip-to net-l@ to to-address  to-address for-us? 0= if 0 exit then
+  start header + to in-data  start ip-length net-w@ header - to in-length
+  start ip-from net-l@ to from-address
+  start ip-protocol c@ ;
 
 \ UDP and TCP have a checksum that is also over the addresses, the protocol and the length.
-: data-sum ( packet data length protocol -- checksum )
-  over swap-bytes swap swap-bytes + >r   \ packet data length
-  rot ip-from 8 r> -rot add-up  -rot add-up finish-sum ;
+: swap-bytes ( n -- n ) dup 8 rshift 255 and swap 255 and 8 lshift or ;
+: data-sum { start data length protocol -- checksum }
+  length swap-bytes protocol swap-bytes +
+  start ip-from 8 add-up  data length add-up  finish-sum ;
+: put-sum ( protocol -- checksum ) >r packet ip-data dup put-length r> data-sum ;  \ of what we put
 
 \ ---- ICMP. A question for an echo has a number that is in the answer, too.
 
@@ -72,18 +80,18 @@ $464f constant echo-name                 \ whose question it is: ours
 0 value echo-arrived                     \ the number of the last answer
 0 value echo-time                        \ when that was
 
+: finish-echo ( -- )
+  ip-data dup put-length net-checksum ip-data 2 + w!  send-packet ;
 : send-echo ( mac address -- )
   alone protocol-icmp rot start-packet
-  ip-data 40 erase  echo-question ip-data c!
-  echo-name ip-data 4 + net-w!
-  echo-number 1+ $ffff and to echo-number  echo-number ip-data 6 + net-w!
-  ip-data 40 net-checksum ip-data 2 + w!  40 send-packet ;
+  echo-number 1+ $ffff and to echo-number
+  echo-question put-c 0 put-c  0 put-w  echo-name put-w  echo-number put-w  32 put-zeros
+  finish-echo ;
 : answer-echo ( -- )
   in-length max-ip-data > if exit then
   from-address protocol-icmp from-mac start-packet
-  in-data ip-data in-length move  0 ip-data !          \ kind of an answer, no checksum
-  in-data 4 + l@ ip-data 4 + l!
-  ip-data in-length net-checksum ip-data 2 + w!  in-length send-packet ;
+  0 put-l                                \ the kind of an answer, and no checksum yet
+  in-data in-length 4 /string put-bytes  finish-echo ;
 : handle-icmp ( -- )
   in-length 8 <  to-address our-address <> or if exit then
   in-data in-length net-checksum if exit then

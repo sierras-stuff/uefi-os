@@ -9,7 +9,7 @@ INNER "exit", exit, COMPILE_ONLY
 END_CODE
 
 ; The number follows in the definition.
-INNER "(literal)", literal_run, COMPILE_ONLY
+INNER "(literal)", literal_run, COMPILE_ONLY | HAS_OPERAND
     mov rax, [rbx]
     add rbx, 8
     dpush rax
@@ -26,12 +26,12 @@ CODE "literal", literal, IMMEDIATE | COMPILE_ONLY
 END_CODE
 
 ; So does the address to continue at.
-INNER "branch", branch, COMPILE_ONLY
+INNER "branch", branch, COMPILE_ONLY | HAS_OPERAND
     mov rbx, [rbx]
     ret
 END_CODE
 
-INNER "0branch", zero_branch, COMPILE_ONLY
+INNER "0branch", zero_branch, COMPILE_ONLY | HAS_OPERAND
     dpop rax
     test rax, rax
     jz do_branch
@@ -57,7 +57,7 @@ CWORD "{", w_locals, IMMEDIATE | COMPILE_ONLY
 CWORD "find-local", w_find_local
 
 ; Followed by a cell with how many values to take and how many to add, and by the names.
-INNER "(locals)", locals_run, COMPILE_ONLY
+INNER "(locals)", locals_run, COMPILE_ONLY | HAS_OPERAND
     rpush r15
     mov r15, r12
     movzx ecx, byte [rbx]
@@ -86,7 +86,7 @@ INNER "(locals)", locals_run, COMPILE_ONLY
 END_CODE
 
 ; These are followed by the distance from r15.
-INNER "(local)", local_run, COMPILE_ONLY
+INNER "(local)", local_run, COMPILE_ONLY | HAS_OPERAND
     mov rax, [rbx]
     add rbx, 8
     mov rax, [r15 + rax]
@@ -94,7 +94,7 @@ INNER "(local)", local_run, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "(to-local)", to_local, COMPILE_ONLY
+INNER "(to-local)", to_local, COMPILE_ONLY | HAS_OPERAND
     mov rcx, [rbx]
     add rbx, 8
     dpop rax
@@ -102,7 +102,7 @@ INNER "(to-local)", to_local, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "(+to-local)", add_to_local, COMPILE_ONLY
+INNER "(+to-local)", add_to_local, COMPILE_ONLY | HAS_OPERAND
     mov rcx, [rbx]
     add rbx, 8
     dpop rax
@@ -139,7 +139,7 @@ word_kind:
     cmp r8, [rdx + rcx * 8 - 8]
     je .done
     inc ecx
-    cmp ecx, 8
+    cmp ecx, 11
     jb .next
     xor ecx, ecx                ; built in, written in assembly
 .done:
@@ -147,7 +147,7 @@ word_kind:
 [section .data]
 align 8
 kinds: dq run_user, run_definition, run_constant, run_created, run_does, run_c
-    dq run_wordlist
+    dq run_wordlist, run_offset, run_part, run_table
 __?SECT?__
 
 CODE "word-kind", word_kind     ; xt -- n
@@ -273,7 +273,7 @@ INNER "(do)", do, COMPILE_ONLY
 END_CODE
 
 ; Followed by where to go if there is nothing to do.
-INNER "(?do)", question_do, COMPILE_ONLY
+INNER "(?do)", question_do, COMPILE_ONLY | HAS_OPERAND
     dpop rax
     dpop rcx
     cmp rax, rcx
@@ -284,12 +284,12 @@ INNER "(?do)", question_do, COMPILE_ONLY
 END_CODE
 
 ; Followed by the start of the loop.
-INNER "(loop)", loop, COMPILE_ONLY
+INNER "(loop)", loop, COMPILE_ONLY | HAS_OPERAND
     mov eax, 1
     jmp loop_step
 END_CODE
 
-INNER "(+loop)", plus_loop, COMPILE_ONLY
+INNER "(+loop)", plus_loop, COMPILE_ONLY | HAS_OPERAND
     dpop rax
     jmp loop_step
 END_CODE

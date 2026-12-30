@@ -21,31 +21,31 @@
 \ The volumes. Each has these cells, and then its name.
 
 9 constant max-volumes                   \ so that one digit is enough
-16 cells constant volume-size
-create volumes max-volumes volume-size * allot
 0 value volume-count
 false value volumes-known
 0 value volume                           \ the one that the words below work on
 
-: volume-cell: ( n "name" -- ) \ a word for the address of the cell in VOLUME
-  create cells , does> @ volume + ;
-0 volume-cell: volume-drive              \ number of the disk
-1 volume-cell: volume-sectors
-2 volume-cell: fat-start                 \ these three are sectors of the disk
-3 volume-cell: root-start
-4 volume-cell: data-start
-5 volume-cell: root-bytes                \ 0 if the outermost folder is a chain, too
-6 volume-cell: root-cluster              \ where that starts
-7 volume-cell: cluster-bytes
-8 volume-cell: cluster-limit             \ above the last number of a cluster
-9 volume-cell: fat-bits
-10 volume-cell: fat-length               \ sectors of one copy of the table
-11 volume-cell: fat-copies               \ 0 if we do not know how to change them
-12 volume-cell: last-taken               \ the cluster that was taken last
-13 volume-cell: info-sector              \ has the number of free clusters, or 0
-14 volume-cell: volume-name              \ up to 11 characters
+: volume-cell: ( offset "name" -- offset ) dup ['] volume >body part-of: cell+ ;
+structure                                \ in the current volume
+  volume-cell: volume-drive              \ number of the disk
+  volume-cell: volume-sectors
+  volume-cell: fat-start                 \ these three are sectors of the disk
+  volume-cell: root-start
+  volume-cell: data-start
+  volume-cell: root-bytes                \ 0 if the outermost folder is a chain, too
+  volume-cell: root-cluster              \ where that starts
+  volume-cell: cluster-bytes
+  volume-cell: cluster-limit             \ above the last number of a cluster
+  volume-cell: fat-bits
+  volume-cell: fat-length                \ sectors of one copy of the table
+  volume-cell: fat-copies                \ 0 if we do not know how to change them
+  volume-cell: last-taken                \ the cluster that was taken last
+  volume-cell: info-sector               \ has the number of free clusters, or 0
+  volume-cell: volume-name               \ up to 11 characters
+8 + end-structure volume-size
+max-volumes volume-size table: nth-volume
 
-: volume! ( n -- ) volume-size * volumes + to volume ;
+: volume! ( n -- ) nth-volume to volume ;
 : cluster-sectors ( -- n ) cluster-bytes @ sector-bytes / ;
 
 \ The first sector of a volume

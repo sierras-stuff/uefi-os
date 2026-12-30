@@ -3,11 +3,11 @@
 \ ---- The task. It looks for frames whenever it is its turn, and at least every
 \ millisecond, so the card needs no interrupts. It only looks at memory for that.
 
-: handle-frame ( frame length -- )
-  dup frame-header < if 2drop exit then
-  over frame-from to from-mac
-  frame-header /string  over 2 - net-w@  \ data length kind
-  case
+: handle-frame { frame length -- }
+  length frame-header < if exit then
+  frame frame-from to from-mac
+  frame length frame-header /string      \ what is in it
+  frame frame-kind net-w@ case
     kind-arp of handle-arp endof
     kind-ip of open-packet case
       protocol-icmp of handle-icmp endof
@@ -65,12 +65,12 @@
   parse-name dup 0= abort" say which computer: its name or address" ;
 : host ( "name" -- ) host-name find-address cr .address cr ;
 : ping ( "name" -- ) \ asks a computer four times for an answer
-  host-name find-address need-network
+  host-name find-address need-network { address }
   4 0 do
-    cr dup .address ." : "
-    dup echo if ?dup if . ." ms" else ." less than 1 ms" then else ." no answer" then
+    cr address .address ." : "
+    address echo if ?dup if . ." ms" else ." less than 1 ms" then else ." no answer" then
     i 3 < if 200 ms then
-  loop drop cr ;
+  loop cr ;
 
 public need-network use-address find-address text>address .address
 public open-udp close-udp send-udp receive-udp

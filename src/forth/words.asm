@@ -48,6 +48,9 @@ last_built_in: dq previous
     NAME run_created
     NAME run_does
     NAME run_wordlist
+    NAME run_offset
+    NAME run_part
+    NAME run_table
     NAME loop_step
     NAME same_text
     NAME word_kind

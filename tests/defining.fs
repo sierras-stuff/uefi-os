@@ -30,6 +30,26 @@ T{ 5 find-seven 100 find-seven -> -1 7 }T
 : pair: { a b -- } create a , b , does> { n pair -- } pair n cells + @ ;
 3 4 pair: pair34
 T{ 0 pair34 1 pair34 -> 3 4 }T
+\ Structures, tables, and constants that count up
+structure
+  c: part-c
+  w: part-w
+  5 bytes: part-bytes
+  l: part-l  cell: part-cell
+end-structure parts
+T{ 100 part-c 100 part-w 100 part-bytes 100 part-l 100 part-cell parts -> 100 101 103 108 112 20 }T
+3 parts table: things
+T{ 1 things 0 things - 2 things part-cell @ -> 20 0 }T
+7 2 things part-w w!
+T{ 2 things part-w w@ 1 things part-cell @ -> 7 0 }T
+0 value thing
+: thing: dup ['] thing >body part-of: cell+ ;
+structure thing: thing-a thing: thing-b end-structure thing-size
+T{ 1000 to thing thing-a thing-b thing-size -> 1000 1008 16 }T
+\ A text in pieces
+T{ s" ab.c" char . split nip rot rot nip s" ab" char . split nip nip nip -> 2 1 2 }T
+T{ s" ab" char . split 2drop nip s" a." char . split 2drop nip -> 0 0 }T
+
 \ Mistakes
 : twice { a } { b } ;
 \ expect: error: this definition already has names
@@ -85,6 +105,9 @@ T{ s" 1 \^|2 \^|^|3" lines evaluate -> 1 2 3 }T
 T{ s" \|1 \||\|\|2 \" lines evaluate -> 1 2 }T
 T{ s" 1 \ 9|2 \ |3 \  9^|4 \ 9" lines evaluate -> 1 2 3 4 }T
 T{ s" : commented \|5 \^|6 ; \|commented" lines evaluate -> 5 6 }T
+\ ENUM: stops at the end of the line, or at a comment.
+T{ s" 4 enum: four five \ six|9 enum: nine|10" lines evaluate -> 10 }T
+T{ five nine -> 5 9 }T
 \ The same if another word runs it
 : remark postpone \ ; immediate
 T{ s" 1 remark|2 remark 9|3" lines evaluate -> 1 2 3 }T

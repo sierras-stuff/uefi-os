@@ -121,6 +121,7 @@ is the most there can be.</li>
 <table>
 <tr><th>File</th><th>What it does</th></tr>
 <tr><td><a href="source/src/forth/net/card.fs.html"><code>src/forth/net/card.fs</code></a></td><td>Drives the card, which sends and receives frames</td></tr>
+<tr><td><a href="source/src/forth/net/messages.fs.html"><code>src/forth/net/messages.fs</code></a></td><td>The words that all others write messages with</td></tr>
 <tr><td><a href="source/src/forth/net/ethernet.fs.html"><code>src/forth/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
 <tr><td><a href="source/src/forth/net/ip.fs.html"><code>src/forth/net/ip.fs</code></a></td><td>IP: packets between networks; ICMP: echoes</td></tr>
 <tr><td><a href="source/src/forth/net/udp.fs.html"><code>src/forth/net/udp.fs</code></a></td><td>UDP: messages between programs</td></tr>
@@ -156,6 +157,9 @@ have to run meanwhile, above all the one that reads the answer.</li>
 <li>The frame is put together and sent by one word that begins with <a href="words.html#alone"><code>alone</code></a>, because there is only one place for that,
 <a href="source/src/forth/net/card.fs.html#frame"><code>frame</code></a>.</li>
 </ol>
+<p>Each layer puts its header behind the last one, item by item, with words such as <code>put-w</code> from <a href="source/src/forth/net/messages.fs.html"><code>src/forth/net/messages.fs</code></a>.
+So <a href="source/src/forth/net/ethernet.fs.html#send-arp"><code>send-arp</code></a> or <a href="source/src/forth/net/dhcp.fs.html#start-dhcp"><code>start-dhcp</code></a> can be read like the description of the message. The lengths and
+checksums before the data are filled in at the end, when the data is there.</p>
 <p>If the card has no room, the frame is lost. Waiting in the second step would stop the task that reads, and if the other side
 did the same, neither would go on. <a href="source/src/forth/net/ethernet.fs.html#wait-until"><code>wait-until</code></a> is for all other waiting.</p>
 

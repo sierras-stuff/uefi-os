@@ -2,7 +2,7 @@
 \
 \ An answer has three lists of facts (called records): the answer itself, who is responsible for the
 \ name, and what else could be of use. Each fact has a name, a kind, and data in the format
-\ of that kind. All of it comes from outside, so every step checks that it is still inside.
+\ of that kind.
 
 \ ---- Kinds of facts
 
@@ -12,29 +12,22 @@ create kinds
   1 kind A      2 kind NS    5 kind CNAME   6 kind SOA   12 kind PTR   15 kind MX
  16 kind TXT   28 kind AAAA  33 kind SRV   257 kind CAA  255 kind ANY
 here constant kinds-end
-41 constant kind-room                    \ says how long messages can be, and is no fact
 
-: same-letters? ( text length text length -- flag ) \ capital or not
-  2 pick over <> if 2drop 2drop false exit then
-  0 ?do 2 pick i + c@ capital over i + c@ capital <> if 2drop drop false unloop exit then loop
-  2drop drop true ;
-: find-kind ( text length -- n true | false )
+: same-letters? { text length text2 length2 -- flag } \ capital or not
+  length length2 <> if false exit then
+  length 0 ?do text i + c@ capital  text2 i + c@ capital <> if false exit then loop true ;
+: find-kind { text length -- n true | false }
   kinds-end kinds do
-    2dup i cell+ count same-letters? if 2drop i @ true unloop exit then
-  kind-size +loop 2drop false ;
+    text length i cell+ count same-letters? if i @ true exit then
+  kind-size +loop false ;
 : .kind ( n -- )
   kinds-end kinds do dup i @ = if drop i cell+ count type unloop exit then kind-size +loop
   ." type " 0 .r ;
 
 \ ---- Reading the answer
 
-0 value place                            \ what to read next
 0 value fact-end
 : bad-answer ( -- ) true abort" the name server sent something wrong" ;
-: pass ( n -- address ) place tuck + check-place to place ;
-: next-c ( -- n ) 1 pass c@ ;
-: next-w ( -- n ) 2 pass net-w@ ;
-: next-l ( -- n ) 4 pass net-l@ ;
 
 \ Control characters would do something to the screen, so their codes are shown.
 : .safe ( text length -- )
@@ -45,38 +38,38 @@ here constant kinds-end
 
 \ A part of a name can be a reference to an earlier name. Each has to lead further back, or a
 \ name could go in circles.
-: .parts ( address -- )
-  dup begin                              \ start place
-    check-place dup c@ ?dup while
-    dup 64 < if
-      swap 1+ swap 2dup + check-place drop  2dup .safe +  [char] . emit
+: .parts { at | start size -- }
+  at to start
+  begin at check-place c@ to size  size while
+    size 64 < if
+      at 1+ size  2dup + check-place drop  .safe  [char] . emit  size 1+ +to at
     else
-      192 < if bad-answer then
-      net-w@ $3fff and dns-start +       \ start target
-      2dup u> 0= if bad-answer then  nip dup
+      size 192 < if bad-answer then
+      at net-w@ $3fff and dns-start + to at
+      at start u< 0= if bad-answer then  at to start
     then
-  repeat 2drop ;
+  repeat ;
 : .name ( -- )
   place check-place c@ 0= if [char] . emit then            \ the name above all others
-  place .parts  place skip-name check-place to place ;
+  place .parts  pass-name ;
 
 \ An IPv6 address has eight numbers. "::" stands for the longest row of zeros.
 0 value zeros-at  0 value zeros
-: zeros-from ( address n -- count ) \ how many of the numbers are 0 from the nth on
-  0 begin over 8 < while                 \ address n count
-    2 pick 2 pick 2* + w@ if nip nip exit then  1+ swap 1+ swap
-  repeat nip nip ;
+: zeros-from { address n | count -- count } \ how many of the numbers are 0 from the nth on
+  begin n 8 < while
+    address n 2* + w@ if count exit then  1 +to n  1 +to count
+  repeat count ;
 : find-zeros ( address -- )
   1 to zeros  -1 to zeros-at             \ a single one is not worth it
   8 0 do dup i zeros-from dup zeros > if to zeros i to zeros-at else drop then loop drop ;
-: .address6 ( address -- )
-  dup find-zeros  base @ >r hex
-  0 begin dup 8 < while                  \ address n
-    dup zeros-at = if ." ::" zeros + else
-      2dup 2* + net-w@ 0 .r  1+
-      dup 8 <  over zeros-at <> and if [char] : emit then
+: .address6 { address | n -- }
+  address find-zeros  base @ hex
+  begin n 8 < while
+    n zeros-at = if ." ::"  zeros +to n else
+      address n 2* + net-w@ 0 .r  1 +to n
+      n 8 <  n zeros-at <> and if [char] : emit then
     then
-  repeat 2drop r> base ! ;
+  repeat base ! ;
 
 : .quoted ( n -- ) [char] " emit dup pass swap .safe [char] " emit ;
 : .rest ( -- ) \ of a fact that we do not know
@@ -102,15 +95,14 @@ here constant kinds-end
   next-l 0 .r ."  s  "  dup .kind 2 spaces
   next-w place + check-place to fact-end
   .data  fact-end to place ;
-: skip-fact ( -- )
-  place skip-name 8 + to place  next-w pass drop ;
+: skip-fact ( -- ) pass-name 8 pass drop  next-w pass drop ;
 : room-fact? ( -- flag ) place skip-name check-place net-w@ kind-room = ;
-: .facts ( n text length -- ) \ with the text above, if there are any
-  false 3 pick 0 ?do                     \ n text length shown?
+: .facts { n text length | shown? -- } \ with the text above, if there are any
+  n 0 ?do
     room-fact? if skip-fact else
-      dup 0= if cr 2 pick 2 pick type then  drop true  .fact
+      shown? 0= if cr text length type  true to shown? then  .fact
     then
-  loop 2drop 2drop ;
+  loop ;
 
 \ ---- The command
 
@@ -125,7 +117,6 @@ create back-name 32 allot
   loop drop
   s" in-addr.arpa" back-name append-text  back-name count ;
 
-: header-w ( offset -- n ) dns-start + net-w@ ;
 : .outcome ( -- )
   2 header-w 15 and case
     0 of 6 header-w 0= if cr ." nothing of this kind is known about that name" then endof
@@ -135,20 +126,14 @@ create back-name 32 allot
   endcase ;
 : .answer ( -- )
   .outcome
-  dns-start 12 + to place
-  4 header-w 0 ?do place skip-name 4 + check-place to place loop
+  pass-questions
   6 header-w s" answer:" .facts
   8 header-w s" responsible for this name:" .facts
   10 header-w s" also:" .facts
   2 header-w $200 and if cr ." There is more, but it does not fit in one message." then
   cr ." from " dns-server .address ."  in " dns-ms 0 .r ."  ms" cr ;
 : show-answer ( text length kind server -- )
-  to dns-server make-question
-  \ Old name servers send 512 bytes at most, unless we say that we have room for more.
-  1 dns-message 10 + net-w!
-  0 dns-place c!  kind-room dns-place 1+ net-w!  1232 dns-place 3 + net-w!
-  dns-place 5 + 6 erase  11 +to dns-place
-  ask-server .answer ;
+  to dns-server 1232 make-question  ask-server .answer ;
 
 : server-option ( -- ) \ "@" and the name of one, if that comes next
   >in @ parse-name                       \ before text length

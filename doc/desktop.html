@@ -79,7 +79,7 @@ the stack is removed.</li>
 <p><a href="source/src/forth/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> comes after all windows and acts like one that is always on top, so the windows below do not react to
 the mouse. Windows cannot be dragged behind it
 (<a href="source/src/forth/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
-<p>The entries of the menu System are a list of their own, <a href="source/src/forth/gui/menu.fs.html#system-entries"><code>system-entries</code></a>. They run
+<p>The entries of the menu System are a list of their own, <a href="source/src/forth/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words.html#reboot"><code>reboot</code></a> and <a href="words.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="dialog">Dialogs</h3>
 <p><a href="source/src/forth/gui/dialog.fs.html"><code>src/forth/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name. <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before

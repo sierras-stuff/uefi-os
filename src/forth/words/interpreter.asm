@@ -119,6 +119,31 @@ run_created:
     dpush rdi
     ret
 
+; A part of a structure adds its offset to the address of one.
+global run_offset:function hidden
+run_offset:
+    mov rax, [rdi + WORD_BODY]
+    add [rbp], rax
+    ret
+
+; Or it takes the address from a value, for structures of which one is the current one.
+global run_part:function hidden
+run_part:
+    mov rcx, [rdi + WORD_BODY + 8]
+    mov rax, [rdi + WORD_BODY]
+    add rax, [rcx]
+    dpush rax
+    ret
+
+; Takes a number, and gives the address of that structure in a table.
+global run_table:function hidden
+run_table:
+    mov rax, [rbp]
+    imul rax, [rdi + WORD_BODY]
+    lea rax, [rax + rdi + WORD_BODY + 16]
+    mov [rbp], rax
+    ret
+
 ; Enters the wordlist that the word is the name of.
 global run_wordlist:function hidden
 run_wordlist:

@@ -26,6 +26,40 @@ STORE "w!", w_store, ax
 FETCH "c@", c_fetch, {movzx eax}, byte
 STORE "c!", c_store, al
 
+; Networks send the highest byte of a number first.
+
+CODE "net-w@", net_w_fetch
+    mov rcx, [rbp]
+    movzx eax, word [rcx]
+    xchg al, ah
+    mov [rbp], rax
+    ret
+END_CODE
+
+CODE "net-w!", net_w_store
+    dpop rcx
+    dpop rax
+    xchg al, ah
+    mov [rcx], ax
+    ret
+END_CODE
+
+CODE "net-l@", net_l_fetch
+    mov rcx, [rbp]
+    mov eax, [rcx]
+    bswap eax
+    mov [rbp], rax
+    ret
+END_CODE
+
+CODE "net-l!", net_l_store
+    dpop rcx
+    dpop rax
+    bswap eax
+    mov [rcx], eax
+    ret
+END_CODE
+
 CODE "+!", plus_store
     dpop rcx
     dpop rax

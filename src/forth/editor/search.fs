@@ -48,7 +48,7 @@
 
 \ The dialogs. They stay open while the text is used.
 
-0 constant no-dialog  1 constant find-dialog  2 constant replace-dialog  3 constant line-dialog
+0 enum: no-dialog find-dialog replace-dialog line-dialog
 no-dialog value ed-dialog                \ the open one
 624 constant ed-dialog-width
 : open-ed-dialog ( n -- )

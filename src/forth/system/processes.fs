@@ -15,28 +15,30 @@
 
 \ The table of services
 
- 0 offset: service-word
- 8 offset: service-does                  \ the word that the kernel runs for it
-16 offset: service-in                    \ how many numbers that takes
-24 offset: service-out                   \ and how many it returns
-32 constant service-size
+structure
+  cell: service-word
+  cell: service-does                     \ the word that the kernel runs for it
+  cell: service-in                       \ how many numbers that takes
+  cell: service-out                      \ and how many it returns
+end-structure service-size
 64 constant max-services
-create services max-services service-size * allot
+max-services service-size table: nth-service
 0 value service-count
-: nth-service ( n -- service ) service-size * services + ;
 
 : add-service ( in out xt word -- )
-  alone service-count max-services = abort" there are too many services"
-  service-count nth-service  tuck service-word !  tuck service-does !
-  tuck service-out !  service-in !  1 +to service-count ;
+  alone { in out xt word | new }
+  service-count max-services = abort" there are too many services"
+  service-count nth-service to new
+  word new service-word !  xt new service-does !
+  in new service-in !  out new service-out !  1 +to service-count ;
 \ The kernel runs the word itself. That is only right for one that takes no addresses.
 : service ( in out "name" -- ) ' dup add-service ;
 \ It runs another one, which gets the same numbers.
 : service-by ( in out xt "name" -- ) ' add-service ;
 
-: find-service ( word -- service )
+: find-service { word -- service }
   service-count 0 ?do
-    dup i nth-service service-word @ = if drop i nth-service unloop exit then
+    i nth-service service-word @ word = if i nth-service exit then
   loop true abort" a process has called something that is no service" ;
 
 \ Moving numbers between its stack and ours. Both have the last one at the lowest address.

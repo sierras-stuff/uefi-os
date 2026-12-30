@@ -46,6 +46,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   for words in C.
 - Name the values of a definition with `{ a b | c -- d }` when it would need more than a little `swap` and `over`:
   that is faster, too. `exit` then needs no `unloop`, and `alone` has to come first (`locals.c`).
+- Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
+  device decides them. Network messages are written with the `put-` words of `net/messages.fs`, under `alone`.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the

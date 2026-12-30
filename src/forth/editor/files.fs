@@ -64,7 +64,7 @@ create line-feed 10 c,
 \ What needs the user or another process is a job as well. The process asks for it by number,
 \ and COMMANDS.FS fills in the words.
 create file-jobs 0 , 0 ,
-0 constant job-open  1 constant job-save-as
+0 enum: job-open job-save-as
 0 value file-editor                      \ which one has asked
 : start-file-job ( n -- )
   dup 2 u< 0= abort" there is no such job"

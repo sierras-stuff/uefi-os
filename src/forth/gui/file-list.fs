@@ -11,12 +11,15 @@
 \ their addresses in the order in which they are shown.
 
 2000 constant fx-limit
-272 constant fx-entry-size
 0 value fx-entries  0 value fx-order     \ memory for them
 0 value fx-count
 
 : fx-entry   ( n -- entry ) cells fx-order + @ ;
-0 offset: >fx-size  8 offset: >fx-folder?  16 offset: >fx-name
+structure
+  cell: >fx-size
+  cell: >fx-folder?
+  256 bytes: >fx-name
+end-structure fx-entry-size
 : fx-size    ( entry -- n ) >fx-size @ ;
 : fx-folder? ( entry -- flag ) >fx-folder? @ ;
 : fx-name    ( entry -- text length ) >fx-name count ;

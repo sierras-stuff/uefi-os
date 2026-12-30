@@ -11,41 +11,43 @@ variable random-state
   alone cycles random-state +!  random-state 8 checksum dup random-state +! ;
 
 8 constant max-sockets
-40 constant socket-size
-create sockets max-sockets socket-size * allot
-sockets max-sockets socket-size * erase
- 0 offset: socket-port                   \ 0 if it is not open
- 8 offset: socket-memory
-16 offset: socket-in                     \ how many messages were put in and taken out;
-24 offset: socket-out                    \ these count up forever
-32 offset: socket-held                   \ whether somebody still reads the last one
+structure
+  cell: socket-port                      \ 0 if it is not open
+  cell: socket-memory
+  cell: socket-in                        \ how many messages were put in and taken out;
+  cell: socket-out                       \ these count up forever
+  cell: socket-held                      \ whether somebody still reads the last one
+end-structure socket-size
+max-sockets socket-size table: socket
 8 constant max-waiting                   \ messages in a socket; more are lost
 4 constant socket-pages
 1472 constant max-message
- 8 offset: message-from
-16 offset: message-port
-24 offset: message-text
+structure
+  cell: message-length
+  cell: message-from
+  cell: message-port
+  max-message bytes: message-text
+drop
 
-: socket ( n -- socket ) socket-size * sockets + ;
-: find-socket ( port -- socket | 0 )
+: find-socket { port -- socket | 0 }
   max-sockets 0 do
-    dup i socket socket-port @ = if drop i socket unloop exit then
-  loop drop 0 ;
+    i socket socket-port @ port = if i socket exit then
+  loop 0 ;
 : free-port ( -- port ) begin random 16384 mod 49152 + dup find-socket while drop repeat ;
 : open-udp ( port -- socket ) \ or 0 for any port
-  undisturbed ?dup 0= if free-port then
-  dup 1 65536 within 0= abort" a port is a number up to 65535"
-  dup find-socket abort" that port is in use already"
-  0 find-socket dup 0= abort" too many sockets are open"
-  socket-pages pages dup 0= abort" there is no memory for a socket"      \ port socket memory
-  over socket-size erase  over socket-memory !  tuck socket-port ! ;
+  undisturbed ?dup 0= if free-port then { port | new }
+  port 1 65536 within 0= abort" a port is a number up to 65535"
+  port find-socket abort" that port is in use already"
+  0 find-socket to new  new 0= abort" too many sockets are open"
+  socket-pages pages dup 0= abort" there is no memory for a socket"
+  new socket-size erase  new socket-memory !  port new socket-port !  new ;
 : check-open ( socket -- socket )
   dup socket-port @ 0= abort" that socket is not open" ;
 : close-udp ( socket -- )
   undisturbed check-open  dup socket-memory @ socket-pages free-pages
   0 swap socket-port ! ;
 
-: message ( n socket -- address )
+: message ( n socket -- message )
   socket-memory @ swap max-waiting mod socket-pages 4096 * max-waiting / * + ;
 : waiting ( socket -- n ) dup socket-in @ swap socket-out @ - ;
 : release ( socket -- ) \ the message that was received last
@@ -53,8 +55,9 @@ sockets max-sockets socket-size * erase
 : arrived? ( socket -- socket flag ) dup waiting 0> ;
 
 : take ( socket -- text length address port )
-  alone true over socket-held !  dup socket-out @ swap message
-  dup message-text swap  dup @ swap  dup message-from @ swap message-port @ ;
+  alone { socket | taken }
+  true socket socket-held !  socket socket-out @ socket message to taken
+  taken message-text  taken message-length @  taken message-from @  taken message-port @ ;
 
 \ The text stays there until the next RECEIVE-UDP or CLOSE-UDP.
 : receive-udp ( ms socket -- text length address port true | false )
@@ -63,33 +66,35 @@ sockets max-sockets socket-size * erase
 
 \ ---- The messages in packets
 
- 2 offset: udp-to
- 4 offset: udp-length                    \ with this header
- 6 offset: udp-checksum
- 8 constant udp-header
+structure
+  w: udp-from
+  w: udp-to
+  w: udp-length                          \ with this header
+  w: udp-checksum
+end-structure udp-header
 
-: put-message ( socket -- ) \ the one that has arrived
-  dup waiting max-waiting >= if drop exit then
-  dup socket-in @ over message
-  in-data udp-length net-w@ udp-header - over !
-  from-address over message-from !  in-data net-w@ over message-port !
-  in-data udp-header +  over message-text  rot @ move
-  1 swap socket-in +! ;
+: put-message { socket | new -- } \ the one that has arrived
+  socket waiting max-waiting >= if exit then
+  socket socket-in @ socket message to new
+  from-address new message-from !  in-data net-w@ new message-port !
+  in-data udp-length net-w@ udp-header - new message-length !
+  in-data udp-header + new message-text new message-length @ move
+  1 socket socket-in +! ;
 : handle-udp ( -- )
   in-length udp-header < if exit then
-  in-data udp-length net-w@  dup udp-header <  over in-length > or
-  over max-message udp-header + > or if drop exit then
+  in-data udp-length net-w@ { length }   \ there can be zeros after it
+  length udp-header <  length in-length > or  length max-message udp-header + > or if exit then
   in-data udp-checksum w@ if
-    in-packet in-data 2 pick protocol-udp data-sum if drop exit then
-  then drop
+    in-packet in-data length protocol-udp data-sum if exit then
+  then
   in-data udp-to net-w@ ?dup if find-socket ?dup if put-message then then ;
 
 : send-message ( text length address port socket mac -- )
-  alone 3 pick protocol-udp rot start-packet
-  socket-port @ ip-data net-w!  ip-data udp-to net-w!  drop
-  tuck ip-data udp-header + swap move    \ length
-  udp-header + dup ip-data udp-length net-w!  0 ip-data udp-checksum w!
-  packet ip-data 2 pick protocol-udp data-sum ?dup 0= if $ffff then    \ 0 would mean that there is none
+  alone { text length address port socket mac }
+  address protocol-udp mac start-packet
+  socket socket-port @ put-w  port put-w  length udp-header + put-w  0 put-w
+  text length put-bytes
+  protocol-udp put-sum ?dup 0= if $ffff then     \ 0 would mean that there is none
   ip-data udp-checksum w!  send-packet ;
 : check-message ( length -- )
   max-message u> abort" that is too long for one message" ;

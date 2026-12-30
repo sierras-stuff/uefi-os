@@ -67,6 +67,39 @@ CODE "constant", constant
     ret
 END_CODE
 
+; For parts of structures, see core.fs. These are the kinds of words that run_offset and
+; run_part are for.
+CODE "offset:", offset                  ; n "name" --
+    dpop r13
+    lea rdi, [run_offset]
+    ccall create_parsed
+    mov rdi, r13
+    ccall comma
+    ret
+END_CODE
+
+CODE "part-of:", part_of                ; n address "name" --
+    lea rdi, [run_part]
+    ccall create_parsed
+    mov rdi, [rbp + 8]
+    ccall comma
+    dpop rdi
+    ccall comma
+    dpop rax
+    ret
+END_CODE
+
+; The size of each structure is first, then their number, and then all of them.
+CODE "(table:)", table                  ; n size "name" --
+    lea rdi, [run_table]
+    ccall create_parsed
+    dpop rdi
+    ccall comma
+    dpop rdi
+    ccall comma
+    ret
+END_CODE
+
 ; ---- Wordlists
 
 ; Most of this is in system/wordlists.fs and system/forget.fs.

@@ -21,19 +21,19 @@
 
 \ ---- Operands
 
-0 constant k-none  1 constant k-register  2 constant k-number  3 constant k-label
-4 constant k-memory
+0 enum: k-none k-register k-number k-label k-memory
 
-64 constant operand-bytes
+structure
+  cell: o-kind
+  cell: o-size                          \ 0 if it is not known
+  cell: o-reg
+  cell: o-base                          \ of an address. -1 for none
+  cell: o-index                         \ the same
+  cell: o-scale
+  cell: o-disp                          \ or the number itself
+  cell: o-label                         \ -1 for none
+end-structure operand-bytes
 operand-bytes buffer: op1  operand-bytes buffer: op2  operand-bytes buffer: op3
- 0 offset: o-kind
- 8 offset: o-size                       \ 0 if it is not known
-16 offset: o-reg
-24 offset: o-base                       \ of an address. -1 for none
-32 offset: o-index                      \ the same
-40 offset: o-scale
-48 offset: o-disp                       \ or the number itself
-56 offset: o-label                      \ -1 for none
 : clear-operand ( op -- )
   dup operand-bytes erase  -1 over o-reg !  -1 over o-base !  -1 over o-index !
   1 over o-scale !  -1 swap o-label ! ;

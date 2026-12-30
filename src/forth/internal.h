@@ -18,7 +18,8 @@ enum {
     COMPILE_ONLY = 2,           /* Makes no sense outside a definition. */
     HIDDEN = 4,                 /* Still being defined. */
     IS_CODE = 8,                /* Other machine code can call it. */
-    /* forget.fs has more, for words that are forgotten. */
+    /* forget.fs has 16 and 32, for words that are forgotten. */
+    HAS_OPERAND = 64,           /* In a definition, a number or an address follows. */
 };
 
 struct word {

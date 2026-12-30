@@ -20,8 +20,11 @@ wordlist asm-words
 \ ---- Lists of names, each with a value. The assembler does not put its names
 \ in the dictionary. A node has a link, the value and the counted name.
 
- 8 offset: node-value
-16 offset: node-name
+structure
+  cell: node-link
+  cell: node-value
+  c: node-name
+drop
 
 : add-name ( value name length list -- )
   align here >r  dup @ ,  r> swap !
@@ -140,14 +143,14 @@ variable label-count
 \ that has to wait until END-CODE.
 variable rip-at  variable rip-label  variable rip-target
 512 constant max-fixups
-32 constant fixup-size
-create fixups max-fixups fixup-size * allot
+structure
+  cell: fixup-field                      \ these two are places in the code
+  cell: fixup-end
+  cell: fixup-label
+  cell: fixup-offset
+end-structure fixup-size
+max-fixups fixup-size table: fixup
 variable fixup-count
-: fixup ( n -- fixup ) fixup-size * fixups + ;
- 0 offset: fixup-field                        \ these two are places in the code
- 8 offset: fixup-end
-16 offset: fixup-label
-24 offset: fixup-offset
 
 : rip-field ( label | -1  offset | address -- )
   rip-target ! rip-label !  code-length @ rip-at !  0 4 asm-number, ;

@@ -72,8 +72,20 @@
 : place-text ( text length address -- ) \ for COUNT to get back
   2dup c! 1+ swap move ;
 : buffer: ( size "name" -- ) create allot align ;
-\ A word that adds n. These are for the parts of a structure: "8 offset: list-end".
-: offset: ( n "name" -- ) create , does> @ + ;
+
+\ Structures: memory with parts. Between STRUCTURE and END-STRUCTURE, each line names the next
+\ part and says how long it is. The name adds the offset of the part to an address, so
+\ "file size @" gets the SIZE of FILE. The structure has as many bytes as its name says.
+: structure     ( -- offset ) 0 ;
+: bytes:        ( offset n "name" -- offset ) over offset: + ;
+: c:            ( offset "name" -- offset ) 1 bytes: ;           \ for C@
+: w:            ( offset "name" -- offset ) 2 bytes: ;           \ for W@
+: l:            ( offset "name" -- offset ) 4 bytes: ;           \ for L@
+: cell:         ( offset "name" -- offset ) 8 bytes: ;
+: end-structure ( offset "name" -- ) constant ;
+\ Many of one size, all 0 at first. The name takes a number and gives the address of that one.
+: table: ( n size "name" -- )
+  2dup (table:)  *  here over allot align  swap erase ;
 
 \ Characters and texts
 
@@ -86,6 +98,18 @@
 : /string   ( text length n -- text length ) tuck - >r + r> ;   \ without the first n
 : -trailing ( text length -- text length ) \ without the blanks at the end
   begin dup if 2dup last-char bl = else false then while 1- repeat ;
+
+\ Constants that count up from a number: "0 enum: north east south west"
+: more-names? ( -- flag ) \ on this line, before a comment
+  source drop >in @ + 1- c@ bl < if false exit then        \ a name takes the line end with it
+  begin source >in @ /string dup if over c@ bl = else false then while 2drop 1 >in +! repeat
+  if c@ dup bl > swap [char] \ <> and else drop false then ;
+: enum: ( n "names" -- ) begin more-names? while dup constant 1+ repeat drop ;
+
+\ Cuts a text at the first CHAR, which is then in neither part. Without one, nothing is left.
+: split { text length char -- rest length first length }
+  text length char scan                  \ from CHAR on
+  text length 2 pick -  2swap dup if 1 /string then  2swap ;
 
 \ These make a text longer that has its length in front, like PLACE-TEXT.
 : append-text ( text length address -- )

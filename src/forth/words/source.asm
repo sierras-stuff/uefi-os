@@ -58,7 +58,7 @@ END_CODE
 CWORD 's"', w_s_quote, IMMEDIATE
 
 ; Followed by the length and the characters, filled up to whole cells.
-INNER '(s")', string_run, COMPILE_ONLY
+INNER '(s")', string_run, COMPILE_ONLY | HAS_OPERAND
     mov rcx, [rbx]
     add rbx, 8
     dpush rbx
