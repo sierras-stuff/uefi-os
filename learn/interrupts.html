@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interrupts - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Interrupts</h1>
+<p class="lead">The processor can be called away from its work at any moment, and return as if nothing had happened. This is how it notices keys, time
+and mistakes.</p>
+
+<h2>Asking or being told</h2>
+<p>A program that waits for a key could ask the keyboard again and again. While it asks, it does nothing else. While it does something else, it does not notice the key. An interrupt solves this: the device
+sends a signal, the processor stops what it is doing, runs a piece of code called a handler, and goes on where it was.</p>
+<p>Even an idle prompt is interrupted all the time. This word watches the clock of the processor for a while and counts how often it jumps by more than a certain number of cycles, because something else ran
+in between:</p>
+<pre class="code">
+code gaps ( cycles limit -- count )
+  dpop r9
+  dpop r8
+  xor r10d, r10d
+  rdtsc                 ; the counter, in edx and eax
+  shl rdx, 32
+  or rax, rdx
+  add r8, rax           ; when to stop
+.next:
+  mov rcx, rax          ; the time before
+  rdtsc
+  shl rdx, 32
+  or rax, rdx
+  mov rsi, rax
+  sub rsi, rcx
+  cmp rsi, r9
+  jb .none
+  inc r10
+.none:
+  cmp rax, r8
+  jb .next
+  dpush r10
+  ret
+end-code
+: tenth ( -- cycles ) cycles 100 ms cycles swap - ;
+</pre>
+<pre class="session">
+<kbd>tenth 2000 gaps .</kbd> <var>137</var>  ok
+</pre>
+<p>In a tenth of a second, there are at least a hundred gaps. That is the timer, which interrupts every millisecond. The rest comes from the computer around QEMU, which interrupts the whole virtual machine.</p>
+
+<h2>What the processor does</h2>
+<p>For each kind of interrupt there is a number, called a vector, from 0 to 255. The kernel prepares a table with an entry for each, the IDT, and tells the processor where it is. When an interrupt
+arrives, the processor does the following, without any instruction for it in the program:</p>
+<ol>
+<li>It finishes the current instruction.</li>
+<li>It gets the address of the handler and of a stack from the table.</li>
+<li>It pushes <code>rip</code>, <code>rsp</code>, the flags and two more registers on that stack.</li>
+<li>It turns further interrupts off, and jumps to the handler.</li>
+</ol>
+<p>The instruction <code>iretq</code> at the end of the handler takes everything back from the stack. The interrupted program cannot tell that something happened, except by looking at a clock.</p>
+
+<h2>Reading the table</h2>
+<p>The instruction <code>sidt</code> stores where the table is. The assembler of this OS does not know it, but <code>db</code> can write its bytes:</p>
+<pre class="code">
+: h. ( n -- ) hex u. decimal ;
+create where 10 allot
+code sidt ( address -- )
+  dpop rax
+  db $0f, $01, $08      ; sidt [rax]
+  ret
+end-code
+where sidt
+where 2 + @ constant idt
+</pre>
+<pre class="session">
+<kbd>idt 14 16 * + 16 dump</kbd>
+<var>3d32b280</var>: <var>06 c5</var> 08 00 02 8e <var>30 3d 00 00 00 00</var> 00 00 00 00 <var>......0=........</var> ok
+</pre>
+<p>This is the entry for vector 14, which means that a page could not be accessed. The address of the handler is there in three pieces, for historical reasons. <code>02</code> chooses one of the prepared stacks, and <code>8e</code> says that
+the entry is in use. The next word puts the address together:</p>
+<pre class="code">
+: handler ( vector -- address )
+  16 * idt +
+  dup w@  over 6 + w@ 16 lshift or  swap 8 + l@ 32 lshift or ;
+</pre>
+<pre class="session">
+<kbd>32 handler 5 dump</kbd>
+<var>3d30c592</var>: 6a 00 6a 20 eb <var>66 6a 00 6a 21 eb 60 6a 00 6a 22</var> <var>j.j .fj.j!.`j.j"</var> ok
+</pre>
+<p><code>6a 00</code> and <code>6a 20</code> push the numbers 0 and 32, and <code>eb</code> is a jump. So each handler only notes its own number and goes on to common code, which saves all registers and calls a function in C.
+The source is <a href="../doc/source/src/kernel/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a>, and the function is
+<a href="../doc/source/src/kernel/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>.</p>
+
+<h2>Turning interrupts off</h2>
+<p><code>cli</code> makes the processor ignore devices, and <code>sti</code> lets them in again. Bit 9 of the flags tells which it is. While interrupts are off, the clock of the OS stands still, since it only counts interrupts of the timer:</p>
+<pre class="code">
+code deaf ( n -- )
+  dpop rcx
+  cli
+.next:
+  dec rcx
+  jnz .next
+  sti
+  ret
+end-code
+: compare ( n -- )
+  uptime cycles { n ms start }
+  n deaf
+  uptime ms - . ." ms by the timer, " cycles start - tenth 100 / / . ." ms by cycles" ;
+</pre>
+<pre class="session">
+<kbd>1000000000 compare</kbd> <var>1</var> ms by the timer, <var>189</var> ms by cycles ok
+</pre>
+<p>Nearly 200 interrupts were due, and only one has arrived. The controller remembers that there was one, but not how many. In that time, neither the mouse nor Ctrl-C would have had any effect. So the kernel keeps interrupts off only
+for moments.</p>
+
+<h2>Sleeping</h2>
+<p>If there is nothing to do, the processor can stop until the next interrupt. The instruction for that is <code>hlt</code>:</p>
+<pre class="code">
+code nap
+  hlt
+  ret
+end-code
+: naps ( n -- ) uptime swap 0 do nap loop uptime swap - . ." ms" ;
+</pre>
+<pre class="session">
+<kbd>100 naps</kbd> <var>100</var> ms ok
+</pre>
+<p>Each nap lasts until the timer interrupts, so a hundred take about a tenth of a second. An idle computer spends most of its time in this instruction, and that is why it stays cool.</p>
+
+<h2>Exceptions</h2>
+<p>The same mechanism reports what a program does wrong. The first 32 vectors are for that. They are called exceptions, because they do not come from outside. Some have appeared in earlier lessons:</p>
+<table>
+<tr><th>Vector</th><th>Cause</th></tr>
+<tr><td>0</td><td>A division by zero</td></tr>
+<tr><td>3</td><td>The instruction <code>int3</code>, for debuggers</td></tr>
+<tr><td>6</td><td>Bytes that are no instruction</td></tr>
+<tr><td>14</td><td>An address that the page tables do not allow. The register <code>cr2</code> then has that address</td></tr>
+</table>
+<pre class="code">
+code pause-here
+  int3
+  ret
+end-code
+code nonsense
+  ud2                   ; is guaranteed to be no instruction
+end-code
+</pre>
+<pre class="session">
+<kbd>pause-here</kbd> breakpoint at <var>0x153681</var>
+ ok
+<kbd>nonsense</kbd>
+error: invalid opcode
+</pre>
+<p>After <code>int3</code>, the kernel prints a line and returns, and the word goes on. After <code>ud2</code>, returning would lead to the same instruction again. So the kernel changes what is on the stack before it returns: <code>iretq</code> finds another
+address there and "returns" to the code that prints the error and shows the prompt (<a href="../doc/source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a>).</p>
+<p>Ctrl-C uses this trick as well. The timer keeps interrupting an endless loop, and the handler looks whether Ctrl-C was pressed:</p>
+<pre class="code">
+code endless
+.again:
+  jmp .again
+end-code
+</pre>
+<pre class="session">
+<kbd>endless</kbd>
+<kbd class="key">Ctrl-C</kbd>
+stopped
+</pre>
+
+<h2>When the handler fails</h2>
+<p>A handler needs a stack. If the stack is full, which is one of the possible mistakes, storing something there causes the next exception. For this reason, the entries in the table choose
+other stacks, prepared for this purpose. <a href="../doc/source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> says which one is for what.</p>
+<p>If an exception happens while the processor tries to call a handler, it calls the one for vector 8, a double fault. If that fails, too, nothing is left to try, and the computer restarts. This is why
+mistakes in this part of a kernel show themselves as sudden restarts without a message. <a href="../doc/words.html#reboot"><code>reboot</code></a> causes this on purpose, if the usual way does not work.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Print bit 9 of the flags, first in a normal word and then after <code>cli</code>. The second word has to use <code>sti</code> before it returns.
+<details><summary>Answer</summary>
+<pre class="code">
+code flags ( -- n )
+  pushfq
+  pop rax
+  dpush rax
+  ret
+end-code
+code flags-off ( -- n )
+  cli
+  pushfq
+  sti
+  pop rax
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>flags 9 rshift 1 and . flags-off 9 rshift 1 and .</kbd> 1 0  ok
+</pre></details></li>
+<li>How many cycles does an exception take, from <code>int3</code> to the next instruction? Why is this hard to measure here?
+<details><summary>Answer</summary>
+<p>The handler prints a line, and that takes far longer than the exception. A handler that does nothing takes several hundred cycles.</p>
+<pre class="session">
+<kbd>: measure cycles pause-here cycles swap - . ;</kbd>  ok
+<kbd>measure</kbd> breakpoint at <var>0x153681</var>
+<var>1433022</var>  ok
+</pre></details></li>
+<li>Why does the processor push the flags for a handler, although <code>call</code> does not do that?
+<details><summary>Answer</summary>
+<p>An interrupt can arrive between a <code>cmp</code> and the jump that depends on it. The handler changes the flags with its own calculations. If they were not restored, the jump would go
+wrong once in a million times, which is the worst kind of mistake to find. A program that uses <code>call</code> knows that it does so, and does not expect the flags to survive.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="driver.html">A driver</a></p>
+</main>
+</body>
+</html>

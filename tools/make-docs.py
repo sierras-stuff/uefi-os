@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Makes doc/source/, a copy of the source code as web pages, and checks doc/.
+"""Makes doc/source/, a copy of the source code as web pages, and checks doc/ and learn/.
 
-The pages in doc/ are written by hand. They link to code by name, as in
+The pages in doc/ and learn/ are written by hand. They link to code by name, as in
 source/src/kernel/memory/memory.c.html#pages_alloc, so that links survive when lines
 move. This script gives every definition such an anchor, and fails if
 
-- a link in doc/ goes to something that does not exist (any more),
+- a link in doc/ or learn/ goes to something that does not exist (any more),
+- the menu of a folder is not the same in all its pages, or a page is not in it,
 - a source file is not mentioned in doc/, or
 - a word in src/kernel/forth/words/, first.fs or core.fs is missing from doc/words.html.
 
 It needs nothing but Python. Usage: make-docs.py, or just "make doc".
 """
+import posixpath
 import re
 import shutil
 import sys
@@ -21,6 +23,7 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "doc"
+PAGE_FOLDERS = ("doc", "learn")
 OUTPUT = DOC / "source"
 FOLDERS = ("src", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
@@ -366,7 +369,7 @@ def source_page(source, linker, mentions, nav):
 """
 
 
-# ---- Checking the pages in doc/
+# ---- Checking the pages in doc/ and learn/. Their names have the folder, as in doc/memory.html.
 
 class Page(HTMLParser):
     ALONE = {"meta", "link", "br", "img", "hr"}
@@ -381,7 +384,7 @@ class Page(HTMLParser):
             self.problem(f"<{self.open[-1]}> is not closed")
 
     def problem(self, message):
-        self.problems.append(f"doc/{self.name}:{self.getpos()[0]}: {message}")
+        self.problems.append(f"{self.name}:{self.getpos()[0]}: {message}")
 
     def handle_starttag(self, tag, attributes):
         attributes = dict(attributes)
@@ -408,9 +411,14 @@ def check(pages, sources):
     problems = [p for page in pages.values() for p in page.problems]
     mentions = {path: {} for path in sources}
     anchors = {path: s.anchors() for path, s in sources.items()}
-    navs = {nav_of(p.text) for p in pages.values()}
-    if len(navs) != 1:
-        problems.append("doc/: the <nav> is not the same in all pages")
+    for folder in PAGE_FOLDERS:
+        inside = [p for p in pages.values() if p.name.startswith(folder + "/")]
+        navs = {nav_of(p.text) for p in inside}
+        if len(navs) != 1:
+            problems.append(f"{folder}/: the <nav> is not the same in all pages")
+        for page in inside:
+            if f'href="{posixpath.basename(page.name)}"' not in nav_of(page.text):
+                problems.append(f"{page.name}: no link in the <nav> leads to this page")
 
     for page in pages.values():
         for line, link in page.links:
@@ -418,20 +426,23 @@ def check(pages, sources):
                 continue
             target, _, name = link.partition("#")
             name = unquote(name)
-            bad = f"doc/{page.name}:{line}: broken link: {link}"
-            if target.startswith("source/"):
-                path = target[len("source/"):].removesuffix(".html")
+            bad = f"{page.name}:{line}: broken link: {link}"
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(page.name), target)) \
+                if target else page.name
+            if target.startswith("doc/source/"):
+                path = target[len("doc/source/"):].removesuffix(".html")
                 if path not in sources:
                     problems.append(bad)
                     continue
-                if not (nav_of(page.text) and link in nav_of(page.text)):
-                    mentions[path][page.name] = page.title
+                # A lesson does not replace a description in doc/.
+                if page.name.startswith("doc/") and link not in nav_of(page.text):
+                    mentions[path][page.name.removeprefix("doc/")] = page.title
                 if name and name not in anchors[path]:
                     problems.append(bad)
-            elif not target or target in pages:
-                if name and name not in pages[target or page.name].ids:
+            elif target in pages:
+                if name and name not in pages[target].ids:
                     problems.append(bad)
-            elif not (DOC / target).is_file():
+            elif not (ROOT / target).is_file():
                 problems.append(bad)
 
     for path, pages_with in mentions.items():
@@ -440,7 +451,7 @@ def check(pages, sources):
     for path in ALL_WORDS_DOCUMENTED:
         for word, line in sources[path].words.items():
             internal = word[0] == "(" and len(word) > 1
-            if not internal and word not in pages["words.html"].ids:
+            if not internal and word not in pages["doc/words.html"].ids:
                 problems.append(f"{path}:{line}: {word} is not in "
                                 "doc/words.html")
     return problems, mentions
@@ -448,16 +459,17 @@ def check(pages, sources):
 
 def main():
     sources = load()
-    pages = {p.name: Page(p.name, p.read_text())
-             for p in sorted(DOC.glob("*.html"))}
+    pages = {name: Page(name, (ROOT / name).read_text())
+             for folder in PAGE_FOLDERS
+             for name in sorted(f"{folder}/{p.name}" for p in (ROOT / folder).glob("*.html"))}
     problems, mentions = check(pages, sources)
     if problems:
-        print("The documentation in doc/ needs an update:", file=sys.stderr)
+        print("The pages in doc/ and learn/ need an update:", file=sys.stderr)
         print("\n".join(problems), file=sys.stderr)
         return 1
 
     linker = Linker(sources)
-    nav = nav_of(pages["index.html"].text)
+    nav = nav_of(pages["doc/index.html"].text)
     shutil.rmtree(OUTPUT, ignore_errors=True)
     for path, source in sources.items():
         file = OUTPUT / (path + ".html")

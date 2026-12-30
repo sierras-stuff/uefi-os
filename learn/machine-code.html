@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine code - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Machine code</h1>
+<p class="lead">Instructions are bytes in memory, and a program can decide what comes next. Everything a computer does beyond simple
+arithmetic comes from these two facts.</p>
+
+<h2>Instructions are bytes</h2>
+<p>An assembler translates names to bytes, one instruction after the other. <a href="../doc/words.html#code-of"><code>code-of</code></a> tells where the bytes of a word are, and how many there are:</p>
+<pre class="code">
+code double ( n -- 2n )
+  mov rax, [rbp]
+  add rax, rax
+  mov [rbp], rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>' double code-of dump</kbd>
+<var>14f6b0</var>: 48 8b 45 00 48 01 c0 48 89 45 00 c3 <var>cc cc cc cc</var> H.E.H..H.E..<var>....</var> ok
+</pre>
+<p>The instruction <code>add rax, rax</code> is <code>48 01 c0</code>. The three bytes have these meanings:</p>
+<table>
+<tr><th>Byte</th><th>Bits</th><th>Meaning</th></tr>
+<tr><td><code>48</code></td><td>0100 1000</td><td>What follows works with 64 bits. Without this byte, it would be 32</td></tr>
+<tr><td><code>01</code></td><td>0000 0001</td><td>Add a register to a register or memory</td></tr>
+<tr><td><code>c0</code></td><td>11 000 000</td><td>11: both are registers. 000 and 000: both are number 0, which is <code>rax</code></td></tr>
+</table>
+<p>The assembler is not needed for this. <code>db</code> puts bytes directly into the code. The byte <code>b8</code> means that a number for <code>eax</code> follows, in four bytes with
+the lowest first:</p>
+<pre class="code">
+code answer ( -- n )
+  db $b8, 42, 0, 0, 0
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>answer .</kbd> 42  ok
+<kbd>see answer</kbd>
+code answer
+  mov eax, 42                     ; b82a000000
+  dpush rax                       ; 488d6df848894500
+  ret                             ; c3
+end-code
+ ok
+</pre>
+<p><code>see</code> has worked out from the bytes that this was a <code>mov</code>. Nothing marks them as instructions. Bytes are a program if <code>rip</code> gets there, and data if something reads
+them.</p>
+
+<h2>Flags</h2>
+<p>Most calculations leave notes in the flags register, one bit for each:</p>
+<table>
+<tr><th>Flag</th><th>Bit</th><th>Is 1 if</th></tr>
+<tr><td>Carry</td><td>0</td><td>the result did not fit, for numbers without a sign</td></tr>
+<tr><td>Zero</td><td>6</td><td>the result was 0</td></tr>
+<tr><td>Sign</td><td>7</td><td>the highest bit of the result was 1</td></tr>
+<tr><td>Overflow</td><td>11</td><td>the result did not fit, for numbers with a sign</td></tr>
+</table>
+<p><code>cmp</code> subtracts one number from another only for the flags, and forgets the difference. This word shows what is left. <code>pushfq</code> and
+<code>pop</code> are a way to get the flags into a register:</p>
+<pre class="code">
+code compared ( a b -- flags )
+  dpop rcx
+  dpop rax
+  cmp rax, rcx
+  pushfq
+  pop rax
+  dpush rax
+  ret
+end-code
+: tell ( flags -- )
+  dup 1 and if ." carry " then
+  dup 6 rshift 1 and if ." zero " then
+  dup 7 rshift 1 and if ." sign " then
+  11 rshift 1 and if ." overflow " then ;
+</pre>
+<pre class="session">
+<kbd>5 5 compared tell</kbd> zero ok
+<kbd>3 5 compared tell</kbd> carry sign ok
+<kbd>-1 5 compared tell</kbd> sign ok
+<kbd>$8000000000000000 1 compared tell</kbd> overflow ok
+</pre>
+<p>In the third line, there is no carry: without a sign, -1 is the largest number of all, so 5 can be subtracted from it.</p>
+
+<h2>Jumps</h2>
+<p><code>jmp</code> puts another address in <code>rip</code>. A conditional jump does so only if the flags say what it asks for. That is how a program makes a decision. This word returns
+the larger of two numbers:</p>
+<pre class="code">
+code larger ( a b -- n )
+  dpop rcx
+  dpop rax
+  cmp rax, rcx
+  jge .done             ; jump if rax was greater or equal
+  mov rax, rcx
+.done:
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>3 8 larger . 8 3 larger . -5 2 larger .</kbd> 8 8 2  ok
+</pre>
+<p><code>.done:</code> is a label, a name for this place in the code. There are two families of such jumps, because the processor does not know whether a number has a
+sign. <code>jl</code> and <code>jg</code> (less, greater) are for numbers with a sign, and <code>jb</code> and <code>ja</code> (below, above) for those without. <code>je</code> and <code>jne</code>
+ask whether two numbers were equal.</p>
+<p>A jump back makes a loop. <code>sum-to</code> adds all numbers down to 1:</p>
+<pre class="code">
+code sum-to ( n -- sum )
+  dpop rcx
+  xor eax, eax
+.next:
+  add rax, rcx
+  dec rcx
+  jnz .next             ; jump if the result of dec was not zero
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>100 sum-to .</kbd> 5050  ok
+<kbd>see sum-to</kbd>
+code sum-to
+  dpop rcx                        ; 488b4d00488d6d08
+  xor eax, eax                    ; 31c0
+.1:
+  add rax, rcx                    ; 4801c8
+  dec rcx                         ; 48ffc9
+  jne .1                          ; 75f8
+  dpush rax                       ; 488d6df848894500
+  ret                             ; c3
+end-code
+ ok
+</pre>
+<p>The jump is <code>75 f8</code>. As a number with a sign, <code>f8</code> is -8: the instruction does not contain an address, but how far to go from its end. The three instructions of
+the loop have 3 + 3 + 2 = 8 bytes. Code with such distances works at any address. The label itself is gone, so <code>see</code> has invented a name, and <code>jnz</code> and <code>jne</code>
+are two names for one instruction.</p>
+<p>Words like <a href="../doc/words.html#if"><code>if</code></a> and <a href="../doc/words.html#do"><code>do</code></a> are made from such jumps in the end. A processor knows nothing else.</p>
+
+<h2>Calls and the other stack</h2>
+<p><code>call</code> jumps, too, but notes where it came from. <code>ret</code> goes back to that place. The notes have to be a stack, because a word that was called can call others. The
+register <code>rsp</code> points to its top:</p>
+<pre class="code">
+code nested ( -- depth0 depth1 depth2 )
+  mov rdx, rsp
+  mov rax, rdx
+  sub rax, rsp
+  dpush rax
+  call .inner
+  ret
+.inner:
+  mov rax, rdx
+  sub rax, rsp
+  dpush rax
+  call .innermost
+  ret
+.innermost:
+  mov rax, rdx
+  sub rax, rsp
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>nested .s</kbd> &lt;3&gt; 0 8 16  ok
+<kbd>drop drop drop</kbd>  ok
+</pre>
+<p>Each call has moved <code>rsp</code> by 8 bytes, the size of an address. <code>push</code> and <code>pop</code> use the same stack to keep a register for later. A <code>ret</code> takes
+whatever is on top as the address to go to. That is why a word that pushes something and forgets it goes astray, and why programs that let others write over this
+stack can be taken over.</p>
+<p>The stack of Forth is a second one, in another place. Keeping results apart from return addresses makes it easy for words to leave several results.</p>
+<p>A stack has an end. This word calls itself forever:</p>
+<pre class="code">
+code bottomless
+.again:
+  call .again
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>bottomless</kbd>
+error: kernel stack overflow
+</pre>
+<p>Below the stack is a page that must not be touched, so the processor reports the first step too far. The next problem is where the handler of that report can keep its own
+data, as the stack is full. <a href="interrupts.html">Interrupts</a> has the answer.</p>
+
+<h2>Changing code</h2>
+<p>If instructions are bytes in memory, a program could change them:</p>
+<pre class="session">
+<kbd>$90 ' double code-of drop c!</kbd>
+error: cannot access address <var>$14f6b0</var>
+</pre>
+<p>The OS forbids it. Code can be run and read, but not written. The opposite holds, too, so data cannot be run. The byte <code>c3</code> is <code>ret</code>, and yet calling a place in
+the dictionary fails:</p>
+<pre class="code">
+create fake $c3 c,
+code call-address ( address -- )
+  dpop rax
+  call rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>fake call-address</kbd>
+error: cannot access address <var>$91eac0</var>
+</pre>
+<p>Most attacks on programs try to bring in data and have it executed. This rule stops the simplest kind. <code>end-code</code> itself needs a moment in which the memory for
+code is writable, and nothing in it can run during that time (<a href="../doc/source/src/kernel/forth/code.c.html"><code>code.c</code></a>).</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Which bytes would <code>add rcx, rcx</code> have? <code>rcx</code> is register number 1. Check it with <code>see</code>.
+<details><summary>Answer</summary>
+<p>The last byte is 11 001 001, which is <code>c9</code>:</p>
+<pre class="code">
+code test-add
+  add rcx, rcx
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>see test-add</kbd>
+code test-add
+  add rcx, rcx                    ; 4801c9
+  ret                             ; c3
+end-code
+ ok
+</pre></details></li>
+<li>Write a word for the greatest common divisor of two numbers. Euclid's method replaces the larger number by the remainder of dividing it by the smaller one, until
+nothing remains.
+<details><summary>Answer</summary>
+<pre class="code">
+code gcd ( a b -- n )
+  dpop rcx
+  dpop rax
+.next:
+  xor edx, edx
+  div rcx               ; the remainder goes to rdx
+  mov rax, rcx
+  mov rcx, rdx
+  test rcx, rcx         ; sets the flags as "and" would, and changes nothing
+  jnz .next
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>48 36 gcd . 1071 462 gcd .</kbd> 12 21  ok
+</pre></details></li>
+<li><code>cmovl rax, rcx</code> copies <code>rcx</code> to <code>rax</code> if the comparison before it said less. Write <code>larger</code> without a jump.
+<details><summary>Answer</summary>
+<pre class="code">
+code larger ( a b -- n )
+  dpop rcx
+  dpop rax
+  cmp rax, rcx
+  cmovl rax, rcx
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>3 8 larger . 8 3 larger . -5 2 larger .</kbd> 8 8 2  ok
+</pre>
+<p>Why this can be faster is a topic of the next lesson.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="speed.html">Speed</a></p>
+</main>
+</body>
+</html>

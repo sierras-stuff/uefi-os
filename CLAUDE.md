@@ -16,6 +16,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 ## Commands
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
+- `make learn`: types the examples of `learn/` into the OS. `make learn LESSONS="numbers memory"` runs only these. `make test` includes it.
 - `make test`: checks the docs, boots without a window and types the files of `tests/`
   over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg`,
   `MEMORY=6G` and `PROCESSORS=1` change the machine, which has 4 processors otherwise.
@@ -32,6 +33,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   the OS no longer supports.
   Never delete or overwrite these; tests use their own.
 - Comments and docs: short, plain English that says why.
+
+- `learn/` has lessons for readers without experience. `doc/` describes, and `learn/` teaches with examples to try. After a change to what a lesson
+  shows, correct the lesson in the same commit. How examples are marked is in `doc/tests.html`. Output in `<var>` is not compared, so check it in `build/learn.log`.
 
 ## Layout
 

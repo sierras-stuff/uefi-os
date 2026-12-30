@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Speed</h1>
+<p class="lead">Two programs with the same number of instructions can differ in speed by a factor of a hundred. This lesson measures why.</p>
+
+<h2>A stopwatch in the processor</h2>
+<p>A processor works in time with a clock, and one beat is a cycle. At 3 GHz, a cycle takes a third of a nanosecond. In that time, light travels ten centimetres. <a href="../doc/words.html#cycles"><code>cycles</code></a>
+reads a counter in the processor. How fast it counts can be measured with <a href="../doc/words.html#ms"><code>ms</code></a>, which waits for some milliseconds:</p>
+<pre class="code">
+: megahertz ( -- n )
+  cycles 100 ms cycles swap - 100000 / ;
+</pre>
+<pre class="session">
+<kbd>megahertz .</kbd> <var>2381</var>  ok
+</pre>
+<p>This counter has a constant speed on current processors, while the real clock speeds up and slows down with the load and the temperature. The processor on which these
+examples were measured ran about twice as fast as its counter, so one counted cycle was two real ones. The proportions between the results are what matters. All were measured in
+QEMU with KVM, which lets the real processor run the instructions. Without KVM, QEMU imitates a processor in software, and most of these effects are missing.</p>
+<p>This word tells how many cycles a word takes that leaves one result:</p>
+<pre class="code">
+: time-it ( n xt -- )           \ runs the word with n
+  cycles { n xt start }
+  n xt execute drop  cycles start - . ." cycles" ;
+</pre>
+
+<h2>Machine code and Forth</h2>
+<pre class="code">
+code sum-to ( n -- sum )
+  dpop rcx
+  xor eax, eax
+.next:
+  add rax, rcx
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+: sum-forth ( n -- sum ) 0 swap 1+ 1 do i + loop ;
+</pre>
+<pre class="session">
+<kbd>1000000 ' sum-to time-it</kbd> <var>693754</var> cycles ok
+<kbd>1000000 ' sum-forth time-it</kbd> <var>7249756</var> cycles ok
+</pre>
+<p>In machine code, a million turns take less than a million counted cycles, although each turn has three instructions. Forth takes ten times as long. The definition of <code>sum-forth</code> is
+not made of instructions. It is a list of addresses, and a small piece of code, the inner interpreter, goes from one to the next. Each step costs a few instructions that
+do nothing for the sum itself.</p>
+<p>So the OS uses machine code where a word runs for every pixel or every byte, and Forth for the rest. A word that runs once per key press may take
+a million cycles, and nobody will notice.</p>
+
+<h2>Several instructions at once</h2>
+<p>How can three instructions fit in so little time? The processor reads ahead and starts all that is ready, several per cycle. An instruction has to wait only if it
+needs the result of another one. Here are two loops with four multiplications each. In the first, each needs the one before it:</p>
+<pre class="code">
+code dependent ( n -- n )
+  dpop rcx
+  mov eax, 3
+.next:
+  imul rax, rax
+  imul rax, rax
+  imul rax, rax
+  imul rax, rax
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+code independent ( n -- n )
+  dpop rcx
+  mov eax, 3
+.next:
+  imul rax, rax
+  imul rdx, rdx
+  imul rsi, rsi
+  imul rdi, rdi
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>1000000 ' dependent time-it</kbd> <var>5518730</var> cycles ok
+<kbd>1000000 ' independent time-it</kbd> <var>1390592</var> cycles ok
+</pre>
+<p>A multiplication takes three real cycles, but a new one can begin in each. The second loop makes use of that. The results are the same as if everything had happened in order,
+since the processor takes care of it.</p>
+
+<h2>Memory is slow</h2>
+<p>A request to memory takes a few hundred cycles. If each instruction had to wait so long, the processor would do nothing else. So it keeps copies of what
+was used recently in caches, small and fast memories on the same chip. A typical processor has three, each larger and slower than the one before.</p>
+<p>The next experiment makes them visible. It fills some memory with a chain, in which each place has the address of the next one, in a shuffled order. Following it
+is slow work for the processor, as it cannot know the next address before the last one has arrived:</p>
+<pre class="code">
+code follow ( address steps -- address )
+  dpop rcx
+  dpop rax
+.next:
+  mov rax, [rax]
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+
+: shuffled ( n -- n ) 1103515245 * 12345 + ;
+: make-chain { area lines | at -- }
+  lines 0 do
+    at shuffled lines 1- and 64 * area +
+    at 64 * area + !
+    at shuffled lines 1- and to at
+  loop ;
+
+: tenths ( n -- ) 10 /mod 0 .r ." ." . ;
+: per-step { kib | area start -- }
+  kib 4 / pages to area
+  area kib 16 * make-chain
+  area 1000000 follow drop
+  cycles to start
+  area 1000000 follow drop
+  cycles start - 100000 / tenths ." cycles"
+  area kib 4 / free-pages ;
+</pre>
+<pre class="session">
+<kbd>16 per-step</kbd> <var>1.8</var> cycles ok
+<kbd>256 per-step</kbd> <var>6.9</var> cycles ok
+<kbd>4096 per-step</kbd> <var>25.6</var> cycles ok
+<kbd>65536 per-step</kbd> <var>235.3</var> cycles ok
+</pre>
+<p>The number is the size of the chain in KiB. The instructions are the same each time. While the chain fits in the first cache, a step takes a few cycles. At
+64 MiB, it is a hundred times slower, because nearly every step has to go to memory.</p>
+<p>Caches keep memory in lines of 64 bytes, never single bytes. That is why the chain uses one place in every 64 bytes. It also means that the neighbours of a byte
+that was just read are nearly free. Going through memory in order is therefore the fastest way, and the processor even fetches the next lines in advance.</p>
+<p>So it pays to finish with one piece of memory before going to the next. The desktop is drawn in strips of 48 rows, from the background to the pointer. Such a strip fits in the
+second cache, while the whole picture would not (<a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>).</p>
+
+<h2>Guessing</h2>
+<p>To work ahead, the processor has to know what comes next. At a conditional jump, that depends on a result that is not there yet. So it guesses, on the basis of what
+happened there before. If the guess was wrong, it throws away what it has begun. This word counts the bytes that are at least 128:</p>
+<pre class="code">
+code count-large ( address length -- n )
+  dpop rcx
+  dpop rsi
+  xor eax, eax
+.next:
+  cmp byte [rsi], 128
+  jb .small
+  inc rax
+.small:
+  inc rsi
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+
+100000 buffer: samples
+: mixed ( -- )
+  1 100000 0 do shuffled dup 16 rshift samples i + c! loop drop ;
+: sorted ( -- )
+  100000 0 do i 391 / samples i + c! loop ;
+: time-count ( -- )
+  samples 100000 count-large drop
+  cycles samples 100000 count-large swap cycles swap -
+  . ." cycles for " . ." large ones" ;
+</pre>
+<pre class="session">
+<kbd>mixed time-count</kbd> <var>647522</var> cycles for <var>50184</var> large ones ok
+<kbd>sorted time-count</kbd> <var>61812</var> cycles for <var>49952</var> large ones ok
+</pre>
+<p>The number of bytes is the same, and about half of them are large in both cases. But when they are sorted, the answer is no fifty thousand times, and then yes fifty thousand times. The
+guess is nearly always right. With mixed bytes, every second guess is wrong, and each of these costs about 12 counted cycles. Dozens of instructions
+could have run in that time.</p>
+<p>An instruction such as <code>cmovl</code> needs no guess, since it does not change what comes next. It always waits for both numbers instead.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Find the sizes of the caches by trying more sizes with <code>per-step</code>. The size has to be a power of two.
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>: sizes 65536 begin dup 8 &gt;= while cr dup 6 .r ."  KiB: " dup per-step 2/ repeat drop ;</kbd>  ok
+<kbd>sizes</kbd>
+<var>...</var>
+</pre>
+<p>The time jumps where the chain becomes larger than a cache. Typical sizes are 32 or 48 KiB, 1 or 2 MiB, and between 8 and 100 MiB for the last one.</p></details></li>
+<li>Write <code>count-large</code> without the conditional jump in the middle, and compare the times.
+<details><summary>Answer</summary>
+<p>The highest bit of a byte is 1 if it is at least 128. So the bit can be added directly:</p>
+<pre class="code">
+code count-large2 ( address length -- n )
+  dpop rcx
+  dpop rsi
+  xor eax, eax
+.next:
+  movzx edx, byte [rsi]
+  shr edx, 7
+  add rax, rdx
+  inc rsi
+  dec rcx
+  jnz .next
+  dpush rax
+  ret
+end-code
+: time-count2 ( -- )
+  cycles samples 100000 count-large2 drop cycles swap - . ." cycles" ;
+</pre>
+<pre class="session">
+<kbd>mixed time-count2</kbd> <var>53098</var> cycles ok
+<kbd>sorted time-count2</kbd> <var>52170</var> cycles ok
+<kbd>samples 100000 count-large samples 100000 count-large2 = .</kbd> -1  ok
+</pre>
+<p>Now both take the same time, and with mixed bytes it is much less than before.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="devices.html">Devices</a></p>
+</main>
+</body>
+</html>

@@ -11,6 +11,7 @@
 <ul>
 <li><a href="index.html">Overview</a></li>
 <li><a href="using.html">Using the OS</a></li>
+<li><a href="../learn/index.html">Lessons</a></li>
 </ul>
 <ul>
 <li><a href="boot.html">Booting</a></li>
@@ -42,7 +43,9 @@
 <table>
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
-<tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
+<tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files of <code>tests/</code></td></tr>
+<tr><td><code>make learn</code></td><td>Runs only the examples of the <a href="#lessons">lessons</a></td></tr>
+<tr><td><code>make learn LESSONS="numbers memory"</code></td><td>Runs only those of these pages</td></tr>
 </table>
 <p>The tests have a shared folder of their own, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes it, three more FAT disks, and a small data disk.
 What they change on the disk that the OS starts from is gone when QEMU ends.
@@ -70,9 +73,10 @@ are as the last file left them. This finds words that leave something behind.</l
 <li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the disks, and whether the right files are on
 them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
 writing.</li>
-<li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
+<li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
 missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
 without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
+<li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>
@@ -170,6 +174,22 @@ something has happened.</li>
 <li>Keep lines under 200 characters. The prompt does not take more.</li>
 <li>A new file also needs a place in <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and in the table above.</li>
 </ul>
+
+<h2 id="lessons">The examples in the lessons</h2>
+<p>The <a href="../learn/index.html">lessons</a> show what to type and what the OS answers. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> takes both from the pages, types the
+examples in their order, and compares. The number of blanks does not matter. The classes of <code>pre</code> say what an example is, and one without a class is not tried:</p>
+<table>
+<tr><th>In the page</th><th>Meaning</th></tr>
+<tr><td><code>&lt;pre class="session"&gt;</code></td><td>Lines to type and the output, as they appear in the Forth window</td></tr>
+<tr><td><code>&lt;kbd&gt;</code></td><td>What to type in a session. One element for each line</td></tr>
+<tr><td><code>&lt;kbd class="key"&gt;</code></td><td>A key that is pressed half a second later, while the line before is running</td></tr>
+<tr><td><code>&lt;var&gt;</code></td><td>Output that is different each time or on other computers. If it contains only three dots, it stands for any
+number of lines</td></tr>
+<tr><td><code>&lt;pre class="code"&gt;</code></td><td>Lines to type that print nothing but <code>ok</code> or <code>compiled</code></td></tr>
+</table>
+<p>What is in <code>var</code> is not compared, so it can be wrong without an error. All that a run has printed is in <code>build/learn.log</code>, and a look at it helps when a lesson draws a conclusion from such
+numbers. Each lesson has a wordlist of its own that the next one does not see. So a lesson has to define all the words that it uses, and works alone. Examples must not write to a disk, as those who try them may have files there.</p>
+<p>A new lesson goes in the menu of all pages in <code>learn/</code>, and in the table of <code>learn/index.html</code>.</p>
 
 <h2>What they cannot tell</h2>
 <p>The tests read some pixels, but a person has to judge whether the desktop looks right.

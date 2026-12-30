@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starting - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Starting</h1>
+<p class="lead">When the power comes on, memory is empty, and the processor can only follow instructions that are in memory. This lesson follows the
+way from there to the prompt.</p>
+
+<h2>The first instruction</h2>
+<p>A processor that is switched on sets <code>rip</code> to a fixed address, 16 bytes below 4 GiB. The makers of a computer connect a chip there that keeps its content without power. It
+contains the firmware, the program that a computer has from the start. The kernel has not made this address available, so <a href="../doc/words.html#map-device"><code>map-device</code></a> has to do that first:</p>
+<pre class="code">
+: h. ( n -- ) hex u. decimal ;
+$fffff000 4096 map-device drop
+</pre>
+<pre class="session">
+<kbd>$fffffff0 16 dump</kbd>
+fffffff0: <var>0f 20 c0 a8 01 74 05 e9 2c ff ff ff e9 11 ff 90</var> <var>. ...t..,.......</var> ok
+</pre>
+<p>These bytes are where every start of this machine begins. They cannot do much in 16 bytes, so after a short test, they jump to a lower address, <code>e9</code> being one of the codes
+for <code>jmp</code>.</p>
+<p>At this moment, the processor behaves like one from 1978: registers have 16 bits, and only the first MiB of memory can be reached easily. The firmware switches it to 64 bits, makes the memory
+chips work, and looks for devices.</p>
+
+<h2>Finding the OS</h2>
+<p>The firmware of current computers follows a standard called UEFI. It says where an operating system has to be: in the file <code>EFI/BOOT/BOOTX64.EFI</code>, in a FAT file system, on a
+partition of a certain kind. <a href="../doc/words.html#drive-read"><code>drive-read</code></a> can follow the same track. It takes an address, a number of bytes, the sector to start from, and the number of the
+disk. Disk 0 is the one that the OS started from:</p>
+<pre class="code">
+512 buffer: sector
+sector 512 0 0 drive-read
+</pre>
+<pre class="session">
+<kbd>sector 510 + w@ h.</kbd> aa55  ok
+<kbd>sector 446 + 16 dump</kbd>
+<var>905a7e</var>: 00 00 00 00 ef 00 00 00 3f 00 00 00 a0 86 01 00 ........?....... ok
+</pre>
+<p>The first sector of a disk describes how it is divided. Its last two bytes are always <code>55 aa</code>, to show that there is a description. At byte 446 is a list of up to four partitions, with 16 bytes
+for each. <code>ef</code> is the kind that firmware looks for. The next number says that the partition begins at sector <code>$3f</code>, and the last that it has <code>$186a0</code> sectors.</p>
+
+<h2>A program file</h2>
+<p>The file contains more than instructions. It begins with a description of how it wants to be loaded:</p>
+<pre class="code">
+s" BOOT:EFI/BOOT/BOOTX64.EFI" read-file
+constant program-size  constant program
+program 60 + l@ program + constant header
+</pre>
+<pre class="session">
+<kbd>program-size .</kbd> <var>430080</var>  ok
+<kbd>program 2 type</kbd> MZ ok
+<kbd>header 2 type header 4 + w@ h.</kbd> PE8664  ok
+<kbd>header 40 + l@ h.</kbd> 1000  ok
+</pre>
+<p><code>MZ</code> are the initials of Mark Zbikowski, who designed this format for MS-DOS. <code>PE</code> begins the newer part, which Windows uses to this day, and <code>8664</code> is the kind of processor. The last number is
+the offset of the first instruction to run. The firmware copies the parts of the file into memory and calls that address.</p>
+<p>The instruction there belongs to <a href="../doc/source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. From now on, the code is that of this OS. The program is the loader and the kernel in one, so
+nothing else has to be loaded for the time being.</p>
+
+<h2>A guest of the firmware</h2>
+<p>At first, the firmware is still in charge. It offers services, such as printing text or finding a device, which a program calls like functions. The OS uses them for three things:</p>
+<ol>
+<li><a href="../doc/source/src/kernel/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks where the memory of the screen is, and how many pixels it has.</li>
+<li><a href="../doc/source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> looks for the ACPI tables, which describe the computer.</li>
+<li><a href="../doc/source/src/kernel/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> asks for a list of which memory is free, and says goodbye.</li>
+</ol>
+<p>The last step has a catch. The list has to be the current one, but asking for it needs memory, which may change it. So the list comes with a number, and the firmware only
+accepts the goodbye with the latest number. If it refuses, the OS tries once more.</p>
+<p>After that, there is no way back. The firmware's drivers for the screen, the keyboard and the disk are gone, and the OS has to have its own for everything.</p>
+
+<h2>Tables from the firmware</h2>
+<p>What stays are the tables. Each has a name of four letters, a length at offset 4, and a checksum: one byte is chosen so that the sum of all bytes ends in
+<code>00</code>. A table that was damaged would most likely not pass this test:</p>
+<pre class="code">
+: table-sum ( table -- n )
+  0 swap dup 4 + l@ bounds do i c@ + loop ;
+s" APIC" drop 0 acpi-table constant apic-table
+</pre>
+<pre class="session">
+<kbd>apic-table 4 type</kbd> APIC ok
+<kbd>apic-table table-sum h.</kbd> <var>1500</var>  ok
+<kbd>apic-table table-sum 255 and .</kbd> 0  ok
+</pre>
+<p>This one lists the processors and the interrupt controllers. <a href="../doc/words.html#acpi-table"><code>acpi-table</code></a> finds a table by its name.</p>
+
+<h2>Starting the parts</h2>
+<p><a href="../doc/source/src/kernel/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> starts one part of the kernel after the other. The order is not free, since each can only use what is there already. The messages at the top of the
+Forth window come from it:</p>
+<pre>
+uefi-os
+
+display: 1280x800 at 0x80000000
+breakpoint at 0x3e131207
+memory: 260228 pages free (1016 MiB)
+timer: running
+disks: 3
+processors: 4
+</pre>
+<table>
+<tr><th>Message</th><th>What has happened</th></tr>
+<tr><td><code>display</code></td><td>Text can be printed. This comes first, so that all later steps can report problems</td></tr>
+<tr><td><code>breakpoint</code></td><td>The kernel has set up the handling of exceptions, and caused a harmless one on purpose to test it. This is the topic of
+<a href="interrupts.html">Interrupts</a></td></tr>
+<tr><td><code>memory</code></td><td>The kernel knows the free memory and has replaced the firmware's page tables with its own. See <a href="pages.html">Pages</a></td></tr>
+<tr><td><code>timer</code></td><td>The kernel has measured the timer, and it interrupts every millisecond</td></tr>
+<tr><td><code>disks</code></td><td>Forth is running. This line is printed by its driver for disks</td></tr>
+<tr><td><code>processors</code></td><td>The other processors have been woken up. Until then, they did nothing</td></tr>
+</table>
+
+<h2>Forth loads itself</h2>
+<p>The kernel in C is small. Most of the OS is text in Forth, in the folder <code>forth</code> of the same disk. To read it, a driver for disks and one for FAT are needed, and these are written in Forth as well. So a
+few files are built into the kernel (<a href="../doc/source/src/kernel/forth/core.asm.html"><code>core.asm</code></a>). The last of them reads <code>load.fs</code>, which includes all others:</p>
+<pre class="session">
+<kbd>s" BOOT:forth/load.fs" read-file 2dup 48 min type free-file</kbd> <var>\ What the system loads when it starts, from the</var> ok
+</pre>
+<p>The interpreter reads these files in the same way as typed lines. Even <a href="../doc/words.html#if"><code>if</code></a> and <a href="../doc/words.html#constant"><code>constant</code></a> are defined there, in
+<a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a>. At the end of the list, the desktop starts.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>What size does the partition with the OS have in MiB?
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>sector 446 + 12 + l@ 2/ 1024 / .</kbd> 48  ok
+</pre>
+<p>A sector has 512 bytes, so half the number of sectors is the size in KiB.</p></details></li>
+<li><a href="../doc/words.html#uptime"><code>uptime</code></a> gives the time since the start in milliseconds. Print it in minutes. When did the counting begin?
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>uptime 60000 / .</kbd> <var>0</var>  ok
+</pre>
+<p>It counts from the moment when the kernel turned the timer on. The time that the firmware took is not included.</p></details></li>
+<li>Define <code>check-table</code>, which takes the name of a table and says whether its sum is right. Try it with <code>FACP</code>, <code>APIC</code> and <code>MCFG</code>.
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>: check-table drop 0 acpi-table dup if table-sum 255 and 0= then . ;</kbd>  ok
+<kbd>s" FACP" check-table s" APIC" check-table s" MCFG" check-table</kbd> -1 -1 -1  ok
+</pre></details></li>
+</ol>
+
+<p class="next">Next: <a href="pages.html">Pages</a></p>
+</main>
+</body>
+</html>

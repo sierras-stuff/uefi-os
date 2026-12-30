@@ -46,7 +46,7 @@ NETWORK ?= -nic user,model=virtio-net-pci
 
 # The disk that the OS starts from. The tests change only a temporary copy.
 BOOT := $(B)/boot.img
-test: BOOT_OPTIONS := ,snapshot=on
+test learn: BOOT_OPTIONS := ,snapshot=on
 
 QEMUFLAGS = -machine q35 -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
@@ -61,7 +61,7 @@ FORTH := $(B)/esp/forth
 KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
 
-.PHONY: all run test doc clean
+.PHONY: all run test learn doc clean
 all: $(BOOT) doc
 
 run: $(BOOT) $(B)/vars.fd $(DATA)
@@ -83,8 +83,16 @@ test: $(BOOT) $(B)/vars.fd doc
 	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
+	$(MAKE) --no-print-directory learn
 
-# Checks the pages in doc/ against the source, which they link to, and makes
+# Types the examples of learn/ into the OS. LESSONS="numbers memory" checks only these pages.
+learn: $(BOOT) $(B)/vars.fd doc
+	rm -f $(B)/learn-data.img
+	tools/data_disk.py create $(B)/learn-data.img 32
+	tools/check-lessons.py $(B)/learn.log $(LESSONS) -- $(QEMU) $(QEMUFLAGS) \
+	    -drive format=raw,file=$(B)/learn-data.img
+
+# Checks the pages in doc/ and learn/ against the source, which they link to, and makes
 # doc/source/ from it.
 doc:
 	tools/make-docs.py

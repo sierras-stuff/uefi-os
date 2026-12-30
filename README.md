@@ -20,6 +20,7 @@ UEFI firmware.
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal. The first time, this creates the data disk `data.img` |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
+| `make learn` | Checks only the examples of the lessons in `learn/` |
 | `make clean` | Deletes what was built, but keeps `data.img` and the files in `shared/` |
 
 If the firmware files are not in `/usr/share/qemu`, pass their paths:
@@ -39,6 +40,12 @@ shutdown
 
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
 folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA disk.
+
+## Lessons
+
+`learn/index.html` is the start of a course about how a computer works, with this OS as the example. It begins with bits, memory
+and the processor, and goes on with how an OS takes over the machine. The examples are typed in the Forth window. Open it
+after `make`, because it links to the documentation.
 
 ## Documentation
 

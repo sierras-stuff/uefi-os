@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning uefi-os - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Learning uefi-os</h1>
+<p class="lead">A course about how a computer works, from single bits to a desktop with windows. It uses this OS as the
+example, because the OS is small enough to be understood completely.</p>
+
+<p>The course begins with the machine: numbers, memory, the processor and its instructions. After that, it follows the OS from the moment
+the power is turned on, and adds one layer at a time. No experience with assembly language or operating systems is needed. It helps to have
+written a small program before, in any language.</p>
+
+<h2>How the lessons work</h2>
+<p>Nearly everything can be tried. The Forth window of the OS accepts commands that reach every byte of memory, every device and the processor itself,
+so a lesson does not have to ask for trust. Start the OS with <code>make run</code>, keep a lesson open beside it, and type
+the examples:</p>
+<pre class="session">
+<kbd>6 7 * .</kbd> 42  ok
+<kbd>pages-free .</kbd> <var>245724</var>  ok
+</pre>
+<p>Bold text is what to type. The rest is the answer. Parts with dots below them, such as the number of free pages above, are different on each computer
+or at each start. Longer definitions are shown without the answers, which are only <code>compiled</code> or <code>ok</code> for each line:</p>
+<pre class="code">
+: countdown ( n -- )
+  begin dup while
+    dup . 1-
+  repeat drop ;
+</pre>
+<pre class="session">
+<kbd>5 countdown</kbd> 5 4 3 2 1  ok
+</pre>
+<p>What stands between parentheses is a comment. By custom, it says what a word takes from the stack and what it leaves there.</p>
+<p>The answers in these pages are real. <code>make learn</code> types all examples into the OS and compares what it prints. Each
+lesson works after a fresh start, without the words of earlier ones. Most end with exercises, whose answers are folded up.</p>
+<p>Experiments cannot damage anything as long as they stay in memory: after a restart, everything is as before. If the OS stops responding, close the window and start it again. The
+disks are protected as well, except for the data disk and the shared folder, which hold the user's files. No example writes to a disk
+directly.</p>
+
+<h2>Lessons</h2>
+<h3>The computer</h3>
+<table>
+<tr><td><a href="prompt.html">A first conversation</a></td><td>Commands, the stack, and making new words</td></tr>
+<tr><td><a href="numbers.html">Numbers</a></td><td>Bits, bytes, hexadecimal, negative numbers, and operations on single bits</td></tr>
+<tr><td><a href="memory.html">Memory</a></td><td>Addresses, the order of bytes, texts, tables and pointers</td></tr>
+<tr><td><a href="processor.html">The processor</a></td><td>Registers, instructions, and the first word in assembly language</td></tr>
+<tr><td><a href="machine-code.html">Machine code</a></td><td>Instructions as bytes, flags, jumps, calls and the stack of the processor</td></tr>
+<tr><td><a href="speed.html">Speed</a></td><td>Counting cycles, caches, and guessing where a jump goes</td></tr>
+<tr><td><a href="devices.html">Devices</a></td><td>Ports, registers in memory, the clock and the screen</td></tr>
+</table>
+<h3>Taking over the machine</h3>
+<table>
+<tr><td><a href="starting.html">Starting</a></td><td>From the power switch to the kernel, by way of the firmware</td></tr>
+<tr><td><a href="pages.html">Pages</a></td><td>The tables that decide about every access to memory</td></tr>
+<tr><td><a href="interrupts.html">Interrupts</a></td><td>How devices and mistakes get the processor's attention</td></tr>
+<tr><td><a href="driver.html">A driver</a></td><td>From a key press to a character, and a driver made from nothing</td></tr>
+<tr><td><a href="disks.html">Disks</a></td><td>Sectors, commands to a controller, and what a power failure leaves behind</td></tr>
+</table>
+
+<h2 id="later">Planned lessons</h2>
+<p>These parts are not written yet. The pages on the right explain the same topics for readers who know the basics.</p>
+<table>
+<tr><th>Part</th><th>Topics</th><th>Until then</th></tr>
+<tr><td>How Forth works</td><td>The dictionary, threaded code, and the compiler</td><td><a href="../doc/forth.html">The Forth interpreter</a>,
+<a href="../doc/assembler.html">Assembler and see</a></td></tr>
+<tr><td>Sharing the computer</td><td>Tasks, user mode, processes, servers and several processors</td><td><a href="../doc/processes.html">User mode</a>,
+<a href="../doc/servers.html">Servers and drivers</a>, <a href="../doc/cpu.html">Processor and interrupts</a></td></tr>
+<tr><td>What is built on top</td><td>File systems, the network, graphics, windows, and the way of a letter from the keyboard into the
+editor</td><td><a href="../doc/files.html">Files and the disk</a>, <a href="../doc/data.html">The data disk</a>, <a href="../doc/network.html">Network</a>,
+<a href="../doc/desktop.html">Desktop and widgets</a></td></tr>
+</table>
+</main>
+</body>
+</html>

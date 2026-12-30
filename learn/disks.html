@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disks - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+</nav>
+<main>
+<h1>Disks</h1>
+<p class="lead">Memory forgets everything without power, and a disk does not. In exchange, a disk is slower, can only be used in blocks, and may be in the middle
+of something when the power fails.</p>
+
+<h2>Sectors</h2>
+<p>A disk is a row of sectors with 512 bytes each. They are numbered from 0. There is no smaller unit: to change one byte, a program has to read a sector, change it in memory, and
+write all of it back. <a href="../doc/words.html#drives"><code>drives</code></a> says how many disks there are, and <a href="../doc/words.html#drive-size"><code>drive-size</code></a> how many sectors one has:</p>
+<pre class="session">
+<kbd>drives .</kbd> <var>3</var>  ok
+<kbd>0 drive-size .</kbd> 100063  ok
+<kbd>0 drive-size 2/ 1024 / .</kbd> 48  ok
+</pre>
+<p>Disk 0 is the one that the OS starts from, with 48 MiB. <a href="../doc/words.html#drive-read"><code>drive-read</code></a> takes an address in memory, a number of bytes, the first sector, and the disk:</p>
+<pre class="code">
+512 buffer: sector
+sector 512 63 0 drive-read
+</pre>
+<pre class="session">
+<kbd>sector 16 dump</kbd>
+<var>905a30</var>: <var>eb 3c 90 55 45 46 49 4f 53 00 00 00 02 04 01 00</var> <var>.&lt;.UEFIOS.......</var> ok
+<kbd>sector 512 99999999 0 drive-read</kbd>
+error: cannot read from that disk
+</pre>
+<p>Sector 63 is the first of the partition with the OS. It describes the file system there. What files are and where they begin is only a matter of such numbers in sectors. The disk knows nothing about
+files.</p>
+
+<h2>How a sector gets to memory</h2>
+<p>Reading 512 bytes through a port, one after the other, would keep the processor busy. A disk controller works differently: it writes to memory itself. This is called DMA, direct memory access. The driver
+only prepares a request:</p>
+<ol>
+<li>It writes a command to memory: read, this sector, that many, and to this address.</li>
+<li>It writes a single bit to a register of the controller, which means that a command is ready.</li>
+<li>The controller fetches the command from memory, sends it to the disk, and puts the data in memory when it arrives.</li>
+<li>The controller clears the bit, and the driver sees that the work is done.</li>
+</ol>
+<p><a href="../doc/source/src/kernel/system/sata.fs.html#write-command"><code>write-command</code></a> does the first step, and <a href="../doc/source/src/kernel/system/sata.fs.html#run-command"><code>run-command</code></a> the others.</p>
+<p>A controller with DMA does not go through the page tables of the processor. It uses physical addresses, and it writes wherever it is told. A driver with a wrong address in a command
+destroys memory without causing an exception. For this reason, the driver for disks has stayed in the kernel, while the one for the keyboard could move to user mode.</p>
+
+<h2>Large and small requests</h2>
+<p>Each request has a cost of its own, however small it is. This compares reading 256 KiB at once with reading the same in single sectors:</p>
+<pre class="code">
+64 pages constant area
+: at-once ( -- ) area 262144 0 0 drive-read ;
+: one-by-one ( -- )
+  512 0 do area i 512 * + 512 i 0 drive-read loop ;
+: tenfold ( xt -- )
+  uptime swap 10 0 do dup execute loop drop uptime swap - . ." ms" ;
+</pre>
+<pre class="session">
+<kbd>' at-once tenfold</kbd> <var>5</var> ms ok
+<kbd>' one-by-one tenfold</kbd> <var>184</var> ms ok
+</pre>
+<p>In QEMU, there is no real disk behind this, only a file that is probably in the memory of the computer already. What remains is the cost of the requests. A real SSD needs about 0.1 milliseconds for each, and a disk with
+moving parts about 10, as it has to wait until the right place comes by. So all file systems try to read and write in large pieces, and to remember what they have read.</p>
+
+<h2>When is something written?</h2>
+<p>A disk has memory of its own. When it reports that a sector was written, the data is often only there, and it will be stored later, in whatever order is fastest. A power failure at that moment has two effects: some of the latest data is
+missing, and it need not be the last part that is missing.</p>
+<p><a href="../doc/words.html#drive-flush"><code>drive-flush</code></a> waits until everything is really stored. It takes long, so it is used only where the order matters. Suppose a file of three sectors is replaced by a new version. What is on the disk if the power fails in the
+middle?</p>
+<table>
+<tr><th>Method</th><th>After a power failure</th></tr>
+<tr><td>Write over the old sectors</td><td>A mixture of old and new, and neither version is complete</td></tr>
+<tr><td>Write to free sectors, then change the note that says where the file is</td><td>The old file or the new one. But if the disk stored the note first, it may lead to sectors without the new
+data</td></tr>
+<tr><td>The same, with a flush before the note is changed</td><td>Always the old file or the new one</td></tr>
+</table>
+<p>The last method is what this OS uses for its <a href="../doc/data.html">data disk</a>. The note is a record with a checksum, so that a record of which only half was stored is recognized and
+ignored. A file system is good if one can pull the plug at any moment. The tests of the OS do that: they stop the program that writes at many different points, and look at what is left.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>The data disk has a mark in its first sector, by which the OS recognizes it. <code>data-drive</code> is its number. Find the mark.
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>sector 512 0 data-drive drive-read sector 3 + 8 type</kbd> UEFIOSDB ok
+</pre>
+<p>The driver looks for these letters in <a href="../doc/source/src/kernel/system/sata.fs.html#try-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
+<li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try it with <code>BOOTX64</code>, the name of the file with the kernel.
+<details><summary>Answer</summary>
+<pre class="code">
+: find-text { text length -- }
+  at-once
+  262144 length - 0 do
+    area i + length text length text= if i 512 / . unloop exit then
+  loop ." not found" ;
+</pre>
+<pre class="session">
+<kbd>s" BOOTX64" find-text</kbd> <var>278</var>  ok
+</pre>
+<p>In the list of files, the name appears without the dot, as <code>BOOTX64 EFI</code>. FAT has kept the form that names had in 1977.</p></details></li>
+<li>A program changes the balances of two bank accounts, which are in different sectors. How could it make sure that a power failure never leaves only one of them changed?
+<details><summary>Answer</summary>
+<p>It first writes both new balances to a third place, with a checksum, and flushes. Then it changes the two sectors. After a failure, it looks at the third place: if the record is complete, it repeats
+the changes, and otherwise nothing had begun. This is called a journal, and most file systems and all databases have one.</p></details></li>
+</ol>
+
+<p class="next">This is the last lesson so far. The <a href="index.html#later">outline</a> shows what is planned.</p>
+</main>
+</body>
+</html>
