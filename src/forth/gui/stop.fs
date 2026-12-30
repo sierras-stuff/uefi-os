@@ -40,22 +40,23 @@
 
 \ Processes
 
-: ready-to-stop? ( process -- flag )
+: agreed? ( signal process -- flag )
   dup to asking  0 to asked
-  stop-signal over send-signal
+  tuck send-signal
   begin asked while
     drop asked-question count asked-choices count asked-name ask
     >r 2 pick mail r>                    \ process name length choice
     3 1 asked  0 to asked  6 pick in-process
   repeat nip ;
 \ PROCESS-READY is 1 if it has agreed, and 2 if it could not even answer.
-: ask-process ( process -- flag )
-  dup ['] ready-to-stop? catch  0 to asking
+: ask-process ( signal process -- flag )
+  dup process-ready @ 2 = if 2drop true exit then
+  tuck ['] agreed? catch  0 to asking    \ process flag 0, or process x x error
   \ Ctrl-C at a question is for the command. Otherwise it is for a process that hangs.
   dup -28 = asked and if throw then
   if
-    drop 2 swap process-ready !
-    ." A process could not get ready. Repeat the command to go on without it." cr
+    2drop 2 swap process-ready !
+    ." A process could not get ready. Do this again to go on without it." cr
     false exit
   then
   tuck if 1 swap process-ready ! else drop then ;
@@ -69,7 +70,7 @@
   begin dup if dup process-ready @ else false then while process-next @ repeat ;
 : processes-ready? ( -- flag )
   ask-all-again
-  begin next-to-ask ?dup while ask-process 0= if false exit then repeat true ;
+  begin next-to-ask ?dup while stop-signal swap ask-process 0= if false exit then repeat true ;
 
 \ The program that was entered at the prompt belongs to no process.
 
@@ -91,4 +92,4 @@
 ' reboot s" Restart" system-command
 ' shutdown s" Shut down" system-command
 
-public shutdown reboot ask save-choices
+public shutdown reboot ask save-choices ask-process

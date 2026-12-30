@@ -1,5 +1,5 @@
-\ A text editor in a window. It holds one file, and keeps it when the window is
-\ closed, so closing never loses anything.
+\ A text editor. Each file that is open has a window and a process of its own, with its own
+\ copy of the variables here. So most words of the editor only know about one text.
 \
 \ This file has the text, with the cursor and the selection. The other files of this
 \ folder add changes to it, files, the window and the commands.
@@ -20,6 +20,12 @@ create ed-status 65 allot  0 ed-status c!   \ a message, until the next change
 0 value ed-goal                          \ column to keep when moving up and down
 variable ed-top                          \ first visible line
 0 value ed-left                          \ first visible column
+
+\ These are different in each process, because the kernel compares them: the window, which is
+\ also what FOCUS is while its text gets the keys, and the field for finding.
+0 value editor-frame
+0 value find-field
+: text-focus? ( -- flag ) focus editor-frame = ;
 
 : say ( text length -- )
   64 min ed-status place-text ;

@@ -1,7 +1,6 @@
 \ Finding text. Capital and small letters count as the same, as they do in Forth. A match
 \ becomes the selection, so it can be seen, copied and replaced.
 
-60 field: find-field
 : sought ( -- text length ) find-field field-text ;
 : match? ( position -- flag ) ed-at sought nip  sought text= ;
 : match-end ( -- n ) \ no match can start here or later
@@ -51,7 +50,7 @@
 false value find-fresh                   \ typing replaces what is in the field
 : start-finding ( -- )
   selection over - swap ed-at swap       \ text length
-  dup 1 61 within if
+  dup 1 find-size 1+ within if
     2dup 10 count-char 0= if 2dup find-field set-field then
   then 2drop
   selection drop to find-from  true to find-fresh

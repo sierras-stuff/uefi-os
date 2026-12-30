@@ -104,7 +104,7 @@ edit some-text
 copied text
 \ press: ctrl-w
 \ wait: 0.5
-first-place ' ed-mark >body 8 editor copy-to-process
+first-place ' ed-mark >body 8 current-editor process-of copy-to-process
 \ press: ctrl-w
 \ wait: 0.5
 \ press: ctrl-c

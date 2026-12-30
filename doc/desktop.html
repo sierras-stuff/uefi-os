@@ -114,17 +114,22 @@ for files of this size, and keeps everything else simple: lines are found by loo
 (<a href="source/src/forth/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/forth/editor/text.fs.html#next-line"><code>next-line</code></a>). What is selected lies between the cursor and the place where
 selecting began (<a href="source/src/forth/editor/text.fs.html#selection"><code>selection</code></a>).</p>
 <h3 id="editor-process">In user mode</h3>
-<p>The editor runs in a <a href="processes.html">process</a> (<a href="source/src/forth/editor/process.fs.html"><code>src/forth/editor/process.fs</code></a>), which <a href="source/src/forth/editor/process.fs.html#editor"><code>editor</code></a> makes when it is needed for the first time. If the editor goes
-wrong, it cannot damage anything else, and <code>discard</code> starts a new one if the old one no longer answers. The text and all variables are in the process. The words of the
-kernel call it with <a href="source/src/forth/editor/process.fs.html#in-editor"><code>in-editor</code></a>:</p>
+<p>Every open text has a <a href="processes.html">process</a> of its own (<a href="source/src/forth/editor/process.fs.html"><code>src/forth/editor/process.fs</code></a>). The text and all
+variables are there, so most words of the editor do not know that there can be other texts. If one goes wrong, it cannot damage anything else, and <code>discard</code> starts a new process if the old one no longer
+answers.</p>
+<p>In the kernel, an <em>editor</em> is a word that draws one of the windows, with the process and the place of the window as its data. <a href="source/src/forth/editor/process.fs.html#editor%3A"><code>editor:</code></a> makes them, and there are 8.
+<a href="source/src/forth/editor/process.fs.html#process-of"><code>process-of</code></a> makes the process when it is needed for the first time. The kernel calls the words there with <a href="source/src/forth/editor/process.fs.html#in-editor"><code>in-editor</code></a>:</p>
 <pre>
-0 2 ' ed-contents in-editor        the address and length of the text, in the process
-ed-fetch                           copies that text to the kernel
+0 2 ' ed-contents current-editor in-editor    the address and length of the text, in the process
+current-editor ed-fetch                       copies that text to the kernel
 </pre>
-<p>In every frame, <a href="source/src/forth/editor/window.fs.html#editor-window"><code>editor-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The widgets work in a process as they are, but on copies of their variables. So
+<p>As all processes are copies, the same variable has the same address in each. But the desktop tells windows and fields apart by their addresses. So
+<a href="source/src/forth/editor/text.fs.html#editor-frame"><code>editor-frame</code></a> and <a href="source/src/forth/editor/text.fs.html#find-field"><code>find-field</code></a> are in the data of the editor, which is somewhere else for each.</p>
+<p><a href="source/src/forth/editor/commands.fs.html#open-text"><code>open-text</code></a> asks every process for the name of its file, to find out whether one has it already. <a href="source/src/forth/editor/process.fs.html#current-editor"><code>current-editor</code></a> is the one that was used last.</p>
+<p>In every frame, <a href="source/src/forth/editor/window.fs.html#draw-window"><code>draw-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The widgets work in a process as they are, but on copies of their variables. So
 <a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a> copies those that both sides need, such as the mouse and the typed key, before the window is drawn
 (<a href="source/src/forth/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards it copies back the few that a window can change (<a href="source/src/forth/ui/process.fs.html#take-values"><code>take-values</code></a>). Drawing itself is a service.</p>
-<p>To try out words of the editor at the prompt, enter <code>editor-words</code> and then <code>false to ed-separate ed-init</code>. They then run in the kernel, with variables that can be looked at.
+<p>To try out words of the editor at the prompt, enter <code>editor-words</code> and then <a href="source/src/forth/editor/commands.fs.html#ed-here"><code>ed-here</code></a>. They then run in the kernel, with variables that can be looked at, and there is only one text. <a href="source/src/forth/editor/commands.fs.html#ed-apart"><code>ed-apart</code></a> ends that.
 Most tests do this.</p>
 <h3>Undo</h3>
 <p>All changes go through two words in <a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a>: <a href="source/src/forth/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/forth/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They write down
@@ -152,8 +157,10 @@ Every character typed in the field searches again from the same place (<a href="
 <a href="words.html#error-place"><code>error-place</code></a>.</li>
 <li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
 </ul>
-<p>When the computer is turned off, the editor gets a <a href="processes.html#signals">signal</a>. <a href="source/src/forth/editor/commands.fs.html#ed-signal"><code>ed-signal</code></a> asks what to do with a text that is not saved, and
+<p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. <a href="source/src/forth/editor/commands.fs.html#ed-signal"><code>ed-signal</code></a> asks what to do with a text that is not saved, and
 <a href="source/src/forth/editor/commands.fs.html#ed-answered"><code>ed-answered</code></a> does it. If saving fails, the error is the next question, with a field for another name.</p>
+<p>A window that has nothing to save closes at once (<a href="source/src/forth/editor/commands.fs.html#ask-or-close"><code>ask-or-close</code></a>). Otherwise the question is a job for the first task (<a href="source/src/forth/editor/commands.fs.html#close-job"><code>close-job</code></a>),
+because the task of the desktop cannot wait for an answer that it has to draw itself.</p>
 
 <h2>The file explorer</h2>
 <p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> shows one folder at a time. <a href="source/src/forth/explorer.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with

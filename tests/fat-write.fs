@@ -170,13 +170,13 @@ T{ more -> 124 }T
 new
 delete 2:docs/program.fs
 look-inside
-false to ed-separate  ed-init           \ see tests/editor.fs
+ed-here           \ see tests/editor.fs
 s" 2:My Copy" ed-open
 s" , changed" ed-length to ed-cursor ed-insert ed-store
 \ Saving completes the last line.
 T{ s" from our disk, changed" nip 1+ ed-length = ed-changed -> true false }T
 T{ s" 2:my copy" sum-of nip ed-length = -> true }T
-true to ed-separate
+ed-apart
 forth new
 
 \ The date comes from the clock: this century, and a real month and day

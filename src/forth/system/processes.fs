@@ -142,7 +142,9 @@ create service-code runs-in-kernel ,
 \ decides what to do. A process says with ON-SIGNAL which of its words that is for:
 \ "signal -- flag". The flag is the answer.
 
-1 constant stop-signal                   \ the system will stop; true if that is all right
+\ For both, true means that it has nothing to lose, or no longer.
+1 constant stop-signal                   \ the system will stop
+2 constant close-signal                  \ its window will close, and the process will end
 
 : on-signal ( xt -- ) true abort" only a process can get signals" ;
 : on-signal-for ( xt -- ) caller process-signal ! ;
@@ -181,6 +183,6 @@ false value asked-name
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
 public process in-process safely service service-by borrow lend answer mail
-public from-process keep-text to-caller
-public processes stop-signal on-signal ask-user send-signal
+public from-process keep-text to-caller caller
+public processes stop-signal close-signal on-signal ask-user send-signal
 public asking asked asked-name asked-question asked-choices process-ready process-next

@@ -53,8 +53,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
-- The editor runs in a process. Its variables in the kernel's dictionary are not the ones it uses, so
-  words of the kernel reach it with `in-editor`. Tests set `ed-separate` to false to look inside.
+- Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
+  words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
+- Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
+  that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.

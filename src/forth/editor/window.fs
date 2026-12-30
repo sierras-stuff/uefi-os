@@ -1,10 +1,7 @@
-\ The keys and the window of the editor. All of this runs in its process, except for
-\ EDITOR-WINDOW.
+\ The keys and the window of an editor. All of this runs in its process, except for NEXT-WINDOW
+\ and the end of the file.
 
 false value ed-run-next                  \ run the text after drawing
-
-ed-rows line-height * constant ed-height
-180 200 ed-columns text-width 56 + ed-height 126 + window: editor-frame
 
 \ Keys
 
@@ -64,9 +61,22 @@ ed-rows line-height * constant ed-height
   endcase
   set-goal ;
 
-0 0 service show-forth
-\ The kernel has set FOCUS, but takes over ours when the window is drawn.
-: leave-editor ( -- ) show-forth command to focus ;
+\ Ctrl-W goes through all texts and then to the Forth window.
+: show-text ( editor -- )
+  dup show-window  dup to current-editor  text-focus to focus ;
+: next-text ( editor | 0 -- editor | 0 ) \ the one after it, or the first
+  dup 0=                                 \ whether we have passed it
+  max-editors 0 do
+    i nth-editor                         \ editor passed? this
+    2dup editor-process @ and if nip nip unloop exit then
+    2 pick = or
+  loop 2drop 0 ;
+\ FOCUS is ours as soon as the window has been drawn, so the process has to set it as well.
+: next-window ( -- focus )
+  caller-editor dup if next-text then
+  ?dup if show-text else show-forth then  focus ;
+0 1 service next-window
+: leave-editor ( -- ) next-window to focus ;
 : ed-key ( key -- )
   case
     key-save   of ed-save endof
@@ -87,7 +97,7 @@ ed-rows line-height * constant ed-height
     key-find      of find-next endof
     key-find-next of find-next endof
     key-up        of find-previous endof
-    key-escape    of ed-text to focus endof
+    key-escape    of editor-frame to focus endof
     key-save      of ed-save endof
     key-run       of true to ed-run-next endof
     key-switch    of leave-editor endof
@@ -101,7 +111,7 @@ ed-rows line-height * constant ed-height
   mouse-x rx - 8 + char-size / ed-left + 0 max
   cursor-to set-goal ;
 : click-text ( -- )
-  ed-text to focus  end-step  to-mouse  ed-cursor to ed-mark ;
+  editor-frame to focus  end-step  to-mouse  ed-cursor to ed-mark ;
 \ Selects from where the button went down. Outside of the text, this scrolls.
 : drag-text ( -- )
   to-mouse  mouse-x mouse-y inside? 0= if show-cursor then ;
@@ -134,9 +144,9 @@ create ed-title 60 allot
 : draw-text-area ( -- )
   16 12 ed-columns text-width ed-height place
   mouse-pressed hover? and if click-text else
-    held? focus ed-text = and if drag-text then
+    held? text-focus? and if drag-text then
   then
-  focus ed-text = pane
+  text-focus? pane
   ed-top @ line-at
   ed-rows 0 do
     i ed-top @ + ed-lines < if
@@ -146,7 +156,7 @@ create ed-title 60 allot
 : draw-cursor ( -- )
   cursor-line ed-top @ -  cursor-column ed-left -      \ row column, if it is visible
   over 0 ed-rows within  over 0 ed-columns 1+ within and
-  focus ed-text = and blink? and if
+  text-focus? and blink? and if
     accent-colour swap text-width origin-x + 15 +
     rot line-height * origin-y + 12 +  2 line-height box
   else 2drop then ;
@@ -165,7 +175,7 @@ create ed-title 60 allot
   then
   focus >r
   \ A field takes the focus if nothing has it, but that is for the Forth window to do.
-  focus 0= if ed-text to focus then
+  focus 0= if editor-frame to focus then
   find-field 540 ed-height 22 + 516 text-field drop
   focus find-field = if
     r@ find-field <> if start-finding then
@@ -174,7 +184,7 @@ create ed-title 60 allot
 
 : draw-editor ( -- )
   title-text editor-frame window
-  ed-text key-for? if
+  editor-frame key-for? if
     ed-running? if pass-typed then
     ui-key ?dup if ed-key then
     0 to ui-key
@@ -190,6 +200,15 @@ create ed-title 60 allot
   ed-status count 12 ed-height 64 + label
   ed-run-next if false to ed-run-next ed-run then ;
 
-: editor-window ( -- )
-  focus ed-text = if true to copies then
-  ['] draw-editor ed-separate if editor draw-in-process else execute then ;
+\ The window, in the kernel
+
+: used? ( editor -- flag ) \ whether it gets the keys
+  focus over text-focus =  focus rot find-focus = or ;
+0 value close-editor                     \ a word that gets the editor whose x was clicked
+: draw-window ( n -- )
+  nth-editor dup used? if dup to current-editor then
+  dup text-focus focus = if true to copies then
+  >r ['] draw-editor
+  ed-separate if r@ process-of draw-in-process else execute then
+  closed if false to closed r@ close-editor execute then  r> drop ;
+' draw-window to draw-editor-window

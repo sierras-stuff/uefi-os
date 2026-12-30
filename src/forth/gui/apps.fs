@@ -33,6 +33,12 @@ create apps max-apps cells allot
   app-count max-apps = if drop ." There are too many windows." cr exit then
   add-app ;
 
+\ For the first task. The desktop never stops in the middle of a frame.
+: close-window ( xt -- )
+  alone app-count 0 ?do
+    dup i app @ = if i remove-app  0 to focus  leave then
+  loop drop ;
+
 \ Opens a window, or brings it to the top. That has to wait until all of them
 \ have been drawn.
 : show-window ( xt -- ) alone dup open-window to raise-word ;

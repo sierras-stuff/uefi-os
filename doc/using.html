@@ -60,7 +60,7 @@ prompt with an empty stack.</p>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
-<tr><td>Switch between the editor and the Forth window</td><td>Ctrl-W</td></tr>
+<tr><td>Go to the next text in the editor, or the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words.html#console"><code>console</code></a>, and <a href="words.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a>. If something is not saved, you are asked what to do with it. Cancel, or Esc, keeps the system on</td></tr>
 </table>
@@ -199,11 +199,12 @@ with <code>this-task key-task !</code> in the task.</li>
 </table>
 <p>Finding takes capital and small letters as the same. At the end of the text it goes on from the start, and says so.</p>
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
-that instead of copying. Undo goes back to when the file was opened, also past saving, until you open another
-file or use <code>discard</code>. The editor keeps its text when you close its
-window. <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
-name. <code>edit</code> alone goes back to the editor. Text that you typed there without opening a file gets its name
-from <code>edit-as</code>. If the file changes elsewhere while you edit
+that instead of copying. Undo goes back to when the file was opened, also past saving.</p>
+<p>Every file has a window of its own, and up to 8 can be open. <code>edit</code> with the name of an open file brings its window back, and
+without a name, it goes to the last text. Ctrl-W goes through all of them and then to the Forth window. Editor in the menu Applications begins a
+new text. Closing a window, or turning the computer off, asks what to do with changes that are not saved.</p>
+<p>These commands are about the text that you used last: <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
+name. A new text gets its name from <code>edit-as</code>, or when you are asked to save it. If a file changes elsewhere while you edit
 it, the editor does not overwrite it.</p>
 
 <h2>Drawing an interface</h2>
@@ -245,7 +246,7 @@ end-code
 
 <h2>Limits</h2>
 <ul>
-<li>The editor holds one file of up to 128 KiB. You cannot copy from
+<li>A file in the editor can have up to 128 KiB. You cannot copy from
 the output in the Forth window.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
 format is our own. Copy them to <code>shared:</code>.</li>

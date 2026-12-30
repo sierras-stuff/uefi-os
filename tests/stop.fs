@@ -70,7 +70,7 @@ s" ?" s" Yes" false 0 ask-user
 ' fail-to-answer with-handler constant broken
 cr processes-ready? drop
 \ expect some error
-\ expect: A process could not get ready. Repeat the command to go on without it.
+\ expect: A process could not get ready. Do this again to go on without it.
 T{ processes-ready? -> true }T
 broken end-process
 ' hang with-handler constant hanging
@@ -78,7 +78,7 @@ cr ." hangs" cr processes-ready? drop
 \ until: hangs
 \ wait: 0.3
 \ press: ctrl-c
-\ until: A process could not get ready. Repeat the command to go on without it.
+\ until: A process could not get ready. Do this again to go on without it.
 T{ processes-ready? -> true }T
 hanging end-process
 agreeing end-process

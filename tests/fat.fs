@@ -119,7 +119,7 @@ new
 
 \ The editor opens files from there, and can save them elsewhere.
 look-inside
-false to ed-separate  ed-init           \ see tests/editor.fs
+ed-here           \ see tests/editor.fs
 s" 2:forth.fs" ed-open
 char \ ed-key
 edit-as fat-copy
@@ -128,5 +128,5 @@ T{ s" fat-copy" file-exists? ed-changed -> true false }T
 delete fat-copy
 s" 2:big.bin" ed-open
 \ expect: error: that file is too large to edit
-true to ed-separate
+ed-apart
 new

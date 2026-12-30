@@ -4,12 +4,13 @@
 \ numbers, so they cannot do harm.
 
 : both ( "name" -- ) ' >body , ;
-6 constant returned-values               \ the first ones, which a window can change
+10 constant returned-values              \ the first ones, which a window can change
 create shared-values
   both top-so-far  both ui-key  both focus  both closed  both current-window  both dragged
-  both mouse-x  both mouse-y  both press-x  both press-y  both mouse-down  both mouse-pressed
+  both drag-x  both drag-y  both press-x  both press-y
+  both mouse-x  both mouse-y  both mouse-down  both mouse-pressed
   both mouse-released  both wheel  both top-window  both press-window  both top-edge
-  both drag-x  both drag-y  both origin-x  both origin-y
+  both origin-x  both origin-y
   both window-colour  both title-colour  both title-text-colour  both text-colour
   both edge-colour  both field-colour  both button-colour  both hover-colour
   both pressed-colour  both accent-colour  both selection-colour

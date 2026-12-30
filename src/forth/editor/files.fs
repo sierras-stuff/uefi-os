@@ -9,7 +9,8 @@
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 
 \ Runs first in the process. Pages of the kernel are not there, so it needs its own.
-: ed-init ( -- )
+: ed-init ( editor -- )
+  dup text-focus to editor-frame  find-focus to find-field
   max-changes change-size * 4096 / pages to changes
   max-changed-text 4096 / pages to changed-text
   clip-size 4096 / pages to pasted
@@ -26,6 +27,10 @@
   then
   ed-name place-text  new-text-loaded ;
 
+: ed-unnamed? ( -- flag ) ed-name c@ 0= ;
+: ed-unused?  ( -- flag ) ed-unnamed? ed-length 0= and ;
+: ed-unsaved? ( -- flag ) ed-changed ed-unused? 0= and ;
+
 \ If the text is still right, it stays, and with it what undo can take back.
 : ed-open ( name length -- )
   alone check-name
@@ -33,7 +38,7 @@
     ed-changed if 2drop exit then
     2dup file-stamp ed-stamp = if 2drop exit then
   else
-    ed-changed abort" the editor has unsaved changes; save or discard them"
+    ed-unsaved? abort" the editor has unsaved changes; save or discard them"
     0 to ed-cursor
   then ed-load ;
 
@@ -48,7 +53,7 @@ create line-feed 10 c,
   then ;
 
 : ed-store ( -- )
-  ed-name c@ 0= abort" it has no name yet; use edit-as"
+  ed-unnamed? abort" it has no name yet; use edit-as"
   ed-name count check-writable file-stamp ed-stamp <>
   abort" the file was changed elsewhere; try edit-as"
   complete-text end-step
@@ -70,15 +75,18 @@ create line-feed 10 c,
     1- 0 max to ed-cursor select-none end-step set-goal show-cursor
   else drop then ;
 
+0 value run-editor                       \ whose text runs
+: in-run-editor ( i*x in out xt -- j*x ) run-editor in-editor ;
 0 value run-text  0 value run-length
 : fetch-text ( -- )
-  0 2 ['] ed-contents in-editor ed-fetch to run-length to run-text ;
+  0 2 ['] ed-contents in-run-editor run-editor ed-fetch to run-length to run-text ;
 : ed-evaluate ( -- )
   run-text run-length evaluate
   state @ abort" the last definition is not finished" ;
 : error-offset ( -- n ) error-place run-text - ;
-: type-name ( -- ) 0 2 ['] ed-file in-editor ed-fetch 2dup type free-file ;
-: ed-say ( text length -- ) ed-mail 2 0 ['] say in-editor ;
+: type-name ( -- )
+  0 2 ['] ed-file in-run-editor run-editor ed-fetch 2dup type free-file ;
+: ed-say ( text length -- ) run-editor ed-mail 2 0 ['] say in-run-editor ;
 
 : ed-job ( -- )
   state @ if s" first finish the definition in the Forth window" ed-say exit then
@@ -89,17 +97,18 @@ create line-feed 10 c,
   ['] ed-evaluate catch
   r> loading !
   if
-    error-offset 1 0 ['] show-error in-editor  0 0 ['] say-error in-editor
+    error-offset 1 0 ['] show-error in-run-editor  0 0 ['] say-error in-run-editor
   else
     0 transcript nip if cr then s" finished" ed-say
   then
   run-text run-length free-file
   \ What was typed in the editor is not for the Forth window.
   begin passed-key 0= until ;
+: runs-text? ( editor -- flag ) run-editor =  job @ ['] ed-job = and ;
 \ The process asks for these two.
-: ed-running? ( -- flag ) job @ ['] ed-job = ;
+: ed-running? ( -- flag ) caller-editor runs-text? ;
 0 1 service ed-running?
-: start-text ( -- ) ['] ed-job job ! ;
+: start-text ( -- ) caller-editor to run-editor  ['] ed-job job ! ;
 0 0 service start-text
 0 1 service busy?
 : ed-run ( -- )

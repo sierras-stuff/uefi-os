@@ -72,7 +72,7 @@ unknown there. A copy takes about a megabyte and much less than a millisecond.</
 <p>The kernel never follows an address that a process gives it. <a href="source/src/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
 copies only what the process could have read or written itself.</p>
 
-<p>The <a href="desktop.html#editor-process">editor</a> runs in a process.</p>
+<p>Each text in the <a href="desktop.html#editor-process">editor</a> has a process.</p>
 
 <h2>Going there and back</h2>
 <ol>
@@ -126,6 +126,7 @@ choices, and another word. The kernel asks, and then runs that word with the ans
 <ul>
 <li>No process ends before all have agreed. So Cancel in the last question leaves everything as it was, but for what has been saved.</li>
 <li>If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.</li>
+<li>A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).</li>
 <li>Only the process that has just got a signal can ask, so others cannot open dialogs.</li>
 </ul>
 

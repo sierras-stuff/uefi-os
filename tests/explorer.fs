@@ -2,7 +2,7 @@
 \ with a pretended mouse. The FAT disks are those of fat.fs.
 new
 look-inside
-false to ed-separate  ed-init           \ see tests/editor.fs
+ed-here           \ see tests/editor.fs
 
 \ Our disk. The list goes by the names, and folders come first.
 s" x" s" pear" write-file  s" xyz" s" Apple" write-file  s" " s" fig" write-file
@@ -159,4 +159,4 @@ delete fig
 delete plum
 new
 look-inside
-true to ed-separate
+ed-apart

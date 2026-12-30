@@ -1,11 +1,56 @@
-\ The commands of the editor, and what it does when the system stops.
+\ The commands of the editor, and what it does when its window or the system closes.
 
-: show-editor ( -- ) ['] editor-window show-window  ed-text to focus ;
-' show-editor to other-window
-' show-editor ' execute s" Editor" register
+\ Finding an editor. One whose process is broken is not the right one for anything.
 
-: open-text ( name length -- ) ed-mail 2 0 ['] ed-open in-editor ;
-\ Without a name, returns to what is in the editor.
+: editor-is? ( xt editor -- flag ) \ what this word returns there
+  dup editor-process @ 0= if 2drop false exit then
+  >r >r 0 1 r> r> ['] in-editor catch if 2drop 2drop false then ;
+: free-editor ( -- editor )
+  max-editors 0 do
+    i nth-editor  dup editor-process @ 0= if unloop exit then drop
+  loop true abort" too many texts are open; close one" ;
+\ An empty text without a name, or a new one
+: unused-editor ( -- editor )
+  max-editors 0 do
+    ['] ed-unused? i nth-editor editor-is? if i nth-editor unloop exit then
+  loop free-editor ;
+
+: ed-named? ( name length -- flag ) ed-name count text= ;
+: named? ( name length editor -- flag )
+  dup editor-process @ 0= if drop 2drop false exit then
+  dup >r ed-mail 2 1 ['] ed-named? r> in-editor ;
+: named-editor ( name length -- editor | 0 )
+  max-editors 0 do
+    2dup i nth-editor ['] named? catch if drop 2drop false then
+    if 2drop i nth-editor unloop exit then
+  loop 2drop 0 ;
+
+: end-editor ( editor -- )
+  alone dup editor-process dup @ dup if end-process else drop then  0 swap !
+  current-editor = if 0 next-text to current-editor then ;
+
+\ Opens a file in an editor of its own, unless one has it already.
+: open-in ( name length editor -- )
+  >r r@ ed-mail 2 0 ['] ed-open r> in-editor ;
+: open-text ( name length -- )
+  ed-separate 0= if ed-open exit then
+  2dup named-editor ?dup 0= if unused-editor then
+  dup editor-process @ >r  dup >r        \ R: process editor
+  ['] open-in catch ?dup if
+    \ A new one is of no use then.
+    r> r> if drop else end-editor then throw
+  then  r> to current-editor  r> drop ;
+
+: used-editor ( -- editor )
+  current-editor dup 0= abort" no text is open" ;
+: show-editor ( -- )
+  current-editor ?dup 0= if unused-editor then show-text ;
+: new-text ( -- ) unused-editor show-text ;
+' new-text ' execute s" Editor" register
+: show-first-text ( -- ) 0 next-text ?dup 0= if unused-editor then show-text ;
+' show-first-text to other-window
+
+\ Without a name, returns to the last text, or begins one.
 : edit ( "name" -- )
   file-name dup if open-text else 2drop then
   ['] forth-window in-desktop @ if drop else open-window then
@@ -14,28 +59,47 @@
 
 : ed-reload ( -- )
   false to ed-changed
-  ed-name c@ if ed-name count ed-load else 0 to ed-length new-text-loaded then ;
-\ Goes back to what is in the file. If not even that works, the next use of the editor begins
-\ with a new process.
+  ed-unnamed? if 0 to ed-length new-text-loaded else ed-name count ed-load then ;
+\ Goes back to what is in the file. If not even that works, the window gets a new process.
 : discard ( -- )
-  0 0 ['] ed-reload ['] in-editor catch ?dup if
-    ed-process if ed-process end-process  0 to ed-process then  throw
-  then ;
+  used-editor >r  0 0 ['] ed-reload r@ ['] in-editor catch
+  dup if r@ end-editor  r@ to current-editor then  r> drop throw ;
 
 : ed-rename ( name length -- )
   check-name check-writable
   2dup file-exists? abort" that file exists already"
   ed-name place-text  -1 to ed-stamp  ed-touch ;
 \ Continues with the same text under another name.
-: edit-as ( "name" -- ) file-name ed-mail 2 0 ['] ed-rename in-editor ;
+: edit-as ( "name" -- )
+  file-name used-editor >r  r@ ed-mail 2 0 ['] ed-rename r> in-editor ;
 
-\ The signal that the system will stop. This and what follows runs in the process.
+\ Closing a window. If there is something to ask, the first task has to do it, because the
+\ desktop draws the question.
+
+0 value closing
+: close-text ( editor -- ) dup end-editor close-window ;
+: close-job ( -- )
+  close-signal closing editor-process @ ask-process if closing close-text then ;
+: say-busy ( -- ) s" a command is still running" say ;
+: ask-or-close ( editor -- )
+  \ If it cannot even say whether it has changes, there is nothing to save.
+  ['] ed-unsaved? over editor-is?        \ editor unsaved?
+  over runs-text? over busy? and or if
+    drop >r 0 0 ['] say-busy r> in-editor
+  else if
+    to closing  ['] close-job job !
+  else
+    end-editor true to closed            \ RUN-APP does the rest
+  then then ;
+' ask-or-close to close-editor
+
+\ Signals: the system will stop, or the window will close. This and what follows runs in the process.
 
 0 value ed-answer                        \ the word for the answer, which asks again after an error
 : ed-ask ( question length name? -- ) >r save-choices r> ed-answer ask-user ;
 create ed-question 240 allot
 : ask-to-save ( -- )
-  ed-name c@ if
+  ed-unnamed? 0= if
     s" Save the changes in " ed-question place-text
     ed-name count 200 min ed-question append-text  [char] ? ed-question append-char
     ed-question count false
@@ -48,10 +112,15 @@ create ed-question 240 allot
   ['] save-named catch if 2drop s" " true ed-ask false else true then ;
 ' ed-answered to ed-answer
 
-: ed-unsaved? ( -- flag ) ed-changed  ed-name c@ ed-length or 0<> and ;
 : ed-signal ( signal -- flag )
-  stop-signal = ed-unsaved? and if ask-to-save false else true then ;
-: ed-begin ( -- ) ed-init ['] ed-signal on-signal ;
+  dup stop-signal = swap close-signal = or  ed-unsaved? and if ask-to-save false else true then ;
+: ed-begin ( editor -- ) ed-init ['] ed-signal on-signal ;
 ' ed-begin to ed-start
+
+\ For looking at an editor from the prompt: from now on, there is only the first one, and it
+\ is in the kernel. ED-APART ends that.
+: ed-here  ( -- )
+  false to ed-separate  ['] editor-1 dup to current-editor  dup to run-editor  ed-init ;
+: ed-apart ( -- ) true to ed-separate  0 next-text to current-editor ;
 
 public edit discard edit-as
