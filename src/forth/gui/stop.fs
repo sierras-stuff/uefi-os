@@ -40,26 +40,25 @@
 
 \ Processes
 
-: agreed? ( signal process -- flag )
-  dup to asking  0 to asked
-  tuck send-signal
+: agreed? { signal process | choice -- flag }
+  process to asking  0 to asked
+  signal process send-signal
   begin asked while
-    drop asked-question count asked-choices count asked-name ask
-    >r 2 pick mail r>                    \ process name length choice
-    3 1 asked  0 to asked  6 pick in-process
-  repeat nip ;
+    drop asked-question count asked-choices count asked-name ask to choice
+    process mail choice  3 1 asked  0 to asked  process in-process
+  repeat ;
 \ PROCESS-READY is 1 if it has agreed, and 2 if it could not even answer.
-: ask-process ( signal process -- flag )
-  dup process-ready @ 2 = if 2drop true exit then
-  tuck ['] agreed? catch  0 to asking    \ process flag 0, or process x x error
+: ask-process { signal process -- flag }
+  process process-ready @ 2 = if true exit then
+  signal process ['] agreed? catch  0 to asking          \ flag 0, or two items and the error
   \ Ctrl-C at a question is for the command. Otherwise it is for a process that hangs.
   dup -28 = asked and if throw then
   if
-    2drop 2 swap process-ready !
+    2drop 2 process process-ready !
     ." A process could not get ready. Do this again to go on without it." cr
     false exit
   then
-  tuck if 1 swap process-ready ! else drop then ;
+  dup if 1 process process-ready ! then ;
 : ask-all-again ( -- )
   alone first-process @ begin dup while
     dup process-ready @ 1 = if 0 over process-ready ! then  process-next @

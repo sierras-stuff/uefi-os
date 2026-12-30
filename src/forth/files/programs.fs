@@ -21,18 +21,18 @@ create current-file max-path 1+ allot    \ what the program was saved as
 \ Without a name, saves to the same file as before.
 : save-program ( name length -- )
   alone dup 0= if 2drop current-file count then
-  check-name check-writable
+  check-name check-writable { name length | stamp }
   program-text nip 0= abort" there is no program to save"
-  2dup file-stamp dup -1 <> if
-    >r 2dup current? 0=
+  name length file-stamp to stamp
+  stamp -1 <> if
+    name length current? 0=
     abort" that file exists already; load or delete it first"
-    r@ current-stamp <>
+    stamp current-stamp <>
     abort" that file was changed elsewhere; use another name"
-    r>
-  then drop
-  2dup program-text 2swap write-file
+  then
+  program-text name length write-file
   program-text nip to saved-length
-  current! ." saved " program-text nip . ." bytes" ;
+  name length current! ." saved " program-text nip . ." bytes" ;
 : save ( "name" -- ) file-name save-program ;
 
 : delete-program ( name length -- )
@@ -42,12 +42,10 @@ create current-file max-path 1+ allot    \ what the program was saved as
 \ Files may load other files. Only the outermost becomes part of the program,
 \ because it contains the commands that load the others.
 : load-file ( name length -- )
-  read-file 2dup >r >r
-  loading @ >r true loading !
-  ['] evaluate catch
-  r> loading !  r> r>                         \ code text length
-  2 pick 0= loading @ 0= and if 2dup add-to-program then
-  free-file throw ;
+  read-file  loading @ { text size inside? | error }
+  true loading !  text size ['] evaluate catch to error  inside? loading !
+  error 0= inside? 0= and if text size add-to-program then
+  text size free-file  error throw ;
 
 false value all-saved                    \ before loading
 : load ( "name" -- )

@@ -389,6 +389,10 @@
 <tr id="menu-bar"><td><a href="source/src/forth/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a></td><td><code>width --</code></td><td>Begin the menus of a window, below its title. Draw them last</td></tr>
 <tr id="menu"><td><a href="source/src/forth/ui/menus.fs.html#menu"><code>menu</code></a></td><td><code>text length -- open?</code></td><td>A menu in it. If it is open, its items have to follow</td></tr>
 <tr id="menu-item"><td><a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a></td><td><code>text length key length -- chosen?</code></td><td>An item, and the text for the key that does the same</td></tr>
+<tr id="items:"><td><a href="source/src/forth/ui/menus.fs.html#items%3A"><code>items:</code></a></td><td><code>"name" --</code></td><td>Begin a list of items for a menu</td></tr>
+<tr id="runs:"><td><a href="source/src/forth/ui/menus.fs.html#runs%3A"><code>runs:</code></a></td><td><code>xt "text" --</code></td><td>Add an item to it that runs a word. The text goes to the end of the line</td></tr>
+<tr id="presses:"><td><a href="source/src/forth/ui/menus.fs.html#presses%3A"><code>presses:</code></a></td><td><code>key "text|shortcut" --</code></td><td>Add one that stands for a key, and the name of that key</td></tr>
+<tr id="menu-items"><td><a href="source/src/forth/ui/menus.fs.html#menu-items"><code>menu-items</code></a></td><td><code>items xt --</code></td><td>Draw the items of an open menu. A chosen one runs its word, or gives its key to <code>xt</code></td></tr>
 <tr id="window:"><td><a href="source/src/forth/ui/windows.fs.html#window%3A"><code>window:</code></a></td><td><code>x y width height "name" --</code></td><td>Create a window</td></tr>
 <tr id="window"><td><a href="source/src/forth/ui/windows.fs.html#window"><code>window</code></a></td><td><code>text length window --</code></td><td>Draw it with this title. What follows is placed inside</td></tr>
 <tr id="label"><td><a href="source/src/forth/ui/widgets.fs.html#label"><code>label</code></a></td><td><code>text length x y --</code></td><td>Text</td></tr>

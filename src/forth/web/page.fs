@@ -22,7 +22,12 @@ create web-title 64 allot
 : web-line ( n -- address ) 8 * web-lines + ;
 4 offset: line-length                    \ after the place where it starts
 6 offset: line-indent
-: web-link ( n -- address ) 16 * web-links + ;           \ of its text and length
+structure
+  cell: link-text
+  cell: link-length
+end-structure link-size
+: web-link ( n -- address ) link-size * web-links + ;
+: link-address ( n -- text length ) web-link dup link-text @ swap link-length @ ;
 
 0 value source  0 value source-end       \ what is left of the page
 0 value out                              \ how many characters we have
@@ -36,12 +41,12 @@ false value in-title
 
 \ ---- Lines
 
-: end-line-at ( end next -- )
+: end-line-at { end next | line -- }
   line-count max-lines < if
-    over line-begin -  line-count web-line
-    line-begin over l!  tuck line-length w!  indent swap line-indent w!
+    line-count web-line to line
+    line-begin line l!  end line-begin - line line-length w!  indent line line-indent w!
     1 +to line-count
-  then to line-begin drop ;
+  then next to line-begin ;
 : wrap ( -- ) \ at the last blank, if there is one
   out 1- begin dup line-begin > while
     dup web-text + c@ bl = if dup 1+ end-line-at exit then 1-
@@ -74,27 +79,38 @@ false value in-title
 
 : plain-letters ( -- text ) \ for the codes from 192 on
   s" AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy" drop ;
+\ Characters from one code to another, and the text that stands for them
+structure
+  cell: similar-first
+  cell: similar-last
+  8 bytes: similar-text
+end-structure similar-size
+: shown-as: ( first last "text" -- ) here similar-size allot
+  { first last entry }
+  first entry similar-first !  last entry similar-last !  parse-name entry similar-text place-text ;
+create similar
+$2010 $2015 shown-as: -      $2212 $2212 shown-as: -
+$2018 $201b shown-as: '
+$201c $201f shown-as: "      171 171 shown-as: "      187 187 shown-as: "
+$2022 $2022 shown-as: *      183 183 shown-as: *
+$2026 $2026 shown-as: ...    169 169 shown-as: (c)
+$2190 $2190 shown-as: <-     $2192 $2192 shown-as: ->
+$20ac $20ac shown-as: EUR
+here constant similar-end
+: similar-to ( code -- text length )
+  { n }
+  similar-end similar do
+    n i similar-first @ i similar-last @ 1+ within if i similar-text count exit then
+  similar-size +loop s" ?" ;
+
 : put-code ( code -- )
   dup 128 < if dup printable? over bl <> and if solid else put-blank then exit then
   dup 192 256 within if 192 - plain-letters + c@ solid exit then
-  dup $2010 $2016 within if drop [char] - solid exit then
-  dup $2018 $201c within if drop [char] ' solid exit then
-  dup $201c $2020 within if drop [char] " solid exit then
   case
     160 of bl put-blank endof
-    169 of s" (c)" solid-text endof
-    171 of [char] " solid endof
     173 of endof                         \ only says where a word can be broken
-    183 of [char] * solid endof
-    187 of [char] " solid endof
     $200b of endof  $feff of endof       \ these have no width
-    $2022 of [char] * solid endof
-    $2026 of s" ..." solid-text endof
-    $2190 of s" <-" solid-text endof
-    $2192 of s" ->" solid-text endof
-    $20ac of s" EUR" solid-text endof
-    $2212 of [char] - solid endof
-    [char] ? solid
+    dup similar-to solid-text
   endcase ;
 
 \ A character can have several bytes: the first says how many follow. If these are not there,
@@ -112,21 +128,14 @@ false value in-title
   0 ?do 6 lshift source c@ $3f and or  1 +to source loop ;
 
 \ Names for characters, such as &lt; for <
-: entity: ( code "name" -- ) \ the code, the length of the name, and the name
-  dup 8 rshift c, 255 and c,  parse-name dup c,  bounds do i c@ c, loop ;
-create entities
+names: entities
+: entity: ( code "name" -- ) parse-name entities add-name ;
 38 entity: amp  60 entity: lt  62 entity: gt  34 entity: quot  39 entity: apos
 160 entity: nbsp  169 entity: copy  171 entity: laquo  187 entity: raquo  183 entity: middot
 $2013 entity: ndash  $2014 entity: mdash  $2018 entity: lsquo  $2019 entity: rsquo
 $201c entity: ldquo  $201d entity: rdquo  $2022 entity: bull  $2026 entity: hellip
 $2190 entity: larr  $2192 entity: rarr  $20ac entity: euro  215 entity: times
-0 c, 0 c, 0 c, align
-: find-entity ( name length -- code | 0 )
-  entities begin dup 2 + c@ while        \ name length entry
-    2 pick 2 pick 2 pick 2 + count text= if
-      nip nip dup c@ 8 lshift swap 1+ c@ or exit then
-    2 + count +
-  repeat drop 2drop 0 ;
+
 : digit-value ( char -- n ) \ 99 if it is none
   capital dup [char] 0 [char] : within if [char] 0 - exit then
   dup [char] A [char] G within if [char] A - 10 + else drop 99 then ;
@@ -137,12 +146,15 @@ $2190 entity: larr  $2192 entity: rarr  $20ac entity: euro  215 entity: times
   0 -rot bounds ?do
     i c@ digit-value dup number-base < if swap number-base * + else drop then
   loop ;
-: put-entity ( -- ) \ after the &
-  source  source-end over - 12 min  2dup [char] ; first-of
-  tuck = if 2drop [char] & solid exit then               \ name length
-  2dup s" #" starts? if 2dup 1 /string numbered else 2dup find-entity then
-  dup 0= if drop 2drop [char] & solid exit then
-  -rot nip 1+ +to source  put-code ;
+: put-entity { | name limit length found -- } \ after the &
+  source to name  source-end source - 12 min to limit
+  name limit [char] ; first-of to length
+  length limit < if
+    name length s" #" starts? if name length 1 /string numbered to found else
+      name length entities find-name if to found then then
+  then
+  found 0= if [char] & solid exit then
+  length 1+ +to source  found put-code ;
 
 \ ---- Tags
 
@@ -151,13 +163,14 @@ create tag-name 16 allot
 false value closing-tag
 
 : letter? ( char -- flag ) dup capital [char] A [char] [ within  swap [char] 0 [char] : within or ;
-: find-tag-end ( -- ) \ a > inside of quotes does not count
-  source begin dup source-end < while
-    dup c@ [char] > = if to tag-end exit then
-    dup c@ dup [char] " = swap [char] ' = or  over 1- c@ [char] = = and if
-      dup c@ >r 1+ dup source-end over - r> first-of +   \ the other quote
-    then 1+
-  repeat drop source-end to tag-end ;
+: find-tag-end { | place -- } \ a > inside of quotes does not count
+  source to place
+  begin place source-end < while
+    place c@ [char] > = if place to tag-end exit then
+    place c@ [char] " = place c@ [char] ' = or  place 1- c@ [char] = = and if
+      place 1+  source-end over -  place c@ first-of 1+ +to place        \ the other quote
+    then 1 +to place
+  repeat source-end to tag-end ;
 : read-tag ( -- ) \ after the <
   source c@ [char] / = dup to closing-tag if 1 +to source then
   0 tag-name c!
@@ -173,26 +186,24 @@ false value closing-tag
 : skip-in-tag ( n -- ) +to place-in-tag ;
 : attribute-value ( -- text length ) \ after the name; empty if there is none
   here-c@ [char] = <> if s" " exit then  1 skip-in-tag
-  here-c@ dup [char] " = over [char] ' = or if
-    1 skip-in-tag  place-in-tag tag-end over - 0 max  rot first-of
-    place-in-tag swap  dup 1+ skip-in-tag exit
-  then drop
-  place-in-tag begin here-c@ bl > while 1 skip-in-tag repeat  place-in-tag over - ;
-: attribute ( name length -- text length true | false )
+  here-c@ { quote | start length }
+  quote [char] " = quote [char] ' = or if
+    1 skip-in-tag  place-in-tag to start
+    start  tag-end start - 0 max  quote first-of to length
+    length 1+ skip-in-tag  start length exit
+  then
+  place-in-tag to start
+  begin here-c@ bl > while 1 skip-in-tag repeat  start place-in-tag start - ;
+: attribute { name length | start found -- text length true | false }
   tag to place-in-tag
   begin
     begin in-tag? if here-c@ tag-blank? else false then while 1 skip-in-tag repeat
   in-tag? while
-    place-in-tag begin here-c@ dup bl > swap [char] = <> and while 1 skip-in-tag repeat
-    place-in-tag over -  2over text= >r  attribute-value
-    r> if 2swap 2drop true exit then 2drop
-  repeat 2drop false ;
-
-: tag? ( names length -- flag ) \ whether the name is one of these
-  begin dup while
-    2dup bl first-of  2 pick over tag-name count text= if drop 2drop true exit then
-    over min 1+ over min /string
-  repeat 2drop false ;
+    place-in-tag to start
+    begin here-c@ dup bl > swap [char] = <> and while 1 skip-in-tag repeat
+    start place-in-tag start -  name length text= to found
+    attribute-value  found if true exit then 2drop
+  repeat false ;
 
 : skip-comment ( -- ) \ after "<!--"
   begin source source-end < while
@@ -213,7 +224,8 @@ false value closing-tag
 : start-link ( -- )
   0 to mark  s" href" attribute 0= if exit then
   link-count 1+ max-links >= if 2drop exit then
-  1 +to link-count  link-count web-link tuck cell+ ! !  link-count to mark ;
+  1 +to link-count  link-count web-link link-length !  link-count web-link link-text !
+  link-count to mark ;
 : end-link ( -- ) mark mark-heading and to mark ;
 : do-image ( -- )
   s" alt" attribute 0= if exit then
@@ -221,26 +233,51 @@ false value closing-tag
     dup bl = if put-blank else solid then loop  [char] ] solid else 2drop then ;
 : change-indent ( n -- ) indent + 0 max columns 2/ min to indent ;
 
-: do-tag ( -- )
-  s" script style template svg" tag? if closing-tag 0= if skip-content then exit then
-  s" title" tag? if closing-tag if end-title else
-    out line-begin = if true to in-title then then exit then
-  s" a" tag? if closing-tag if end-link else mark mark-heading and start-link mark or to mark then exit then
-  s" img" tag? if do-image exit then
-  s" br" tag? if break-line exit then
-  s" td th" tag? if closing-tag 0= out line-begin > and if false to gap bl put bl put then exit then
-  s" ul ol dl blockquote" tag? if
-    new-line  indent 0= if new-paragraph then
-    closing-tag if -3 else 3 then change-indent
-    indent 0= if new-paragraph then exit then
-  s" li" tag? if new-line closing-tag 0= if [char] * solid true to gap then exit then
-  s" h1 h2 h3 h4 h5 h6" tag? if
-    new-paragraph  closing-tag if 0 else mark-heading then to mark exit then
-  s" pre" tag? if new-paragraph closing-tag 0= to as-written exit then
-  s" hr" tag? if new-paragraph columns indent - 0 do [char] - put loop new-paragraph exit then
-  s" p table form figure" tag? if new-paragraph exit then
-  s" div tr dt dd section article header footer nav main aside address center caption option" tag?
-  if new-line then ;
+\ What each tag does. The words run for the end tag as well.
+
+names: tags
+: for-tags: ( xt "names" -- ) \ to the end of the line
+  { word -- }
+  10 parse begin bl split dup while word -rot tags add-name repeat 2drop 2drop ;
+
+: leave-out ( -- ) closing-tag 0= if skip-content then ;
+' leave-out for-tags: script style template svg
+
+: title-tag ( -- )
+  closing-tag if end-title else out line-begin = if true to in-title then then ;
+' title-tag for-tags: title
+
+: link-tag ( -- )
+  closing-tag if end-link else mark mark-heading and start-link mark or to mark then ;
+' link-tag for-tags: a
+' do-image for-tags: img
+' break-line for-tags: br
+
+: cell-tag ( -- ) \ cells of a table stand next to each other
+  closing-tag 0= out line-begin > and if false to gap bl put bl put then ;
+' cell-tag for-tags: td th
+
+: list-tag ( -- ) \ a list inside of another one needs no empty lines
+  new-line  indent 0= if new-paragraph then
+  closing-tag if -3 else 3 then change-indent
+  indent 0= if new-paragraph then ;
+' list-tag for-tags: ul ol dl blockquote
+
+: entry-tag ( -- ) new-line closing-tag 0= if [char] * solid true to gap then ;
+' entry-tag for-tags: li
+
+: heading-tag ( -- ) new-paragraph  closing-tag if 0 else mark-heading then to mark ;
+' heading-tag for-tags: h1 h2 h3 h4 h5 h6
+
+: written-tag ( -- ) new-paragraph closing-tag 0= to as-written ;
+' written-tag for-tags: pre
+
+: rule-tag ( -- ) new-paragraph columns indent - 0 do [char] - put loop new-paragraph ;
+' rule-tag for-tags: hr
+' new-paragraph for-tags: p table form figure
+' new-line for-tags: div tr dt dd section article header footer nav main aside address center caption option
+
+: do-tag ( -- ) tag-name count tags find-name if execute then ;
 
 \ ---- The whole page
 

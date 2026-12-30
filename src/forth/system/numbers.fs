@@ -13,11 +13,10 @@
     1- over base @ umod digit over c!
     swap base @ u/ swap  over 0=
   until nip ;
-: number-text ( n signed? end -- text length )
-  check-base  dup >r -rot                \ end n signed?
-  over 0< and tuck if negate then        \ end negative? n
-  rot put-digits
-  swap if 1- [char] - over c! then  r> over - ;
+: number-text { n signed? end | negative? -- text length }
+  check-base  signed? n 0< and to negative?
+  negative? if n negate to n then
+  n end put-digits  negative? if 1- [char] - over c! then  end over - ;
 
 : n>text ( n -- text length ) true number-buffer number-size + number-text ;
 : print-number ( n width signed? -- )

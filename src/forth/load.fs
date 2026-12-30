@@ -6,6 +6,7 @@
 
 system-words                             \ goes on with the list that is in the kernel
 include system/show-words.fs
+include system/names.fs
 include system/tasks.fs
 include system/keys.fs
 include system/program.fs

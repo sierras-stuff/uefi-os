@@ -17,27 +17,8 @@
 
 wordlist asm-words
 
-\ ---- Lists of names, each with a value. The assembler does not put its names
-\ in the dictionary. A node has a link, the value and the counted name.
-
-structure
-  cell: node-link
-  cell: node-value
-  c: node-name
-drop
-
-: add-name ( value name length list -- )
-  align here >r  dup @ ,  r> swap !
-  rot ,  here over 1+ allot place-text  align ;
-
-: find-name ( name length list -- value true | false )
-  @ begin dup while
-    >r 2dup r@ node-name count text= if 2drop r> node-value @ true exit then
-    r> @
-  repeat nip nip ;
-
 \ Registers have their size in bytes in bits 8 and up, and their number below.
-variable registers  0 registers !
+names: registers
 : registers: ( first-value count "names" -- )
   bounds do i parse-name registers add-name loop ;
 
@@ -50,11 +31,11 @@ $1000 1 registers: cr0
 $1002 3 registers: cr2 cr3 cr4
 $1008 1 registers: cr8
 
-variable sizes  0 sizes !
+names: sizes
 1 s" byte" sizes add-name   2 s" word" sizes add-name
 4 s" dword" sizes add-name  8 s" qword" sizes add-name
 
-variable conditions  0 conditions !
+names: conditions
 : condition: ( n "name" -- ) parse-name conditions add-name ;
 0 condition: o    1 condition: no
 2 condition: b    2 condition: c     2 condition: nae
@@ -103,12 +84,12 @@ variable label-count
   over c@ [char] . <> if 2drop false exit then
   bounds do i c@ label-char? 0= if false unloop exit then loop true ;
 
-: find-label ( name length -- n ) \ adds it if it is new
-  dup 31 > abort" a label can have up to 31 characters"
+: find-label { name length | new -- n } \ adds it if it is new
+  length 31 > abort" a label can have up to 31 characters"
   label-count @ 0 ?do
-    2dup i label-name count text= if 2drop i unloop exit then
+    name length i label-name count text= if i exit then
   loop
-  new-label dup >r label-name place-text r> ;
+  new-label to new  name length new label-name place-text  new ;
 
 : define-label ( name length -- )
   2dup label-name? 0= if
@@ -157,24 +138,23 @@ variable fixup-count
 : fill-field ( distance field -- )
   over fits32 0= abort" that address is too far away; put it in a register"
   code-buffer + l! ;
-: finish-rip ( -- )
+: finish-rip { | use -- }
   rip-at @ 0< if exit then
   rip-label @ 0< if
     rip-target @ code-origin - code-length @ - rip-at @ fill-field
   else
     fixup-count @ max-fixups = abort" there are too many uses of labels"
-    fixup-count @ fixup
-    rip-at @ over fixup-field !  code-length @ over fixup-end !
-    rip-label @ over fixup-label !  rip-target @ swap fixup-offset !
-    1 fixup-count +!
+    fixup-count @ fixup to use  1 fixup-count +!
+    rip-at @ use fixup-field !     code-length @ use fixup-end !
+    rip-label @ use fixup-label !  rip-target @ use fixup-offset !
   then -1 rip-at ! ;
-: resolve-labels ( -- )
+: resolve-labels { | use -- }
   label-count @ 0 ?do
     i label-position @ 0< if
       i label-name count s" is not defined" error-about then
   loop
   fixup-count @ 0 ?do
-    i fixup
-    dup fixup-label @ label-position @  over fixup-offset @ +  over fixup-end @ -
-    swap fixup-field @ fill-field
+    i fixup to use
+    use fixup-label @ label-position @  use fixup-offset @ +  use fixup-end @ -
+    use fixup-field @ fill-field
   loop ;

@@ -48,6 +48,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   that is faster, too. `exit` then needs no `unloop`, and `alone` has to come first (`locals.c`).
 - Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
   device decides them. Network messages are written with the `put-` words of `net/messages.fs`, under `alone`.
+  Names that lead to values or words are lists (`names:`, `system/names.fs`), as for HTML tags. Menus are lists of `items:`.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the

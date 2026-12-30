@@ -231,6 +231,12 @@ clicked.</p>
     s" Reset" s" " menu-item if 0 count ! then
   then</pre>
 <p>The second text of <a href="words.html#menu-item"><code>menu-item</code></a> is shown at the right, for a key that does the same. It does not react to that key itself.</p>
+<p>A longer menu is easier to read as a list. Each item runs a word, or stands for a key:</p>
+<pre>items: count-items
+  ' add-one     runs: Add
+  key-delete    presses: Reset|Del</pre>
+<p>Then <code>s" Count" menu if count-items ['] count-key menu-items then</code> draws it. The word <code>count-key</code> gets the key of a chosen item, so it can be the one that handles typed keys.
+See <a href="words.html#items%3A"><code>items:</code></a>.</p>
 <p>To start it from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
 <pre>' counter window-app Counter         a word that draws a window
 ' ui-demo command-app Demo           a word that does something else

@@ -21,15 +21,15 @@ false value line-is-in-program           \ LOAD has already added it
 create end-of-line 10 c, align
 : interpret-line ( text length -- )
   this-task first-task <> if evaluate exit then
-  definition-changes @ >r  state @ >r    \ below, only what the line uses is on the stack
+  definition-changes @  state @ { text length changes inside? }
   false to line-is-in-program
-  2dup >r >r evaluate r> r>
-  r> state @ or  definition-changes @ r@ <> or  line-is-in-program 0= and if
-    2dup extend-program  end-of-line 1 extend-program
-  then 2drop
+  text length evaluate                   \ on the stack is only what the line uses
+  state @ inside? or  definition-changes @ changes <> or  line-is-in-program 0= and if
+    text length extend-program  end-of-line 1 extend-program
+  then
   state @ 0= if program-length @ program-finished ! then
   \ The line may itself have been run by one that did not define anything.
-  r> definition-changes !  true to line-is-in-program ;
+  changes definition-changes !  true to line-is-in-program ;
 
 \ forth.c starts this, and again after each error that nothing caught.
 256 constant max-typed

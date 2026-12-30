@@ -32,31 +32,65 @@ false value was-open                     \ whether it was open before the mouse 
 
 \ Pressing the title of the open menu closes it. Moving to another title with the button held
 \ opens that. Without it, that would only confuse, as a click there would close it again.
-: menu ( text length -- open? )
+: menu { text length | open -- open? }
   1 +to title-number
-  title-x 0 2 pick 2 + text-width bar-height 1- place  rw +to title-x
+  title-x 0 length 2 + text-width bar-height 1- place  rw +to title-x
   hover? if
     mouse-pressed if
       was-open open-title title-number = and 0= if current-window to open-bar  title-number to open-title then
     then
     open-bar current-window = mouse-down and if title-number to open-title then
   then
-  open-bar current-window = open-title title-number = and >r
-  r@ if
+  open-bar current-window = open-title title-number = and to open
+  open if
     rx to item-x  ry bar-height + to item-y  pressed-colour rect box
   else hover? if hover-colour rect box then then
-  text-colour centred  r> ;
+  text length text-colour centred  open ;
 
 \ Letting go of the mouse chooses. The second text is the key that does the same, or empty.
-: menu-item ( text length key length -- chosen? )
+: menu-item { text length key size | over? -- chosen? }
   item-x item-y item-width row-height rect!  row-height +to item-y
-  mouse-x mouse-y inside? dup if menu-window to top-so-far then
-  top-window menu-window = and >r        \ text length key length
-  r@ if hover-colour else field-colour then rect box
+  mouse-x mouse-y inside? if
+    menu-window to top-so-far  top-window menu-window = to over?
+  then
+  over? if hover-colour else field-colour then rect box
   edge-colour rx ry 1 rh box  edge-colour rx rw + 1- ry 1 rh box
   edge-colour rx ry rh + rw 1 box        \ the next item covers this
-  dup text-width rx rw + swap - char-size -  text-colour swap ry 4 + draw-text
-  text-colour rx char-size + ry 4 + draw-text
-  r> mouse-released and dup if 0 to open-bar then ;
+  text length text-colour rx char-size + ry 4 + draw-text
+  key size text-colour rx rw + char-size - size text-width - ry 4 + draw-text
+  over? mouse-released and dup if 0 to open-bar then ;
 
-public menu-bar menu menu-item
+\ The items of a menu can be a list. An item either runs a word or stands for a key, whose name
+\ comes after a |. MENU-ITEMS draws them, and gives the key of a chosen one to the word PRESS.
+\
+\   items: edit-items
+\     key-undo     presses: Undo|Ctrl-Z
+\     ' select-all runs: Select all
+
+structure
+  cell: choice-word                      \ or 0
+  cell: choice-key
+  24 bytes: choice-text
+  16 bytes: choice-shortcut
+end-structure choice-size
+0 value last-items                       \ the list that gets the next item
+: items: ( "name" -- ) create here to last-items 0 , ;
+: add-item ( xt key "text|shortcut" -- )
+  here { word key item -- }
+  choice-size allot  item choice-size erase
+  word item choice-word !  key item choice-key !
+  10 parse [char] | split  23 min item choice-text place-text  15 min item choice-shortcut place-text
+  1 last-items +! ;
+: runs:    ( xt "text" -- ) 0 add-item ;
+: presses: ( key "text|shortcut" -- ) 0 swap add-item ;
+
+: menu-items { items press | item -- } \ PRESS: key --
+  items cell+ to item
+  items @ 0 ?do
+    item choice-text count item choice-shortcut count menu-item if
+      item choice-word @ ?dup if execute else item choice-key @ press execute then
+    then
+    choice-size +to item
+  loop ;
+
+public menu-bar menu menu-item items: runs: presses: menu-items

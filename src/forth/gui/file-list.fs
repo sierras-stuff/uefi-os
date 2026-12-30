@@ -62,37 +62,37 @@ explorer-list load-list
 
 : add-entry ( name length size folder? -- ) \ those that do not fit are left out
   fx-count fx-limit = if 2drop 2drop exit then
-  fx-count fx-entry-size * fx-entries +  dup fx-count cells fx-order + !
-  >r  r@ >fx-folder? !  r@ >fx-size !  255 min r> >fx-name place-text
+  { name length size folder? | entry }
+  fx-count fx-entry-size * fx-entries + to entry  entry fx-count cells fx-order + !
+  size entry >fx-size !  folder? entry >fx-folder? !
+  name length 255 min entry >fx-name place-text
   1 +to fx-count ;
 
 \ Folders come first, and then everything goes by the name.
 
-: name-before? ( text length text length -- flag )
-  2 pick over - >r                       \ the difference of the lengths
-  rot min 0 ?do                          \ both texts
-    over i + c@ capital  over i + c@ capital
-    2dup = if 2drop else < nip nip unloop r> drop exit then
-  loop 2drop r> 0< ;
-: entry-before? ( entry entry -- flag )
-  over fx-folder? over fx-folder? 2dup <> if drop nip nip exit then 2drop
-  >r fx-name r> fx-name name-before? ;
+: name-before? { name1 length1 name2 length2 | one other -- flag }
+  length1 length2 min 0 ?do
+    name1 i + c@ capital to one  name2 i + c@ capital to other
+    one other <> if one other < exit then
+  loop length1 length2 < ;
+: entry-before? { one other -- flag }
+  one fx-folder? other fx-folder? <> if one fx-folder? exit then
+  one fx-name other fx-name name-before? ;
 
 \ Sorts pieces that consist of every 1000th entry, then every 500th and so on. Entries get
 \ near their place in few steps, which is much faster than going through all neighbours.
-0 value sort-step
-: sort-entries ( -- )
-  fx-count 2/ to sort-step
-  begin sort-step while
-    fx-count sort-step ?do
-      i fx-entry i                       \ entry place
+: sort-entries { | step place entry -- }
+  fx-count 2/ to step
+  begin step while
+    fx-count step ?do
+      i to place  i fx-entry to entry
       begin
-        dup sort-step < if false else
-          2dup sort-step - fx-entry entry-before? then
+        place step < if false else entry  place step - fx-entry  entry-before? then
       while
-        dup sort-step - dup fx-entry rot cells fx-order + !
-      repeat cells fx-order + !
-    loop  sort-step 2/ to sort-step
+        place step - fx-entry  place cells fx-order + !  step negate +to place
+      repeat
+      entry place cells fx-order + !
+    loop  step 2/ to step
   repeat ;
 
 \ Making the list
@@ -197,14 +197,13 @@ create fx-label 80 allot
 : draw-size ( entry y -- ) \ at the right
   >r fx-size size-text
   dup fx-columns swap - text-width 16 + r> label ;
-: draw-entry ( row -- )
-  dup line-height * 12 +  swap fx-top @ +                \ y number
-  dup fx-selected = if
-    selection-colour origin-x 16 + 3 pick origin-y + fx-columns text-width line-height box
+: draw-entry { row | y n entry -- }
+  row line-height * 12 + to y  row fx-top @ + to n  n fx-entry to entry
+  n fx-selected = if
+    selection-colour origin-x 16 + y origin-y + fx-columns text-width line-height box
   then
-  fx-entry swap 2 +                                      \ entry y
-  2dup draw-name
-  over fx-folder? fx-disks? 0= and if 2drop else draw-size then ;
+  entry y 2 + draw-name
+  entry fx-folder? 0= fx-disks? or if entry y 2 + draw-size then ;
 
 : draw-entries ( focused? -- clicked? )
   16 12 fx-columns text-width fx-height place

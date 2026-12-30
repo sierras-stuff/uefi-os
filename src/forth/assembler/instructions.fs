@@ -13,11 +13,11 @@ variable prefix                         \ a byte that some opcodes start with
   use-size ;
 \ Two operands of the same size. That of a number counts only if nothing else
 \ gives one.
-: common-size ( a b -- size )
-  dup number? if o-size @ swap o-size @ ?dup if nip then exit then
-  o-size @ swap o-size @
-  dup 0= if drop exit then  over 0= if nip exit then
-  2dup <> abort" the operands have different sizes" drop ;
+: common-size { a b | one other -- size }
+  a o-size @ to one  b o-size @ to other
+  one 0= if other exit then
+  other 0= b number? or if one exit then
+  one other <> abort" the operands have different sizes" one ;
 : match-size ( -- ) op1 op2 common-size use-size ;
 
 \ SPL, BPL, SIL and DIL exist only in instructions with a REX prefix.
@@ -47,36 +47,35 @@ variable prefix                         \ a byte that some opcodes start with
   rm o-disp @ dup fits32 0= abort" the number in this address is too big"
   4 asm-number, ;
 
-: modrm, ( register-bits -- )
-  rm register? if $c0 or rm o-reg @ 7 and or asm, exit then
+: modrm, { bits | base mode -- } \ BITS are those of the register
+  rm register? if $c0 bits or rm o-reg @ 7 and or asm, exit then
   rm o-base @ 0< if
     rm o-index @ 0< if
       rm o-label @ 0< rm o-disp @ fits32 and if
-        4 or asm, 5 sib, disp32,
-      else 5 or asm, rm o-label @ rm o-disp @ rip-field then
-    else 4 or asm, 5 sib, disp32, then exit
+        bits 4 or asm, 5 sib, disp32,
+      else bits 5 or asm, rm o-label @ rm o-disp @ rip-field then
+    else bits 4 or asm, 5 sib, disp32, then exit
   then
-  rm o-base @ 7 and                     \ 5 without a number means no base
-  rm o-disp @ 0= over 5 <> and if 0 else
-  rm o-disp @ fits8 if $40 else $80 then then   \ bits base mode
-  rot over or                                   \ base mode bits
-  rm o-index @ 0<  3 pick 4 <> and if 2 pick or asm, else
-    4 or asm, over sib, then
-  nip case $40 of rm o-disp @ asm, endof $80 of disp32, endof endcase ;
+  rm o-base @ 7 and to base             \ 5 without a number means no base
+  rm o-disp @ 0= base 5 <> and if 0 else
+  rm o-disp @ fits8 if $40 else $80 then then to mode
+  rm o-index @ 0<  base 4 <> and if mode bits or base or asm, else
+    mode bits or 4 or asm, base sib, then
+  mode $40 = if rm o-disp @ asm, then  mode $80 = if disp32, then ;
 
-: encode ( opcode register op -- )
-  to rm  dup 3 rshift 4 * rm-rex or  rot swap opcode,  7 and 8 * modrm, ;
+: encode { op-code register op -- }
+  op to rm  op-code  register 3 rshift 4 * rm-rex or  opcode,
+  register 7 and 8 * modrm, ;
 
 \ The lowest bit of many opcodes tells 8 bits from the other sizes.
 : sized ( opcode -- opcode ) osize @ 1 > if 1+ then ;
 
 \ Checks that a number fits, and makes it signed. The CPU extends 32 bits to 64.
-: fit-number ( n size -- n )
-  dup 8 = if drop dup fits32 else
-    8 * 1 swap lshift                                     \ n limit
-    2dup 2/ negate >=  over 3 pick > and >r               \ within range?
-    2dup 2/ >= if - else drop then r>
-  then 0= abort" the number is too big" ;
+: fit-number { n size | limit -- n }
+  size 8 = if n fits32 0= abort" the number is too big" n exit then
+  1 size 8 * lshift to limit
+  n limit 2/ negate limit within 0= abort" the number is too big"
+  n limit 2/ >= if n limit - else n then ;
 : number ( op -- n )
   dup o-label @ 0< 0= abort" get the address of a label with lea, as in lea rax, [.name]"
   o-disp @ ;
@@ -123,14 +122,14 @@ $f0 ins lock
   op2 register? if drop op1 place? must  sized op2 o-reg @ op1 encode exit then
   nip op1 register? op2 memory? and must  sized op1 o-reg @ op2 encode ;
 
-: write-arithmetic ( n -- )
+: write-arithmetic { n | operand -- }
   2 need match-size
   op2 number? if
     op1 place? must
-    op2 immediate-number                                  \ n number
-    dup fits8 osize @ 1 > and if swap $83 swap op1 encode asm, else
-      swap $80 sized swap op1 encode immediate, then
-  else 8 * dup 2 + encode-pair then ;
+    op2 immediate-number to operand
+    operand fits8 osize @ 1 > and if $83 n op1 encode operand asm, else
+      $80 sized n op1 encode operand immediate, then
+  else n 8 * dup 2 + encode-pair then ;
 written-by write-arithmetic
 0 ins add  1 ins or  2 ins adc  3 ins sbb  4 ins and  5 ins sub  6 ins xor
 7 ins cmp

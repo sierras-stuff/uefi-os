@@ -35,18 +35,19 @@ variable passed-in  variable passed-out  \ count up forever
 10 constant key-return  8 constant key-erase
 
 \ Reads a line and shows it. The line can be corrected with Backspace.
-: accept ( address size -- length )
-  >r 0                                   \ address length
+: accept { address size | length typed -- length }
   begin
-    true show-cursor key false show-cursor
-    dup key-return <>
+    true show-cursor  key to typed  false show-cursor
+    typed key-return <>
   while
-    dup key-erase = if drop  dup if 1- erase-char then else
-      dup 9 = if drop bl then
-      over r@ <  over printable? and if
-        dup emit  2 pick 2 pick + c!  1+
-      else drop then
+    typed key-erase = if
+      length if -1 +to length erase-char then
+    else
+      typed 9 = if bl to typed then
+      length size <  typed printable? and if
+        typed emit  typed address length + c!  1 +to length
+      then
     then
-  repeat r> 2drop nip space ;
+  repeat space length ;
 
 public pass-key passed-key key? key accept

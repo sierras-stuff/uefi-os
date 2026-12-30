@@ -6,16 +6,13 @@ variable ins-name  variable ins-length
 : condition-after ( length -- condition true | false )
   ins-name @ over + ins-length @ rot - conditions find-name ;
 
-: find-instruction ( name length -- parameter xt )
-  2dup ins-length ! ins-name !
-  2dup mnemonics find-name if nip nip dup ins-parameter @ swap ins-writer @ exit then
-  s" j" starts-with if 1 condition-after if
-    nip nip ['] write-jump-if exit then then
-  s" set" starts-with if 3 condition-after if
-    nip nip ['] write-set-if exit then then
-  s" cmov" starts-with if 4 condition-after if
-    nip nip ['] write-move-if exit then then
-  2dup last-char [char] : = if s" is not a label; labels start with a dot"
+: find-instruction { name length -- parameter xt }
+  length ins-length !  name ins-name !
+  name length mnemonics find-name if dup ins-parameter @ swap ins-writer @ exit then
+  s" j" starts-with if 1 condition-after if ['] write-jump-if exit then then
+  s" set" starts-with if 3 condition-after if ['] write-set-if exit then then
+  s" cmov" starts-with if 4 condition-after if ['] write-move-if exit then then
+  name length  2dup last-char [char] : = if s" is not a label; labels start with a dot"
   else s" is not an instruction" then error-about ;
 
 : write-instruction ( name length -- )

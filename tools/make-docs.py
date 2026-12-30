@@ -71,13 +71,13 @@ C_KEYWORDS = set("""auto bool break case char const continue default do double
     sizeof static struct switch true typedef union unsigned void volatile
     while""".split())
 # These take the next word as it is, whatever it means otherwise.
-TAKES_NAME = {":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
+TAKES_NAME = {"shown-as:", ":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "create", "variable", "constant", "value", "field:", "window:",
               "buffer:", "code", "see", "wordlist", "forget",
               "include"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
            "buffer:", "code", "wordlist", "table:", "offset:", "part-of:", "c:", "w:", "l:",
-           "cell:", "bytes:", "end-structure", "register:", "tcp:", "volume-cell:"}
+           "cell:", "bytes:", "end-structure", "names:", "items:", "register:", "tcp:", "volume-cell:"}
 TAKES_NAME |= DEFINES
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
 

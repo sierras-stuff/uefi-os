@@ -17,16 +17,16 @@
   clip-size 4096 / pages to pasted
   0 ed-name c!  0 to ed-length  new-text-loaded ;
 
-: ed-load ( name length -- )
-  2dup file-stamp dup -1 = if
-    to ed-stamp  0 to ed-length
-  else
-    >r 2dup read-file
-    dup ed-size > if free-file true abort" that file is too large to edit" then
-    2dup 0 count-char if free-file true abort" that is not a text file" then
-    2dup ed-text swap move  dup to ed-length  free-file  r> to ed-stamp
+: ed-load { name length | stamp text size -- }
+  name length file-stamp to stamp  0 to size
+  stamp -1 <> if
+    name length read-file to size to text
+    size ed-size > if text size free-file true abort" that file is too large to edit" then
+    text size 0 count-char if text size free-file true abort" that is not a text file" then
+    text ed-text size move  text size free-file
   then
-  ed-name place-text  new-text-loaded ;
+  stamp to ed-stamp  size to ed-length
+  name length ed-name place-text  new-text-loaded ;
 
 : ed-unnamed? ( -- flag ) ed-name c@ 0= ;
 : ed-unused?  ( -- flag ) ed-unnamed? ed-length 0= and ;

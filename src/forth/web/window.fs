@@ -57,7 +57,7 @@ false value going-back
   past-count 1- past-page field-text set-target  true start-loading ;
 0 value chosen-link
 : open-link ( -- )
-  chosen-link web-link dup @ swap cell+ @
+  chosen-link link-address
   2dup s" #" starts? if 2drop exit then  \ a place on the same page
   web-url field-text web-base set-field  follow-link  false start-loading ;
 
@@ -68,29 +68,28 @@ false value going-back
 : mark-colour ( mark -- colour )
   dup mark-link and if drop accent-colour else
     mark-heading and if $a03020 else text-colour then then ;
-: same-marks ( start end -- n ) \ how many characters from START on have the same one
-  over mark-at -rot over - 1 max         \ mark start length
-  dup 1 ?do over i + mark-at 3 pick <> if drop i leave then loop  nip nip ;
-: draw-part ( start length x y -- )
-  >r >r over mark-at                     \ start length mark
-  dup mark-link and if accent-colour r> r> 2dup >r >r 17 + 4 pick text-width 1 box then
-  mark-colour  rot web-text + -rot  r> r> draw-text ;
-: draw-line ( n row -- )
-  line-height * ry + swap web-line       \ y line
-  dup line-indent w@ text-width rx + swap
-  dup l@ swap line-length w@ over +      \ y x start end
-  begin 2dup < while
-    2dup same-marks                      \ y x start end length
-    2 pick over 5 pick 7 pick draw-part
-    rot over + -rot                      \ y x start end length, with START moved on
-    >r rot r> text-width + -rot
-  repeat 2drop 2drop ;
+: same-marks { start end | place first -- n } \ how many characters from START on have the same one
+  start mark-at to first  start to place
+  begin 1 +to place  place end < if place mark-at first = else false then while repeat
+  place start - ;
+: draw-part { start length x y | marks -- }
+  start mark-at to marks
+  marks mark-link and if accent-colour x y 17 + length text-width 1 box then
+  start web-text + length  marks mark-colour  x y draw-text ;
+: draw-line { n row | line x y start end length -- }
+  n web-line to line
+  line line-indent w@ text-width rx + to x  row line-height * ry + to y
+  line l@ to start  start line line-length w@ + to end
+  begin start end < while
+    start end same-marks to length  start length x y draw-part
+    length +to start  length text-width +to x
+  repeat ;
 
-: link-here ( -- n | 0 ) \ under the mouse
+: link-here { | line column -- n | 0 } \ under the mouse
   mouse-y ry - line-height / web-top @ + dup line-count >= if drop 0 exit then
-  web-line  mouse-x rx - char-size /  over line-indent w@ -          \ line column
-  2dup swap line-length w@ u< 0= if 2drop 0 exit then
-  swap l@ + mark-at mark-link and ;
+  web-line to line  mouse-x rx - char-size / line line-indent w@ - to column
+  column line line-length w@ u< 0= if 0 exit then
+  line l@ column + mark-at mark-link and ;
 0 value link-under
 : draw-page ( -- )
   16 web-bar columns text-width web-rows line-height * place
@@ -127,7 +126,7 @@ false value going-back
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
   draw-page
   \ Where a link under the mouse leads to is more interesting.
-  link-under if link-under web-link dup @ swap cell+ @ 64 min else web-status count then
+  link-under if link-under link-address 64 min else web-status count then
   12 web-bar web-rows line-height * + 14 + label ;
 
 : fit-screen ( -- ) \ the window, to what there is room for

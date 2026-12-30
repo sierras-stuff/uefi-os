@@ -40,13 +40,13 @@ end-structure change-size
   changes-done dup 2/ ?do
     i change change-joined @ 0= if i unloop exit then
   loop changes-done ;
-: drop-changes ( n -- )
-  dup changes-done = if drop forget-changes exit then
-  dup change change-start @              \ n characters
-  changed-text over + changed-text changed-text-end 3 pick - move
-  over change changes changes-done 4 pick - change-size * move
-  swap negate +to changes-done
-  changes-done 0 ?do dup negate i change change-start +! loop drop ;
+: drop-changes { n | start -- }
+  n changes-done = if forget-changes exit then
+  n change change-start @ to start       \ so many characters go as well
+  changed-text start + changed-text changed-text-end start - move
+  n change changes changes-done n - change-size * move
+  n negate +to changes-done
+  changes-done 0 ?do start negate i change change-start +! loop ;
 
 \ Which changes make up a step. Typing continues the last step, unless the cursor was
 \ moved in between, and so does deleting.
@@ -58,36 +58,34 @@ false value same-step
   dup other-step <> over last-step = and to same-step  to last-step ;
 : end-step  ( -- ) other-step to last-step ;
 
-: add-change ( address length place -- )
+: add-change { text length place | new -- }
   begin
-    changes-done max-changes <
-    changed-text-end 3 pick abs + max-changed-text <= and 0=
+    changes-done max-changes <  changed-text-end length abs + max-changed-text <= and 0=
   while half-of-changes drop-changes repeat
-  changed-text-end changes-done change   \ address length place start change
-  tuck change-start !  tuck change-place !
-  same-step over change-joined !  true to same-step
-  2dup change-length !
-  change-start @ changed-text + swap abs move
+  changes-done change to new
+  changed-text-end new change-start !  place new change-place !  length new change-length !
+  same-step new change-joined !  true to same-step
+  text  new change-start @ changed-text +  length abs move
   1 +to changes-done  changes-done to changes-made ;
 
 \ These only move characters.
-: put-text  ( address length position -- )
-  >r  r@ ed-at  over r@ + ed-at  ed-length r@ - move
-  dup +to ed-length  r> ed-at swap move ;
-: take-text ( length position -- )
-  >r  dup r@ + ed-at  r@ ed-at  ed-length r> - 3 pick - move
-  negate +to ed-length ;
+: put-text { text length position -- }
+  position ed-at  position length + ed-at  ed-length position - move
+  length +to ed-length  text position ed-at length move ;
+: take-text { length position -- }
+  position length + ed-at  position ed-at  ed-length position - length - move
+  length negate +to ed-length ;
 
 : ed-touch ( -- ) true to ed-changed  0 ed-status c! ;
 
 : ed-insert ( address length -- ) \ at the cursor
   2dup ed-cursor add-change
   tuck ed-cursor put-text  +to ed-cursor  ed-touch ;
-: ed-remove ( start end -- )
-  over - swap  over 0= if 2drop exit then
-  dup to ed-cursor                       \ length start
-  dup ed-at  2 pick negate  2 pick add-change
-  take-text ed-touch ;
+: ed-remove { start end | length -- }
+  end start - to length  length 0= if exit then
+  start to ed-cursor
+  start ed-at length negate start add-change
+  length start take-text ed-touch ;
 : remove-selection ( -- ) selection ed-remove select-none ;
 
 \ Puts text in the place of the selection.
@@ -100,12 +98,11 @@ create typed-char 1 allot
 
 \ Undo and redo
 
-: repeat-change ( change backwards? -- )
-  over change-length @  swap if negate then
-  swap dup change-place @ to ed-cursor   \ length change
-  over 0< if drop negate ed-cursor take-text else
-    change-start @ changed-text +  over ed-cursor put-text
-    +to ed-cursor
+: repeat-change { which backwards? | length -- }
+  which change-length @  backwards? if negate then to length
+  which change-place @ to ed-cursor
+  length 0< if length negate ed-cursor take-text else
+    which change-start @ changed-text +  length ed-cursor put-text  length +to ed-cursor
   then ;
 
 : ed-undo ( -- )

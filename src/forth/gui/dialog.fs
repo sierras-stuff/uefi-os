@@ -39,10 +39,10 @@ plain-height fx-height + 48 + constant list-dialog-height
 : hold-windows ( -- )
   dialog-open if dialog-frame to top-window  dialog-focus to focus then ;
 
-: choice-button ( x n -- x )
-  dup >r choice-text  dup 2 + text-width >r            \ x text length
-  2 pick dialog-height 48 - r@ 32 button
-  r> swap if r@ to dialog-choice then  r> drop  + 16 + ;
+: choice-button { x n | text length width -- x }
+  n choice-text to length to text  length 2 + text-width to width
+  text length x dialog-height 48 - width 32 button if n to dialog-choice then
+  x width + 16 + ;
 
 \ The list. Choosing an entry puts its name in the field, and those of folders end in a / or a
 \ colon. Such a name in the field goes to the folder instead of closing the dialog.

@@ -62,13 +62,13 @@ false value ed-run-next                  \ run the text after drawing
 \ Ctrl-W goes through all texts and then to the Forth window.
 : show-text ( editor -- )
   dup show-window  dup to current-editor  text-focus to focus ;
-: next-text ( editor | 0 -- editor | 0 ) \ the one after it, or the first
-  dup 0=                                 \ whether we have passed it
+: next-text { editor | seen this -- editor | 0 } \ the one after it, or the first if it is 0
+  editor 0= to seen
   max-editors 0 do
-    i nth-editor                         \ editor passed? this
-    2dup editor-process @ and if nip nip unloop exit then
-    2 pick = or
-  loop 2drop 0 ;
+    i nth-editor to this
+    seen if this editor-process @ if this exit then then
+    this editor = if true to seen then
+  loop 0 ;
 \ FOCUS is ours as soon as the window has been drawn, so the process has to set it as well.
 : next-window ( -- focus )
   caller-editor dup if next-text then

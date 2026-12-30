@@ -12,13 +12,13 @@
     dup list-words  list-parent @
   repeat drop ;
 
-: count-words ( list -- n ) 0 swap begin @ dup while swap 1+ swap repeat drop ;
-: list-depth ( list -- n ) 0 swap begin list-parent @ dup while swap 1+ swap repeat drop ;
-: show-list ( list -- )
-  dup list-depth 2* spaces  dup list-name @ .word ." : "
-  dup count-words 0 .r ."  words, "
-  dup list-here @ over list-start @ - 1023 + 1024 / 0 .r ."  KiB"
-  current-wordlist = if ."  (current)" then ;
+: count-words { list | n -- n } begin list @ to list  list while 1 +to n repeat n ;
+: list-depth { list | n -- n } begin list list-parent @ to list  list while 1 +to n repeat n ;
+: show-list { list -- }
+  list list-depth 2* spaces  list list-name @ .word ." : "
+  list count-words 0 .r ."  words, "
+  list list-here @ list list-start @ - 1023 + 1024 / 0 .r ."  KiB"
+  list current-wordlist = if ."  (current)" then ;
 : wordlists ( -- ) \ the whole tree
   alone 0 begin next-wordlist dup while
     cr  dup root-list in-branch? if dup show-list else

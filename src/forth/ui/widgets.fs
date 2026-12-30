@@ -25,44 +25,37 @@
   edge-of rx 6 - ry 2 - rw 12 + rh 4 + frame ;
 
 \ Clicking it switches the variable between true and false.
-: checkbox ( text length variable x y -- )
-  3 pick text-width 32 + 24 place
-  clicked? if dup @ 0= over ! then
+: checkbox { text length flag x y -- }
+  x y length text-width 32 + 24 place
+  clicked? if flag @ 0= flag ! then
   edge-colour rx ry 24 24 box
   field-colour rx 1+ ry 1+ 22 22 box
-  @ if accent-colour rx 6 + ry 6 + 12 12 box then
-  text-colour rx 32 + ry 4 + draw-text ;
+  flag @ if accent-colour rx 6 + ry 6 + 12 12 box then
+  text length text-colour rx 32 + ry 4 + draw-text ;
 
 \ Dragging it sets the variable to a number from 0 to max.
-: slider ( variable max x y width -- )
-  24 place
-  held? if
-    mouse-x rx - 0 max rw 1- min over rw 1- */ 2 pick !
-  then
+: slider { number limit x y width -- }
+  x y width 24 place
+  held? if mouse-x rx - 0 max rw 1- min  limit rw 1- */ number ! then
   edge-colour rx ry 10 + rw 4 box
-  swap @ over min 0 max swap rw 12 - swap */
-  accent-colour swap rx + ry 12 24 box ;
+  accent-colour  number @ limit min 0 max  rw 12 - limit */ rx +  ry 12 24 box ;
 
 \ A vertical scroll bar for a list of which only some lines are visible. The
 \ variable is the number of lines above the visible ones.
-0 value bar-thumb                        \ height of the part that moves
-0 value bar-range                        \ highest value of the variable
-: scrollbar ( variable lines visible x y height -- )
-  16 swap place
-  2dup swap over max rh -rot */ 20 max rh min to bar-thumb
-  - 0 max to bar-range
+: scrollbar { above lines visible x y height | thumb range -- }
+  x y 16 height place
+  rh visible  lines visible max  */ 20 max rh min to thumb     \ height of the part that moves
+  lines visible - 0 max to range         \ highest value of the variable
   held? if
-    mouse-y ry - bar-thumb 2/ - 0 max
-    bar-range rh bar-thumb - 1 max */ bar-range min over !
+    mouse-y ry - thumb 2/ - 0 max  range rh thumb - 1 max */  range min above !
   then
   field-colour rect box  edge-colour rect frame
-  @ 0 max bar-range min  rh bar-thumb - bar-range 1 max */ ry +
-  accent-colour swap rx 2 + swap 12 bar-thumb box ;
+  accent-colour rx 2 +
+  above @ 0 max range min  rh thumb - range 1 max */ ry +  12 thumb box ;
 
 \ Shows how far n is on the way to max.
-: progress ( n max x y width -- )
-  16 place
+: progress { n limit x y width -- }
+  x y width 16 place
   field-colour rect box
-  >r 0 max r@ min rw r> */
-  accent-colour rx ry 3 pick 16 box drop
+  accent-colour rx ry  n 0 max limit min rw limit */  16 box
   edge-colour rect frame ;

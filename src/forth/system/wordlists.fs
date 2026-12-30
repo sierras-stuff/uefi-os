@@ -63,13 +63,14 @@ current-wordlist constant root-list
   create 0 ,  enters-list newest >code !
   list-pages pages dup 0= if
     newest unlink-word true abort" there is not enough memory for another wordlist" then
-  >r  r@ list-header erase
-  r@ list-header +  dup r@ list-start !  r@ list-here !
-  r@ list-pages 4096 * +  r@ list-end !
-  current-wordlist r@ list-parent !
-  current-wordlist list-child @ r@ list-sibling !  r@ current-wordlist list-child !
-  newest r@ list-name !  r@ newest >body !
-  r> enter-wordlist ;
+  { list }
+  list list-header erase
+  list list-header +  dup list list-start !  list list-here !
+  list list-pages 4096 * +  list list-end !
+  current-wordlist list list-parent !
+  current-wordlist list-child @ list list-sibling !  list current-wordlist list-child !
+  newest list list-name !  list newest >body !
+  list enter-wordlist ;
 : end-wordlist ( -- ) check-not-root  current-wordlist list-parent @ enter-wordlist ;
 
 \ Moving words. They stay in the memory of the list where they were defined.
@@ -81,12 +82,14 @@ current-wordlist constant root-list
   2dup begin dup if over c@ bl > else false then while 1 /string repeat
   2swap 2 pick - ;
 : move-words ( list "names" -- ) \ those on the rest of the line
-  check-no-definition  current-wordlist claim-wordlist  dup claim-wordlist
-  10 parse begin next-name dup while     \ list rest length name length
-    2dup current-wordlist find-in dup 0= if
-      drop s" is not in this wordlist" error-about then
-    nip nip 3 pick move-word
-  repeat 2drop 2drop drop ;
+  { list | name length }
+  check-no-definition  current-wordlist claim-wordlist  list claim-wordlist
+  10 parse begin next-name dup while
+    to length to name
+    name length current-wordlist find-in ?dup 0= if
+      name length s" is not in this wordlist" error-about then
+    list move-word
+  repeat 2drop 2drop ;
 : export ( "names" -- ) check-not-root  current-wordlist list-parent @ move-words ;
 : public ( "names" -- ) check-not-root  root-list move-words ;
 

@@ -72,5 +72,20 @@ T{ open-bar chosen-item -> 0 2 }T
 T{ open-title press-there let-go open-bar w = open-title -> 1 true 2 }T
 press-there let-go  20 10 move-to press-there 100 10 move-to
 T{ open-title 100 40 move-to let-go chosen-item open-bar -> 2 3 0 }T
+\ The items of a menu as a list: one stands for a key, and one runs a word.
+: choose-nine 9 to chosen-item ;
+: got-key ( key -- ) 100 + to chosen-item ;
+items: some-items
+  7 presses: Seven|Ctrl-G
+  ' choose-nine runs: Nine
+: draw-menus w to current-window  0 to top-so-far  400 menu-bar s" One" menu if some-items ['] got-key menu-items then ;
+: menu-frame ( -- ) draw-menus top-so-far w max to top-window ;
+: go-to-row ( x y x y -- ) mouse! menu-frame menu-frame ;
+: choose-row ( y -- )
+  20 10 20 10 go-to-row  w to press-window true to mouse-down true to mouse-pressed menu-frame false to mouse-pressed
+  20 swap 2dup go-to-row  false to mouse-down true to mouse-released menu-frame false to mouse-released ;
+0 to open-bar  w to top-window
+T{ 35 choose-row chosen-item open-bar -> 107 0 }T
+T{ 60 choose-row chosen-item open-bar -> 9 0 }T
 no-window
 false canvas page

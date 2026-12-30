@@ -83,15 +83,15 @@ max-title 2 + text-width constant menu-width
 0 value menu-x
 
 : on-top ( -- ) mouse-x mouse-y inside? if applications to top-so-far then ;
-: menu-title ( entries count title length x -- )
-  0 2 pick 2 + text-width bar-height place
+: menu-title { entries size title length x -- }
+  x 0 length 2 + text-width bar-height place
   mouse-pressed hover? and if
-    3 pick menu-open = if 0 else 3 pick then to menu-open
+    entries menu-open = if 0 else entries then to menu-open
   then
-  3 pick menu-open = if
-    2 pick to menu-count  rx to menu-x  pressed-colour rect box
+  entries menu-open = if
+    size to menu-count  rx to menu-x  pressed-colour rect box
   else hover? if hover-colour rect box then then
-  text-colour centred 2drop ;
+  title length text-colour centred ;
 
 \ Letting go of the mouse chooses, so both clicking twice and dragging work.
 : start-entry ( entry -- )

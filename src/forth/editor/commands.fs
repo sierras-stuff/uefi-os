@@ -2,9 +2,9 @@
 
 \ Finding an editor. One whose process is broken is not the right one for anything.
 
-: editor-is? ( xt editor -- flag ) \ what this word returns there
-  dup editor-process @ 0= if 2drop false exit then
-  >r >r 0 1 r> r> ['] in-editor catch if 2drop 2drop false then ;
+: editor-is? { word editor -- flag } \ what this word returns there
+  editor editor-process @ 0= if false exit then
+  0 1 word editor ['] in-editor catch if 2drop 2drop false then ;
 : free-editor ( -- editor )
   max-editors 0 do
     i nth-editor  dup editor-process @ 0= if unloop exit then drop
@@ -16,14 +16,14 @@
   loop free-editor ;
 
 : ed-named? ( name length -- flag ) ed-name count text= ;
-: named? ( name length editor -- flag )
-  dup editor-process @ 0= if drop 2drop false exit then
-  dup >r ed-mail 2 1 ['] ed-named? r> in-editor ;
-: named-editor ( name length -- editor | 0 )
+: named? { name length editor -- flag }
+  editor editor-process @ 0= if false exit then
+  name length editor ed-mail 2 1 ['] ed-named? editor in-editor ;
+: named-editor { name length -- editor | 0 }
   max-editors 0 do
-    2dup i nth-editor ['] named? catch if drop 2drop false then
-    if 2drop i nth-editor unloop exit then
-  loop 2drop 0 ;
+    name length i nth-editor ['] named? catch if drop 2drop false then
+    if i nth-editor exit then
+  loop 0 ;
 
 : end-editor ( editor -- )
   alone dup editor-process dup @ dup if end-process else drop then  0 swap !
@@ -34,12 +34,12 @@
   >r r@ ed-mail 2 0 ['] ed-open r> in-editor ;
 : open-text ( name length -- )
   ed-separate 0= if ed-open exit then
-  2dup named-editor ?dup 0= if unused-editor then
-  dup editor-process @ >r  dup >r        \ R: process editor
-  ['] open-in catch ?dup if
-    \ A new one is of no use then.
-    r> r> if drop else end-editor then throw
-  then  r> to current-editor  r> drop ;
+  { name length | editor process }
+  name length named-editor ?dup 0= if unused-editor then to editor
+  editor editor-process @ to process
+  name length editor ['] open-in catch ?dup if
+    process 0= if editor end-editor then throw      \ a new one is of no use then
+  then editor to current-editor ;
 
 : used-editor ( -- editor )
   current-editor dup 0= abort" no text is open" ;
@@ -81,16 +81,12 @@
 : close-text ( editor -- ) dup end-editor close-window ;
 : close-job ( -- )
   close-signal closing editor-process @ ask-process if closing close-text then ;
-: ask-or-close ( editor -- )
+: ask-or-close { editor | unsaved? -- }
   \ If it cannot even say whether it has changes, there is nothing to save.
-  ['] ed-unsaved? over editor-is?        \ editor unsaved?
-  over runs-text? over busy? and or if
-    drop >r 0 0 ['] say-busy r> in-editor
-  else if
-    to closing  ['] close-job job !
-  else
-    end-editor true to closed            \ RUN-APP does the rest
-  then then ;
+  ['] ed-unsaved? editor editor-is? to unsaved?
+  editor runs-text?  unsaved? busy? and or if 0 0 ['] say-busy editor in-editor exit then
+  unsaved? if editor to closing  ['] close-job job ! exit then
+  editor end-editor  true to closed ;    \ RUN-APP does the rest
 ' ask-or-close to close-editor
 
 \ Signals: the system will stop, or the window will close. This and what follows runs in the process.

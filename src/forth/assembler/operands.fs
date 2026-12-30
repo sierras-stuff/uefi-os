@@ -12,12 +12,11 @@
 : delimiter? ( char -- flag )
   dup 33 <  over [char] , = or  over [char] [ = or
   over [char] ] = or  swap [char] ; = or ;
-: chunk ( -- text length ) \ up to a delimiter. Does not move past it.
-  source >in @ - swap >in @ + swap               \ the rest of the source
-  dup 3 >= if over c@ ''' = if over 2 + c@ ''' = if drop 3 exit then then then
-  0 begin 2dup > while
-    2 pick over + c@ delimiter? if nip exit then 1+
-  repeat nip ;
+: chunk { | text length -- text length } \ up to a delimiter. Does not move past it.
+  source >in @ /string to length to text
+  length 3 >= if text c@ ''' = text 2 + c@ ''' = and if text 3 exit then then
+  length 0 ?do text i + c@ delimiter? if text i exit then loop
+  text length ;
 
 \ ---- Operands
 
@@ -42,14 +41,14 @@ operand-bytes buffer: op1  operand-bytes buffer: op2  operand-bytes buffer: op3
 variable sign  variable terms  variable in-brackets
 variable jumping                        \ whether to accept words in Forth
 
-: resolve ( name length -- value kind | 0 )
-  2dup label-name? if find-label k-label exit then
-  2dup registers find-name if nip nip k-register exit then
-  2dup word-value if nip nip k-number exit then
+: resolve { name length -- value kind | 0 }
+  name length label-name? if name length find-label k-label exit then
+  name length registers find-name if k-register exit then
+  name length word-value if k-number exit then
   jumping @ in-brackets @ 0= and if
-    2dup find-callable ?dup if nip nip word-label k-label exit then
+    name length find-callable ?dup if word-label k-label exit then
   then
-  text>n if k-number else 0 then ;
+  name length text>n if k-number else 0 then ;
 
 \ Names in Forth can contain operators. So try the longest text first, and then
 \ what comes before the last operator in it.

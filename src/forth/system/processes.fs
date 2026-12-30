@@ -45,38 +45,43 @@ max-services service-size table: nth-service
 
 0 value caller                           \ the process that a service works for
 16 cells buffer: numbers
-: take-numbers ( n -- i*x )
-  dup >r  caller process-sp @  numbers  rot cells caller copy-from-process
-  r@ cells caller process-sp +!
-  r> begin dup while 1- dup cells numbers + @ swap repeat drop ;
+: take-numbers { n -- i*x }
+  caller process-sp @  numbers  n cells  caller copy-from-process
+  n cells caller process-sp +!
+  begin n while  -1 +to n  n cells numbers + @  repeat ;
 : give-numbers ( j*x n -- )
-  dup >r  0 ?do i cells numbers + ! loop
-  r@ cells negate caller process-sp +!
-  numbers  caller process-sp @  r> cells  caller copy-to-process ;
+  { n }
+  n 0 ?do i cells numbers + ! loop
+  n cells negate caller process-sp +!
+  numbers  caller process-sp @  n cells  caller copy-to-process ;
 
 \ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy
 \ of ours, as READ-FILE does: the process has to free it.
 
 8 constant max-borrowed
-create borrowed max-borrowed 2 * cells allot
+structure
+  cell: borrowed-text
+  cell: borrowed-pages
+end-structure borrowed-size
+max-borrowed borrowed-size table: nth-borrowed
 0 value borrowed-count
 $4000000 constant max-borrow
 : text-pages ( length -- n ) 4095 + 4096 / 1 max ;
-: borrow ( address length -- text length )
-  dup 0 max-borrow within 0= abort" that text is too long for a service"
+: borrow { address length | text entry -- text length }
+  length 0 max-borrow within 0= abort" that text is too long for a service"
   borrowed-count max-borrowed = abort" that is too much for a service"
-  dup text-pages dup pages dup 0= abort" there is not enough memory"
-  dup borrowed-count 2 * cells borrowed + !
-  swap borrowed-count 2 * 1+ cells borrowed + !  1 +to borrowed-count
-  swap 2dup >r >r  caller copy-from-process  r> r> ;
+  length text-pages pages to text  text 0= abort" there is not enough memory"
+  borrowed-count nth-borrowed to entry
+  text entry borrowed-text !  length text-pages entry borrowed-pages !  1 +to borrowed-count
+  address text length caller copy-from-process  text length ;
 : return-borrowed ( n -- ) \ all but the first n
   begin borrowed-count over > while
     -1 +to borrowed-count
-    borrowed-count 2 * cells borrowed + dup @ swap cell+ @ free-pages
+    borrowed-count nth-borrowed  dup borrowed-text @ swap borrowed-pages @ free-pages
   repeat drop ;
 
-: to-process ( text length address process -- address length )
-  rot >r >r  tuck r> r@ swap copy-to-process  r> ;
+: to-process { text length address process -- address length }
+  text address length process copy-to-process  address length ;
 : lend ( text length -- address length )
   dup text-pages caller process-pages dup 0= abort" there is not enough memory"
   caller to-process ;
@@ -85,20 +90,20 @@ $4000000 constant max-borrow
 \ what a word is started with, and for what a service returns. Each keeps only the last text.
 2048 constant mail-size
 : check-mail ( length -- length ) dup mail-size > abort" that text is too long" ;
-: mail ( text length process -- address length )
-  swap check-mail swap  dup process-mail @ swap to-process ;
+: mail { text length process -- address length }
+  text length check-mail  process process-mail @  process to-process ;
 : answer ( text length -- address length )
   check-mail  caller process-mail @ mail-size + caller to-process ;
 
 \ Carrying out a service, which can itself run another process
 
-: carry-out ( word -- )
-  find-service >r  r@ service-in @ take-numbers
-  r@ service-does @ execute  r> service-out @ give-numbers ;
+: carry-out { word | does -- }
+  word find-service to does
+  does service-in @ take-numbers  does service-does @ execute  does service-out @ give-numbers ;
 : handle-call ( process word -- )
-  alone  caller >r  borrowed-count >r  swap to caller
-  ['] carry-out catch
-  r> return-borrowed  r> to caller  throw ;
+  alone  caller borrowed-count { process word old-caller old-count }
+  process to caller  word ['] carry-out catch
+  old-count return-borrowed  old-caller to caller  throw ;
 ' handle-call call-handler !
 
 \ Making and using a process
@@ -121,9 +126,9 @@ create service-code runs-in-kernel ,
   -1 +to borrowed-count ;                \ keep it
 
 \ The same for a text of our own
-: keep-text ( address length -- text length )
-  dup text-pages pages dup 0= abort" there is not enough memory"
-  swap 2dup >r >r move  r> r> ;
+: keep-text { address length | text -- text length }
+  length text-pages pages to text  text 0= abort" there is not enough memory"
+  address text length move  text length ;
 
 \ For services that fill memory of the process
 : to-caller ( text address length -- ) caller copy-to-process ;
@@ -151,9 +156,9 @@ create service-code runs-in-kernel ,
 : on-signal ( xt -- ) true abort" only a process can get signals" ;
 : on-signal-for ( xt -- ) caller process-signal ! ;
 1 0 ' on-signal-for service-by on-signal
-: send-signal ( signal process -- flag ) \ true from one that does not care
-  dup process-signal @ dup 0= if 2drop drop true exit then
-  swap >r  1 1 rot r> in-process ;
+: send-signal { signal process | does -- flag } \ true from one that does not care
+  process process-signal @ to does  does 0= if true exit then
+  signal 1 1 does process in-process ;
 
 \ Instead of an answer, it can have the user asked, as the kernel can wait and a process cannot.
 \ The choices have a | between them. With a name, the user can also type one, for a file. The

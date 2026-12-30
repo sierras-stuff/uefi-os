@@ -96,13 +96,12 @@ variable place-start  variable place-size
   check-our-name read-directory
   find-entry dup if entry-check l@ else drop -1 then ;
 
-: our-read ( name length -- text length )
-  existing dup entry-bytes l@                  \ entry bytes
-  dup file-memory swap                         \ entry text bytes
-  2dup 4 pick entry-start l@ disk-read
-  2dup checksum 3 pick entry-check l@ <> if
-    free-file true abort" the file is damaged"
-  then rot drop ;
+: our-read { name length | found text bytes -- text length }
+  name length existing to found  found entry-bytes l@ to bytes  bytes file-memory to text
+  text bytes found entry-start l@ disk-read
+  text bytes checksum found entry-check l@ <> if
+    text bytes free-file true abort" the file is damaged"
+  then text bytes ;
 
 : our-delete ( name length -- )
   existing dup entry-size erase write-entry ;

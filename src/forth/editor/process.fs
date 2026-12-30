@@ -47,7 +47,8 @@ true value ed-separate
 0 value ed-start                         \ "editor --" prepares the variables in a new process
 : process-of ( editor -- process ) \ makes one if needed
   alone dup editor-process @ ?dup if nip exit then
-  process >r  dup 1 0 ed-start r@ in-process  r@ swap editor-process !  r> ;
+  process { editor new }
+  editor 1 0 ed-start new in-process  new editor editor-process !  new ;
 : in-editor ( i*x in out xt editor -- j*x )
   ed-separate if process-of in-process else drop nip nip execute then ;
 

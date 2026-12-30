@@ -23,20 +23,18 @@ create ed-title 60 allot
 \ The columns that are selected, with one more for the end of the line
 0 value first-shown                      \ position of column 0
 : shown-column ( position -- column ) first-shown - 0 max ed-columns min ;
-: draw-selection ( position row -- )
-  line-height * origin-y + text-y + >r
-  dup ed-left + to first-shown
-  dup line-end 1+ selection              \ position end selection-start selection-end
-  rot min -rot max                       \ to from
-  shown-column swap shown-column         \ columns
-  2dup < if
-    over - text-width  swap text-width origin-x + 16 +
-    selection-colour swap r@ 3 pick line-height box drop
-  else 2drop then r> drop ;
+: draw-selection { position row | start end -- }
+  position ed-left + to first-shown
+  selection  position line-end 1+ min shown-column to end  position max shown-column to start
+  start end < if
+    selection-colour  start text-width origin-x + 16 +  row line-height * origin-y + text-y +
+    end start - text-width line-height box
+  then ;
 
-: draw-line ( position row -- )
-  >r dup ed-left + swap line-end over - 0 max ed-columns min
-  swap ed-at swap  16 r> line-height * text-y 2 + + label ;
+: draw-line { position row | start -- }
+  position ed-left + to start
+  start ed-at  position line-end start - 0 max ed-columns min
+  16  row line-height * text-y 2 + +  label ;
 
 : draw-text-area ( -- )
   16 text-y ed-columns text-width ed-height place
@@ -50,13 +48,12 @@ create ed-title 60 allot
       dup i draw-selection  dup i draw-line  next-line
     then
   loop drop ;
-: draw-cursor ( -- )
-  cursor-line ed-top @ -  cursor-column ed-left -      \ row column, if it is visible
-  over 0 ed-rows within  over 0 ed-columns 1+ within and
-  text-focus? and blink? and if
-    accent-colour swap text-width origin-x + 15 +
-    rot line-height * origin-y + text-y +  2 line-height box
-  else 2drop then ;
+: draw-cursor { | row column -- }
+  cursor-line ed-top @ - to row  cursor-column ed-left - to column
+  row 0 ed-rows within  column 0 ed-columns 1+ within and  text-focus? and blink? and if
+    accent-colour  column text-width origin-x + 15 +  row line-height * origin-y + text-y +
+    2 line-height box
+  then ;
 
 \ What the menus do
 
@@ -65,31 +62,34 @@ create ed-title 60 allot
 : select-all ( -- ) end-step  0 to ed-mark  ed-length to ed-cursor  set-goal ;
 : start-line ( -- ) line-dialog open-ed-dialog  line-field clear-field  line-field to focus ;
 
-: file-items ( -- )
-  s" New" s" " menu-item if ed-new then
-  s" Open..." s" Ctrl-O" menu-item if key-open ed-press then
-  s" Save" s" Ctrl-S" menu-item if key-save ed-press then
-  s" Save as..." s" " menu-item if job-save-as file-job then
-  s" Run" s" Ctrl-R" menu-item if key-run ed-press then
-  s" Close" s" " menu-item if true to closed then ;
-: edit-items ( -- )
-  s" Undo" s" Ctrl-Z" menu-item if key-undo ed-press then
-  s" Redo" s" Ctrl-Y" menu-item if key-redo ed-press then
-  s" Cut" s" Ctrl-X" menu-item if key-cut ed-press then
-  s" Copy" s" Ctrl-C" menu-item if key-copy ed-press then
-  s" Paste" s" Ctrl-V" menu-item if key-paste ed-press then
-  s" Select all" s" " menu-item if select-all then ;
-: search-items ( -- )
-  s" Find..." s" Ctrl-F" menu-item if key-find ed-press then
-  s" Next" s" Ctrl-G" menu-item if key-find-next ed-press then
-  s" Previous" s" " menu-item if find-previous then
-  s" Replace..." s" Ctrl-K" menu-item if key-replace ed-press then
-  s" Go to line..." s" " menu-item if start-line then ;
+: save-as ( -- ) job-save-as file-job ;
+: ed-close ( -- ) true to closed ;
+
+items: file-items
+  ' ed-new      runs: New
+  key-open      presses: Open...|Ctrl-O
+  key-save      presses: Save|Ctrl-S
+  ' save-as     runs: Save as...
+  key-run       presses: Run|Ctrl-R
+  ' ed-close    runs: Close
+items: edit-items
+  key-undo      presses: Undo|Ctrl-Z
+  key-redo      presses: Redo|Ctrl-Y
+  key-cut       presses: Cut|Ctrl-X
+  key-copy      presses: Copy|Ctrl-C
+  key-paste     presses: Paste|Ctrl-V
+  ' select-all  runs: Select all
+items: search-items
+  key-find      presses: Find...|Ctrl-F
+  key-find-next presses: Next|Ctrl-G
+  ' find-previous runs: Previous
+  key-replace   presses: Replace...|Ctrl-K
+  ' start-line  runs: Go to line...
 : draw-menus ( -- )
   editor-frame window-width @ menu-bar
-  s" File" menu if file-items then
-  s" Edit" menu if edit-items then
-  s" Search" menu if search-items then ;
+  s" File" menu if file-items ['] ed-press menu-items then
+  s" Edit" menu if edit-items ['] ed-press menu-items then
+  s" Search" menu if search-items ['] ed-press menu-items then ;
 
 : draw-bottom ( -- ) \ the line, and a message
   s" Line" 12 text-y ed-height + 14 + label

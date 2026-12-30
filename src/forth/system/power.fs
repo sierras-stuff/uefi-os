@@ -20,46 +20,44 @@
 : aml-number ( address -- address n ) \ and moves past it. n is -1 if it is something else
   dup c@ dup 2 < if swap 1+ swap exit then
   $0a = if 1+ dup 1+ swap c@ else -1 then ;
-: off-codes-at ( address -- a b true | false )
-  dup 4 s" _S5_" text=  over 4 + c@ $12 = and 0= if drop false exit then
+: off-codes-at { address | a b -- a b true | false }
+  address 4 s" _S5_" text=  address 4 + c@ $12 = and 0= if false exit then
   \ The top two bits of the size say how many more bytes it has. The number of items follows.
-  5 + dup c@ 6 rshift + 2 +
-  aml-number swap aml-number nip
-  2dup or 0< if 2drop false else true then ;
+  5 +to address  address c@ 6 rshift 2 + +to address
+  address aml-number to a  aml-number to b  drop
+  a b or 0< if false else a b true then ;
 : map-table ( address -- table ) \ with some room, so that the search can look past the end
   dup table-header map-device table-length l@ 16 + map-device ;
-: off-codes-in ( table -- a b true | false )
-  dup table-header + swap dup table-length l@ + over max swap ?do
-    i off-codes-at if true unloop exit then
+: off-codes-in { table -- a b true | false }
+  table table-length l@ table-header max table +  table table-header + ?do
+    i off-codes-at if true exit then
   loop false ;
 \ They are nearly always in the main program, but may be in an additional one.
-: off-codes ( table -- a b true | false )
-  dup table-length l@ 148 < if 0 else dup main-program-64 @ then
-  ?dup 0= if main-program l@ else nip then
-  ?dup if map-table off-codes-in if true exit then then
-  0 begin s" SSDT" drop over acpi-table ?dup while
-    map-table off-codes-in if rot drop true exit then 1+
-  repeat drop false ;
+: off-codes { table | program n -- a b true | false }
+  table table-length l@ 148 >= if table main-program-64 @ to program then
+  program 0= if table main-program l@ to program then
+  program if program map-table off-codes-in if true exit then then
+  begin s" SSDT" drop n acpi-table ?dup while
+    map-table off-codes-in if true exit then  1 +to n
+  repeat false ;
 
 : controlled? ( port -- flag ) port-w@ 1 and 0<> ;
-: take-control ( table -- ) \ the firmware may have it until we ask
-  dup control-port-a l@ controlled? if drop exit then
-  dup enable-port l@ 0= if drop exit then
-  dup enable-value c@ over enable-port l@ port-c!
-  control-port-a l@ 300 0 do dup controlled? if leave then 10 ms loop drop ;
+: take-control { table | port -- } \ the firmware may have it until we ask
+  table control-port-a l@ to port
+  port controlled?  table enable-port l@ 0= or if exit then
+  table enable-value c@ table enable-port l@ port-c!
+  300 0 do port controlled? if leave then 10 ms loop ;
 : sleep ( code port -- )
   dup 0= if 2drop exit then
   tuck port-w@ $3c00 invert and  swap 7 and 10 lshift or  $2000 or  swap port-w! ;
 
-: (shutdown) ( -- )
-  fixed-table ?dup if
-    dup control-port-a l@ if
-      dup off-codes if                   \ table a b
-        2 pick take-control
-        2 pick control-port-b l@ rot 3 pick control-port-a l@ sleep  sleep
-        1000 ms                          \ it may take a moment
-      then
-    then drop
-  then true abort" this computer cannot be turned off by software" ;
+: (shutdown) { | table a b -- }
+  fixed-table to table
+  table if table control-port-a l@ if table off-codes if
+    to b to a  table take-control
+    a table control-port-a l@ sleep  b table control-port-b l@ sleep
+    1000 ms                              \ it may take a moment
+  then then then
+  true abort" this computer cannot be turned off by software" ;
 
 public (shutdown)

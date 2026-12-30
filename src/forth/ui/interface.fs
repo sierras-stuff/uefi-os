@@ -164,11 +164,11 @@ false value closed                       \ the x of a window was clicked
 \ desktop takes the screen back itself.
 : run-ui ( xt -- )
   check-screen
-  definition-changes @ >r  canvas? >r ui-running >r ui-word >r  ui-task @ >r
-  >r take-screen
-  begin ui-running while r@ ui-frame repeat
-  r> drop  r> ui-task !
-  r> to ui-word r> to ui-running 2 to frames-due
-  r> 0= if false capture false canvas page then
+  definition-changes @  canvas?  ui-running  ui-word  ui-task @
+  { word changes old-canvas? old-running old-word old-task }
+  take-screen
+  begin ui-running while word ui-frame repeat
+  old-task ui-task !  old-word to ui-word  old-running to ui-running  2 to frames-due
+  old-canvas? 0= if false capture false canvas page then
   \ Whatever happened in there, the line that started it defined nothing.
-  r> definition-changes ! ;
+  changes definition-changes ! ;

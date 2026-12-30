@@ -61,14 +61,13 @@ no-dialog value ed-dialog                \ the open one
 
 \ What is selected is probably what to look for, if it is short.
 false value find-fresh                   \ typing replaces what is in the field
-: start-search ( dialog -- )
-  open-ed-dialog  end-step
-  selection over - swap ed-at swap       \ text length
-  dup 1 find-size 1+ within if
-    2dup 10 count-char 0= if 2dup find-field set-field then
-  then 2drop
-  selection drop to find-from  true to find-fresh
-  find-field to focus ;
+: start-search { dialog | text length -- }
+  dialog open-ed-dialog  end-step
+  selection over - to length  dup to find-from  ed-at to text
+  length 1 find-size 1+ within if
+    text length 10 count-char 0= if text length find-field set-field then
+  then
+  true to find-fresh  find-field to focus ;
 : start-finding ( -- ) find-dialog start-search ;
 
 \ Replacing
@@ -89,21 +88,21 @@ false value find-fresh                   \ typing replaces what is in the field
   built-length over + ed-size > if nip else
     tuck built built-length + swap move then
   +to built-length ;
-: build-until ( position match -- position ) \ copies up to it, and adds the new text
-  2dup over - swap ed-at swap build  nip
-  replace-field field-text build  1 +to replaced-count  sought nip + ;
-: replace-all ( -- )
+: build-until { position match -- position } \ copies up to it, and adds the new text
+  position ed-at  match position -  build
+  replace-field field-text build  1 +to replaced-count  match sought nip + ;
+: replace-all { | start end -- }
   0 to built-length  0 to replaced-count  end-step
   sought nip 0= if s" there is nothing to look for" say exit then
-  0 match-after dup 0< if drop s" not found" say exit then
+  0 match-after to start
+  start 0< if s" not found" say exit then
   ed-size 4096 / pages to built
-  dup begin                              \ start position
-    dup match-after dup 0< 0=
-  while build-until repeat drop          \ start end
-  2dup swap - ed-length swap - built-length + ed-size > if
-    2drop s" the text would be too long" say
+  start to end
+  begin end match-after dup 0< 0= while end swap build-until to end repeat drop
+  ed-length end start - - built-length + ed-size > if
+    s" the text would be too long" say
   else
-    to ed-cursor to ed-mark
+    start to ed-mark  end to ed-cursor
     other-step new-step  built built-length ed-replace  end-step
     select-none set-goal show-cursor
     s" replaced " ed-status place-text  replaced-count n>text ed-status append-text

@@ -90,6 +90,7 @@ The task of the desktop draws it, while the command that asked waits in the firs
 <h3>Menus in windows</h3>
 <p><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a> has menus for any window. While one is open, <a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is over another window, <a href="source/src/forth/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so
 the widgets below do not react. That window does not exist. It is the address of the real one plus one.</p>
+<p>The menus of the editor are lists such as <a href="source/src/forth/editor/window.fs.html#edit-items"><code>edit-items</code></a>. Most items stand for a key, so the menu and the keyboard always do the same.</p>
 <p>The list of applications counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
 <a href="words.html#drop-app"><code>drop-app</code></a> takes it off the menu.</p>
 <h3>Two tasks</h3>
@@ -185,8 +186,8 @@ the file itself, but types the command for it in the Forth window.</p>
 <ul>
 <li><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> gets a page from a server over a <a href="network.html#connections">connection</a>.
 <a href="source/src/forth/web/fetch.fs.html#follow-link"><code>follow-link</code></a> makes a full address out of a link, which can leave out what it has in common with the page it is on.</li>
-<li><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> decides what
-a tag does. There is no tree of elements as in a real browser, so mistakes in a page can only change how it looks. All characters are in one block of
+<li><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up what
+a tag does. A line such as <code>' break-line for-tags: br</code> says which word that is. There is no tree of elements as in a real browser, so mistakes in a page can only change how it looks. All characters are in one block of
 memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</li>
 <li><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
 page stays until the new one has arrived, and after an error.</li>

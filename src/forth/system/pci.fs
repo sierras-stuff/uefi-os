@@ -26,11 +26,10 @@
   repeat nip ;
 
 \ The address of one of its six areas of registers, or 0 if that consists of ports
-: device-area ( device n -- address | 0 )
-  4 * 16 + 2dup pci@                     \ device offset low-half
-  dup 1 and if 2drop drop 0 exit then
-  dup 4 and if -rot 4 + pci@ 32 lshift swap else nip nip 0 swap then
-  -16 and or ;
+: device-area { device n | low -- address | 0 }
+  n 4 * 16 + to n  device n pci@ to low
+  low 1 and if 0 exit then
+  low -16 and  low 4 and if device n 4 + pci@ 32 lshift or then ;
 \ The upper half of this setting has the status, which does not change if zeros are written.
 : enable-device ( device -- ) \ lets it answer and access memory
   dup 4 pci@ $ffff and 6 or  swap 4 pci! ;

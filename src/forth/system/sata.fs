@@ -58,11 +58,9 @@ $78000000 constant event-trouble
 
 5000 constant patience-ms
 : too-late? ( start -- flag ) uptime swap - patience-ms > ;
-: wait-until-clear ( bits address -- flag )
-  uptime >r
-  begin 2dup l@ and while
-    r@ too-late? if r> drop 2drop false exit then
-  repeat r> drop 2drop true ;
+: wait-until-clear { bits address | start -- flag }
+  uptime to start
+  begin address l@ bits and while  start too-late? if false exit then  repeat true ;
 
 : stop-port ( port -- stopped? )
   port-command
