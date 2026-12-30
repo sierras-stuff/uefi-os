@@ -4,6 +4,7 @@
 #include "console.h"
 #include "cpu.h"
 #include "forth.h"
+#include "disk.h"
 #include "graphics.h"
 #include "memory.h"
 #include "mouse.h"
@@ -63,6 +64,12 @@ void kernel_main(const struct boot_info *info)
     interrupts_on();
     sleep_ms(20);               /* Hangs here if the timer does not work. */
     kprintf("timer: running\n");
+
+    disk_init();
+    if (disk_sectors())
+        kprintf("disk: %lu KiB\n", disk_sectors() / 2);
+    else
+        kprintf("disk: none\n");
 
     graphics_init(&info->fb);
     forth_start(info);

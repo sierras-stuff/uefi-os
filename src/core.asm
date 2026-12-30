@@ -4,6 +4,7 @@ global core_start:data hidden
 global core_end:data hidden
 core_start:
     incbin "src/core.fs"
+    incbin "src/files.fs"
     incbin "src/ui.fs"
     incbin "src/gui.fs"
 core_end:

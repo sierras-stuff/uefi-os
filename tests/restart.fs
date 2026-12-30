@@ -1,0 +1,16 @@
+\ Typed into the prompt after a restart, to check that the files are still there.
+T{ 1 -> 1 }T
+\ expect: error: T{ is not defined
+load tester
+load fruit
+T{ apples @ more three -> 0 1 3 }T
+load window-file
+T{ from-window -> 77 }T
+T{ s" big" read-file over @ -rot free-file -> 9 }T
+\ Nothing that STARTUP defines is part of the program, but what LOAD added is.
+new
+load fruit
+T{ program-text nip s" fruit" read-file dup -rot free-file = -> true }T
+load self
+\ expect: error: kernel stack overflow
+: report cr failures @ if failures @ . ." TESTS FAILED" else tests @ . ." tests passed" then cr ; report

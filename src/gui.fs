@@ -102,7 +102,7 @@ window: forth-frame
 : run-line ( text length -- )
   2dup type space
   ui-word >r ui-running >r
-  ['] evaluate catch
+  ['] interpret-line catch
   if r> to ui-running r> to ui-word clear-stack
   else r> r> 2drop  state @ if ."  compiled" else ."  ok" then cr then
   2 to frames-due ;

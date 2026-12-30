@@ -8,6 +8,10 @@ QEMU    := qemu-system-x86_64
 OVMF_CODE ?= /usr/share/qemu/edk2-x86_64-code.fd
 OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 
+# The disk that the OS saves files on. It is created if it does not exist, and
+# "make clean" leaves it alone.
+DISK ?= disk.img
+
 B := build
 
 # No SSE (interrupt handlers do not save it) and no red zone (interrupts would
@@ -33,11 +37,17 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 .PHONY: all run test clean
 all: $(EFI)
 
-run: $(EFI) $(B)/vars.fd
-	$(QEMU) $(QEMUFLAGS) -serial stdio
+run: $(EFI) $(B)/vars.fd $(DISK)
+	$(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) -serial stdio
+
+$(DISK):
+	tools/make-disk.sh $@
 
 test: $(EFI) $(B)/vars.fd
-	QEMU="$(QEMU)" tools/boot-test.sh $(B)/serial.log $(QEMUFLAGS)
+	rm -f $(B)/test-disk.img
+	tools/make-disk.sh $(B)/test-disk.img 1M
+	QEMU="$(QEMU)" tools/boot-test.sh $(B)/serial.log $(QEMUFLAGS) \
+	    -drive format=raw,file=$(B)/test-disk.img
 
 $(EFI): $(B)/kernel.elf
 	@mkdir -p $(@D)
@@ -54,7 +64,7 @@ $(B)/%.o: src/%.c Makefile | $(B)
 $(B)/%.asm.o: src/%.asm Makefile | $(B)
 	$(NASM) -f elf64 -g -o $@ $<
 
-$(B)/core.asm.o: src/core.fs src/ui.fs src/gui.fs
+$(B)/core.asm.o: src/core.fs src/files.fs src/ui.fs src/gui.fs
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

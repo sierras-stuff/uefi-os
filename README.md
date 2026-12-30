@@ -41,6 +41,32 @@ Numbers are decimal unless they start with `$` (hexadecimal) or `%` (binary).
 program. A mistake, even a bad memory access, returns you to the prompt and
 clears the stack. Programs can handle errors themselves with `catch` and `throw`.
 
+### Saving your work
+
+The OS remembers every line you enter that defines something. `save` writes
+those lines to a file, and `load` runs them again, for example after a restart.
+
+| Command | |
+|---|---|
+| `save name` | Save the program. Later, just `save` is enough |
+| `load name` | Run a file and add it to the program |
+| `program` | Show what `save` would write |
+| `new` | Start an empty program. Words already defined keep working |
+| `files`, `view name`, `delete name` | List, show and delete files |
+
+A file called `startup` runs by itself when the OS starts. To protect your work,
+`save` refuses to replace a file that you did not load or save before.
+
+Lines that only change something, such as `5 count !`, are not saved, so put them
+in a definition if a program needs them. `read-file` and `write-file` in
+`src/files.fs` let programs use files for anything else.
+
+`make run` keeps the files in `disk.img`, which it creates when it is missing.
+`make clean` does not delete it. To use another image, run
+`make run DISK=other.img`.
+
+### Hardware
+
 These words reach the system itself:
 
 | Words | Purpose |
@@ -53,6 +79,7 @@ These words reach the system itself:
 | `map-device ( address size -- address )` | Make device registers accessible |
 | `screen screen-width screen-height screen-stride` | The framebuffer, 32 bits per pixel |
 | `uptime ( -- ms )`, `ms ( n -- )` | Time since boot, and waiting |
+| `disk-read`, `disk-write ( address bytes sector -- )`, `disk-size ( -- sectors )` | The disk, below the level of files. Overwriting sectors 0 to 16 loses all files |
 | `reboot` | Restart the computer |
 
 The core is `src/forth.c`. The rest of the language, including `if` and `do`,
@@ -161,9 +188,19 @@ Characters typed on the keyboard (`src/keyboard.c`) and received on the serial
 port (`src/serial.c`) go into one queue (`src/input.c`). `src/ps2.c` serves both
 the keyboard and the mouse.
 
+## Disk
+
+`src/disk.c` drives SATA disks through an AHCI controller, which `src/pci.c`
+finds. It only uses a disk that starts with the signature that
+`tools/make-disk.sh` writes, so other disks in a computer are safe. The file
+system is in `src/files.fs`: a directory of up to 128 files, each in consecutive
+sectors and with a checksum. Saving writes the new version next to the old one
+and then switches over, so a crash in between does not lose the file.
+
 ## Current limits
 
-- Programs you type are lost at shutdown: there is no disk or file support.
+- The host cannot read the files in `disk.img`, because the format is our own.
+- NVMe and USB disks are not supported.
 - Forth has full access to the machine. Reading or writing the wrong address can
   still crash the kernel, if that address is one the kernel uses.
 - Only PS/2 keyboards, with a US layout, and PS/2 mice work. There is no USB

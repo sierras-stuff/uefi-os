@@ -1,17 +1,18 @@
 #!/bin/sh
-# Boots the OS without a display, types tests/forth.fs into it over the serial
-# port, and checks what comes back. Usage: boot-test.sh LOG QEMU-FLAGS...
-tests=$(dirname "$0")/../tests/forth.fs
-log=$1
+# Boots the OS without a display, types tests into it over the serial port, and
+# checks what comes back. A second start checks that saved files are still there.
+# Usage: boot-test.sh LOG QEMU-FLAGS...
+directory=$(dirname "$0")/../tests
+first_log=$1
 shift
-: >"$log"
+qemu=
 
 # Waits up to 30 seconds for a line that matches a pattern.
 wait_for() {
     tries=0
     while ! grep -q "$1" "$log"; do
         # Exception reports and kernel panics end with this line.
-        grep -q '^System halted' "$log" && return 1
+        grep -q '^System halted\|^[0-9]* *TESTS FAILED' "$log" && return 1
         [ $tries -lt 300 ] || return 1
         sleep 0.1
         tries=$((tries + 1))
@@ -21,7 +22,7 @@ wait_for() {
 type_tests() {
     wait_for '^Forth is ready' || return
     cat "$tests"
-    wait_for '^[0-9]* \(tests passed\|TESTS FAILED\)' || return
+    wait_for '^[0-9]* tests passed\|TESTS FAILED' || return
     # Ctrl-C has to stop an endless loop.
     printf ': spin begin again ;\nspin\n'
     sleep 0.5
@@ -31,27 +32,44 @@ type_tests() {
     wait_for '^still alive'
 }
 
+stop() {
+    [ -z "$qemu" ] || { kill "$qemu"; wait "$qemu"; } 2>/dev/null
+    qemu=
+}
+trap stop EXIT
+
 fail() {
-    echo "FAIL: $1. Full output: $log"
+    echo "FAIL: $tests: $1. Full output: $log"
     tail -n 20 "$log"
     exit 1
 }
 
-type_tests | "${QEMU:-qemu-system-x86_64}" "$@" -display none -monitor none \
-    -serial stdio >"$log" 2>"$log.errors" &
-qemu=$!
-trap 'kill $qemu 2>/dev/null' EXIT
+# run TESTS LOG QEMU-FLAGS...
+run() {
+    tests=$1
+    log=$2
+    shift 2
+    : >"$log"
 
-wait_for '^Forth is ready' || fail "did not boot"
-wait_for '^[0-9]* tests passed' || fail "Forth tests did not pass"
-sed -n 's/^\\ expect: //p' "$tests" | while IFS= read -r expected; do
-    tr -d '\r' <"$log" | grep -qxF -- "$expected" ||
-        { echo "missing: $expected"; exit 1; }
-done || fail "an expected line did not appear"
-# An error that nobody expected may have skipped the rest of a test.
-[ "$(grep -c '^error: ' "$log")" = "$(grep -c '^\\ expect: error: ' "$tests")" ] ||
-    fail "there were unexpected errors: $(grep '^error: ' "$log")"
-wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
+    type_tests | "${QEMU:-qemu-system-x86_64}" "$@" -display none \
+        -monitor none -serial stdio >"$log" 2>"$log.errors" &
+    qemu=$!
 
-echo "PASS: $(tr -d '\r' <"$log" | grep '^[0-9]* tests passed')," \
-     "errors and Ctrl-C handled"
+    wait_for '^Forth is ready' || fail "did not boot"
+    wait_for '^[0-9]* tests passed' || fail "Forth tests did not pass"
+    sed -n 's/^\\ expect: //p' "$tests" | while IFS= read -r expected; do
+        tr -d '\r' <"$log" | grep -qxF -- "$expected" ||
+            { echo "missing: $expected"; exit 1; }
+    done || fail "an expected line did not appear"
+    # An error that nobody expected may have skipped the rest of a test.
+    [ "$(grep -c '^error: ' "$log")" = \
+      "$(grep -c '^\\ expect: error: ' "$tests")" ] ||
+        fail "there were unexpected errors: $(grep '^error: ' "$log")"
+    wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
+    stop
+    echo "PASS: $(basename "$tests"):" \
+         "$(tr -d '\r' <"$log" | grep '^[0-9]* tests passed')"
+}
+
+run "$directory/forth.fs" "$first_log" "$@"
+run "$directory/restart.fs" "$first_log.restart" "$@"

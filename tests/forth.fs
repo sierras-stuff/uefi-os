@@ -6,6 +6,10 @@ variable failures  variable tests  variable start  variable got  create saved 25
 : failed 1 failures +! cr ." wrong result in test " tests @ . ;
 : }T depth start @ - got @ <> if failed else true got @ 0 ?do swap saved i cells + @ = and loop 0= if failed then then begin depth start @ > while drop repeat ;
 
+\ The second test, after a restart, loads these words from the disk.
+save tester
+new
+
 \ Stack and arithmetic
 T{ 1 2 swap -> 2 1 }T
 T{ 1 2 over -> 1 2 1 }T
@@ -149,6 +153,7 @@ false canvas page
 
 \ The interpreter window. What follows is typed into its text field.
 variable frames
+new
 gui
 \ In the window now.
 6 7 * .
@@ -172,8 +177,80 @@ drop
 T{ app-count frames @ 0> ' faulty opened? -> 2 true false }T
 gui
 \ expect: gui The GUI is already running.
+new
+: from-window 77 ;
+save window-file
 close-ui
 T{ canvas? ui-running depth start @ - -> false false 2 }T
+
+\ Files
+: text$ s" The quick brown fox" ;
+T{ text$ s" fox" write-file s" FOX" read-file 2dup text$ text= -rot free-file -> true }T
+T{ s" " s" empty" write-file s" empty" read-file dup -rot free-file -> 0 }T
+\ A file larger than the buffer of the disk driver, and not a round number.
+create big 200003 allot
+: fill-big 200003 0 do i 7 * i 8 rshift xor big i + c! loop ; fill-big
+T{ big 200003 s" big" write-file s" big" read-file 2dup big 200003 text= -rot free-file -> true }T
+\ Replacing a file, and using the space of deleted ones again. The disk has room
+\ for five of these.
+: replace 10 0 do i big ! big 200003 s" big" write-file loop ; replace
+T{ s" big" read-file over @ -rot free-file -> 9 }T
+T{ big 200003 s" big5" write-file big 200003 s" big2" write-file big 200003 s" big3" write-file big 200003 s" big4" write-file s" big4" file-exists? -> true }T
+big 200003 s" big6" write-file
+\ expect: error: the disk is full
+T{ s" big6" file-exists? s" big" file-exists? -> false true }T
+delete big2
+delete big3
+delete big4
+delete big5
+T{ s" big3" file-exists? -> false }T
+view missing
+\ expect: error: there is no file of that name
+text$ s" " write-file
+\ expect: error: a file needs a name of 1 to 47 characters
+: many 200 0 do s" x" i n>text write-file loop ; many
+\ expect: error: there are too many files
+: clean 200 0 do i n>text file-exists? if i n>text delete-file then loop ; clean
+0 1 disk-size disk-read
+\ expect: error: cannot read from the disk
+\ Damage a file behind the back of the file system.
+s" oops" s" bad" write-file
+s" oopz" s" bad" existing entry-start l@ disk-write
+view bad
+\ expect: error: the file is damaged
+delete bad
+
+\ Saving a program keeps the lines that define something, and only those.
+new
+save nothing
+\ expect: error: there is no program to save
+variable apples
+5 apples !
+: basket ( -- n )
+  \ a comment
+  apples @ 2 *
+  ;
+: wrong 1
+  nonsense6 ;
+\ expect: error: nonsense6 is not defined
+2 basket . drop
+: now! 7 ;
+immediate
+T{ basket -> 10 }T
+save fruit
+: expected s" variable apples: basket ( -- n )  \ a comment  apples @ 2 *  ;: now! 7 ;immediate" ;
+: without-newlines 0 -rot over + swap ?do i c@ 10 <> if i c@ over big + c! 1+ then loop big swap ;
+T{ s" fruit" read-file 2dup without-newlines expected text= -rot free-file -> true }T
+new
+: other ;
+save fruit
+\ expect: error: that file exists already; load or delete it first
+new
+load fruit
+: more basket 1+ ;
+save
+s" 3 constant three" s" startup" write-file
+: self s" load self" ; self s" self" write-file
 
 \ Mistakes must be reported and must leave a working prompt.
 drop

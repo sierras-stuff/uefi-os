@@ -99,6 +99,10 @@ variable leaves
   16 +loop
   r> base ! ;
 
+\ Reports an error if the flag is true.
+: abort"  postpone if postpone s" postpone error postpone then
+          ; immediate compile-only
+
 \ Graphics. Colours are $rrggbb.
 
 : pixel   ( colour x y -- ) 1 1 box ;

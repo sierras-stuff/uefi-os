@@ -14,6 +14,7 @@
 #include "apic.h"
 #include "console.h"
 #include "cpu.h"
+#include "disk.h"
 #include "forth.h"
 #include "graphics.h"
 #include "input.h"
@@ -41,7 +42,12 @@ struct word {
     cell body[];
 };
 
-enum { STACK_PAGES = 4, DICTIONARY_PAGES = 4096, LINE_SIZE = 256 };
+enum {
+    STACK_PAGES = 4,
+    DICTIONARY_PAGES = 4096,
+    PROGRAM_PAGES = 256,
+    LINE_SIZE = 256,
+};
 
 /* core.asm */
 extern const char core_start[], core_end[];
@@ -70,6 +76,13 @@ static bool defining;
 static struct word *latest_before;
 static uint8_t *here_before;
 static cell *sp_before;
+
+/* The program: every line entered at a prompt that defined something. Lines of
+ * a definition count only once it is finished. */
+static char *program;
+static cell program_length, program_finished;
+static ucell definition_changes;    /* Counts additions to the dictionary. */
+static bool line_is_in_program;     /* LOAD has already added it. */
 
 /* ---- Stacks. The accesses are volatile so that each one really happens, and
  * can fault, before the stack pointer is used again. */
@@ -104,6 +117,7 @@ struct catcher {
     cell **ip;
     const char *source;
     cell source_length, source_position;
+    ucell definition_changes;
 };
 static struct catcher *catcher;
 static cell thrown;
@@ -125,6 +139,7 @@ static void forget_unfinished_definition(void)
 static _Noreturn void throw(cell code)
 {
     forget_unfinished_definition();
+    program_length = program_finished;
     input_interrupted = false;
     cpu_set_fault_handler(on_fault);
 
@@ -225,6 +240,7 @@ static void allot(cell size)
     if (size < dictionary - here)
         fail("cannot release that much");
     here += size;
+    definition_changes++;
 }
 
 static void align_here(void)
@@ -263,17 +279,23 @@ static char lower(char c)
     return c >= 'A' && c <= 'Z' ? c + 32 : c;
 }
 
+static bool same_text(const char *a, cell length_a,
+                      const char *b, cell length_b)
+{
+    if (length_a != length_b)
+        return false;
+    for (cell i = 0; i < length_a; i++)
+        if (lower(a[i]) != lower(b[i]))
+            return false;
+    return true;
+}
+
 static struct word *find(const char *name, cell length)
 {
-    for (struct word *w = latest; w; w = w->previous) {
-        if (w->length != length || (w->flags & HIDDEN))
-            continue;
-        cell i = 0;
-        while (i < length && lower(w->name[i]) == lower(name[i]))
-            i++;
-        if (i == length)
+    for (struct word *w = latest; w; w = w->previous)
+        if (!(w->flags & HIDDEN) &&
+            same_text(w->name, w->length, name, length))
             return w;
-    }
     return NULL;
 }
 
@@ -621,8 +643,10 @@ WORD(w_does_run)
     ip = (cell **)rpop();
 }
 WORD(w_does)      { compile(w_does_run); }
-WORD(w_immediate) { latest->flags |= IMMEDIATE; }
-WORD(w_compile_only) { latest->flags |= COMPILE_ONLY; }
+WORD(w_immediate) { latest->flags |= IMMEDIATE;
+                    definition_changes++; }
+WORD(w_compile_only) { latest->flags |= COMPILE_ONLY;
+                       definition_changes++; }
 WORD(w_left_bracket)  { compiling = false; }
 WORD(w_right_bracket) { compiling = true; }
 WORD(w_recurse)   { comma((cell)latest); }
@@ -725,6 +749,25 @@ WORD(w_s_quote)
         push((cell)text);
         push(length);
     }
+}
+
+WORD(w_parse_name)
+{
+    cell length;
+    const char *name = parse_name(&length);
+
+    push((cell)name);
+    push(length);
+}
+/* Compares two texts, taking upper and lower case as the same. */
+WORD(w_text_equal)
+{
+    cell length_b = pop();
+    const char *b = (const char *)pop();
+    cell length_a = pop();
+    const char *a = (const char *)pop();
+
+    push(-(cell)same_text(a, length_a, b, length_b));
 }
 
 /* Variables of the system */
@@ -879,6 +922,32 @@ WORD(w_screen)        { push((cell)display->pixels); }
 WORD(w_screen_width)  { push(display->width); }
 WORD(w_screen_height) { push(display->height); }
 WORD(w_screen_stride) { push(display->stride); }
+
+/* Disk. Sizes are in bytes, and the place on the disk is a sector number. */
+WORD(w_disk_size) { push(disk_sectors()); }
+WORD(w_disk_read)
+{
+    cell sector = pop(), size = pop();
+    if (!disk_read((void *)pop(), size, sector))
+        fail("cannot read from the disk");
+}
+WORD(w_disk_write)
+{
+    cell sector = pop(), size = pop();
+    if (!disk_write((const void *)pop(), size, sector))
+        fail("cannot write to the disk");
+}
+WORD(w_checksum)
+{
+    cell length = pop();
+    const volatile uint8_t *text = (const volatile uint8_t *)pop();
+    uint32_t hash = 2166136261u;        /* FNV-1a */
+
+    for (cell i = 0; i < length; i++)
+        hash = (hash ^ text[i]) * 16777619u;
+    push(hash);
+}
+
 WORD(w_reboot)        { cpu_reset(); }
 
 /* ---- Outer interpreter */
@@ -929,6 +998,62 @@ static void evaluate(const char *text, cell length)
 }
 
 WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
+
+static void add_to_program(const char *text, cell length)
+{
+    if (length > PROGRAM_PAGES * (cell)PAGE_SIZE - program_length)
+        fail("the program is too long to be saved");
+    memmove(program + program_length, text, length);
+    program_length += length;
+}
+
+/* Runs a line from a prompt, and adds it to the program if it belongs there. */
+static void interpret_line(const char *line, cell length)
+{
+    ucell changes_before = definition_changes;
+    bool was_compiling = compiling;
+
+    line_is_in_program = false;
+    evaluate(line, length);
+
+    if (!line_is_in_program && (was_compiling || compiling ||
+                                definition_changes != changes_before)) {
+        add_to_program(line, length);
+        add_to_program("\n", 1);
+    }
+    if (!compiling)
+        program_finished = program_length;
+    /* The line may itself have been run by one, such as GUI. That one did not
+     * define anything. */
+    definition_changes = changes_before;
+    line_is_in_program = true;
+}
+
+WORD(w_interpret_line)
+{
+    cell length = pop();
+    interpret_line((const char *)pop(), length);
+}
+WORD(w_program_text)  { push((cell)program); push(program_finished); }
+WORD(w_clear_program) { program_length = program_finished = 0; }
+WORD(w_add_to_program)
+{
+    cell length = pop();
+    add_to_program((const char *)pop(), length);
+    line_is_in_program = true;
+}
+
+WORD(w_error)
+{
+    cell length = pop();
+    const char *message = (const char *)pop();
+
+    begin_error();
+    kprintf("error: ");
+    print(message, length);
+    kprintf("\n");
+    throw(THROW_ERROR);
+}
 WORD(w_abort)    { throw(THROW_ERROR); }
 
 /* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
@@ -938,6 +1063,7 @@ WORD(w_catch)
     struct catcher new = {
         .previous = catcher, .sp = sp, .rp = rp, .ip = ip, .source = source,
         .source_length = source_length, .source_position = source_position,
+        .definition_changes = definition_changes,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
@@ -953,6 +1079,7 @@ WORD(w_catch)
         source = catcher->source;
         source_length = catcher->source_length;
         source_position = catcher->source_position;
+        definition_changes = catcher->definition_changes;
         catcher = catcher->previous;
         push(thrown);
     }
@@ -964,7 +1091,8 @@ WORD(w_throw)
 
     if (!code)
         return;
-    if (!catcher) {
+    /* Our own codes mean that the error was reported when it happened. */
+    if (!catcher && code != THROW_ERROR && code != THROW_INTERRUPTED) {
         begin_error();
         kprintf("error: nothing caught %ld\n", (long)code);
     }
@@ -1021,6 +1149,10 @@ static struct word primitives[] = {
     I("\\", w_backslash), I("(", w_paren), P("parse", w_parse),
     P("char", w_char), I("s\"", w_s_quote), C("(s\")", w_string_run),
     P("state", w_state), P("base", w_base), P(">in", w_to_in),
+    P("parse-name", w_parse_name), P("text=", w_text_equal),
+    P("error", w_error), P("interpret-line", w_interpret_line),
+    P("program-text", w_program_text), P("clear-program", w_clear_program),
+    P("add-to-program", w_add_to_program),
     P("evaluate", w_evaluate), P("abort", w_abort),
     P("catch", w_catch), P("throw", w_throw),
 
@@ -1043,6 +1175,8 @@ static struct word primitives[] = {
     P("pages-free", w_pages_free), P("map-device", w_map_device),
     P("screen", w_screen), P("screen-width", w_screen_width),
     P("screen-height", w_screen_height), P("screen-stride", w_screen_stride),
+    P("disk-size", w_disk_size), P("disk-read", w_disk_read),
+    P("disk-write", w_disk_write), P("checksum", w_checksum),
     P("reboot", w_reboot),
 };
 enum { PRIMITIVE_COUNT = sizeof(primitives) / sizeof(primitives[0]) };
@@ -1064,7 +1198,7 @@ static _Noreturn void prompt(void)
     for (;;) {
         cell length = read_line(line, sizeof(line));
 
-        evaluate(line, length);
+        interpret_line(line, length);
         kprintf(compiling ? " compiled\n" : " ok\n");
     }
 }
@@ -1106,6 +1240,10 @@ void forth_start(const struct boot_info *info)
     dictionary_end = dictionary + DICTIONARY_PAGES * PAGE_SIZE;
     here = dictionary;
 
+    program = pages_alloc(PROGRAM_PAGES);
+    if (!program)
+        panic("forth: out of memory");
+
     for (int i = 0; i < PRIMITIVE_COUNT; i++) {
         primitives[i].previous = latest;
         latest = &primitives[i];
@@ -1114,5 +1252,7 @@ void forth_start(const struct boot_info *info)
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
     kprintf("\nForth is ready. Type words for a list of commands, or gui.\n");
+    static const char startup[] = "run-startup";
+    evaluate(startup, sizeof(startup) - 1);
     prompt();
 }
