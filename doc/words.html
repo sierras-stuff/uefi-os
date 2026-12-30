@@ -73,7 +73,7 @@
 <tr id="2drop"><td><a href="source/src/forth/words/stack.asm.html#2drop"><code>2drop</code></a></td><td><code>a b --</code></td><td>Remove two</td></tr>
 <tr id="2swap"><td><a href="source/src/forth/core.fs.html#2swap"><code>2swap</code></a></td><td><code>a b c d -- c d a b</code></td><td>Exchange two pairs</td></tr>
 <tr id="2over"><td><a href="source/src/forth/core.fs.html#2over"><code>2over</code></a></td><td><code>a b c d -- a b c d a b</code></td><td>Copy the second pair</td></tr>
-<tr id="depth"><td><a href="source/src/forth/words/stack.asm.html#depth"><code>depth</code></a></td><td><code>-- n</code></td><td>Number of items on the stack</td></tr>
+<tr id="depth"><td><a href="source/src/forth/kernel.fs.html#depth"><code>depth</code></a></td><td><code>-- n</code></td><td>Number of items on the stack</td></tr>
 <tr id=".s"><td><a href="source/src/forth/system/numbers.fs.html#.s"><code>.s</code></a></td><td><code>--</code></td><td>Show the stack without changing it</td></tr>
 <tr id="&gt;r"><td><a href="source/src/forth/words/stack.asm.html#%3Er"><code>&gt;r</code></a></td><td><code>n --</code></td><td>Move to the return stack. Take it back before the definition ends</td></tr>
 <tr id="r&gt;"><td><a href="source/src/forth/words/stack.asm.html#r%3E"><code>r&gt;</code></a></td><td><code>-- n</code></td><td>Move back from there</td></tr>
@@ -90,8 +90,8 @@
 <tr id="/mod"><td><a href="source/src/forth/core.fs.html#%2Fmod"><code>/mod</code></a></td><td><code>a b -- remainder a/b</code></td><td></td></tr>
 <tr id="u/"><td><a href="source/src/forth/words/arithmetic.asm.html#u%2F"><code>u/</code></a></td><td><code>a b -- a/b</code></td><td>Without signs</td></tr>
 <tr id="umod"><td><a href="source/src/forth/words/arithmetic.asm.html#umod"><code>umod</code></a></td><td><code>a b -- remainder</code></td><td>Without signs</td></tr>
-<tr id="*/"><td><a href="source/src/forth/core.fs.html#%2A%2F"><code>*/</code></a></td><td><code>a b c -- a*b/c</code></td><td>The product can have 128 bits</td></tr>
-<tr id="*/mod"><td><a href="source/src/forth/words/arithmetic.asm.html#%2A%2Fmod"><code>*/mod</code></a></td><td><code>a b c -- remainder a*b/c</code></td><td>The same with the remainder</td></tr>
+<tr id="*/"><td><a href="source/src/forth/system/code-words.fs.html#%2A%2F"><code>*/</code></a></td><td><code>a b c -- a*b/c</code></td><td>The product can have 128 bits</td></tr>
+<tr id="*/mod"><td><a href="source/src/forth/system/code-words.fs.html#%2A%2Fmod"><code>*/mod</code></a></td><td><code>a b c -- remainder a*b/c</code></td><td>The same with the remainder</td></tr>
 <tr id="1+"><td><a href="source/src/forth/core.fs.html#1%2B"><code>1+</code></a></td><td><code>n -- n+1</code></td><td></td></tr>
 <tr id="1-"><td><a href="source/src/forth/core.fs.html#1-"><code>1-</code></a></td><td><code>n -- n-1</code></td><td></td></tr>
 <tr id="2*"><td><a href="source/src/forth/core.fs.html#2%2A"><code>2*</code></a></td><td><code>n -- n*2</code></td><td></td></tr>
@@ -135,10 +135,10 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="@"><td><a href="source/src/forth/words/memory.asm.html#%40"><code>@</code></a></td><td><code>address -- n</code></td><td>Read 64 bits</td></tr>
 <tr id="!"><td><a href="source/src/forth/words/memory.asm.html#%21"><code>!</code></a></td><td><code>n address --</code></td><td>Write 64 bits</td></tr>
-<tr id="net-w@"><td><a href="source/src/forth/words/memory.asm.html#net-w%40"><code>net-w@</code></a></td><td><code>address -- n</code></td><td>Read two bytes with the highest one first, as in the messages of a network</td></tr>
-<tr id="net-w!"><td><a href="source/src/forth/words/memory.asm.html#net-w%21"><code>net-w!</code></a></td><td><code>n address --</code></td><td></td></tr>
-<tr id="net-l@"><td><a href="source/src/forth/words/memory.asm.html#net-l%40"><code>net-l@</code></a></td><td><code>address -- n</code></td><td>The same for four bytes</td></tr>
-<tr id="net-l!"><td><a href="source/src/forth/words/memory.asm.html#net-l%21"><code>net-l!</code></a></td><td><code>n address --</code></td><td></td></tr>
+<tr id="net-w@"><td><a href="source/src/forth/system/code-words.fs.html#net-w%40"><code>net-w@</code></a></td><td><code>address -- n</code></td><td>Read two bytes with the highest one first, as in the messages of a network</td></tr>
+<tr id="net-w!"><td><a href="source/src/forth/system/code-words.fs.html#net-w%21"><code>net-w!</code></a></td><td><code>n address --</code></td><td></td></tr>
+<tr id="net-l@"><td><a href="source/src/forth/system/code-words.fs.html#net-l%40"><code>net-l@</code></a></td><td><code>address -- n</code></td><td>The same for four bytes</td></tr>
+<tr id="net-l!"><td><a href="source/src/forth/system/code-words.fs.html#net-l%21"><code>net-l!</code></a></td><td><code>n address --</code></td><td></td></tr>
 <tr id="+!"><td><a href="source/src/forth/words/memory.asm.html#%2B%21"><code>+!</code></a></td><td><code>n address --</code></td><td>Add to the number there</td></tr>
 <tr id="c@"><td><a href="source/src/forth/words/memory.asm.html#c%40"><code>c@</code></a></td><td><code>address -- byte</code></td><td>Read 8 bits</td></tr>
 <tr id="c!"><td><a href="source/src/forth/words/memory.asm.html#c%21"><code>c!</code></a></td><td><code>byte address --</code></td><td></td></tr>
@@ -158,9 +158,9 @@
 <tr id="bounds"><td><a href="source/src/forth/core.fs.html#bounds"><code>bounds</code></a></td><td><code>address length -- end address</code></td><td>For <code>do</code>, to go through some memory</td></tr>
 <tr id="count"><td><a href="source/src/forth/core.fs.html#count"><code>count</code></a></td><td><code>address -- text length</code></td><td>For a text that starts with its length in one byte</td></tr>
 <tr id="place-text"><td><a href="source/src/forth/core.fs.html#place-text"><code>place-text</code></a></td><td><code>text length address --</code></td><td>Stores such a text</td></tr>
-<tr id="pages"><td><a href="source/src/forth/words/hardware.asm.html#pages"><code>pages</code></a></td><td><code>n -- address</code></td><td>Allocate pages of 4 KiB. The address is 0 if there are none</td></tr>
-<tr id="free-pages"><td><a href="source/src/forth/words/hardware.asm.html#free-pages"><code>free-pages</code></a></td><td><code>address n --</code></td><td>Give them back</td></tr>
-<tr id="pages-free"><td><a href="source/src/forth/words/hardware.asm.html#pages-free"><code>pages-free</code></a></td><td><code>-- n</code></td><td>Number of free pages</td></tr>
+<tr id="pages"><td><a href="source/src/forth/kernel.fs.html#pages"><code>pages</code></a></td><td><code>n -- address</code></td><td>Allocate pages of 4 KiB. The address is 0 if there are none</td></tr>
+<tr id="free-pages"><td><a href="source/src/forth/kernel.fs.html#free-pages"><code>free-pages</code></a></td><td><code>address n --</code></td><td>Give them back</td></tr>
+<tr id="pages-free"><td><a href="source/src/forth/system/functions.fs.html#pages-free"><code>pages-free</code></a></td><td><code>-- n</code></td><td>Number of free pages</td></tr>
 </table>
 <h2 id="defining-words-words">Defining words</h2>
 <table class="words">
@@ -168,12 +168,12 @@
 <tr id=":"><td><a href="source/src/forth/words/compiling.asm.html#%3A"><code>:</code></a></td><td><code>"name" --</code></td><td>Start a definition</td></tr>
 <tr id=";"><td><a href="source/src/forth/words/compiling.asm.html#%3B"><code>;</code></a></td><td><code>--</code></td><td>End it</td></tr>
 <tr id="{"><td><a href="source/src/forth/words/compiling.asm.html#%7B"><code>{</code></a></td><td><code>names --</code></td><td>At the start of a definition: name the values that it takes. See <a href="forth.html#values">named values</a></td></tr>
-<tr id="variable"><td><a href="source/src/forth/words/dictionary.asm.html#variable"><code>variable</code></a></td><td><code>"name" --</code></td><td>Create a variable, which is 0. Its name gives the address</td></tr>
-<tr id="constant"><td><a href="source/src/forth/words/dictionary.asm.html#constant"><code>constant</code></a></td><td><code>n "name" --</code></td><td>Create a word that gives n</td></tr>
+<tr id="variable"><td><a href="source/src/forth/kernel.fs.html#variable"><code>variable</code></a></td><td><code>"name" --</code></td><td>Create a variable, which is 0. Its name gives the address</td></tr>
+<tr id="constant"><td><a href="source/src/forth/kernel.fs.html#constant"><code>constant</code></a></td><td><code>n "name" --</code></td><td>Create a word that gives n</td></tr>
 <tr id="value"><td><a href="source/src/forth/core.fs.html#value"><code>value</code></a></td><td><code>n "name" --</code></td><td>The same, for numbers that <code>to</code> changes</td></tr>
 <tr id="to"><td><a href="source/src/forth/core.fs.html#to"><code>to</code></a></td><td><code>n "name" --</code></td><td>Change a value, or a named value of this definition</td></tr>
 <tr id="+to"><td><a href="source/src/forth/core.fs.html#%2Bto"><code>+to</code></a></td><td><code>n "name" --</code></td><td>Add to one</td></tr>
-<tr id="create"><td><a href="source/src/forth/words/dictionary.asm.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
+<tr id="create"><td><a href="source/src/forth/kernel.fs.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
 <tr id="does&gt;"><td><a href="source/src/forth/words/compiling.asm.html#does%3E"><code>does&gt;</code></a></td><td><code>--</code></td><td>In a definition: words made with <code>create</code> run what follows, with their address on the stack</td></tr>
 <tr id="buffer:"><td><a href="source/src/forth/core.fs.html#buffer%3A"><code>buffer:</code></a></td><td><code>size "name" --</code></td><td>Create a word for an area of memory</td></tr>
 <tr id="structure"><td><a href="source/src/forth/core.fs.html#structure"><code>structure</code></a></td><td><code>-- offset</code></td><td>Start a list of the parts of a structure. See <a href="forth.html#structures">describing data</a></td></tr>
@@ -183,19 +183,19 @@
 <tr id="cell:"><td><a href="source/src/forth/core.fs.html#cell%3A"><code>cell:</code></a></td><td><code>offset &quot;name&quot; -- offset</code></td><td>Eight bytes, for <code>@</code></td></tr>
 <tr id="bytes:"><td><a href="source/src/forth/core.fs.html#bytes%3A"><code>bytes:</code></a></td><td><code>offset n &quot;name&quot; -- offset</code></td><td>n bytes</td></tr>
 <tr id="end-structure"><td><a href="source/src/forth/core.fs.html#end-structure"><code>end-structure</code></a></td><td><code>offset &quot;name&quot; --</code></td><td>End the list, and make a constant of the size</td></tr>
-<tr id="offset:"><td><a href="source/src/forth/words/dictionary.asm.html#offset%3A"><code>offset:</code></a></td><td><code>n &quot;name&quot; --</code></td><td>Make a word that adds n to an address, for a structure whose offsets others have decided</td></tr>
-<tr id="part-of:"><td><a href="source/src/forth/words/dictionary.asm.html#part-of%3A"><code>part-of:</code></a></td><td><code>n address &quot;name&quot; --</code></td><td>Make a word that adds n to the address that is stored at an address, for a structure of which one is the current one</td></tr>
+<tr id="offset:"><td><a href="source/src/forth/kernel.fs.html#offset%3A"><code>offset:</code></a></td><td><code>n &quot;name&quot; --</code></td><td>Make a word that adds n to an address, for a structure whose offsets others have decided</td></tr>
+<tr id="part-of:"><td><a href="source/src/forth/kernel.fs.html#part-of%3A"><code>part-of:</code></a></td><td><code>n address &quot;name&quot; --</code></td><td>Make a word that adds n to the address that is stored at an address, for a structure of which one is the current one</td></tr>
 <tr id="table:"><td><a href="source/src/forth/core.fs.html#table%3A"><code>table:</code></a></td><td><code>n size &quot;name&quot; --</code></td><td>Make room for n structures of a size, all 0. The name takes a number and gives the address of that one</td></tr>
 <tr id="enum:"><td><a href="source/src/forth/core.fs.html#enum%3A"><code>enum:</code></a></td><td><code>n &quot;names&quot; --</code></td><td>Make a constant of each name on the line, counting up from n</td></tr>
 <tr id="more-names?"><td><a href="source/src/forth/core.fs.html#more-names%3F"><code>more-names?</code></a></td><td><code>-- flag</code></td><td>Whether there are more words on this line, before a comment</td></tr>
-<tr id="here"><td><a href="source/src/forth/words/dictionary.asm.html#here"><code>here</code></a></td><td><code>-- address</code></td><td>Where the next data goes</td></tr>
-<tr id="allot"><td><a href="source/src/forth/words/dictionary.asm.html#allot"><code>allot</code></a></td><td><code>n --</code></td><td>Reserve n bytes there</td></tr>
-<tr id=","><td><a href="source/src/forth/words/dictionary.asm.html#%2C"><code>,</code></a></td><td><code>n --</code></td><td>Store a cell there</td></tr>
-<tr id="c,"><td><a href="source/src/forth/words/dictionary.asm.html#c%2C"><code>c,</code></a></td><td><code>byte --</code></td><td>Store a byte there</td></tr>
-<tr id="align"><td><a href="source/src/forth/words/dictionary.asm.html#align"><code>align</code></a></td><td><code>--</code></td><td>Continue at a multiple of 8</td></tr>
-<tr id="unused"><td><a href="source/src/forth/words/dictionary.asm.html#unused"><code>unused</code></a></td><td><code>-- bytes</code></td><td>Room left in the dictionary</td></tr>
-<tr id="immediate"><td><a href="source/src/forth/words/compiling.asm.html#immediate"><code>immediate</code></a></td><td><code>--</code></td><td>Makes the newest word run even while compiling</td></tr>
-<tr id="compile-only"><td><a href="source/src/forth/words/compiling.asm.html#compile-only"><code>compile-only</code></a></td><td><code>--</code></td><td>Makes it an error to use the newest word outside of a definition</td></tr>
+<tr id="here"><td><a href="source/src/forth/kernel.fs.html#here"><code>here</code></a></td><td><code>-- address</code></td><td>Where the next data goes</td></tr>
+<tr id="allot"><td><a href="source/src/forth/kernel.fs.html#allot"><code>allot</code></a></td><td><code>n --</code></td><td>Reserve n bytes there</td></tr>
+<tr id=","><td><a href="source/src/forth/words/functions.asm.html#%2C"><code>,</code></a></td><td><code>n --</code></td><td>Store a cell there</td></tr>
+<tr id="c,"><td><a href="source/src/forth/kernel.fs.html#c%2C"><code>c,</code></a></td><td><code>byte --</code></td><td>Store a byte there</td></tr>
+<tr id="align"><td><a href="source/src/forth/kernel.fs.html#align"><code>align</code></a></td><td><code>--</code></td><td>Continue at a multiple of 8</td></tr>
+<tr id="unused"><td><a href="source/src/forth/kernel.fs.html#unused"><code>unused</code></a></td><td><code>-- bytes</code></td><td>Room left in the dictionary</td></tr>
+<tr id="immediate"><td><a href="source/src/forth/kernel.fs.html#immediate"><code>immediate</code></a></td><td><code>--</code></td><td>Makes the newest word run even while compiling</td></tr>
+<tr id="compile-only"><td><a href="source/src/forth/kernel.fs.html#compile-only"><code>compile-only</code></a></td><td><code>--</code></td><td>Makes it an error to use the newest word outside of a definition</td></tr>
 <tr id="code"><td><a href="source/src/forth/assembler/assemble.fs.html#code"><code>code</code></a></td><td><code>"name" --</code></td><td>Start a definition in assembly, up to <code>end-code</code></td></tr>
 </table>
 <h2 id="wordlists-words">Wordlists</h2>
@@ -223,7 +223,7 @@
 <tr id="stop-task"><td><a href="source/src/forth/words/tasks.asm.html#stop-task"><code>stop-task</code></a></td><td><code>task --</code></td><td>End a task, which can be the one that is running, but not the first</td></tr>
 <tr id="tasks"><td><a href="source/src/forth/system/tasks.fs.html#tasks"><code>tasks</code></a></td><td><code>--</code></td><td>Show all tasks</td></tr>
 <tr id="this-task"><td><a href="source/src/forth/words/tasks.asm.html#this-task"><code>this-task</code></a></td><td><code>-- task</code></td><td>The one that is running</td></tr>
-<tr id="first-task"><td><a href="source/src/forth/words/tasks.asm.html#first-task"><code>first-task</code></a></td><td><code>-- task</code></td><td>The one that runs what you enter</td></tr>
+<tr id="first-task"><td><a href="source/src/forth/system/functions.fs.html#first-task"><code>first-task</code></a></td><td><code>-- task</code></td><td>The one that runs what you enter</td></tr>
 <tr id="task-exists?"><td><a href="source/src/forth/system/tasks.fs.html#task-exists%3F"><code>task-exists?</code></a></td><td><code>task -- flag</code></td><td>Whether it has not ended yet</td></tr>
 </table>
 <h2 id="process-words">Processes</h2>
@@ -259,14 +259,14 @@
 <p>These work only inside a definition.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="if"><td><a href="source/src/forth/core.fs.html#if"><code>if</code></a></td><td><code>flag --</code></td><td>Run what follows if the flag is not 0</td></tr>
-<tr id="else"><td><a href="source/src/forth/core.fs.html#else"><code>else</code></a></td><td><code>--</code></td><td>Otherwise, run this</td></tr>
-<tr id="then"><td><a href="source/src/forth/core.fs.html#then"><code>then</code></a></td><td><code>--</code></td><td>The end of <code>if</code></td></tr>
-<tr id="begin"><td><a href="source/src/forth/core.fs.html#begin"><code>begin</code></a></td><td><code>--</code></td><td>Start of a loop</td></tr>
-<tr id="until"><td><a href="source/src/forth/core.fs.html#until"><code>until</code></a></td><td><code>flag --</code></td><td>Repeat from <code>begin</code> until the flag is true</td></tr>
-<tr id="again"><td><a href="source/src/forth/core.fs.html#again"><code>again</code></a></td><td><code>--</code></td><td>Repeat forever</td></tr>
-<tr id="while"><td><a href="source/src/forth/core.fs.html#while"><code>while</code></a></td><td><code>flag --</code></td><td>Leave the loop if the flag is 0</td></tr>
-<tr id="repeat"><td><a href="source/src/forth/core.fs.html#repeat"><code>repeat</code></a></td><td><code>--</code></td><td>End of a loop with <code>while</code></td></tr>
+<tr id="if"><td><a href="source/src/forth/kernel.fs.html#if"><code>if</code></a></td><td><code>flag --</code></td><td>Run what follows if the flag is not 0</td></tr>
+<tr id="else"><td><a href="source/src/forth/kernel.fs.html#else"><code>else</code></a></td><td><code>--</code></td><td>Otherwise, run this</td></tr>
+<tr id="then"><td><a href="source/src/forth/kernel.fs.html#then"><code>then</code></a></td><td><code>--</code></td><td>The end of <code>if</code></td></tr>
+<tr id="begin"><td><a href="source/src/forth/kernel.fs.html#begin"><code>begin</code></a></td><td><code>--</code></td><td>Start of a loop</td></tr>
+<tr id="until"><td><a href="source/src/forth/kernel.fs.html#until"><code>until</code></a></td><td><code>flag --</code></td><td>Repeat from <code>begin</code> until the flag is true</td></tr>
+<tr id="again"><td><a href="source/src/forth/kernel.fs.html#again"><code>again</code></a></td><td><code>--</code></td><td>Repeat forever</td></tr>
+<tr id="while"><td><a href="source/src/forth/kernel.fs.html#while"><code>while</code></a></td><td><code>flag --</code></td><td>Leave the loop if the flag is 0</td></tr>
+<tr id="repeat"><td><a href="source/src/forth/kernel.fs.html#repeat"><code>repeat</code></a></td><td><code>--</code></td><td>End of a loop with <code>while</code></td></tr>
 <tr id="do"><td><a href="source/src/forth/core.fs.html#do"><code>do</code></a></td><td><code>limit first --</code></td><td>Count from first up to, but not including, the limit</td></tr>
 <tr id="?do"><td><a href="source/src/forth/core.fs.html#%3Fdo"><code>?do</code></a></td><td><code>limit first --</code></td><td>The same, but skip the loop if they are equal</td></tr>
 <tr id="loop"><td><a href="source/src/forth/core.fs.html#loop"><code>loop</code></a></td><td><code>--</code></td><td>Add 1 and repeat</td></tr>
@@ -276,7 +276,7 @@
 <tr id="leave"><td><a href="source/src/forth/core.fs.html#leave"><code>leave</code></a></td><td><code>--</code></td><td>Leave a counted loop</td></tr>
 <tr id="unloop"><td><a href="source/src/forth/words/compiling.asm.html#unloop"><code>unloop</code></a></td><td><code>--</code></td><td>Needed before <code>exit</code> in a counted loop, unless the definition has named values</td></tr>
 <tr id="exit"><td><a href="source/src/forth/words/compiling.asm.html#exit"><code>exit</code></a></td><td><code>--</code></td><td>Return from the word</td></tr>
-<tr id="recurse"><td><a href="source/src/forth/words/compiling.asm.html#recurse"><code>recurse</code></a></td><td><code>--</code></td><td>Call the word that is being defined</td></tr>
+<tr id="recurse"><td><a href="source/src/forth/kernel.fs.html#recurse"><code>recurse</code></a></td><td><code>--</code></td><td>Call the word that is being defined</td></tr>
 <tr id="case"><td><a href="source/src/forth/core.fs.html#case"><code>case</code></a></td><td><code>n -- n</code></td><td>Choose by a number: <code>case 1 of ... endof 2 of ... endof ... endcase</code></td></tr>
 <tr id="of"><td><a href="source/src/forth/core.fs.html#of"><code>of</code></a></td><td><code>n x -- n, or nothing</code></td><td>Run what follows if n = x</td></tr>
 <tr id="endof"><td><a href="source/src/forth/core.fs.html#endof"><code>endof</code></a></td><td><code>--</code></td><td>Go on after <code>endcase</code></td></tr>
@@ -288,29 +288,29 @@
 <tr id="s&quot;"><td><a href="source/src/forth/words/source.asm.html#s%22"><code>s&quot;</code></a></td><td><code>-- text length</code></td><td>A text up to the next <code>"</code></td></tr>
 <tr id=".&quot;"><td><a href="source/src/forth/core.fs.html#.%22"><code>.&quot;</code></a></td><td><code>--</code></td><td>Print a text up to the next <code>"</code></td></tr>
 <tr id=".("><td><a href="source/src/forth/core.fs.html#.%28"><code>.(</code></a></td><td><code>--</code></td><td>Print a text up to <code>)</code>, even while compiling</td></tr>
-<tr id="("><td><a href="source/src/forth/words/source.asm.html#%28"><code>(</code></a></td><td><code>--</code></td><td>A comment up to <code>)</code></td></tr>
-<tr id="\"><td><a href="source/src/forth/words/source.asm.html#%5C"><code>\</code></a></td><td><code>--</code></td><td>A comment up to the end of the line</td></tr>
-<tr id="char"><td><a href="source/src/forth/words/source.asm.html#char"><code>char</code></a></td><td><code>"x" -- char</code></td><td>Code of the next character</td></tr>
+<tr id="("><td><a href="source/src/forth/kernel.fs.html#%28"><code>(</code></a></td><td><code>--</code></td><td>A comment up to <code>)</code></td></tr>
+<tr id="\"><td><a href="source/src/forth/kernel.fs.html#%5C"><code>\</code></a></td><td><code>--</code></td><td>A comment up to the end of the line</td></tr>
+<tr id="char"><td><a href="source/src/forth/core.fs.html#char"><code>char</code></a></td><td><code>"x" -- char</code></td><td>Code of the next character</td></tr>
 <tr id="[char]"><td><a href="source/src/forth/core.fs.html#%5Bchar%5D"><code>[char]</code></a></td><td><code>-- char</code></td><td>The same in a definition</td></tr>
 <tr id="bl"><td><a href="source/src/forth/core.fs.html#bl"><code>bl</code></a></td><td><code>-- char</code></td><td>A space</td></tr>
-<tr id="type"><td><a href="source/src/forth/words/output.asm.html#type"><code>type</code></a></td><td><code>text length --</code></td><td>Print a text</td></tr>
-<tr id="emit"><td><a href="source/src/forth/words/output.asm.html#emit"><code>emit</code></a></td><td><code>char --</code></td><td>Print a character</td></tr>
-<tr id="cr"><td><a href="source/src/forth/words/output.asm.html#cr"><code>cr</code></a></td><td><code>--</code></td><td>Start a new line</td></tr>
+<tr id="type"><td><a href="source/src/forth/kernel.fs.html#type"><code>type</code></a></td><td><code>text length --</code></td><td>Print a text</td></tr>
+<tr id="emit"><td><a href="source/src/forth/kernel.fs.html#emit"><code>emit</code></a></td><td><code>char --</code></td><td>Print a character</td></tr>
+<tr id="cr"><td><a href="source/src/forth/kernel.fs.html#cr"><code>cr</code></a></td><td><code>--</code></td><td>Start a new line</td></tr>
 <tr id="space"><td><a href="source/src/forth/core.fs.html#space"><code>space</code></a></td><td><code>--</code></td><td></td></tr>
 <tr id="spaces"><td><a href="source/src/forth/core.fs.html#spaces"><code>spaces</code></a></td><td><code>n --</code></td><td></td></tr>
-<tr id="page"><td><a href="source/src/forth/words/output.asm.html#page"><code>page</code></a></td><td><code>--</code></td><td>Clear the screen</td></tr>
+<tr id="page"><td><a href="source/src/forth/system/functions.fs.html#page"><code>page</code></a></td><td><code>--</code></td><td>Clear the screen</td></tr>
 <tr id="."><td><a href="source/src/forth/system/numbers.fs.html#."><code>.</code></a></td><td><code>n --</code></td><td>Print a number and a space</td></tr>
 <tr id="u."><td><a href="source/src/forth/system/numbers.fs.html#u."><code>u.</code></a></td><td><code>n --</code></td><td>Without a sign</td></tr>
 <tr id=".r"><td><a href="source/src/forth/system/numbers.fs.html#.r"><code>.r</code></a></td><td><code>n width --</code></td><td>At the right of a column</td></tr>
 <tr id="u.r"><td><a href="source/src/forth/system/numbers.fs.html#u.r"><code>u.r</code></a></td><td><code>n width --</code></td><td></td></tr>
 <tr id="n&gt;text"><td><a href="source/src/forth/system/numbers.fs.html#n%3Etext"><code>n&gt;text</code></a></td><td><code>n -- text length</code></td><td>A number as text, until the next <code>n&gt;text</code></td></tr>
-<tr id="number-buffer"><td><a href="source/src/forth/words/output.asm.html#number-buffer"><code>number-buffer</code></a></td><td><code>-- address</code></td><td>Where this task has the results of <code>n&gt;text</code></td></tr>
-<tr id="text&gt;n"><td><a href="source/src/forth/words/source.asm.html#text%3En"><code>text&gt;n</code></a></td><td><code>text length -- n true, or false</code></td><td>The reverse</td></tr>
+<tr id="number-buffer"><td><a href="source/src/forth/kernel.fs.html#number-buffer"><code>number-buffer</code></a></td><td><code>-- address</code></td><td>Where this task has the results of <code>n&gt;text</code></td></tr>
+<tr id="text&gt;n"><td><a href="source/src/forth/system/functions.fs.html#text%3En"><code>text&gt;n</code></a></td><td><code>text length -- n true, or false</code></td><td>The reverse</td></tr>
 <tr id="hex"><td><a href="source/src/forth/core.fs.html#hex"><code>hex</code></a></td><td><code>--</code></td><td>Use hexadecimal numbers from now on</td></tr>
 <tr id="decimal"><td><a href="source/src/forth/core.fs.html#decimal"><code>decimal</code></a></td><td><code>--</code></td><td></td></tr>
-<tr id="base"><td><a href="source/src/forth/words/source.asm.html#base"><code>base</code></a></td><td><code>-- address</code></td><td>The base for numbers, a variable</td></tr>
+<tr id="base"><td><a href="source/src/forth/kernel.fs.html#base"><code>base</code></a></td><td><code>-- address</code></td><td>The base for numbers, a variable</td></tr>
 <tr id="scan"><td><a href="source/src/forth/words/source.asm.html#scan"><code>scan</code></a></td><td><code>text length char -- text length</code></td><td>The rest of a text from a character on</td></tr>
-<tr id="count-char"><td><a href="source/src/forth/words/source.asm.html#count-char"><code>count-char</code></a></td><td><code>text length char -- n</code></td><td>How often it occurs</td></tr>
+<tr id="count-char"><td><a href="source/src/forth/system/code-words.fs.html#count-char"><code>count-char</code></a></td><td><code>text length char -- n</code></td><td>How often it occurs</td></tr>
 <tr id="first-of"><td><a href="source/src/forth/core.fs.html#first-of"><code>first-of</code></a></td><td><code>text length char -- n</code></td><td>Where the first such character is, or the length if there is none</td></tr>
 <tr id="split"><td><a href="source/src/forth/core.fs.html#split"><code>split</code></a></td><td><code>text length char -- rest length first length</code></td><td>Cut a text at the first such character, which is then in neither part</td></tr>
 <tr id="last-char"><td><a href="source/src/forth/core.fs.html#last-char"><code>last-char</code></a></td><td><code>text length -- char</code></td><td></td></tr>
@@ -321,24 +321,24 @@
 <tr id="key"><td><a href="source/src/forth/system/keys.fs.html#key"><code>key</code></a></td><td><code>-- char</code></td><td>Wait for a key</td></tr>
 <tr id="key?"><td><a href="source/src/forth/system/keys.fs.html#key%3F"><code>key?</code></a></td><td><code>-- flag</code></td><td>Whether one is waiting</td></tr>
 <tr id="accept"><td><a href="source/src/forth/system/keys.fs.html#accept"><code>accept</code></a></td><td><code>address size -- length</code></td><td>Read a line</td></tr>
-<tr id="key-task"><td><a href="source/src/forth/words/tasks.asm.html#key-task"><code>key-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that <code>key</code> and <code>accept</code> work for. Others wait. Normally the first task</td></tr>
+<tr id="key-task"><td><a href="source/src/forth/system/functions.fs.html#key-task"><code>key-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that <code>key</code> and <code>accept</code> work for. Others wait. Normally the first task</td></tr>
 <tr id="pass-key"><td><a href="source/src/forth/system/keys.fs.html#pass-key"><code>pass-key</code></a></td><td><code>char --</code></td><td>For a task with an interface: give a key to <code>key-task</code></td></tr>
 <tr id="passed-key"><td><a href="source/src/forth/system/keys.fs.html#passed-key"><code>passed-key</code></a></td><td><code>-- char, or 0</code></td><td>Take back one that was not read</td></tr>
-<tr id="typed?"><td><a href="source/src/forth/words/output.asm.html#typed%3F"><code>typed?</code></a></td><td><code>-- flag</code></td><td>Whether there is a typed character that no task has taken. <code>key?</code> also looks whether it is for this task</td></tr>
-<tr id="take-typed"><td><a href="source/src/forth/words/output.asm.html#take-typed"><code>take-typed</code></a></td><td><code>-- char</code></td><td>Take it, if there is one</td></tr>
-<tr id="show-cursor"><td><a href="source/src/forth/words/output.asm.html#show-cursor"><code>show-cursor</code></a></td><td><code>flag --</code></td><td>Show or hide the block at the text prompt</td></tr>
-<tr id="erase-char"><td><a href="source/src/forth/words/output.asm.html#erase-char"><code>erase-char</code></a></td><td><code>--</code></td><td>Remove the last character from the screen</td></tr>
+<tr id="typed?"><td><a href="source/src/forth/system/functions.fs.html#typed%3F"><code>typed?</code></a></td><td><code>-- flag</code></td><td>Whether there is a typed character that no task has taken. <code>key?</code> also looks whether it is for this task</td></tr>
+<tr id="take-typed"><td><a href="source/src/forth/system/functions.fs.html#take-typed"><code>take-typed</code></a></td><td><code>-- char</code></td><td>Take it, if there is one</td></tr>
+<tr id="show-cursor"><td><a href="source/src/forth/system/functions.fs.html#show-cursor"><code>show-cursor</code></a></td><td><code>flag --</code></td><td>Show or hide the block at the text prompt</td></tr>
+<tr id="erase-char"><td><a href="source/src/forth/system/functions.fs.html#erase-char"><code>erase-char</code></a></td><td><code>--</code></td><td>Remove the last character from the screen</td></tr>
 </table>
 <h2 id="errors-words">Errors</h2>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="abort&quot;"><td><a href="source/src/forth/core.fs.html#abort%22"><code>abort&quot;</code></a></td><td><code>flag --</code></td><td>Report the text up to <code>"</code> as an error, if the flag is not 0</td></tr>
-<tr id="abort"><td><a href="source/src/forth/words/source.asm.html#abort"><code>abort</code></a></td><td><code>--</code></td><td>Return to the prompt</td></tr>
+<tr id="abort&quot;"><td><a href="source/src/forth/kernel.fs.html#abort%22"><code>abort&quot;</code></a></td><td><code>flag --</code></td><td>Report the text up to <code>"</code> as an error, if the flag is not 0</td></tr>
+<tr id="abort"><td><a href="source/src/forth/kernel.fs.html#abort"><code>abort</code></a></td><td><code>--</code></td><td>Return to the prompt</td></tr>
 <tr id="catch"><td><a href="source/src/forth/words/source.asm.html#catch"><code>catch</code></a></td><td><code>xt -- 0, or code</code></td><td>Run a word and return what it threw, or 0</td></tr>
 <tr id="throw"><td><a href="source/src/forth/words/source.asm.html#throw"><code>throw</code></a></td><td><code>code --</code></td><td>Return to <code>catch</code>, unless the code is 0</td></tr>
 <tr id="error"><td><a href="source/src/forth/words/source.asm.html#error"><code>error</code></a></td><td><code>text length --</code></td><td>Report an error</td></tr>
 <tr id="error-about"><td><a href="source/src/forth/words/source.asm.html#error-about"><code>error-about</code></a></td><td><code>name length text length --</code></td><td>Report an error about a name</td></tr>
-<tr id="error-place"><td><a href="source/src/forth/words/source.asm.html#error-place"><code>error-place</code></a></td><td><code>-- address</code></td><td>Where in its source the last error happened</td></tr>
+<tr id="error-place"><td><a href="source/src/forth/kernel.fs.html#error-place"><code>error-place</code></a></td><td><code>-- address</code></td><td>Where in its source the last error happened</td></tr>
 </table>
 <h2 id="files-words">Files</h2>
 <table class="words">
@@ -379,9 +379,9 @@
 <tr id="run-ui"><td><a href="source/src/forth/ui/interface.fs.html#run-ui"><code>run-ui</code></a></td><td><code>xt --</code></td><td>Run an interface on the whole screen</td></tr>
 <tr id="close-ui"><td><a href="source/src/forth/ui/interface.fs.html#close-ui"><code>close-ui</code></a></td><td><code>--</code></td><td>End it</td></tr>
 <tr id="ui-demo"><td><a href="source/src/forth/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a></td><td><code>--</code></td><td>An example</td></tr>
-<tr id="in-desktop"><td><a href="source/src/forth/words/graphics.asm.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
-<tr id="ui-task"><td><a href="source/src/forth/words/tasks.asm.html#ui-task"><code>ui-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that draws an interface and gets the keys first, or 0</td></tr>
-<tr id="takes-ctrl-c"><td><a href="source/src/forth/words/tasks.asm.html#takes-ctrl-c"><code>takes-ctrl-c</code></a></td><td><code>-- address</code></td><td>A variable: whether Ctrl-C is a key like others. The desktop sets it in each frame</td></tr>
+<tr id="in-desktop"><td><a href="source/src/forth/system/functions.fs.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
+<tr id="ui-task"><td><a href="source/src/forth/system/functions.fs.html#ui-task"><code>ui-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that draws an interface and gets the keys first, or 0</td></tr>
+<tr id="takes-ctrl-c"><td><a href="source/src/forth/system/functions.fs.html#takes-ctrl-c"><code>takes-ctrl-c</code></a></td><td><code>-- address</code></td><td>A variable: whether Ctrl-C is a key like others. The desktop sets it in each frame</td></tr>
 </table>
 <h2 id="widgets-words">Widgets</h2>
 <table class="words">
@@ -414,20 +414,20 @@
 <p>A colour is <code>$rrggbb</code>. Positions are pixels from the top left of the screen.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="pixel"><td><a href="source/src/forth/core.fs.html#pixel"><code>pixel</code></a></td><td><code>colour x y --</code></td><td></td></tr>
+<tr id="pixel"><td><a href="source/src/forth/system/functions.fs.html#pixel"><code>pixel</code></a></td><td><code>colour x y --</code></td><td></td></tr>
 <tr id="line"><td><a href="source/src/forth/ui/interface.fs.html#line"><code>line</code></a></td><td><code>colour x1 y1 x2 y2 --</code></td><td></td></tr>
-<tr id="box"><td><a href="source/src/forth/words/graphics.asm.html#box"><code>box</code></a></td><td><code>colour x y width height --</code></td><td>A filled rectangle</td></tr>
+<tr id="box"><td><a href="source/src/forth/system/functions.fs.html#box"><code>box</code></a></td><td><code>colour x y width height --</code></td><td>A filled rectangle</td></tr>
 <tr id="frame"><td><a href="source/src/forth/ui/interface.fs.html#frame"><code>frame</code></a></td><td><code>colour x y width height --</code></td><td>Its outline</td></tr>
-<tr id="draw-text"><td><a href="source/src/forth/words/graphics.asm.html#draw-text"><code>draw-text</code></a></td><td><code>text length colour x y --</code></td><td>Characters are 16 pixels wide and high</td></tr>
-<tr id="canvas"><td><a href="source/src/forth/words/graphics.asm.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
-<tr id="canvas?"><td><a href="source/src/forth/words/graphics.asm.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
-<tr id="show"><td><a href="source/src/forth/words/graphics.asm.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
-<tr id="mouse"><td><a href="source/src/forth/words/graphics.asm.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
-<tr id="mouse-wheel"><td><a href="source/src/forth/words/graphics.asm.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
-<tr id="screen"><td><a href="source/src/forth/words/hardware.asm.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
-<tr id="screen-width"><td><a href="source/src/forth/words/hardware.asm.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
-<tr id="screen-height"><td><a href="source/src/forth/words/hardware.asm.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>
-<tr id="screen-stride"><td><a href="source/src/forth/words/hardware.asm.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row to the next</td></tr>
+<tr id="draw-text"><td><a href="source/src/forth/system/functions.fs.html#draw-text"><code>draw-text</code></a></td><td><code>text length colour x y --</code></td><td>Characters are 16 pixels wide and high</td></tr>
+<tr id="canvas"><td><a href="source/src/forth/system/functions.fs.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
+<tr id="canvas?"><td><a href="source/src/forth/system/functions.fs.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
+<tr id="show"><td><a href="source/src/forth/system/functions.fs.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
+<tr id="mouse"><td><a href="source/src/forth/system/functions.fs.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
+<tr id="mouse-wheel"><td><a href="source/src/forth/system/functions.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
+<tr id="screen"><td><a href="source/src/forth/system/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
+<tr id="screen-width"><td><a href="source/src/forth/system/functions.fs.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
+<tr id="screen-height"><td><a href="source/src/forth/system/functions.fs.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>
+<tr id="screen-stride"><td><a href="source/src/forth/system/functions.fs.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row to the next</td></tr>
 </table>
 <h2 id="network-words">Network</h2>
 <table class="words">
@@ -455,22 +455,22 @@
 <h2 id="the-computer-words">The computer</h2>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="uptime"><td><a href="source/src/forth/words/hardware.asm.html#uptime"><code>uptime</code></a></td><td><code>-- ms</code></td><td>Time since the start</td></tr>
+<tr id="uptime"><td><a href="source/src/forth/kernel.fs.html#uptime"><code>uptime</code></a></td><td><code>-- ms</code></td><td>Time since the start</td></tr>
 <tr id="ms"><td><a href="source/src/forth/system/tasks.fs.html#ms"><code>ms</code></a></td><td><code>n --</code></td><td>Wait</td></tr>
-<tr id="cycles"><td><a href="source/src/forth/words/hardware.asm.html#cycles"><code>cycles</code></a></td><td><code>-- n</code></td><td>A counter of the processor, for measuring short times</td></tr>
+<tr id="cycles"><td><a href="source/src/forth/system/code-words.fs.html#cycles"><code>cycles</code></a></td><td><code>-- n</code></td><td>A counter of the processor, for measuring short times</td></tr>
 <tr id="shutdown"><td><a href="source/src/forth/gui/stop.fs.html#shutdown"><code>shutdown</code></a></td><td><code>--</code></td><td>Turn the computer off, after asking about what is not saved</td></tr>
 <tr id="reboot"><td><a href="source/src/forth/gui/stop.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it, in the same way</td></tr>
 <tr id="ask"><td><a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a></td><td><code>question length choices length name? -- name length choice</code></td><td>Ask the user, in a dialog or at the text prompt. The choices have a <code>|</code> between them, and the answer is the number of one, from 0. With NAME?, the user can also choose or type the name of a file</td></tr>
 <tr id="ask-process"><td><a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a></td><td><code>signal process -- flag</code></td><td>Send a signal and ask the questions of the process. True if it agrees</td></tr>
 <tr id="save-choices"><td><a href="source/src/forth/gui/stop.fs.html#save-choices"><code>save-choices</code></a></td><td><code>-- text length</code></td><td>Save, don’t save or cancel, for <code>ask</code></td></tr>
-<tr id="port-c@"><td><a href="source/src/forth/words/hardware.asm.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>
-<tr id="port-c!"><td><a href="source/src/forth/words/hardware.asm.html#port-c%21"><code>port-c!</code></a></td><td><code>byte port --</code></td><td></td></tr>
-<tr id="port-w@"><td><a href="source/src/forth/words/hardware.asm.html#port-w%40"><code>port-w@</code></a></td><td><code>port -- n</code></td><td>The same with 16 bits</td></tr>
-<tr id="port-w!"><td><a href="source/src/forth/words/hardware.asm.html#port-w%21"><code>port-w!</code></a></td><td><code>n port --</code></td><td></td></tr>
-<tr id="port-l@"><td><a href="source/src/forth/words/hardware.asm.html#port-l%40"><code>port-l@</code></a></td><td><code>port -- n</code></td><td>The same with 32 bits</td></tr>
-<tr id="port-l!"><td><a href="source/src/forth/words/hardware.asm.html#port-l%21"><code>port-l!</code></a></td><td><code>n port --</code></td><td></td></tr>
-<tr id="map-device"><td><a href="source/src/forth/words/hardware.asm.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>
-<tr id="acpi-table"><td><a href="source/src/forth/words/hardware.asm.html#acpi-table"><code>acpi-table</code></a></td><td><code>name n -- table | 0</code></td><td>Find a table of the firmware by the four letters at an address. <code>n</code> chooses among tables with the same name, from 0</td></tr>
+<tr id="port-c@"><td><a href="source/src/forth/system/code-words.fs.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>
+<tr id="port-c!"><td><a href="source/src/forth/system/code-words.fs.html#port-c%21"><code>port-c!</code></a></td><td><code>byte port --</code></td><td></td></tr>
+<tr id="port-w@"><td><a href="source/src/forth/system/code-words.fs.html#port-w%40"><code>port-w@</code></a></td><td><code>port -- n</code></td><td>The same with 16 bits</td></tr>
+<tr id="port-w!"><td><a href="source/src/forth/system/code-words.fs.html#port-w%21"><code>port-w!</code></a></td><td><code>n port --</code></td><td></td></tr>
+<tr id="port-l@"><td><a href="source/src/forth/words/memory.asm.html#port-l%40"><code>port-l@</code></a></td><td><code>port -- n</code></td><td>The same with 32 bits</td></tr>
+<tr id="port-l!"><td><a href="source/src/forth/words/memory.asm.html#port-l%21"><code>port-l!</code></a></td><td><code>n port --</code></td><td></td></tr>
+<tr id="map-device"><td><a href="source/src/forth/kernel.fs.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>
+<tr id="acpi-table"><td><a href="source/src/forth/system/functions.fs.html#acpi-table"><code>acpi-table</code></a></td><td><code>name n -- table | 0</code></td><td>Find a table of the firmware by the four letters at an address. <code>n</code> chooses among tables with the same name, from 0</td></tr>
 <tr id="disk-size"><td><a href="source/src/forth/system/sata.fs.html#disk-size"><code>disk-size</code></a></td><td><code>-- sectors</code></td><td>0 if there is no disk</td></tr>
 <tr id="disk-read"><td><a href="source/src/forth/system/sata.fs.html#disk-read"><code>disk-read</code></a></td><td><code>address bytes sector --</code></td><td></td></tr>
 <tr id="disk-write"><td><a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
@@ -481,7 +481,7 @@
 <tr id="drive-flush"><td><a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
 <tr id="drive-writable?"><td><a href="source/src/forth/system/sata.fs.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
 <tr id="allow-drive"><td><a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
-<tr id="checksum"><td><a href="source/src/forth/words/hardware.asm.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
+<tr id="checksum"><td><a href="source/src/forth/system/code-words.fs.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
 </table>
 <h2 id="looking-at-the-system-words">Looking at the system</h2>
 <table class="words">
@@ -490,73 +490,79 @@
 <tr id="see"><td><a href="source/src/forth/see/see.fs.html#see"><code>see</code></a></td><td><code>"name" --</code></td><td>Show how a word is defined</td></tr>
 <tr id="see-word"><td><a href="source/src/forth/see/see.fs.html#see-word"><code>see-word</code></a></td><td><code>xt --</code></td><td>The same, but leave it in <code>see-text</code></td></tr>
 <tr id="see-text"><td><a href="source/src/forth/see/definitions.fs.html#see-text"><code>see-text</code></a></td><td><code>-- text length</code></td><td></td></tr>
-<tr id="&#x27;"><td><a href="source/src/forth/words/compiling.asm.html#%27"><code>&#x27;</code></a></td><td><code>"name" -- xt</code></td><td>The address of a word</td></tr>
+<tr id="&#x27;"><td><a href="source/src/forth/words/functions.asm.html#%27"><code>&#x27;</code></a></td><td><code>"name" -- xt</code></td><td>The address of a word</td></tr>
 <tr id="[&#x27;]"><td><a href="source/src/forth/core.fs.html#%5B%27%5D"><code>[&#x27;]</code></a></td><td><code>-- xt</code></td><td>The same in a definition</td></tr>
-<tr id="&gt;body"><td><a href="source/src/forth/words/dictionary.asm.html#%3Ebody"><code>&gt;body</code></a></td><td><code>xt -- address</code></td><td>Its data</td></tr>
+<tr id="&gt;body"><td><a href="source/src/forth/kernel.fs.html#%3Ebody"><code>&gt;body</code></a></td><td><code>xt -- address</code></td><td>Its data</td></tr>
 <tr id="execute"><td><a href="source/src/forth/words/compiling.asm.html#execute"><code>execute</code></a></td><td><code>xt --</code></td><td>Run it</td></tr>
-<tr id="code-of"><td><a href="source/src/forth/words/compiling.asm.html#code-of"><code>code-of</code></a></td><td><code>xt -- address length</code></td><td>Its machine code</td></tr>
-<tr id="word-kind"><td><a href="source/src/forth/words/compiling.asm.html#word-kind"><code>word-kind</code></a></td><td><code>xt -- n</code></td><td>How it is defined. <code>see.fs</code> has names for the numbers</td></tr>
-<tr id="newest"><td><a href="source/src/forth/words/compiling.asm.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last in the current wordlist</td></tr>
-<tr id="current-wordlist"><td><a href="source/src/forth/words/dictionary.asm.html#current-wordlist"><code>current-wordlist</code></a></td><td><code>-- wordlist</code></td><td>The list that new words go to</td></tr>
-<tr id="enter-wordlist"><td><a href="source/src/forth/words/dictionary.asm.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it the current one</td></tr>
-<tr id="next-wordlist"><td><a href="source/src/forth/words/dictionary.asm.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree, and then the forgotten lists with words in use. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
+<tr id="code-of"><td><a href="source/src/forth/system/word-kinds.fs.html#code-of"><code>code-of</code></a></td><td><code>xt -- address length</code></td><td>Its machine code</td></tr>
+<tr id="word-kind"><td><a href="source/src/forth/system/word-kinds.fs.html#word-kind"><code>word-kind</code></a></td><td><code>xt -- n</code></td><td>How it is defined. <code>see.fs</code> has names for the numbers</td></tr>
+<tr id="newest"><td><a href="source/src/forth/kernel.fs.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last in the current wordlist</td></tr>
+<tr id="current-wordlist"><td><a href="source/src/forth/kernel.fs.html#current-wordlist"><code>current-wordlist</code></a></td><td><code>-- wordlist</code></td><td>The list that new words go to</td></tr>
+<tr id="enter-wordlist"><td><a href="source/src/forth/kernel.fs.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it the current one</td></tr>
+<tr id="next-wordlist"><td><a href="source/src/forth/kernel.fs.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree, and then the forgotten lists with words in use. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
 <tr id="word-exists?"><td><a href="source/src/forth/system/wordlists.fs.html#word-exists%3F"><code>word-exists?</code></a></td><td><code>xt -- flag</code></td><td>Whether it is a word in any list, or a forgotten one that is still in use</td></tr>
 <tr id="word-name"><td><a href="source/src/forth/system/wordlists.fs.html#word-name"><code>word-name</code></a></td><td><code>xt -- text length</code></td><td></td></tr>
 <tr id="word-flags"><td><a href="source/src/forth/system/wordlists.fs.html#word-flags"><code>word-flags</code></a></td><td><code>xt -- flags</code></td><td>See <code>struct word</code> in <a href="source/src/forth/internal.h.html"><code>internal.h</code></a></td></tr>
-<tr id="claim-wordlist"><td><a href="source/src/forth/words/dictionary.asm.html#claim-wordlist"><code>claim-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make sure that no other task is adding words to it</td></tr>
-<tr id="defining"><td><a href="source/src/forth/words/dictionary.asm.html#defining"><code>defining</code></a></td><td><code>-- address</code></td><td>Not 0 between <code>:</code> and <code>;</code></td></tr>
-<tr id="next-pointer"><td><a href="source/src/forth/words/dictionary.asm.html#next-pointer"><code>next-pointer</code></a></td><td><code>address end low high -- address end</code></td><td>Go on to the next place that has a number from low up to high, or to the end. <code>forget</code> uses this and the next seven</td></tr>
-<tr id="sp@"><td><a href="source/src/forth/words/dictionary.asm.html#sp%40"><code>sp@</code></a></td><td><code>-- address</code></td><td>Top of the data stack</td></tr>
-<tr id="rp@"><td><a href="source/src/forth/words/dictionary.asm.html#rp%40"><code>rp@</code></a></td><td><code>-- address</code></td><td>Top of the return stack</td></tr>
-<tr id="kernel-sp"><td><a href="source/src/forth/words/dictionary.asm.html#kernel-sp"><code>kernel-sp</code></a></td><td><code>-- address</code></td><td>Top of the kernel stack</td></tr>
-<tr id="code-area"><td><a href="source/src/forth/words/dictionary.asm.html#code-area"><code>code-area</code></a></td><td><code>-- address</code></td><td>The memory for machine code made with <code>code</code></td></tr>
-<tr id="code-area-size"><td><a href="source/src/forth/words/dictionary.asm.html#code-area-size"><code>code-area-size</code></a></td><td><code>-- bytes</code></td><td></td></tr>
-<tr id="free-code-blocks"><td><a href="source/src/forth/words/dictionary.asm.html#free-code-blocks"><code>free-code-blocks</code></a></td><td><code>wordlist --</code></td><td>Give back the parts of it that the list no longer uses</td></tr>
-<tr id="replace-in-catch"><td><a href="source/src/forth/words/dictionary.asm.html#replace-in-catch"><code>replace-in-catch</code></a></td><td><code>old new --</code></td><td>Let every <code>catch</code> return to another wordlist</td></tr>
+<tr id="claim-wordlist"><td><a href="source/src/forth/words/functions.asm.html#claim-wordlist"><code>claim-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make sure that no other task is adding words to it</td></tr>
+<tr id="defining"><td><a href="source/src/forth/kernel.fs.html#defining"><code>defining</code></a></td><td><code>-- address</code></td><td>Not 0 between <code>:</code> and <code>;</code></td></tr>
+<tr id="next-pointer"><td><a href="source/src/forth/system/code-words.fs.html#next-pointer"><code>next-pointer</code></a></td><td><code>address end low high -- address end</code></td><td>Go on to the next place that has a number from low up to high, or to the end. <code>forget</code> uses this and the next seven</td></tr>
+<tr id="sp@"><td><a href="source/src/forth/words/stack.asm.html#sp%40"><code>sp@</code></a></td><td><code>-- address</code></td><td>Top of the data stack</td></tr>
+<tr id="rp@"><td><a href="source/src/forth/words/stack.asm.html#rp%40"><code>rp@</code></a></td><td><code>-- address</code></td><td>Top of the return stack</td></tr>
+<tr id="kernel-sp"><td><a href="source/src/forth/words/stack.asm.html#kernel-sp"><code>kernel-sp</code></a></td><td><code>-- address</code></td><td>Top of the kernel stack</td></tr>
+<tr id="code-area"><td><a href="source/src/forth/system/functions.fs.html#code-area"><code>code-area</code></a></td><td><code>-- address</code></td><td>The memory for machine code made with <code>code</code></td></tr>
+<tr id="code-area-size"><td><a href="source/src/forth/system/functions.fs.html#code-area-size"><code>code-area-size</code></a></td><td><code>-- bytes</code></td><td></td></tr>
+<tr id="free-code-blocks"><td><a href="source/src/forth/system/functions.fs.html#free-code-blocks"><code>free-code-blocks</code></a></td><td><code>wordlist --</code></td><td>Give back the parts of it that the list no longer uses</td></tr>
+<tr id="replace-in-catch"><td><a href="source/src/forth/system/functions.fs.html#replace-in-catch"><code>replace-in-catch</code></a></td><td><code>old new --</code></td><td>Let every <code>catch</code> return to another wordlist</td></tr>
 </table>
 <h2 id="extending-the-interpreter-words">Extending the interpreter</h2>
 <p>Mostly used by the system itself.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="postpone"><td><a href="source/src/forth/words/compiling.asm.html#postpone"><code>postpone</code></a></td><td><code>"name" --</code></td><td>Compile a word that is immediate, or compile later one that is not</td></tr>
-<tr id="literal"><td><a href="source/src/forth/words/compiling.asm.html#literal"><code>literal</code></a></td><td><code>n --</code></td><td>Compile a number</td></tr>
-<tr id="compile,"><td><a href="source/src/forth/words/compiling.asm.html#compile%2C"><code>compile,</code></a></td><td><code>xt --</code></td><td>Compile a word</td></tr>
-<tr id="["><td><a href="source/src/forth/words/compiling.asm.html#%5B"><code>[</code></a></td><td><code>--</code></td><td>Stop compiling for a moment</td></tr>
-<tr id="]"><td><a href="source/src/forth/words/compiling.asm.html#%5D"><code>]</code></a></td><td><code>--</code></td><td>Continue</td></tr>
-<tr id="state"><td><a href="source/src/forth/words/source.asm.html#state"><code>state</code></a></td><td><code>-- address</code></td><td>A variable: whether the interpreter is compiling</td></tr>
+<tr id="postpone"><td><a href="source/src/forth/kernel.fs.html#postpone"><code>postpone</code></a></td><td><code>"name" --</code></td><td>Compile a word that is immediate, or compile later one that is not</td></tr>
+<tr id="literal"><td><a href="source/src/forth/kernel.fs.html#literal"><code>literal</code></a></td><td><code>n --</code></td><td>Compile a number</td></tr>
+<tr id="compile,"><td><a href="source/src/forth/words/functions.asm.html#compile%2C"><code>compile,</code></a></td><td><code>xt --</code></td><td>Compile a word</td></tr>
+<tr id="["><td><a href="source/src/forth/kernel.fs.html#%5B"><code>[</code></a></td><td><code>--</code></td><td>Stop compiling for a moment</td></tr>
+<tr id="]"><td><a href="source/src/forth/kernel.fs.html#%5D"><code>]</code></a></td><td><code>--</code></td><td>Continue</td></tr>
+<tr id="state"><td><a href="source/src/forth/kernel.fs.html#state"><code>state</code></a></td><td><code>-- address</code></td><td>A variable: whether the interpreter is compiling</td></tr>
 <tr id="evaluate"><td><a href="source/src/forth/words/source.asm.html#evaluate"><code>evaluate</code></a></td><td><code>text length --</code></td><td>Interpret a text</td></tr>
 <tr id="interpret-line"><td><a href="source/src/forth/system/program.fs.html#interpret-line"><code>interpret-line</code></a></td><td><code>text length --</code></td><td>The same for a line that was typed, which may become part of the program</td></tr>
-<tr id="source"><td><a href="source/src/forth/words/source.asm.html#source"><code>source</code></a></td><td><code>-- text length</code></td><td>The text that is being interpreted</td></tr>
-<tr id="&gt;in"><td><a href="source/src/forth/words/source.asm.html#%3Ein"><code>&gt;in</code></a></td><td><code>-- address</code></td><td>A variable: how much of it has been read</td></tr>
-<tr id="parse"><td><a href="source/src/forth/words/source.asm.html#parse"><code>parse</code></a></td><td><code>char -- text length</code></td><td>Read up to a character</td></tr>
-<tr id="parse-name"><td><a href="source/src/forth/words/source.asm.html#parse-name"><code>parse-name</code></a></td><td><code>-- text length</code></td><td>Read the next word</td></tr>
+<tr id="source"><td><a href="source/src/forth/kernel.fs.html#source"><code>source</code></a></td><td><code>-- text length</code></td><td>The text that is being interpreted</td></tr>
+<tr id="&gt;in"><td><a href="source/src/forth/kernel.fs.html#%3Ein"><code>&gt;in</code></a></td><td><code>-- address</code></td><td>A variable: how much of it has been read</td></tr>
+<tr id="parse"><td><a href="source/src/forth/kernel.fs.html#parse"><code>parse</code></a></td><td><code>char -- text length</code></td><td>Read up to a character</td></tr>
+<tr id="parse-name"><td><a href="source/src/forth/kernel.fs.html#parse-name"><code>parse-name</code></a></td><td><code>-- text length</code></td><td>Read the next word</td></tr>
 <tr id="branch"><td><a href="source/src/forth/words/compiling.asm.html#branch"><code>branch</code></a></td><td><code>--</code></td><td>Jump to the address in the next cell</td></tr>
 <tr id="0branch"><td><a href="source/src/forth/words/compiling.asm.html#0branch"><code>0branch</code></a></td><td><code>flag --</code></td><td>The same if the flag is 0</td></tr>
-<tr id="leaves"><td><a href="source/src/forth/words/tasks.asm.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop. Each task has its own</td></tr>
-<tr id="loading"><td><a href="source/src/forth/words/tasks.asm.html#loading"><code>loading</code></a></td><td><code>-- address</code></td><td>A variable that is true while a file is loaded. Each task has its own</td></tr>
+<tr id="leaves"><td><a href="source/src/forth/kernel.fs.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop. Each task has its own</td></tr>
+<tr id="loading"><td><a href="source/src/forth/kernel.fs.html#loading"><code>loading</code></a></td><td><code>-- address</code></td><td>A variable that is true while a file is loaded. Each task has its own</td></tr>
 <tr id="new-process"><td><a href="source/src/forth/words/processes.asm.html#new-process"><code>new-process</code></a></td><td><code>-- process</code></td><td>A process in which services do not work yet. <code>process</code> uses this</td></tr>
-<tr id="first-process"><td><a href="source/src/forth/words/processes.asm.html#first-process"><code>first-process</code></a></td><td><code>-- address</code></td><td>Where the list of all processes begins</td></tr>
+<tr id="first-process"><td><a href="source/src/forth/system/functions.fs.html#first-process"><code>first-process</code></a></td><td><code>-- address</code></td><td>Where the list of all processes begins</td></tr>
 <tr id="run-process"><td><a href="source/src/forth/words/processes.asm.html#run-process"><code>run-process</code></a></td><td><code>i*x in out xt process -- j*x</code></td><td><code>in-process</code> without <code>alone</code></td></tr>
-<tr id="call-handler"><td><a href="source/src/forth/words/processes.asm.html#call-handler"><code>call-handler</code></a></td><td><code>-- address</code></td><td>A variable: the word that carries out services. It gets the process and the word called</td></tr>
-<tr id="runs-in-kernel"><td><a href="source/src/forth/words/processes.asm.html#runs-in-kernel"><code>runs-in-kernel</code></a></td><td><code>-- address</code></td><td>The machine code that services have in a process</td></tr>
+<tr id="call-handler"><td><a href="source/src/forth/system/functions.fs.html#call-handler"><code>call-handler</code></a></td><td><code>-- address</code></td><td>A variable: the word that carries out services. It gets the process and the word called</td></tr>
+<tr id="runs-in-kernel"><td><a href="source/src/forth/system/functions.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a></td><td><code>-- address</code></td><td>The machine code that services have in a process</td></tr>
 <tr id="end-loop"><td><a href="source/src/forth/core.fs.html#end-loop"><code>end-loop</code></a></td><td><code>... --</code></td><td>Used by <code>loop</code> and <code>+loop</code></td></tr>
+<tr id="kernel'"><td><a href="source/src/forth/kernel.fs.html#kernel%27"><code>kernel'</code></a></td><td><code>"name" -- address</code></td><td>Where a function or variable of the kernel is, if <code>words/macros.asm</code> lists it</td></tr>
+<tr id="[kernel']"><td><a href="source/src/forth/kernel.fs.html#%5Bkernel%27%5D"><code>[kernel']</code></a></td><td><code>"name" --</code></td><td>The same inside a definition</td></tr>
+<tr id="function:"><td><a href="source/src/forth/kernel.fs.html#function%3A"><code>function:</code></a></td><td><code>inputs "name" "function" --</code></td><td>Make a word that calls a function in C with this many items, up to 5, and gives its result</td></tr>
+<tr id="procedure:"><td><a href="source/src/forth/kernel.fs.html#procedure%3A"><code>procedure:</code></a></td><td><code>inputs "name" "function" --</code></td><td>The same for a function without a result</td></tr>
+<tr id="test:"><td><a href="source/src/forth/kernel.fs.html#test%3A"><code>test:</code></a></td><td><code>inputs "name" "function" --</code></td><td>The same for a function that returns a <code>bool</code>, which becomes a flag</td></tr>
+<tr id="&gt;bool"><td><a href="source/src/forth/kernel.fs.html#%3Ebool"><code>&gt;bool</code></a></td><td><code>flag -- 0, or 1</code></td><td>A flag as a function in C expects it</td></tr>
 <tr id="start-code"><td><a href="source/src/forth/words/compiling.asm.html#start-code"><code>start-code</code></a></td><td><code>xt "name" --</code></td><td>Start a word in machine code. The xt reads the source</td></tr>
 <tr id="finish-code"><td><a href="source/src/forth/words/compiling.asm.html#finish-code"><code>finish-code</code></a></td><td><code>address length --</code></td><td>End it with this code</td></tr>
-<tr id="code-origin"><td><a href="source/src/forth/words/compiling.asm.html#code-origin"><code>code-origin</code></a></td><td><code>-- address</code></td><td>Where the code will be</td></tr>
-<tr id="word-value"><td><a href="source/src/forth/words/source.asm.html#word-value"><code>word-value</code></a></td><td><code>name length -- n true, or false</code></td><td>What a name stands for in assembly</td></tr>
-<tr id="find-callable"><td><a href="source/src/forth/words/source.asm.html#find-callable"><code>find-callable</code></a></td><td><code>name length -- xt, or 0</code></td><td>A word that assembly can call</td></tr>
+<tr id="code-origin"><td><a href="source/src/forth/system/functions.fs.html#code-origin"><code>code-origin</code></a></td><td><code>-- address</code></td><td>Where the code will be</td></tr>
+<tr id="word-value"><td><a href="source/src/forth/system/word-kinds.fs.html#word-value"><code>word-value</code></a></td><td><code>name length -- n true, or false</code></td><td>What a name stands for in assembly</td></tr>
+<tr id="find-callable"><td><a href="source/src/forth/system/word-kinds.fs.html#find-callable"><code>find-callable</code></a></td><td><code>name length -- xt, or 0</code></td><td>A word that assembly can call</td></tr>
 <tr id="program-text"><td><a href="source/src/forth/system/program.fs.html#program-text"><code>program-text</code></a></td><td><code>-- text length</code></td><td>The program that <code>save</code> writes</td></tr>
 <tr id="add-to-program"><td><a href="source/src/forth/system/program.fs.html#add-to-program"><code>add-to-program</code></a></td><td><code>text length --</code></td><td></td></tr>
 <tr id="clear-program"><td><a href="source/src/forth/system/program.fs.html#clear-program"><code>clear-program</code></a></td><td><code>--</code></td><td></td></tr>
-<tr id="program-length"><td><a href="source/src/forth/words/source.asm.html#program-length"><code>program-length</code></a></td><td><code>-- address</code></td><td>Length of the program with the lines of an unfinished definition</td></tr>
-<tr id="program-finished"><td><a href="source/src/forth/words/source.asm.html#program-finished"><code>program-finished</code></a></td><td><code>-- address</code></td><td>And without them</td></tr>
+<tr id="program-length"><td><a href="source/src/forth/system/functions.fs.html#program-length"><code>program-length</code></a></td><td><code>-- address</code></td><td>Length of the program with the lines of an unfinished definition</td></tr>
+<tr id="program-finished"><td><a href="source/src/forth/system/functions.fs.html#program-finished"><code>program-finished</code></a></td><td><code>-- address</code></td><td>And without them</td></tr>
 <tr id="find-local"><td><a href="source/src/forth/words/compiling.asm.html#find-local"><code>find-local</code></a></td><td><code>text length -- place, or 0</code></td><td>Where a named value of this definition is, for words that compile</td></tr>
 <tr id="local?"><td><a href="source/src/forth/core.fs.html#local%3F"><code>local?</code></a></td><td><code>"name" -- place true, or false</code></td><td>The same for the next word of the text, which it reads only if there is one</td></tr>
-<tr id="definition-changes"><td><a href="source/src/forth/words/source.asm.html#definition-changes"><code>definition-changes</code></a></td><td><code>-- address</code></td><td>A variable that counts changes to the dictionary</td></tr>
-<tr id="capture"><td><a href="source/src/forth/words/output.asm.html#capture"><code>capture</code></a></td><td><code>flag --</code></td><td>Send output to the transcript instead of the screen</td></tr>
-<tr id="transcript"><td><a href="source/src/forth/words/output.asm.html#transcript"><code>transcript</code></a></td><td><code>n -- text length</code></td><td>A line of it. 0 is the newest</td></tr>
-<tr id="transcript-lines"><td><a href="source/src/forth/words/output.asm.html#transcript-lines"><code>transcript-lines</code></a></td><td><code>-- n</code></td><td>How many there are</td></tr>
-<tr id="transcript-width"><td><a href="source/src/forth/words/output.asm.html#transcript-width"><code>transcript-width</code></a></td><td><code>-- n</code></td><td>Their greatest length</td></tr>
+<tr id="definition-changes"><td><a href="source/src/forth/kernel.fs.html#definition-changes"><code>definition-changes</code></a></td><td><code>-- address</code></td><td>A variable that counts changes to the dictionary</td></tr>
+<tr id="capture"><td><a href="source/src/forth/system/functions.fs.html#capture"><code>capture</code></a></td><td><code>flag --</code></td><td>Send output to the transcript instead of the screen</td></tr>
+<tr id="transcript"><td><a href="source/src/forth/system/functions.fs.html#transcript"><code>transcript</code></a></td><td><code>n -- text length</code></td><td>A line of it. 0 is the newest</td></tr>
+<tr id="transcript-lines"><td><a href="source/src/forth/system/functions.fs.html#transcript-lines"><code>transcript-lines</code></a></td><td><code>-- n</code></td><td>How many there are</td></tr>
+<tr id="transcript-width"><td><a href="source/src/forth/system/functions.fs.html#transcript-width"><code>transcript-width</code></a></td><td><code>-- n</code></td><td>Their greatest length</td></tr>
 </table>
 </main>
 </body>

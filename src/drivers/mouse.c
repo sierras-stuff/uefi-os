@@ -28,15 +28,14 @@ void mouse_init(uint32_t width, uint32_t height)
     state.y = height / 2;
 }
 
-struct mouse mouse_state(void)
+void mouse_state(struct mouse *copy)
 {
     interrupts_off();           /* So that x and y belong together. */
-    struct mouse copy = state;
+    *copy = state;
     interrupts_on();
-    return copy;
 }
 
-int32_t mouse_wheel(void)
+int64_t mouse_wheel(void)
 {
     interrupts_off();
     int32_t turned = wheel;

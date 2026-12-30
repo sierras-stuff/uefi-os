@@ -82,15 +82,6 @@ CODE "pick", pick
     ret
 END_CODE
 
-CODE "depth", depth
-    mov rax, [task]
-    mov rax, [rax + TASK_STACK_BASE]
-    sub rax, rbp
-    sar rax, 3
-    dpush rax
-    ret
-END_CODE
-
 INNER ">r", to_r, COMPILE_ONLY
     dpop rax
     rpush rax
@@ -105,6 +96,22 @@ END_CODE
 
 INNER "r@", r_fetch, COMPILE_ONLY
     mov rax, [r12]
+    dpush rax
+    ret
+END_CODE
+
+; The tops of the three stacks, without what these words add
+CODE "sp@", sp_fetch
+    mov rax, rbp
+    dpush rax
+    ret
+END_CODE
+INNER "rp@", rp_fetch, COMPILE_ONLY
+    dpush r12
+    ret
+END_CODE
+CODE "kernel-sp", kernel_sp
+    lea rax, [rsp + 8]
     dpush rax
     ret
 END_CODE

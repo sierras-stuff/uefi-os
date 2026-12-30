@@ -24,7 +24,7 @@
 : word-name  ( word -- text length ) dup word-start swap 32 + l@ ;
 : word-flags ( word -- flags ) >flags l@ ;
 4 constant hidden-flag                   \ still being defined
-: wordlist-name? ( word -- flag ) word-kind 7 = ;
+: wordlist-name? ( word -- flag ) >code @ [kernel'] run_wordlist = ;
 
 current-wordlist constant root-list
 : in-branch? ( list branch -- flag ) \ whether a list is the branch or inside of it
@@ -52,15 +52,13 @@ current-wordlist constant root-list
 
 \ Making lists. FORGET.FS has WORDLIST, which first looks for memory to free.
 
-\ An address that enters a list instead of being pushed makes the difference to a constant.
-' forth >code @ constant enters-list
 : unlink-word ( word -- ) \ takes it out of its list
   0 begin next-wordlist dup while
     2dup link-to ?dup if nip over @ swap ! drop exit then
   repeat 2drop ;
 : new-wordlist ( "name" -- )
   undisturbed check-no-definition
-  create 0 ,  enters-list newest >code !
+  [kernel'] run_wordlist (create) 0 ,
   list-pages pages dup 0= if
     newest unlink-word true abort" there is not enough memory for another wordlist" then
   { list }
@@ -96,9 +94,12 @@ current-wordlist constant root-list
 \ The first list. It gets what is above, except for the words that are for everyone.
 new-wordlist system-words
 current-wordlist  dup constant system-list  forth
+dup move-words (set-flag) (parse) (parse-name) (create)
+dup move-words (task-part:) (stack-base) (source-text) (source-length)
+dup move-words (error-place-variable) (free-pages) (pages-in-use?)
 dup move-words list-here list-end list-start list-parent list-child list-sibling list-name
 dup move-words list-freed list-header list-pages >code >does >flags word-start hidden-flag
 dup move-words root-list in-branch? check-no-definition check-not-root link-to find-in
-dup move-words wordlist-name? enters-list unlink-word new-wordlist move-word
+dup move-words wordlist-name? unlink-word new-wordlist move-word
 move-words move-words
 system-words

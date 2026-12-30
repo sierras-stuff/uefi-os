@@ -21,6 +21,9 @@
   alone fat-path if fat-read else our-read then ;
 : file-exists? ( name length -- flag )
   alone fat-path if fat-exists? else our-exists? then ;
+\ On a FAT disk, any change of a file also changes its entry in the folder.
+: fat-stamp   ( path length -- n )
+  find-file if item 32 checksum else -1 then ;
 \ Changes when the contents of the file do. -1 if there is no such file.
 : file-stamp   ( name length -- n )
   alone fat-path if fat-stamp else our-stamp then ;

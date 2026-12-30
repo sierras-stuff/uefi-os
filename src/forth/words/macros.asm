@@ -2,47 +2,24 @@
 ; that C shares with them, the names of C functions, and the macros that define
 ; words.
 
-; Must match internal.h.
+; Must match internal.h. system/wordlists.fs, kernel.fs and others have the rest.
 IMMEDIATE       equ 1
 COMPILE_ONLY    equ 2
 IS_CODE         equ 8
 HAS_OPERAND     equ 64
 WORD_CODE       equ 8           ; offsets in struct word
 WORD_DOES       equ 16
-WORD_LENGTH     equ 16          ; the same field, for machine code
-WORD_FLAGS      equ 36
 WORD_BODY       equ 40
 WORDLIST_LATEST equ 0           ; offsets in struct wordlist
-WORDLIST_HERE   equ 8
-WORDLIST_END    equ 16
-WORDLIST_CODE   equ 24
 TASK_SP         equ 0           ; offsets in struct task
 TASK_RP         equ 8
 TASK_IP         equ 16
-TASK_STACK_BASE equ 24
-TASK_SOURCE     equ 32
-TASK_SOURCE_LENGTH equ 40
-TASK_POSITION   equ 48
-TASK_BASE       equ 56
-TASK_COMPILING  equ 64
 TASK_LIST       equ 72
-TASK_ERROR_PLACE equ 80
-TASK_CHANGES    equ 88
 TASK_ALONE      equ 96
-TASK_LEAVES     equ 104
-TASK_LOADING    equ 112
 TASK_UNDISTURBED equ 120
-TASK_DEFINING   equ 184
-TASK_NUMBER     equ 192
-CODE_AREA_SIZE  equ 0x100000    ; code.c
 
-; Offsets in struct framebuffer, boot.h
-FB_WIDTH        equ 8
-FB_HEIGHT       equ 12
-FB_STRIDE       equ 16
-
-; Names of functions and variables that SEE shows. Each has a link, the address,
-; and the address and length of the name.
+; Names of functions and variables, for KERNEL' in kernel.fs, and for SEE. Each has a link, the
+; address, and the address and length of the name.
 %define previous_name 0
 %macro NAME 1
     %defstr %%text %1
@@ -84,8 +61,6 @@ EXTERN input_takes_control_c, input_ready, input_take
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, acpi_find_table, cpu_reset, memmove
 
-TRANSCRIPT_COLUMNS equ 64       ; transcript.h
-
 ; ---- For the code of words
 
 %macro dpop 1
@@ -116,14 +91,6 @@ TRANSCRIPT_COLUMNS equ 64       ; transcript.h
 %macro flag 0
     movzx eax, al
     neg rax
-%endmacro
-
-; Takes a flag from the stack for a C function that expects a bool.
-%macro pop_bool 0
-    dpop rax
-    xor edi, edi
-    test rax, rax
-    setnz dil
 %endmacro
 
 %macro FAIL 1
@@ -181,58 +148,19 @@ do_%2:
 section .text
 %endmacro
 
+; FUNCTION name, label, function, inputs and PROCEDURE, which returns nothing, define a word for
+; a function in C that takes and returns cells. kernel.fs does the same in Forth, so here are
+; only those that it needs for that.
+%macro DEFINE_FUNCTION 5
+    HEADER %1, %2, 0, %5, 0
+    dq %3, %4                   ; the body
 section .text
-
-; ---- For words that all do nearly the same
-
-%macro VALUE 3-4 0              ; name, label, variable[, flags]
-CODE %1, %2, %4
-    mov rax, [%3]
-    dpush rax
-    ret
-END_CODE
+%endmacro
+%macro FUNCTION 4
+    DEFINE_FUNCTION %1, %2, %3, %4, run_function
+%endmacro
+%macro PROCEDURE 4
+    DEFINE_FUNCTION %1, %2, %3, %4, run_procedure
 %endmacro
 
-%macro ADDRESS 3                ; name, label, variable
-CODE %1, %2
-    lea rax, [%3]
-    dpush rax
-    ret
-END_CODE
-%endmacro
-
-%macro TASK_VALUE 3             ; name, label, offset in struct task
-CODE %1, %2
-    mov rax, [task]
-    mov rax, [rax + %3]
-    dpush rax
-    ret
-END_CODE
-%endmacro
-
-%macro TASK_ADDRESS 3           ; name, label, offset in struct task
-CODE %1, %2
-    mov rax, [task]
-    add rax, %3
-    dpush rax
-    ret
-END_CODE
-%endmacro
-
-%macro IN_WORDLIST 3            ; name, label, offset
-CODE %1, %2
-    mov rax, [task]
-    mov rax, [rax + TASK_LIST]
-    mov rax, [rax + %3]
-    dpush rax
-    ret
-END_CODE
-%endmacro
-
-%macro RESULT 3                 ; name, label, function
-CODE %1, %2
-    ccall %3
-    dpush rax
-    ret
-END_CODE
-%endmacro
+section .text

@@ -357,8 +357,6 @@ create piece-places                      \ of the characters in an entry
   path length name /string find-item if item-folder? 0= else false then ;
 
 : fat-exists? ( path length -- flag ) find-file ;
-: fat-stamp   ( path length -- n )
-  find-file if item 32 checksum else -1 then ;
 : fat-read ( path length -- text length )
   find-file 0= abort" there is no file of that name"
   item-bytes l@ dup file-memory { bytes text }

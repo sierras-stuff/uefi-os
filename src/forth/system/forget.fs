@@ -90,15 +90,29 @@ false value found                        \ a word that has yet to be searched
 \ the end of the instruction, which can have a number of 1, 2 or 4 bytes after the distance.
 : check-both ( address -- ) dup false check-address check-code-address ;
 : signed-l@ ( address -- n ) l@ dup $80000000 and if $100000000 - then ;
+\ A distance comes after CALL or JMP, after the two bytes of a conditional jump, or after the
+\ byte that says what the operands are, if that has the value for a distance. Without this
+\ check, too many other bytes would look like one.
+: distance-at? { place start | before -- flag }
+  place start u> 0= if false exit then
+  place 1- c@ to before
+  before $fe and $e8 =  before $c7 and $05 = or if true exit then
+  before $f0 and $80 = 0= if false exit then
+  place 1- start u> if place 2 - c@ $0f = else false then ;
 : search-distance ( address -- )
   dup signed-l@ + 4 +
   dup check-both  dup 1+ check-both  dup 2 + check-both  4 + check-both ;
+\ Instructions often look like addresses by chance: "mov rcx, [rbp]" is $4d8b48. So those of
+\ code-words.fs are left out. They were there before this file, and need nothing.
+here constant ours-end
+: ours? ( word -- flag ) system-list ours-end within ;
 : search-code ( word -- )
-  dup code-word? 0= if drop exit then
-  dup >body @ swap >does @ over + { place end }
+  dup code-word? 0= over ours? or if drop exit then
+  dup >body @ swap >does @ over + over { place end start }
   begin place 4 + end u> 0= while
     place 8 + end u> 0= if place @ check-both then
-    place l@ false check-address  place search-distance  1 +to place
+    place l@ false check-address
+    place start distance-at? if place search-distance then  1 +to place
   repeat ;
 
 \ What one task uses. Returns false if we do not know.

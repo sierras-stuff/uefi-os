@@ -70,6 +70,51 @@ run_c:
     mov rbx, [rax + TASK_IP]
     ret
 
+; The same for a function in C that knows nothing of our stacks: its arguments and its result
+; are cells. The body has its address and the number of arguments, up to five. No such function
+; may come back here, as EXECUTE would not find the stacks where they are.
+run_procedure:
+    call take_arguments
+    ccall rax
+    ret
+
+run_function:
+    call take_arguments
+    ccall rax
+    dpush rax
+    ret
+
+; Returns a bool.
+run_test:
+    call take_arguments
+    ccall rax
+    flag
+    dpush rax
+    ret
+
+; Returns the function in rax.
+take_arguments:
+    mov rax, [rdi + WORD_BODY]
+    mov ecx, [rdi + WORD_BODY + 8]
+    lea rdx, [.takes]
+    jmp [rdx + rcx * 8]
+.five:
+    dpop r8
+.four:
+    dpop rcx
+.three:
+    dpop rdx
+.two:
+    dpop rsi
+.one:
+    dpop rdi
+.none:
+    ret
+[section .data]
+align 8
+.takes: dq .none, .one, .two, .three, .four, .five
+__?SECT?__
+
 ; A word that the user wrote in assembly. The body has the address of the code.
 ; That may change the registers of the interpreter.
 global run_user:function hidden

@@ -11,10 +11,10 @@ struct mouse {
 /* Keeps the pointer within a screen of this size, starting in the middle. */
 void mouse_init(uint32_t width, uint32_t height);
 
-struct mouse mouse_state(void);
+void mouse_state(struct mouse *copy);
 
 /* How far the wheel turned since the last call. Towards the user is positive. */
-int32_t mouse_wheel(void);
+int64_t mouse_wheel(void);
 
 /* Call if the mouse has a wheel, which makes its messages a byte longer. */
 void mouse_has_wheel(void);

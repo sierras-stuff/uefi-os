@@ -73,7 +73,9 @@ CASES = {
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.
     "no-web": (only(lambda line: "web/" not in line), ["Forth is ready.", "3  ok", NO_WEB]),
-    "no-desktop": (only(lambda line: "system" in line), ["Forth is ready.", "3  ok", NO_WEB]),
+    # Some files in system/ are written in assembly.
+    "no-desktop": (only(lambda line: "system" in line or "assembler/" in line),
+                   ["Forth is ready.", "3  ok", NO_WEB]),
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
     "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),
 }

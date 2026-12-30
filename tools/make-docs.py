@@ -7,7 +7,7 @@ move. This script gives every definition such an anchor, and fails if
 
 - a link in doc/ goes to something that does not exist (any more),
 - a source file is not mentioned in doc/, or
-- a word in src/forth/words/ or core.fs is missing from doc/words.html.
+- a word in src/forth/words/, kernel.fs or core.fs is missing from doc/words.html.
 
 It needs nothing but Python. Usage: make-docs.py, or just "make doc".
 """
@@ -33,7 +33,8 @@ FORTH_ORDER += [LOAD] + ["src/forth/" + name for name in re.findall(
     r"^include (\S+)", (ROOT / LOAD).read_text(), re.M)]
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/forth/words.asm").read_text())
-ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/core.fs")
+ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/kernel.fs",
+                        "src/forth/core.fs")
 
 
 def anchor(name):
@@ -71,13 +72,14 @@ C_KEYWORDS = set("""auto bool break case char const continue default do double
     sizeof static struct switch true typedef union unsigned void volatile
     while""".split())
 # These take the next word as it is, whatever it means otherwise.
-TAKES_NAME = {"shown-as:", ":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
+TAKES_NAME = {"shown-as:", "kernel'", "[kernel']", ":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "create", "variable", "constant", "value", "field:", "window:",
               "buffer:", "code", "see", "wordlist", "forget",
               "include"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
            "buffer:", "code", "wordlist", "table:", "offset:", "part-of:", "c:", "w:", "l:",
-           "cell:", "bytes:", "end-structure", "names:", "items:", "register:", "tcp:", "volume-cell:"}
+           "cell:", "bytes:", "end-structure", "names:", "items:", "register:", "tcp:", "volume-cell:",
+           "procedure:", "function:", "test:", "(task-part:)"}
 TAKES_NAME |= DEFINES
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
 
@@ -271,10 +273,14 @@ class Linker:
                     if word in source.words:
                         seen[word] = path
                         definition = True
+                elif previous in ("kernel'", "[kernel']"):
+                    where = self.find(path, text)   # a function or variable in C
                 elif word in seen:
                     where = path, word
                 elif word in (known := self.before.get(path, self.at_end)):
                     where = known[word], word
+                elif "_" in text:               # after FUNCTION: name
+                    where = self.find(path, text)
             elif kind == "name" and path.endswith((".c", ".h")):
                 if text in C_KEYWORDS:
                     kind = "keyword"

@@ -27,14 +27,11 @@ default rel
 %include "src/forth/words/stack.asm"
 %include "src/forth/words/arithmetic.asm"
 %include "src/forth/words/memory.asm"
-%include "src/forth/words/dictionary.asm"
 %include "src/forth/words/tasks.asm"
 %include "src/forth/words/processes.asm"
 %include "src/forth/words/compiling.asm"
 %include "src/forth/words/source.asm"
-%include "src/forth/words/output.asm"
-%include "src/forth/words/graphics.asm"
-%include "src/forth/words/hardware.asm"
+%include "src/forth/words/functions.asm"
 
 section .data
 global last_built_in:data hidden
@@ -43,6 +40,13 @@ last_built_in: dq previous
 
     NAME execute
     NAME call_forth
+    NAME take_arguments
+    NAME run_c
+    NAME run_procedure
+    NAME run_function
+    NAME run_test
+    NAME run_user
+    NAME run_in_kernel
     NAME run_definition
     NAME run_constant
     NAME run_created
@@ -53,9 +57,6 @@ last_built_in: dq previous
     NAME run_table
     NAME loop_step
     NAME same_text
-    NAME word_kind
-    NAME code_address
-    NAME kinds
 all_names: dq previous_name
 
 section .note.GNU-stack progbits noalloc noexec nowrite

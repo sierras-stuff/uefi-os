@@ -93,20 +93,21 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 <tr><td><a href="source/src/forth/words/stack.asm.html"><code>src/forth/words/stack.asm</code></a></td><td>Moving items</td></tr>
 <tr><td><a href="source/src/forth/words/arithmetic.asm.html"><code>src/forth/words/arithmetic.asm</code></a></td><td>Numbers, bits, comparing</td></tr>
 <tr><td><a href="source/src/forth/words/memory.asm.html"><code>src/forth/words/memory.asm</code></a></td><td>Reading and writing memory</td></tr>
-<tr><td><a href="source/src/forth/words/dictionary.asm.html"><code>src/forth/words/dictionary.asm</code></a></td><td>Variables of the interpreter, wordlists</td></tr>
+<tr><td><a href="source/src/forth/words/functions.asm.html"><code>src/forth/words/functions.asm</code></a></td><td>What the first Forth file needs to define words</td></tr>
 <tr><td><a href="source/src/forth/words/tasks.asm.html"><code>src/forth/words/tasks.asm</code></a></td><td>Tasks</td></tr>
 <tr><td><a href="source/src/forth/words/processes.asm.html"><code>src/forth/words/processes.asm</code></a></td><td>Processes</td></tr>
 <tr><td><a href="source/src/forth/words/compiling.asm.html"><code>src/forth/words/compiling.asm</code></a></td><td>What definitions are compiled to</td></tr>
 <tr><td><a href="source/src/forth/words/source.asm.html"><code>src/forth/words/source.asm</code></a></td><td>Reading source text</td></tr>
-<tr><td><a href="source/src/forth/words/output.asm.html"><code>src/forth/words/output.asm</code></a></td><td>Text output and keys</td></tr>
-<tr><td><a href="source/src/forth/words/graphics.asm.html"><code>src/forth/words/graphics.asm</code></a></td><td>Drawing and the mouse</td></tr>
-<tr><td><a href="source/src/forth/words/hardware.asm.html"><code>src/forth/words/hardware.asm</code></a></td><td>Time, memory, screen, ports</td></tr>
 <tr><td><a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a></td><td>The Forth files that are in the kernel</td></tr>
 <tr><td><a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a></td><td>The others, in the order in which they are loaded</td></tr>
 <tr><td><a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a></td><td>Loads them from the disk</td></tr>
-<tr><td><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a></td><td>Control structures and basic words</td></tr>
+<tr><td><a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a></td><td>The first file: comments, <code>if</code> and <code>begin</code>, defining words, and words for functions in C</td></tr>
+<tr><td><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a></td><td>Other control structures, structures and tables, basic words</td></tr>
 <tr><td><a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a></td><td>The tree of wordlists</td></tr>
 <tr><td><a href="source/src/forth/system/numbers.fs.html"><code>src/forth/system/numbers.fs</code></a></td><td>Printing numbers</td></tr>
+<tr><td><a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a></td><td>Words for more functions and variables of the kernel</td></tr>
+<tr><td><a href="source/src/forth/system/word-kinds.fs.html"><code>src/forth/system/word-kinds.fs</code></a></td><td>What kind of word something is</td></tr>
+<tr><td><a href="source/src/forth/system/code-words.fs.html"><code>src/forth/system/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/forth/system/names.fs.html"><code>src/forth/system/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
 <tr><td><a href="source/src/forth/system/tasks.fs.html"><code>src/forth/system/tasks.fs</code></a></td><td>Looking at tasks, waiting</td></tr>
@@ -192,7 +193,7 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 <ul>
 <li>a link goes to a function, word or file that was renamed or removed,</li>
 <li>a source file is not mentioned on any page, or</li>
-<li>a word in <code>src/forth/words/</code> or <code>core.fs</code> is missing from the
+<li>a word in <code>src/forth/words/</code>, <code>kernel.fs</code> or <code>core.fs</code> is missing from the
 <a href="words.html">word reference</a>.</li>
 </ul>
 <p>It cannot tell whether the text is still true. A change to how something works needs a look at the page about it.

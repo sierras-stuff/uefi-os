@@ -1,18 +1,6 @@
-\ The part of the Forth system that is written in Forth. words/ and
-\ the C files provide the rest. This file runs at startup.
+\ More words that every other file needs. kernel.fs has the ones before these.
 
-\ Control structures. A forward branch leaves the address of its target cell
-\ on the stack for a later word to fill in; a loop leaves its start address.
-
-: if      postpone 0branch here 0 , ; immediate compile-only
-: then    here swap ! ; immediate compile-only
-: else    postpone branch here 0 , swap here swap ! ; immediate compile-only
-: begin   here ; immediate compile-only
-: again   postpone branch , ; immediate compile-only
-: until   postpone 0branch , ; immediate compile-only
-: while   postpone if swap ; immediate compile-only
-: repeat  postpone again postpone then ; immediate compile-only
-
+: char    ( "name" -- char ) parse-name 0= abort" a character is missing" c@ ;
 : [char]  char postpone literal ; immediate compile-only
 : [']     ' postpone literal ; immediate compile-only
 
@@ -56,7 +44,6 @@
 : max     2dup < if swap then drop ;
 : within  ( n low high -- flag ) over - >r - r> u< ;
 : /mod    2dup mod -rot / ;
-: */      ( a b c -- a*b/c ) */mod nip ;
 : 2over   3 pick 3 pick ;
 : 2swap   rot >r rot r> ;
 : tuck    swap over ;
@@ -138,11 +125,3 @@
 : ."      state @ if postpone s" postpone type
           else [char] " parse type then ; immediate
 : .(      [char] ) parse type ; immediate
-
-\ Reports an error if the flag is true.
-: abort"  postpone if postpone s" postpone error postpone then
-          ; immediate compile-only
-
-\ Graphics. Colours are $rrggbb.
-
-: pixel   ( colour x y -- ) 1 1 box ;

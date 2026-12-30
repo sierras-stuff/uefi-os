@@ -67,6 +67,14 @@ see bl
 : see10 case bl of 1 endof 2 swap endcase ;  see see10
 \ expect: : see10 case bl of 1 endof 2 swap endcase ;
 
+\ Words for functions of the kernel, and variables of the task
+see emit
+\ expect: 1 procedure: emit console_put
+see typed?
+\ expect: 0 test: typed? input_ready
+see state
+\ expect: 64 kernel' task part-of: state
+
 \ Bytes that are no instruction. MOV with a control register cannot have a place in memory.
 code see11 db $0f, $20, $00, $c3 end-code  see see11
 \ expect:   db 15                           ; 0f

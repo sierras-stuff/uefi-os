@@ -35,17 +35,6 @@ DIVIDE "mod", mod, cqo, idiv, rdx
 DIVIDE "u/", u_divide, {xor edx, edx}, div, rax
 DIVIDE "umod", u_mod, {xor edx, edx}, div, rdx
 
-; a b c -- remainder a*b/c, with a 128-bit product
-CODE "*/mod", star_slash_mod
-    dpop rcx
-    dpop rax
-    imul qword [rbp]
-    idiv rcx
-    mov [rbp], rdx
-    dpush rax
-    ret
-END_CODE
-
 CODE "negate", negate
     neg qword [rbp]
     ret

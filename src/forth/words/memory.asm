@@ -26,40 +26,6 @@ STORE "w!", w_store, ax
 FETCH "c@", c_fetch, {movzx eax}, byte
 STORE "c!", c_store, al
 
-; Networks send the highest byte of a number first.
-
-CODE "net-w@", net_w_fetch
-    mov rcx, [rbp]
-    movzx eax, word [rcx]
-    xchg al, ah
-    mov [rbp], rax
-    ret
-END_CODE
-
-CODE "net-w!", net_w_store
-    dpop rcx
-    dpop rax
-    xchg al, ah
-    mov [rcx], ax
-    ret
-END_CODE
-
-CODE "net-l@", net_l_fetch
-    mov rcx, [rbp]
-    mov eax, [rcx]
-    bswap eax
-    mov [rbp], rax
-    ret
-END_CODE
-
-CODE "net-l!", net_l_store
-    dpop rcx
-    dpop rax
-    bswap eax
-    mov [rcx], eax
-    ret
-END_CODE
-
 CODE "+!", plus_store
     dpop rcx
     dpop rax
@@ -86,5 +52,22 @@ CODE "fill", fill               ; address length byte --
     jle .done
     rep stosb
 .done:
+    ret
+END_CODE
+
+; Registers of devices that are not in memory but at ports. pci.fs needs these two before the
+; assembler is there, and system/code-words.fs has those for fewer bits.
+CODE "port-l@", port_l_fetch    ; port -- n
+    mov rdx, [rbp]
+    xor eax, eax
+    in eax, dx
+    mov [rbp], rax
+    ret
+END_CODE
+
+CODE "port-l!", port_l_store    ; n port --
+    dpop rdx
+    dpop rax
+    out dx, eax
     ret
 END_CODE

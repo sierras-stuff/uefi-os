@@ -5,11 +5,12 @@ CWORD "pause", w_pause
 CWORD "stop-task", w_stop_task
 CWORD "wait-turn", w_wait_turn
 CWORD "check-stop", w_check_stop
-VALUE "this-task", this_task, task
-ADDRESS "first-task", first_task, main_task
-ADDRESS "key-task", key_task, key_task
-ADDRESS "ui-task", ui_task, ui_task
-ADDRESS "takes-ctrl-c", takes_ctrl_c, input_takes_control_c
+
+CODE "this-task", this_task
+    mov rax, [task]
+    dpush rax
+    ret
+END_CODE
 
 ; Prevents switching until the definition that it is at the start of ends. For
 ; that, it puts the address of ALONE_ENDS below everything that the definition
@@ -56,7 +57,3 @@ alone_ends:
 undisturbed_ends:
     dq word_undisturbed_ends, word_exit
 __?SECT?__
-
-; Variables that each task has for itself
-TASK_ADDRESS "leaves", leaves, TASK_LEAVES
-TASK_ADDRESS "loading", loading, TASK_LOADING

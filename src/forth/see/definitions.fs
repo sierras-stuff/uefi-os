@@ -7,7 +7,7 @@
 \ This file is about definitions in Forth. The others of this folder continue it.
 
 \ It needs the lists of the assembler, so its words are inside of those.
-wordlist see-words
+asm-words wordlist see-words
 
 \ ---- The text is collected in a buffer first.
 
@@ -33,9 +33,10 @@ create see-buffer max-see allot
 64 constant operand-flag                 \ of words that use the next cell of a definition
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
 
-\ What WORD-KIND returns
+\ What WORD-KIND returns, see system/word-kinds.fs
 0 enum: kind-built-in kind-code kind-forth kind-constant kind-created
 5 enum: kind-does kind-c kind-wordlist kind-offset kind-part kind-table
+11 enum: kind-procedure kind-function kind-test
 
 \ Goes through the words of all wordlists, whether they are in use or not. Each
 \ word starts with a link to the one before it.

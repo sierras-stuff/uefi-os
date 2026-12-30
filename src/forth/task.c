@@ -59,7 +59,8 @@ static void every_millisecond(void)
         ignored = 0;
     else
         ignored++;
-    stop_running = input_interrupted &&
+    /* Words in machine code stop at once, also those that the system itself uses. */
+    stop_running = input_interrupted && !task->undisturbed &&
                    (task == &main_task || ignored > PATIENCE_MS);
 }
 

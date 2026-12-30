@@ -1,5 +1,15 @@
 \ SEE, part 3: chooses how to show a word by its kind.
 
+\ The address of a variable or value, or of a variable in C
+: out-variable ( address -- )
+  dup kernel-name if s"  kernel' " out out drop else
+    s"  ' " out 0 >body - word-name out  s"  >body" out then ;
+\ A word for a function in C
+: see-function { xt text length -- }
+  clear-text
+  xt >body cell+ @ n>text out  bl out-char  text length out  bl out-char  xt word-name out
+  xt >body @ kernel-name if bl out-char out then  xt out-flags ;
+
 : see-word ( xt -- ) \ leaves the result in SEE-TEXT
   dup word-kind case
     kind-built-in of see-code endof
@@ -16,11 +26,14 @@
     kind-offset   of clear-text
       dup >body @ n>text out s"  offset: " out word-name out endof
     kind-part     of clear-text
-      dup >body @ n>text out s"  ' " out dup >body cell+ @ 0 >body - word-name out
-      s"  >body part-of: " out word-name out endof
+      dup >body @ n>text out  dup >body cell+ @ out-variable
+      s"  part-of: " out word-name out endof
     kind-table    of clear-text
       dup >body cell+ @ n>text out s"  " out dup >body @ n>text out
       s"  table: " out word-name out endof
+    kind-procedure of s" procedure:" see-function endof
+    kind-function  of s" function:" see-function endof
+    kind-test      of s" test:" see-function endof
     kind-wordlist of clear-text
       s" wordlist " out word-name out endof
     drop clear-text s" \ " out word-name out

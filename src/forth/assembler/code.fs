@@ -15,7 +15,8 @@
 \
 \ The other files of this folder continue it.
 
-wordlist asm-words
+\ WORDLIST comes later, because FORGET.FS has a word in machine code.
+' new-wordlist forth execute asm-words
 
 \ Registers have their size in bytes in bits 8 and up, and their number below.
 names: registers

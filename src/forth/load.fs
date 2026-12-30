@@ -5,8 +5,18 @@
 \ which the first one begins and the last one ends.
 
 system-words                             \ goes on with the list that is in the kernel
-include system/show-words.fs
+include system/functions.fs
+include system/word-kinds.fs
 include system/names.fs
+
+include assembler/code.fs
+include assembler/operands.fs
+include assembler/instructions.fs
+include assembler/assemble.fs
+
+system-words
+include system/code-words.fs
+include system/show-words.fs
 include system/tasks.fs
 include system/keys.fs
 include system/program.fs
@@ -27,11 +37,6 @@ include net/tcp-receive.fs
 include net/connect.fs
 include net/network.fs
 include net/dig.fs
-
-include assembler/code.fs
-include assembler/operands.fs
-include assembler/instructions.fs
-include assembler/assemble.fs
 
 include see/definitions.fs
 include see/machine-code.fs

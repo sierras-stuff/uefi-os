@@ -5,6 +5,7 @@ section .rodata
 global core_start:data hidden
 global core_end:data hidden
 core_start:
+    incbin "src/forth/kernel.fs"
     incbin "src/forth/core.fs"
     incbin "src/forth/system/wordlists.fs"
     incbin "src/forth/system/numbers.fs"

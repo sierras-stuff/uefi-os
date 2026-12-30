@@ -53,7 +53,7 @@ struct wordlist {
     struct task *writer;        /* The last to add to it, see claim_wordlist */
 };
 
-/* The words in words/ use these, and wordlists.fs has them again. */
+/* The words in words/ use some of these, and kernel.fs and wordlists.fs have them again. */
 _Static_assert(offsetof(struct wordlist, latest) == 0, "layout");
 _Static_assert(offsetof(struct wordlist, here) == 8, "layout");
 _Static_assert(offsetof(struct wordlist, end) == 16, "layout");
@@ -71,6 +71,7 @@ _Static_assert(offsetof(struct word, name) == 24, "layout");
 _Static_assert(offsetof(struct word, length) == 32, "layout");
 _Static_assert(offsetof(struct word, flags) == 36, "layout");
 _Static_assert(offsetof(struct word, body) == 40, "layout");
+/* functions.fs has these numbers. */
 _Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
 _Static_assert(offsetof(struct framebuffer, height) == 12, "layout");
 _Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
@@ -149,7 +150,7 @@ extern struct task main_task;   /* The one that runs what the user enters */
 extern struct task *key_task;
 extern struct task *ui_task;    /* or NULL */
 
-/* The words in words/ use these, and tasks.fs has some of them again. */
+/* The words in words/ use some of these, and kernel.fs and tasks.fs have them again. */
 _Static_assert(offsetof(struct task, sp) == 0, "layout");
 _Static_assert(offsetof(struct task, rp) == 8, "layout");
 _Static_assert(offsetof(struct task, ip) == 16, "layout");
@@ -252,7 +253,7 @@ void compile_word(struct word *w);
 /* ---- code.c */
 
 void code_init(void);
-enum { CODE_AREA_PAGES = 256 };             /* CODE_AREA_SIZE in macros.asm */
+enum { CODE_AREA_PAGES = 256 };             /* CODE-AREA-SIZE in functions.fs */
 extern uint8_t *code_area;                  /* All machine code of the user is here. */
 
 /* Gives back the blocks for machine code that have no word of the list. */

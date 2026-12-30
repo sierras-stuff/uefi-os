@@ -189,7 +189,8 @@ void graphics_show(void)
     if (!use_canvas)
         return;
 
-    struct mouse mouse = mouse_state();
+    struct mouse mouse;
+    mouse_state(&mouse);
     pointer_on_canvas(true, &mouse, under);
 
     /* Screen memory is slow, so write only the pixels that changed. Usually these are

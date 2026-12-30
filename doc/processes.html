@@ -99,7 +99,7 @@ word the kernel runs for it:</p>
 : type-borrowed ( address length -- ) borrow type ;
 2 0 ' type-borrowed service-by type
 </pre>
-<p>In the copy that a process gets, <a href="source/src/forth/system/processes.fs.html#process"><code>process</code></a> replaces the code of these words with <a href="source/src/forth/words/processes.asm.html#runs-in-kernel"><code>runs-in-kernel</code></a>, which calls the
+<p>In the copy that a process gets, <a href="source/src/forth/system/processes.fs.html#process"><code>process</code></a> replaces the code of these words with <a href="source/src/forth/system/functions.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a>, which calls the
 kernel. So a definition that uses <code>type</code> does not have to know where it runs. <a href="source/src/forth/system/processes.fs.html#handle-call"><code>handle-call</code></a> finds the word in the table, takes the numbers from the stack of the process
 and runs the word. An error there is thrown in the process.</p>
 <p>An address must not be used as it is. <a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process and <a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a> gives it one. <code>service</code>, without <code>-by</code>,

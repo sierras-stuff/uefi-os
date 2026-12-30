@@ -17,7 +17,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - This folder is its own git repository, like every folder in `Learning/Claude`.
 - Commit each finished, tested step without asking. Do not push.
 - Update `doc/` in the same commit as the code. `make` finds broken links, source files
-  no page mentions, and words of `src/forth/words/` and `core.fs` missing from `doc/words.html`.
+  no page mentions, and words of `src/forth/words/`, `kernel.fs` and `core.fs` missing from `doc/words.html`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
 - `disk.img` and `shared/` hold the user's files, and `shared.old/` old versions of them.
   Never delete or overwrite these; tests use their own.
@@ -31,7 +31,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `load.fs`; load order: system, net, assembler, see, files, ui, gui, editor, explorer, web.
+  `load.fs`; load order: system (functions, word-kinds, names), assembler, the rest of system, net, see, files, ui, gui, editor, explorer, web.
 - Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `files/boot.fs`
   loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
   files cannot use words of the second, such as `wordlist`, `ms` and `key`.
@@ -49,10 +49,15 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
   device decides them. Network messages are written with the `put-` words of `net/messages.fs`, under `alone`.
   Names that lead to values or words are lists (`names:`, `system/names.fs`), as for HTML tags. Menus are lists of `items:`.
+- A word for a function in C is one line, `1 procedure: emit console_put`, in `system/functions.fs`, or in `kernel.fs`
+  if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `CWORD` only
+  for C that works with the stacks itself. Assembly goes in `system/code-words.fs`, and in `words/` only what
+  is needed before the assembler.
+- `kernel.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
-  offsets in `words/macros.asm`, `system/wordlists.fs` and `system/tasks.fs`.
+  offsets in `words/macros.asm`, `kernel.fs`, `system/wordlists.fs` and `system/tasks.fs`.
 - New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
   faults, or for every pixel. Forth that must not stop halfway begins with `undisturbed`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
