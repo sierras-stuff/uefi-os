@@ -53,4 +53,6 @@ After `make`, open `doc/index.html` in a browser. It has a guide to using the OS
 reference of the Forth words, and an explanation of how each part works, with
 links to the code.
 
+GitHub Actions publishes `doc/` and `learn/` with GitHub Pages after each push to `main` (`.github/workflows/pages.yml`).
+
 After a change to the code, update the page about it. `doc/source.html` explains how, and `make` reports broken links and code that is not documented.

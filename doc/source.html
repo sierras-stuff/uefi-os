@@ -294,6 +294,8 @@ a word in <code>src/kernel/forth/words/</code>, <code>first.fs</code> or <code>c
 Each page in the copy of the source says at the top where that file is described.</p>
 <p>The lessons in <code>learn/</code> are written by hand as well. They explain ideas and leave the details to these pages, so a file that only a lesson mentions still counts as missing here. Their examples are
 <a href="tests.html#lessons">typed into the OS</a>.</p>
+<p>After a push to <code>main</code>, <code>.github/workflows/pages.yml</code> runs the same script on GitHub and publishes both folders with GitHub Pages. If the script finds a
+problem, the site stays as it was. In the settings of the repository, the source of Pages has to be "GitHub Actions".</p>
 </main>
 </body>
 </html>
