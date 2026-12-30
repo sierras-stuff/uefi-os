@@ -343,15 +343,16 @@ drop
 \ expect: That window has been closed.
 100 ms
 T{ app-count frames @ 0> ' faulty opened? -> 2 true false }T
-\ Forgetting a wordlist closes the windows that its words draw.
+\ A window goes on when its wordlist is forgotten.
 forth wordlist drawings
-: drawing ;  ' drawing open-window
+variable drawn
+: drawing 1 drawn +! ;  ' drawing open-window
 look-inside
-T{ app-count -> 3 }T
-forth forget drawings look-inside
+drawings drawn forth forget drawings look-inside
+0 over !
 100 ms
-\ expect: That window has been closed.
-T{ app-count -> 2 }T
+T{ dup @ 0> app-count -> true 3 }T
+drop
 gui
 \ expect: gui The GUI is already running.
 new
@@ -595,7 +596,7 @@ T{ s" one nonsense8" ' evaluate catch nip nip current-wordlist forth current-wor
 : in-between one ;
 T{ in-between secret forth -> 1 }T
 \ Forgetting takes the exported words along and gives back all the memory.
-T{ ' shown word-exists? ' deep-secret forget one word-exists? -> true false }T
+forget one
 shown
 \ expect: error: shown is not defined
 deep-secret
@@ -606,20 +607,84 @@ forget forth
 \ expect: error: forth is in use; leave it first
 : make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
 T{ pages-free make-lists pages-free = -> true }T
+\ Words that are used elsewhere stay, but their names are gone.
+pages-free constant pages-before
+wordlist kept
+: inner 5 ;
+: used inner 1+ ;
+: unused 1 ;
+variable kept-count  7 kept-count !
+code kept-code mov eax, 20 dpush rax ret end-code
+code kept-add mov rax, [kept-count] add [rbp], rax ret end-code
+: adder create , does> @ + ;
+create big-data 100000 allot
+export used unused kept-count kept-code kept-add adder
+end-wordlist
+wordlist users
+: caller used kept-code + kept-count @ + ;
+code asm-caller call kept-code call kept-add ret end-code
+code asm-forth call used ret end-code
+3 adder add3
+' unused constant unused-xt
+create odd-place 1 c, ' unused , align
+: enters kept ;
+end-wordlist
+forget kept
+\ Overwrite what is free now, to see that nothing needs it.
+: overwrite 0 600 0 do 1 pages tuck ! loop begin dup while dup @ over 4096 $ff fill swap 1 free-pages repeat drop ; overwrite
+wordlist later : filler 1 ; code fill-code ud2 end-code end-wordlist
+used
+\ expect: error: used is not defined
+kept-code
+\ expect: error: kept-code is not defined
+users
+T{ caller asm-caller asm-forth 1 add3 unused-xt execute -> 33 27 6 4 1 }T
+T{ unused-xt word-exists? -> true }T
+enters
+\ expect: error: this wordlist has been forgotten
+see caller
+\ expect: : caller used kept-code + kept-count @ + ;
+forth
+wordlists
+\ Most of the memory is free, and the rest is when the users are forgotten.
+T{ pages-before pages-free - 520 < -> true }T
+forget later
+forget users
+T{ pages-free pages-before = -> true }T
+\ Lists that call each other can go once nothing else calls them.
+wordlist circle
+variable link  : first link @ execute ;  : second 0 if first then 8 ;  ' second link !
+export first
+end-wordlist
+T{ ' first forget circle execute -> 8 }T
+wordlist empty end-wordlist forget empty
+T{ pages-free pages-before = -> true }T
+\ The link of a removed list to the word before it is not a use.
+wordlist before : lone 1 ; export lone
+end-wordlist
+wordlist after end-wordlist
+forget after
+forget before
+T{ pages-free pages-before = -> true }T
+\ A word can forget the list that it is in, and go on.
 wordlist busy
-: suicide s" forget busy" evaluate ;
+: suicide s" forget busy" evaluate 9 ;
 : caught ['] suicide catch ;
 export suicide caught
 end-wordlist
+T{ caught -> 9 0 }T
 suicide
-\ expect: error: busy has a word that is running
-T{ caught -> -1 }T
-\ expect: error: busy has a word that is running
+\ expect: error: suicide is not defined
+wordlist busy
+: again-busy s" forget busy" evaluate ;
+code busy-code call again-busy mov eax, 4 dpush rax ret end-code
+export busy-code
+end-wordlist
+T{ busy-code -> 4 }T
 : half [ wordlist inside ] ;
 \ expect: error: already in a definition; end it with ;
 inside
 \ expect: error: inside is not defined
-forget busy
 
 \ Mistakes must be reported and must leave a working prompt.
 drop

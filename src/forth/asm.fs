@@ -681,7 +681,10 @@ variable ins-name  variable ins-length
   chunk dup 0= abort" this character does not belong here"
   dup >in +!
   2dup s" end-code" text= if
-    2drop word-calls, resolve-labels code-buffer code-length @ finish-code true exit then
+    2drop word-calls, resolve-labels code-buffer code-length @ finish-code
+    \ For FORGET, an address that stays here would count as a use of the word.
+    label-words max-labels cells erase  code-buffer max-code erase
+    true exit then
   over c@ [char] . = if
     2dup + 1- c@ [char] : <> if s" needs a colon, if it is a label" error-about then
     1- define-label

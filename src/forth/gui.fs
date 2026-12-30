@@ -17,7 +17,8 @@ create apps max-apps cells allot
 : add-app ( xt -- ) app-count app ! 1 +to app-count ;
 : remove-app ( n -- )
   dup app dup cell+ swap rot app-count swap - 1- cells move
-  -1 +to app-count ;
+  -1 +to app-count
+  0 app-count app ! ;                    \ so that FORGET can free its words
 : opened? ( xt -- flag )
   false app-count 0 ?do over i app @ = or loop nip ;
 
@@ -155,17 +156,6 @@ window: forth-frame
 
 : show-forth ( -- ) ['] forth-window show-window  command to focus ;
 
-\ A window or a key must not lead to a word that FORGET has removed. Such a
-\ window closes the next time that it would be drawn.
-: lost-window ( -- ) true to closed ;
-: forget ( "name" -- )
-  forget
-  app-count 0 ?do
-    i app @ word-exists? 0= if ['] lost-window i app ! 0 to focus then
-  loop
-  raise-word word-exists? 0= if 0 to raise-word then
-  other-window word-exists? 0= if 0 to other-window then ;
-
 ' forth-window to forth-word
 ' show-forth to show-forth-word
 ' draw-desktop to desktop-word
@@ -206,4 +196,4 @@ true value starting
 \ Leaves the desktop for a text prompt on the whole screen.
 : console ( -- ) false in-desktop ! close-ui ;
 
-public open-window forget gui console run-desktop start-desktop
+public open-window gui console run-desktop start-desktop

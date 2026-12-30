@@ -118,6 +118,7 @@ global stack_guard:data hidden
 stack_guard:
     resb 4096
     resb 64 * 1024
+global stack_top:data hidden
 stack_top:
 
 ; PE base relocation block with two no-op entries.

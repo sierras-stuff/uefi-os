@@ -17,6 +17,11 @@ T{ s" big" read-file over @ -rot free-file -> 9 }T
 new
 load fruit
 T{ program-text nip s" fruit" read-file dup -rot free-file = -> true }T
+\ The assembler can go, and what it made stays.
+code four mov eax, 4 dpush rax ret end-code
+T{ pages-free forget asm-words pages-free swap - 500 > four -> true 4 }T
+code
+\ expect: error: code is not defined
 load self
 \ expect: error: kernel stack overflow
 : report cr failures @ if failures @ . ." TESTS FAILED" else tests @ . ." tests passed" then cr ; report

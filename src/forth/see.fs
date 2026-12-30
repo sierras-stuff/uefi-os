@@ -730,7 +730,12 @@ create code-map max-code 32 + allot
     s"  is written in C. See src/forth." out 0
   endcase ;
 
-: see ( "name" -- ) ' see-word cr see-text type cr ;
+\ For FORGET, an address that stays here would count as a use of the word.
+: clear-addresses ( -- )
+  0 to seen  0 to items-start  0 to items-end  0 to at
+  0 to code-start  0 to code-end  0 to code-full-end ;
+
+: see ( "name" -- ) ' see-word clear-addresses cr see-text type cr ;
 
 public see-text see-word see
 forth

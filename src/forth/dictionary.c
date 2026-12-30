@@ -15,7 +15,6 @@
 
 enum {
     DICTIONARY_PAGES = 4096,       /* Memory for the words of the outermost list */
-    WORDLIST_PAGES = 256,       /* and of each other one */
     CODE_BLOCKS = 16,
     CODE_BLOCK_PAGES = 16,
     CODE_PAGES = CODE_BLOCKS * CODE_BLOCK_PAGES,
@@ -25,12 +24,12 @@ enum {
 static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
 enum { CODE_EXTRA = sizeof(trap) + CODE_ALIGNMENT };
 
-static struct wordlist root;
-struct wordlist *current_list = &root;
+struct wordlist root_list;
+struct wordlist *current_list = &root_list;
 struct wordlist *line_wordlist;
 
 static uint8_t *code_area;
-static const struct wordlist *block_owner[CODE_BLOCKS];
+static struct wordlist *block_owner[CODE_BLOCKS];
 static bool code_area_open;     /* Writable, so nothing in it can run. */
 
 ucell definition_changes;
@@ -134,7 +133,7 @@ void forget_unfinished_definition(void)
     assembler = NULL;
 }
 
-static void check_not_defining(void)
+void check_not_defining(void)
 {
     if (defining)
         fail("already in a definition; end it with ;");
@@ -194,6 +193,28 @@ static void find_code_room(void)
     fail("there is no room for more machine code");
 }
 
+bool is_code_address(uint64_t address)
+{
+    return address - (uint64_t)code_area < CODE_PAGES * PAGE_SIZE;
+}
+
+void free_code_blocks(const struct wordlist *list)
+{
+    for (int i = 0; i < CODE_BLOCKS; i++) {
+        const uint8_t *start = code_area + i * CODE_BLOCK_PAGES * PAGE_SIZE;
+        bool used = false;
+
+        if (block_owner[i] != list)
+            continue;
+        for (const struct word *w = list->latest; w; w = w->previous)
+            if (w->code == run_user && w->body[0] >= (cell)start &&
+                w->body[0] < (cell)(start + CODE_BLOCK_PAGES * PAGE_SIZE))
+                used = true;
+        if (!used)
+            block_owner[i] = NULL;
+    }
+}
+
 /* START-CODE ( xt "name" -- ) begins a word in machine code. Until FINISH-CODE,
  * the given word gets to read the source. */
 WORD(w_start_code)
@@ -236,7 +257,7 @@ WORD(w_finish_code)
 struct wordlist *next_wordlist(const struct wordlist *list)
 {
     if (!list)
-        return &root;
+        return &root_list;
     if (list->first_child)
         return list->first_child;
     while (list && !list->next_sibling)
@@ -254,11 +275,29 @@ bool word_exists(const struct word *w)
     return false;
 }
 
+bool is_inside(const struct wordlist *list, const struct wordlist *branch)
+{
+    while (list && list != branch)
+        list = list->parent;
+    return list;
+}
+
+/* The address may be an old one, so look for it before using it. */
+static bool is_inside_existing(const struct wordlist *list)
+{
+    for (struct wordlist *l = NULL; (l = next_wordlist(l));)
+        if (l == list)
+            return is_inside(l, &root_list);
+    return false;
+}
+
 void enter_wordlist(struct wordlist *list)
 {
     check_not_defining();
     if (list == current_list)
         return;
+    if (!is_inside_existing(list))
+        fail("this wordlist has been forgotten");
     current_list = list;
     definition_changes++;       /* The program needs this line, too. */
 }
@@ -275,16 +314,16 @@ static struct word *create_entry(const char *name, cell length,
 
 void dictionary_init(void)
 {
-    root.start = root.here = require_pages(DICTIONARY_PAGES);
-    root.end = root.start + DICTIONARY_PAGES * PAGE_SIZE;
-    root.latest = last_built_in;
+    root_list.start = root_list.here = require_pages(DICTIONARY_PAGES);
+    root_list.end = root_list.start + DICTIONARY_PAGES * PAGE_SIZE;
+    root_list.latest = last_built_in;
 
     code_area = require_pages(CODE_PAGES);
     open_code_area(false);
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
                            &input_interrupted);
 
-    root.name = create_entry("forth", 5, &root);
+    root_list.name = create_entry("forth", 5, &root_list);
 }
 
 /* WORDLIST ( "name" -- ) makes a list inside the current one, and enters it. */
@@ -294,6 +333,7 @@ WORD(w_wordlist)
     const char *name = parse_name(&length);
 
     check_not_defining();
+    free_forgotten();           /* Some may have become unused since. */
     struct word *entry = create_entry(name, length, NULL);
     uint8_t *pages = pages_alloc(WORDLIST_PAGES);
     if (!pages) {
@@ -314,7 +354,7 @@ WORD(w_wordlist)
 
 static void check_not_root(void)
 {
-    if (current_list == &root)
+    if (current_list == &root_list)
         fail("this is the outermost wordlist");
 }
 
@@ -325,7 +365,7 @@ WORD(w_end_wordlist)
 }
 
 /* Takes a word out of the list that it is in. */
-static void unlink_word(const struct word *w)
+void unlink_word(const struct word *w)
 {
     for (struct wordlist *l = NULL; (l = next_wordlist(l));)
         for (struct word **link = &l->latest; *link; link = &(*link)->previous)
@@ -363,92 +403,7 @@ static void move_words(struct wordlist *to)
 }
 
 WORD(w_export) { check_not_root(); move_words(current_list->parent); }
-WORD(w_public) { check_not_root(); move_words(&root); }
-
-static bool is_inside(const struct wordlist *list, const struct wordlist *branch)
-{
-    while (list && list != branch)
-        list = list->parent;
-    return list;
-}
-
-/* Whether an address is in the memory of a list. */
-static bool is_in(const struct wordlist *list, const void *address)
-{
-    return (const uint8_t *)address >= (const uint8_t *)list &&
-           (const uint8_t *)address < list->end;
-}
-
-/* Whether a definition in a list has yet to go on. Those that wait for another
- * are on the return stack. */
-static bool is_running(const struct wordlist *list)
-{
-    if (is_in(list, ip))
-        return true;
-    for (const cell *at = rp; at < return_base; at++)
-        if (is_in(list, (const void *)*at))
-            return true;
-    return false;
-}
-
-static void free_branch(struct wordlist *branch)
-{
-    for (struct wordlist *l = branch->first_child, *next; l; l = next) {
-        next = l->next_sibling;
-        free_branch(l);
-    }
-    for (int i = 0; i < CODE_BLOCKS; i++)
-        if (block_owner[i] == branch)
-            block_owner[i] = NULL;
-    catch_replace_wordlist(branch, &root);
-    if (line_wordlist == branch)
-        line_wordlist = &root;
-    pages_free(branch, WORDLIST_PAGES);
-}
-
-/* Removes the words that a list has from one outside of its branch, where EXPORT
- * put them. */
-static void unlink_exported(const struct wordlist *from)
-{
-    for (struct wordlist *l = NULL; (l = next_wordlist(l));) {
-        struct word **link = &l->latest;
-
-        while (*link)
-            if (is_in(from, *link))
-                *link = (*link)->previous;
-            else
-                link = &(*link)->previous;
-    }
-}
-
-/* FORGET ( "name" -- ) removes a list with everything in it, and frees its
- * memory. */
-WORD(w_forget)
-{
-    struct word *entry = parse_word();
-    struct wordlist *branch = (struct wordlist *)entry->body[0];
-
-    check_not_defining();
-    if (entry->code != run_wordlist)
-        fail_name(entry->name, entry->length, "is not a wordlist");
-    if (is_inside(current_list, branch))
-        fail_name(entry->name, entry->length, "is in use; leave it first");
-    for (struct wordlist *l = NULL; (l = next_wordlist(l));)
-        if (is_inside(l, branch) && is_running(l))
-            fail_name(entry->name, entry->length, "has a word that is running");
-
-    for (struct wordlist *l = branch; l && is_inside(l, branch);
-         l = next_wordlist(l))
-        unlink_exported(l);
-    unlink_word(branch->name);
-
-    struct wordlist **link = &branch->parent->first_child;
-    while (*link != branch)
-        link = &(*link)->next_sibling;
-    *link = branch->next_sibling;
-    free_branch(branch);
-    definition_changes++;
-}
+WORD(w_public) { check_not_root(); move_words(&root_list); }
 
 static void print_name(const struct word *w)
 {
@@ -460,7 +415,7 @@ WORD(w_words)
 {
     for (const struct wordlist *l = current_list; l; l = l->parent) {
         console_put('\n');
-        if (current_list != &root) {
+        if (current_list != &root_list) {
             print_name(l->name);
             kprintf(": ");
         }
@@ -481,6 +436,14 @@ WORD(w_wordlists)
         cell count = 0;
 
         console_put('\n');
+        if (!is_inside(l, &root_list)) {
+            kprintf("forgotten, but still in use: ");
+            for (const struct word *w = l->latest; w; w = w->previous) {
+                print_name(w);
+                console_put(' ');
+            }
+            continue;
+        }
         for (const struct wordlist *p = l->parent; p; p = p->parent)
             kprintf("  ");
         for (const struct word *w = l->latest; w; w = w->previous)

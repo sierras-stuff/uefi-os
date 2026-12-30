@@ -18,6 +18,10 @@ enum {
     COMPILE_ONLY = 2,           /* Makes no sense outside a definition. */
     HIDDEN = 4,                 /* Still being defined. */
     IS_CODE = 8,                /* Other machine code can call it. */
+    IN_USE = 16,                /* These two are only for forget.c. */
+    SEARCHED = 32,
+    SIZE_SHIFT = 8,             /* Above: the size of a forgotten word, with its
+                                 * name and data. */
 };
 
 struct word {
@@ -36,15 +40,18 @@ struct word {
 
 /* A list of words, with memory of its own for what they contain. The lists form a
  * tree. A name is looked for in the current list, then in its parent, and so on,
- * so words in other branches are out of the way. A branch can be forgotten,
- * which frees its memory. */
+ * so words in other branches are out of the way.
+ *
+ * A branch can be forgotten. Its lists then leave the tree and become siblings
+ * of the outermost one, with only those words that are still in use. */
 struct wordlist {
     struct word *latest;
     uint8_t *here, *end;
     uint8_t *code_here, *code_end;  /* in the area for machine code */
     uint8_t *start;
     struct wordlist *parent, *first_child, *next_sibling;
-    const struct word *name;    /* The word that enters it */
+    struct word *name;          /* The word that enters it */
+    uint64_t freed[4];          /* A bit for each page that is not ours now */
 };
 
 /* words.asm uses these. */
@@ -147,12 +154,29 @@ void comma(cell value);
 void create_parsed(const void *code);
 void enter_wordlist(struct wordlist *list);
 
-/* Goes through the whole tree, parents first. NULL stands for the start and the
- * end. */
+extern struct wordlist root_list;
+enum { WORDLIST_PAGES = 256 };      /* Memory for each other list */
+
+void check_not_defining(void);
+bool is_inside(const struct wordlist *list, const struct wordlist *branch);
+void unlink_word(const struct word *w);
+
+bool is_code_address(uint64_t address);     /* in the area for it */
+
+/* Gives back the blocks for machine code that have no word of the list. */
+void free_code_blocks(const struct wordlist *list);
+
+/* Goes through the whole tree, parents first, and then the forgotten lists that
+ * are still in use. NULL stands for the start and the end. */
 struct wordlist *next_wordlist(const struct wordlist *list);
 bool word_exists(const struct word *w);
 struct word *find(const char *name, cell length);
 void forget_unfinished_definition(void);
+
+/* ---- forget.c */
+
+/* Frees the forgotten words that nothing uses any more. */
+void free_forgotten(void);
 
 /* ---- text.c */
 

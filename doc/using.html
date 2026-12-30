@@ -98,6 +98,8 @@ end-wordlist
 shapes                               goes back in, to add or try something
 end-wordlist
 forget shapes                        removes all of it and frees the memory</pre>
+<p>If you have defined a word that uses <code>room</code>, that still works after <a href="words.html#forget"><code>forget</code></a>: the words it needs stay in
+memory. You just cannot use <code>room</code> in anything new.</p>
 <p><a href="words.html#words"><code>words</code></a> shows what is visible from where you are, and <a href="words.html#wordlists"><code>wordlists</code></a> shows the whole tree. Most of the
 system's own words are in lists, too. To use the parts that widgets are made of, for example, enter
 <code>file-words ui-words</code>. <a href="words.html#new"><code>new</code></a> always goes back to the outermost list.</p>

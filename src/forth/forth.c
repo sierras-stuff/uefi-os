@@ -79,8 +79,10 @@ static void evaluate(const char *text, cell length)
 {
     struct source_text before = source_save();
 
+    *--rp = (cell)source;       /* So that FORGET keeps the text. */
     source_restore((struct source_text){ text, length, 0 });
     interpret();
+    rp++;
     source_restore(before);
 }
 
@@ -157,8 +159,9 @@ _Noreturn void restart(void)
     ip = NULL;
     if (line_wordlist)          /* The program does not have the failed line. */
         current_list = line_wordlist;
-    if (in_desktop)
+    if (in_desktop && find("run-desktop", 11))
         RUN("run-desktop");
+    in_desktop = false;         /* It has ended, or was forgotten. */
     leave_graphics();
     prompt();
 }

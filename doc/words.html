@@ -181,8 +181,8 @@
 <tr id="forth"><td><a href="source/src/forth/dictionary.c.html#dictionary_init"><code>forth</code></a></td><td><code>--</code></td><td>Go to the outermost list</td></tr>
 <tr id="export"><td><a href="source/src/forth/words.asm.html#export"><code>export</code></a></td><td><code>"names" --</code></td><td>Move words, up to the end of the line, to the list around this one</td></tr>
 <tr id="public"><td><a href="source/src/forth/words.asm.html#public"><code>public</code></a></td><td><code>"names" --</code></td><td>The same, but to the outermost list</td></tr>
-<tr id="forget"><td><a href="source/src/forth/words.asm.html#forget"><code>forget</code></a></td><td><code>"name" --</code></td><td>Remove a wordlist with all its words and the lists in it, and free the memory</td></tr>
-<tr id="wordlists"><td><a href="source/src/forth/words.asm.html#wordlists"><code>wordlists</code></a></td><td><code>--</code></td><td>Show the tree and how much memory each list uses</td></tr>
+<tr id="forget"><td><a href="source/src/forth/words.asm.html#forget"><code>forget</code></a></td><td><code>"name" --</code></td><td>Remove a wordlist and the lists in it. Words that others still use go on working, but cannot be found any more</td></tr>
+<tr id="wordlists"><td><a href="source/src/forth/words.asm.html#wordlists"><code>wordlists</code></a></td><td><code>--</code></td><td>Show the tree, how much memory each list uses, and forgotten words that are still in use</td></tr>
 </table>
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>
@@ -354,8 +354,8 @@
 <tr id="newest"><td><a href="source/src/forth/words.asm.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last in the current wordlist</td></tr>
 <tr id="current-wordlist"><td><a href="source/src/forth/words.asm.html#current-wordlist"><code>current-wordlist</code></a></td><td><code>-- wordlist</code></td><td>The list that new words go to</td></tr>
 <tr id="enter-wordlist"><td><a href="source/src/forth/words.asm.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it the current one</td></tr>
-<tr id="next-wordlist"><td><a href="source/src/forth/words.asm.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
-<tr id="word-exists?"><td><a href="source/src/forth/words.asm.html#word-exists%3F"><code>word-exists?</code></a></td><td><code>xt -- flag</code></td><td>Whether it is a word in any list</td></tr>
+<tr id="next-wordlist"><td><a href="source/src/forth/words.asm.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree, and then the forgotten lists with words in use. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
+<tr id="word-exists?"><td><a href="source/src/forth/words.asm.html#word-exists%3F"><code>word-exists?</code></a></td><td><code>xt -- flag</code></td><td>Whether it is a word in any list, or a forgotten one that is still in use</td></tr>
 </table>
 <h2 id="extending-the-interpreter-words">Extending the interpreter</h2>
 <p>Mostly used by the system itself.</p>
