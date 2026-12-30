@@ -1,7 +1,9 @@
-\ The file explorer. The words behind its keys and buttons, and then the window itself with a
-\ simulated mouse. The FAT disks are those of fat.fs.
+\ The file explorer. The words behind its keys and buttons run here in the kernel, and so does the window
+\ at first, with a simulated mouse. The end is about the process that it really has. The FAT disks are
+\ those of fat.fs.
 new
 look-inside
+first-process @ constant before
 ed-here           \ see tests/editor.fs
 
 allow-writing 2:
@@ -158,11 +160,77 @@ s" 2:" go-to  s" circle" choose  ' (copy) try  s" that is a folder" status? .
 \ expect: error: that is a folder
 \ expect: -1  ok
 console
+
+\ In its process, the window has a list and a folder of its own.
+true canvas
+: host ( -- host ) ['] explorer-window find-host ;
+: inside ( address -- n ) host host-process @ get-value ;
+: value-of ( xt -- n ) >body inside ;
+: text-of ( address -- text length ) 256 host host-process @ from-process drop count ;
+: path-is ( text length -- flag ) fx-path text-of text= ;
+: frame-with ( key pressed? released? -- )
+  to mouse-released to mouse-pressed to ui-key
+  explorer-frame to top-window explorer-frame to press-window
+  begin-hosts host host-process @ wait-for-process host show-host
+  0 to ui-key  false to mouse-pressed false to mouse-released ;
+: type-key ( key -- ) fx-path to focus  false false frame-with ;
+s" " start-path place-text  false to start-disks?  s" 3:" go-to
+show-explorer
+T{ s" " path-is ' fx-count value-of 5 > fx-path count s" 3:" text= focus fx-path = -> true true true true }T
+key-backspace type-key
+T{ ' fx-disks? value-of start-disks? fx-disks? -> true true false }T
+\ Going into a disk and a folder there. The second disk is the first one of fat.fs.
+key-home type-key key-down type-key key-enter type-key
+T{ ' fx-disks? value-of start-disks? start-path count s" TWELVE:" text= -> false false true }T
+T{ fx-other count s" TWELVE:" text= -> true }T
+key-home type-key key-down type-key key-enter type-key
+T{ s" TWELVE:DOCS" path-is start-path count s" TWELVE:DOCS" text= -> true true }T
+\ An error in a service is shown in the window.
+: status-is ( text length -- flag ) fx-status text-of text= ;
+s" 2:" ' explorer-window find-host host-process @ mail 2 0 ' go-to ' explorer-window find-host host-process @ in-process
+key-home type-key
+: press-in ( x y -- ) at 0 true false frame-with 0 false true frame-with ;
+340 fx-rows 20 * 40 + press-in
+\ expect: error: that is a folder
+\ Copying, and then deleting the copy
+: choose-in ( name length -- )
+  host host-process @ mail 2 0 ['] choose host host-process @ in-process ;
+s" kind.txt" choose-in  340 fx-rows 20 * 40 + press-in
+T{ s" kind.txt" file-exists? -> true }T
+s" " host host-process @ mail 2 0 ' go-to host host-process @ in-process
+s" kind.txt" choose-in  : press-delete 440 fx-rows 20 * 40 + press-in ;
+press-delete
+T{ s" kind.txt" file-exists? ' fx-sure value-of -> true true }T
+press-delete
+T{ s" kind.txt" file-exists? -> false }T
+\ A file that comes from elsewhere appears in the next frame.
+T{ ' fx-count value-of  s" x" s" zebra" write-file  0 false false frame-with  ' fx-count value-of swap - -> 1 }T
+\ Run leaves a command for the Forth window, which gets the keys.
+s" zebra" choose-in  240 fx-rows 20 * 40 + press-in
+T{ job @ ' run-command = focus command = history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
+0 job !
+\ Open starts an editor, which needs a process as well.
+ed-apart
+s" zebra" choose-in key-enter type-key
+T{ current-editor text-focus focus = 0 next-text 0<> -> true true }T
+current-editor end-editor
+\ Names that a process should not use
+char " wanted c!  wanted 1 run-file
+\ expect: error: a name cannot have quotes
+\ Opened again, it shows the folder that was shown last.
+s" 2:docs" host host-process @ mail 2 0 ' go-to host host-process @ in-process  0 false false frame-with
+' explorer-window close-window
+T{ ' explorer-window own-host -> 0 }T
+show-explorer
+T{ s" 2:docs" path-is -> true }T
+' explorer-window close-window
+T{ first-process @ before = -> true }T
+app-count 1- remove-app
+false canvas page
+delete zebra
 delete quince
 delete pear
 delete apple
 delete fig
 delete plum
 new
-look-inside
-ed-apart

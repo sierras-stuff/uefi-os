@@ -14,6 +14,7 @@ create shared-values
   both window-colour  both title-colour  both title-text-colour  both text-colour
   both edge-colour  both field-colour  both button-colour  both hover-colour
   both pressed-colour  both accent-colour  both selection-colour
+  both disk-changes
 here shared-values - 8 / constant shared-count
 : shared-value ( n -- address ) cells shared-values + @ ;
 

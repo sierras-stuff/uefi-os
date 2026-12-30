@@ -37,6 +37,8 @@ create current-file max-path 1+ allot    \ what the program was saved as
 
 : delete-program ( name length -- )
   check-name 2dup delete-file  current? if 0 current-file c! then ;
+: delete-program-for ( name length -- ) borrow delete-program ;
+2 0 ' delete-program-for service-by delete-program
 : delete ( "name" -- ) file-name delete-program ;
 
 \ Files may load other files. Only the outermost becomes part of the program,

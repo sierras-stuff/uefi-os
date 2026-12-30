@@ -14,9 +14,10 @@
 : check-name ( name length -- name length )
   plain-name  dup 0= abort" a file needs a name"
   dup max-path > abort" that name is too long" ;
+: can-change? ( name length -- flag ) \ whether its disk allows that
+  alone fat-path 2drop  volume-drive @ drive-writable? ;
 : check-writable ( name length -- name length )
-  alone 2dup fat-path 2drop
-  volume-drive @ drive-writable? 0= abort" that disk can only be read; see allow-writing"
+  alone 2dup can-change? 0= abort" that disk can only be read; see allow-writing"
   fat-copies @ 0= abort" this kind of FAT disk can only be read" ;
 
 \ Returns the contents in memory that FREE-FILE gives back.
@@ -94,9 +95,15 @@ create new-path max-path 1+ allot
 
 \ The same for processes. They can use all files, like any word.
 
-: check-name-for { name length | rest -- name length } \ may leave out the start
-  name length borrow check-name to rest drop  name length + rest -  rest ;
+\ For words that return the same name or the end of it
+: end-of-name { name length xt | rest -- name length }
+  name length borrow xt execute to rest drop  name length + rest -  rest ;
+: check-name-for ( name length -- name length ) ['] check-name end-of-name ;
 2 2 ' check-name-for service-by check-name
+: plain-name-for ( name length -- name length ) ['] plain-name end-of-name ;
+2 2 ' plain-name-for service-by plain-name
+: can-change-for ( name length -- flag ) borrow can-change? ;
+2 1 ' can-change-for service-by can-change?
 : check-writable-for ( name length -- name length ) 2dup borrow check-writable 2drop ;
 2 2 ' check-writable-for service-by check-writable
 : file-stamp-for ( name length -- n ) borrow file-stamp ;
@@ -109,3 +116,5 @@ create new-path max-path 1+ allot
 2 2 ' read-file-for service-by read-file
 : write-file-for ( text length name length -- ) borrow 2swap borrow 2swap write-file ;
 4 0 ' write-file-for service-by write-file
+: copy-file-for ( from length to length -- ) borrow 2swap borrow 2swap copy-file ;
+4 0 ' copy-file-for service-by copy-file

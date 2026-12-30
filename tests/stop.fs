@@ -133,6 +133,7 @@ T{ click-second dialog-choice -> 1 }T
 close-dialog
 \ With a field, keys go there, and Enter is still the first choice. The name gets the folder
 \ that the list shows.
+s" " go-to
 true prepare open-dialog
 char a dialog-with char b dialog-with
 T{ focus dialog-name = dialog-choice dialog-name field-text s" ab" text= -> true -1 true }T
@@ -142,7 +143,7 @@ T{ dialog-open -> false }T
 \ The arrows choose from the list. A name that ends like a folder goes there instead, and
 \ Backspace in the empty field goes up.
 : field? ( text length -- flag ) dialog-name field-text text= ;
-: shown? ( text length -- flag ) dialog-list 3 cells + @ count text= ;
+: shown? ( text length -- flag ) fx-path count text= ;
 s" 1" s" aaa" write-file
 open-dialog dialog-name clear-field
 \ Folders come first, and there is one.
@@ -159,12 +160,12 @@ T{ dialog-choice dialog-path count s" 2:docs/x" text= -> 0 true }T
 -1 to dialog-choice  dialog-name clear-field  key-backspace dialog-with
 T{ s" 2:" shown? -> true }T
 key-backspace dialog-with
-T{ dialog-list 4 cells + @ -> true }T
+T{ fx-disks? -> true }T
 s" shared:" dialog-name set-field key-enter dialog-with
-T{ s" " shown? dialog-list 4 cells + @ -> true false }T
-\ Another path does not depend on the list. The explorer has a list of its own.
+T{ s" " shown? fx-disks? -> true false }T
+\ Another path does not depend on the list.
 s" 3:docs/y" dialog-name set-field
-T{ fx-path c@ key-enter dialog-with fx-path c@ = dialog-path count s" 3:docs/y" text= dialog-list 3 cells + @ fx-path = -> true true false }T
+T{ key-enter dialog-with s" " shown? dialog-path count s" 3:docs/y" text= -> true true }T
 close-dialog
 delete aaa
 false canvas page

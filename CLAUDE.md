@@ -79,13 +79,13 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
   words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
-- Windows of processes (`ui/hosts.fs`: the editor, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
+- Windows of processes (`ui/hosts.fs`: the editor, and the explorer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.
 - Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - What an editor needs from the user or from another process is a job (`file-job`), as its process cannot wait.
-- The list of files (`gui/file-list.fs`) exists twice, for the explorer and for dialogs. Use the one of
-  dialogs only within `in-dialog-list`.
+- The list of files (`gui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
+  the same, so words of the explorer that run in the kernel, as in tests, change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
 - Tasks, the dictionary, C and the drivers belong to the first processor, because nothing has locks. The others

@@ -52,11 +52,17 @@ variable job  0 job !
 \ have been drawn.
 : show-window ( xt -- ) alone dup open-window to raise-word ;
 
-\ The same with a process. The word works there with copies of its variables.
-: open-app ( xt -- )
-  alone dup own-host 0= if
-    app-count max-apps < if dup new-app then
-  then show-window ;
+\ The same with a process. The word works there with copies of its variables. The first word, if it
+\ is not 0, prepares these before the window is drawn for the first time.
+: open-prepared ( xt xt -- )
+  alone { prepare xt }
+  xt own-host 0=  app-count max-apps <  and if
+    xt new-app
+    prepare if
+      0 0 prepare  xt own-host host-process @  ['] in-process catch ?dup if xt end-own throw then
+    then
+  then xt show-window ;
+: open-app ( xt -- ) 0 swap open-prepared ;
 
 \ Someone has clicked the x of a window that has a process. If that wants to get signals, the first
 \ task sends it one, as it may have to ask the user. Then the window stays until it has agreed.

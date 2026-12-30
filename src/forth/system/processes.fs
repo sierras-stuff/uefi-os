@@ -15,7 +15,7 @@ structure
   cell: service-in                       \ how many numbers that takes
   cell: service-out                      \ and how many it returns
 end-structure service-size
-64 constant max-services
+96 constant max-services
 max-services service-size table: nth-service
 0 value service-count
 
@@ -51,7 +51,8 @@ max-services service-size table: nth-service
   numbers  caller process-sp @  n cells  caller copy-to-process ;
 
 \ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy of one
-\ of the kernel, as READ-FILE does: the process has to free it.
+\ of the kernel, as READ-FILE does: the process has to free it. SERVICE-MEMORY is for a service that
+\ needs memory for something else.
 
 8 constant max-borrowed
 structure
@@ -62,12 +63,15 @@ max-borrowed borrowed-size table: nth-borrowed
 0 value borrowed-count
 $4000000 constant max-borrow
 : text-pages ( length -- n ) 4095 + 4096 / 1 max ;
-: borrow { address length | text entry -- text length }
-  length 0 max-borrow within 0= abort" that text is too long for a service"
+: service-memory { length | text entry -- address } \ until the service is done
   borrowed-count max-borrowed = abort" that is too much for a service"
   length text-pages pages to text  text 0= abort" there is not enough memory"
   borrowed-count nth-borrowed to entry
   text entry borrowed-text !  length text-pages entry borrowed-pages !  1 +to borrowed-count
+  text ;
+: borrow { address length | text -- text length }
+  length 0 max-borrow within 0= abort" that text is too long for a service"
+  length service-memory to text
   address text length caller copy-from-process  text length ;
 : return-borrowed ( n -- ) \ all but the first n
   begin borrowed-count over > while
@@ -190,6 +194,7 @@ false value asked-name
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
 export process in-process start-in-process safely service service-by no-service borrow lend answer mail
+export service-memory
 export from-process keep-text to-caller caller process-signal
 export processes stop-signal close-signal on-signal ask-user send-signal
 export asking asked asked-name asked-question asked-choices

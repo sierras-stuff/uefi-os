@@ -71,7 +71,7 @@ the stack is removed.
 <a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> makes one for a word and ends it with the window. The windows of the editor work in the same
-way. The Forth window, the file explorer and the page viewer need the dictionary, files or the network, so the task of the desktop draws them itself.</p>
+way, and that of the file explorer does, too. The Forth window needs the dictionary and the page viewer the network, so the task of the desktop draws them itself.</p>
 <p>What the kernel knows about such a window is a <em>host</em> (<a href="source/src/forth/ui/hosts.fs.html"><code>src/forth/ui/hosts.fs</code></a>). A frame goes like this:</p>
 <ol>
 <li><a href="source/src/forth/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> gives them processors, so several are drawn at the same time.</li>
@@ -101,9 +101,8 @@ the mouse. Windows cannot be dragged behind it
 <p><a href="source/src/forth/gui/dialog.fs.html"><code>src/forth/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name. <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before
 these, <a href="source/src/forth/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> tells them that the mouse is over the dialog and that it has the keys, so they do not react. Enter is the first choice, Esc the last one.
 The task of the desktop draws it, while the command that asked waits in the first task (<a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> in <a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a>).</p>
-<p>If the answer is the name of a file, the dialog has a list as well (<a href="source/src/forth/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It is the same as in the file explorer, <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a>, but shows a folder of its own:
-<a href="source/src/forth/gui/file-list.fs.html#in-dialog-list"><code>in-dialog-list</code></a> exchanges the values that the
-list works with. A name that ends like a folder opens that folder and leaves the dialog open
+<p>If the answer is the name of a file, the dialog has a list as well (<a href="source/src/forth/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It is the same as in the file explorer, <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a>, but shows a folder of its own, because
+the list of the explorer is in another process. A name that ends like a folder opens that folder and leaves the dialog open
 (<a href="source/src/forth/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>).</p>
 <h3>Menus in windows</h3>
 <p><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a> has menus for any window. While one is open, <a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is over another window, <a href="source/src/forth/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so
@@ -201,8 +200,7 @@ cursor to it, using
 because the task of the desktop cannot wait for an answer that it has to draw itself.</p>
 
 <h2>The file explorer</h2>
-<p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> has the window, and <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/forth/gui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
-<a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when another folder is opened, and
+<p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> has the window, and <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/forth/gui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory and sorts them. That happens when another folder is opened, and
 when a file
 has changed (<a href="source/src/forth/files/fat-write.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is shown in the same way as a folder, so
@@ -211,6 +209,10 @@ has changed (<a href="source/src/forth/files/fat-write.fs.html#disk-changes"><co
 get anywhere. Every operation that can fail runs under
 <a href="source/src/forth/gui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button
 Run types the command that loads the file in the Forth window.</p>
+<p>The window has a <a href="processes.html">process</a>, where <a href="source/src/forth/explorer.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. The kernel does only what needs the disks or other windows, as
+<a href="processes.html#services">services</a>: <a href="source/src/forth/gui/file-list.fs.html#read-folder"><code>read-folder</code></a> fills memory of the process with the entries of a folder, and
+<a href="source/src/forth/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/forth/explorer.fs.html#run-file"><code>run-file</code></a> pass a file on to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>
+<p>The process ends with the window. Before that, <a href="source/src/forth/explorer.fs.html#keep-place"><code>keep-place</code></a> has told the kernel which folder was shown, so the next window begins there.</p>
 
 <h2 id="web">The page viewer</h2>
 <p>The folder <code>src/forth/web/</code> has three steps, one in each file.</p>

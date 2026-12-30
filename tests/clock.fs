@@ -1,6 +1,7 @@
 \ The clock of the computer, and the application that shows it with hands.
 new
 look-inside system-words internals driver-words internals clock-words internals
+first-process @ constant before
 
 \ All parts are in their range, and the time goes on.
 : good-time? { seconds minutes hours day month year -- flag }
@@ -37,4 +38,4 @@ T{ ' draw-clock find-host host-length @ 10000 50000 within -> true }T
 T{ time-read top-so-far clock-frame <> top-so-far 0= or -> -1 true }T
 ' draw-clock end-own
 false canvas
-T{ s" Clock" find-application 0< first-process @ -> false 0 }T
+T{ s" Clock" find-application 0< first-process @ before = -> false true }T

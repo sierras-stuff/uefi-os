@@ -29,7 +29,7 @@ plain-height fx-height + 48 + constant list-dialog-height
   alone  dialog-height title-height + dialog-frame window-height !
   screen-width dialog-frame window-width @ - 2/ dialog-frame window-x !
   screen-height dialog-frame window-height @ - 2/ dialog-frame window-y !
-  dialog-named if ['] refresh in-dialog-list then  0 dialog-path c!
+  dialog-named if refresh then  0 dialog-path c!
   0 to menu-open  0 to open-bar  0 to dragged  -1 to dialog-choice
   focus to focus-before  true to dialog-open  2 to frames-due ;
 : close-dialog ( -- )
@@ -87,13 +87,13 @@ false value name-chosen                  \ in this frame
   2dup dialog-columns min 16 14 label
   dialog-columns /string 0 max dialog-columns min 16 34 label
   ui-key key-escape = if last-choice to dialog-choice  0 to ui-key then
-  dialog-named if ['] draw-file-part in-dialog-list else
+  dialog-named if draw-file-part else
     ui-key key-enter = if 0 to dialog-choice then  0 to ui-key
   then
   16 choice-count 0 do i choice-button loop drop
   dialog-named if
     \ The first button is the same as Enter.
     dialog-choice 0= if -1 to dialog-choice true to name-chosen then
-    name-chosen if ['] finish-name in-dialog-list then
+    name-chosen if finish-name then
   then
   closed if last-choice to dialog-choice  false to closed then ;

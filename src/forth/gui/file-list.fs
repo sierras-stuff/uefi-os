@@ -2,6 +2,9 @@
 \
 \ It shows one folder at a time, as a list in memory. Around the disks, there is
 \ one more folder that does not exist anywhere: the list of the disks.
+\
+\ The explorer has its list in a process and the dialogs have theirs in the kernel. Reading a folder
+\ or the names of the disks is done by the kernel in both cases. All else is the same.
 
 16 constant fx-rows
 46 constant fx-columns
@@ -24,49 +27,57 @@ end-structure fx-entry-size
 : fx-folder? ( entry -- flag ) >fx-folder? @ ;
 : fx-name    ( entry -- text length ) >fx-name count ;
 
-0 value fx-path                          \ what is shown; empty for the shared folder
+create fx-path max-path 1+ allot         \ what is shown; empty for the shared folder
 false value fx-disks?                    \ or the list of the disks
 0 value fx-selected                      \ number of the entry
 variable fx-top                          \ the first one that is visible
 0 value fx-changes                       \ DISK-CHANGES when the list was made
 false value fx-sure                      \ the next click on Delete does it
-0 value fx-status                        \ a message of up to 64 characters
+create fx-status 65 allot                \ a message
 
-\ There are two of these lists, one for the explorer and one for dialogs. The values above
-\ are for the one in use. The other one keeps its values in memory.
-create list-values
-  both fx-entries  both fx-order  both fx-count  both fx-path  both fx-disks?
-  both fx-selected  fx-top ,  both fx-changes  both fx-sure  both fx-status
-here list-values - constant list-size
-
-: new-list ( -- list )
-  here list-size allot  dup list-size erase
-  fx-limit fx-entry-size * 4096 / 1+ pages over !
-  fx-limit cells 4096 / 1+ pages over cell+ !
-  here 0 c, max-path allot  over 3 cells + !
-  here 0 c, 64 allot  align  over 9 cells + ! ;
-new-list constant explorer-list  new-list constant dialog-list
-
-: list-value ( offset -- address ) list-values + @ ;
-: load-list ( list -- ) list-size 0 do dup i + @ i list-value ! 1 cells +loop drop ;
-: keep-list ( list -- ) list-size 0 do i list-value @ over i + ! 1 cells +loop drop ;
-explorer-list load-list
-\ Runs a word with the list for dialogs.
-: in-dialog-list ( i*x xt -- j*x )
-  explorer-list keep-list  dialog-list load-list
-  catch  dialog-list keep-list  explorer-list load-list  throw ;
+\ The dialogs use the values above in the kernel. The process of the explorer has copies of them, but
+\ no pages of the kernel, so it needs its own.
+: fx-init ( -- )
+  fx-limit fx-entry-size * 4096 / 1+ pages to fx-entries
+  fx-limit cells 4096 / 1+ pages to fx-order
+  0 fx-path c!  0 fx-status c!  false to fx-disks?
+  0 to fx-count  0 to fx-selected  0 fx-top !  false to fx-sure ;
+fx-init
 
 \ The message under the list, until the next key, click or folder
 : fx-quiet ( -- ) 0 fx-status c! ;
 : fx-say ( text length -- ) 64 min fx-status place-text ;
 
+\ Reading a folder. This is for the kernel, and a process has services with the same names. They fill
+\ the memory at that address with up to FX-LIMIT entries, and return how many these are.
+
+0 value entries                          \ where they go
+0 value entry-count
 : add-entry ( name length size folder? -- ) \ those that do not fit are left out
-  fx-count fx-limit = if 2drop 2drop exit then
-  { name length size folder? | entry }
-  fx-count fx-entry-size * fx-entries + to entry  entry fx-count cells fx-order + !
+  entry-count fx-limit = if 2drop 2drop exit then
+  entry-count fx-entry-size * entries +  { name length size folder? entry }
   size entry >fx-size !  folder? entry >fx-folder? !
   name length 255 min entry >fx-name place-text
-  1 +to fx-count ;
+  1 +to entry-count ;
+: read-folder ( folder length address -- n )
+  alone to entries  0 to entry-count  ['] add-entry each-file  entry-count ;
+
+: disk-name ( n -- text length ) \ and makes it the current volume
+  dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
+: read-disks ( address -- n ) \ the names of the disks, as if they were folders
+  alone to entries  0 to entry-count  find-volumes
+  volume-count 0 ?do
+    i disk-name  volume-sectors @ sector-bytes * true add-entry
+  loop entry-count ;
+
+: entries-for { address xt | block -- n }
+  fx-limit fx-entry-size * dup service-memory to block  block swap erase
+  block xt execute
+  block address 2 pick fx-entry-size * to-caller ;
+: read-folder-for ( folder length address -- n ) >r borrow r> ['] read-folder entries-for ;
+3 1 ' read-folder-for service-by read-folder
+: read-disks-for ( address -- n ) ['] read-disks entries-for ;
+1 1 ' read-disks-for service-by read-disks
 
 \ Folders come first, and then everything goes by the name.
 
@@ -98,17 +109,10 @@ explorer-list load-list
 
 \ Making the list
 
-: disk-name ( n -- text length ) \ and makes it the current volume
-  dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
-: list-disks ( -- )
-  find-volumes
-  volume-count 0 ?do
-    i disk-name  volume-sectors @ sector-bytes * true add-entry
-  loop ;
 : (list) ( -- )
-  fx-disks? if list-disks else
-    fx-path count ['] add-entry each-file  sort-entries
-  then ;
+  fx-disks? if fx-entries read-disks else fx-path count fx-entries read-folder then to fx-count
+  fx-count 0 ?do i fx-entry-size * fx-entries + i cells fx-order + ! loop
+  fx-disks? 0= if sort-entries then ;
 
 : fx-select ( n -- ) \ the nearest that there is, and scrolls to it
   fx-count 1- min 0 max to fx-selected  false to fx-sure
@@ -131,7 +135,7 @@ explorer-list load-list
 create fx-other max-path 1+ allot  0 fx-other c!
 : remember-folder ( -- )
   in-shared?  fx-path c@ max-path = or if exit then
-  volume-drive @ drive-writable? 0= if exit then
+  fx-path count can-change? 0= if exit then
   fx-path count fx-other place-text
   at-start? 0= if [char] / fx-other append-char then ;
 
