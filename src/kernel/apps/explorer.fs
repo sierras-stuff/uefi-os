@@ -19,7 +19,7 @@ create fx-command max-line allot
 
 : other-disk ( -- path length ) \ the first other disk that can be changed, or an empty text
   alone find-volumes volume-count 0 ?do
-    i disk-name  volume-drive @ drive-writable? on-shared? 0= and if
+    i disk-name  volume-drive @ drive-writable?  on-shared? data-drive 0< and 0= and if
       fx-command place-text  [char] : fx-command append-char  fx-command count unloop exit
     then 2drop
   loop s" " ;

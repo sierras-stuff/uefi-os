@@ -39,11 +39,12 @@
 <p class="lead">Files are on disks in the FAT format, which nearly every system can read and write, or on the <a href="data.html">data disk</a>, which has a format of its
 own. The code for both is Forth. A <a href="#server">server in user mode</a> reads and writes files.</p>
 <p>The name of a file can begin with a disk, as in <code>1:docs/first.txt</code>. That is the number of the disk, or its
-name. The data disk is <code>data:</code>. Without a disk, the file is in the <a href="#shared-folder">shared folder</a>, so
-<code>first.txt</code> and <code>shared:first.txt</code> are the same file.
-<a href="source/src/common/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
-<a href="source/src/common/files/names.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
+name, such as <code>shared:</code> for the <a href="#shared-folder">shared folder</a>. Without one, the file is on the data disk, so
+<code>letter</code> and <code>data:letter</code> are the same file.
+<a href="source/src/common/files/names.fs.html#data-name%3F"><code>data-name?</code></a> tells whether a name belongs there. For all others, <a href="source/src/common/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk.
+<a href="source/src/common/files/names.fs.html#plain-name"><code>plain-name</code></a> removes <code>data:</code>, so that the
 editor, <code>save</code> and the file explorer have only one name for a file.</p>
+<p>If there is no data disk, as on a computer that only has FAT disks, the shared folder takes its place, and <code>shared:</code> is what can be left out.</p>
 <p><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a> has the words that programs use, in the kernel and in
 processes, such as
 <a href="words.html#read-file"><code>read-file</code></a>. It returns the contents in memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
@@ -131,7 +132,7 @@ example because it sleeps.</p>
 <h2 id="shared-folder">The shared folder</h2>
 <p>QEMU can show a folder as a disk by itself, but its writing to such a disk is known to damage files. So
 <a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a> makes an image of a FAT disk from the folder before QEMU starts, and compares it with the folder
-when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be written, and that names without a disk belong to it (<a href="source/src/kernel/system/sata.fs.html#shared-drive"><code>shared-drive</code></a>). Without such a disk, the OS starts as well, and every name of a file needs a disk.</p>
+when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be written (<a href="source/src/kernel/system/sata.fs.html#shared-drive"><code>shared-drive</code></a>). Without such a disk, the OS starts as well.</p>
 <p>Only files that the OS has changed are touched. Their old versions, and deleted files, go to a folder next to it that ends in <code>.old</code>.
 If a file has changed in the folder as well, both versions stay. That of the OS gets <code>(from uefi-os)</code> in its name.
 If the script is stopped, the next <code>make run</code> brings the changes back first.

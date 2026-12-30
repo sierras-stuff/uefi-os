@@ -24,8 +24,7 @@ end-structure fx-entry-size
   dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
 : read-disks ( address -- n ) \ the names of the disks, as if they were folders
   alone to entries  0 to entry-count  find-volumes
+  data-drive 0< 0= if s" data" data-drive drive-size sector-bytes * true add-entry then
   volume-count 0 ?do
     i disk-name  volume-sectors @ sector-bytes * true add-entry
-  loop
-  data-drive 0< 0= if s" data" data-drive drive-size sector-bytes * true add-entry then
-  entry-count ;
+  loop entry-count ;

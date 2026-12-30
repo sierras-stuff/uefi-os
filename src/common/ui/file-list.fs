@@ -21,7 +21,7 @@
 : fx-folder? ( entry -- flag ) >fx-folder? @ ;
 : fx-name    ( entry -- text length ) >fx-name count ;
 
-create fx-path max-path 1+ allot         \ what is shown; empty for the shared folder
+create fx-path max-path 1+ allot         \ what is shown; empty for the main disk
 false value fx-disks?                    \ or the list of the disks
 0 value fx-selected                      \ number of the entry
 variable fx-top                          \ the first one that is visible
@@ -90,14 +90,14 @@ fx-init
 : at-start? ( -- flag ) \ of a disk
   fx-path c@ if fx-path count last-char [char] : = else true then ;
 
-: in-shared? ( -- flag ) \ whether the shared folder is shown, or one in it
+: on-main-disk? ( -- flag ) \ whether that is shown, or a folder on it
   fx-path count [char] : scan nip 0= ;
 
-\ Files of the shared folder are copied to the folder that was shown last on another disk that can
+\ Files of the main disk are copied to the folder that was shown last on another disk that can
 \ be changed. FX-OTHER ends in / or a colon, or is empty.
 create fx-other max-path 1+ allot  0 fx-other c!
 : remember-folder ( -- )
-  in-shared?  fx-path c@ max-path = or if exit then
+  on-main-disk?  fx-path c@ max-path = or if exit then
   fx-path count can-change? 0= if exit then
   fx-path count fx-other place-text
   at-start? 0= if [char] / fx-other append-char then ;
@@ -188,5 +188,5 @@ create fx-label 80 allot
 
 : fx-title ( -- text length )
   fx-disks? if s" Files: all disks" exit then
-  s" Files: " fx-label place-text  in-shared? if s" shared:" fx-label append-text then
+  s" Files: " fx-label place-text  on-main-disk? if main-disk fx-label append-text then
   fx-path count 60 min fx-label append-text  fx-label count ;

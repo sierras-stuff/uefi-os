@@ -49,18 +49,25 @@ easy to get wrong.</li>
 is encrypted, only for trusted networks.</li>
 </ul>
 
-<h2>2. Work for the other processors</h2>
+<h2>2. More for the data disk</h2>
+<ul>
+<li><strong>Queries in the file explorer</strong>, and in the dialog for opening files. Both only show all files of the disk.</li>
+<li><strong>Sorting</strong> the results of <code>find</code> by an attribute, and queries with "or".</li>
+<li><strong>A word that creates a <a href="data.html">data disk</a></strong>. Only a program outside of the OS can do that.</li>
+</ul>
+
+<h2>3. Work for the other processors</h2>
 <p>They run <a href="using.html#processors">words that need nothing from the first processor</a>, help to <a href="display.html#strips">draw the screen</a>, and run <a href="desktop.html#hosts">the
 windows of processes</a>.
 Whole tasks on them would need locks for the dictionary, memory and drivers. A smaller step is a word that divides a loop between all processors.</p>
 
-<h2>3. More drivers in user mode</h2>
+<h2>4. More drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> have one. The serial port could follow. The kernel also uses it to report
 errors, so a part of it has to stay. The protocols of the <a href="network.html#server">network</a> are a server, too, but its card
 and the disk are not. They write to memory on their own, so their drivers would still have to be trusted, unless the kernel limits these devices with an IOMMU. The <a href="files.html#server">files</a> are the work of a server as well,
 and the kernel only reads those that it needs to start.</p>
 
-<h2>4. Real computers</h2>
+<h2>5. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
 <li><strong>A faster screen.</strong> <a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
@@ -71,7 +78,7 @@ cannot <a href="boot.html#files">start from there</a>.</li>
 the devices themselves.</li>
 </ul>
 
-<h2>5. More for the editor</h2>
+<h2>6. More for the editor</h2>
 <p>Copying from the output in the Forth window.</p>
 </main>
 </body>

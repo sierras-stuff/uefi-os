@@ -144,7 +144,8 @@ T{ dialog-open -> false }T
 \ Backspace in the empty field goes up.
 : field? ( text length -- flag ) dialog-name field-text text= ;
 : shown? ( text length -- flag ) fx-path count text= ;
-s" 1" s" aaa" write-file
+s" 1" s" shared:aaa" write-file
+s" shared:" go-to
 open-dialog dialog-name clear-field
 \ Folders come first, and there is one.
 key-page-up dialog-with key-down dialog-with
@@ -162,12 +163,12 @@ T{ s" 2:" shown? -> true }T
 key-backspace dialog-with
 T{ fx-disks? -> true }T
 s" shared:" dialog-name set-field key-enter dialog-with
-T{ s" " shown? fx-disks? -> true false }T
+T{ s" shared:" shown? fx-disks? -> true false }T
 \ Another path does not depend on the list.
 s" 3:docs/y" dialog-name set-field
-T{ key-enter dialog-with s" " shown? dialog-path count s" 3:docs/y" text= -> true true }T
+T{ key-enter dialog-with s" shared:" shown? dialog-path count s" 3:docs/y" text= -> true true }T
 close-dialog
-delete aaa
+delete shared:aaa
 false canvas page
 
 \ On the real desktop, the task that draws it asks, and the answer goes back to the command.

@@ -4,6 +4,10 @@ new
 look-inside system-words internals
 : reads? ( name length text length -- flag )
   2swap read-file 2dup >r >r text= r> r> free-file ;
+\ These words of the server also work in the kernel. So the tests can read the catalog themselves.
+: count-taken ( -- blocks ) read-catalog block-map disk-blocks 1 count-char drop-catalog ;
+count-taken constant taken-before        \ by files of others
+: taken ( -- blocks ) count-taken taken-before - ;
 
 \ Files are written, replaced and deleted as on other disks.
 s" Dear reader" s" data:letter" write-file
@@ -47,7 +51,8 @@ T{ s" data:a letter" file-exists? -> true }T
 delete "data:a letter"
 
 \ The disk is there for everyone, and always can be changed.
-T{ s" data:x" can-change? s" data" data-name? s" 2:data:" data-name? -> true false false }T
+T{ s" data:x" can-change? s" data" data-name? s" 2:data:" data-name? s" dat:x" data-name? -> true true false false }T
+allow-writing data:
 disks
 \ expect:    32768 KiB  data: (can be changed)
 
@@ -101,13 +106,14 @@ create name-buffer 40 allot
 write-many
 variable counted  0 counted !
 : count-it ( name length size folder? -- ) 2drop 2drop 1 counted +! ;
-s" data:" ' count-it each-file
-T{ counted @ count-many -> 202 200 }T
+s" data:" ' count-it each-file  counted @  0 counted !
+s" " ' count-it each-found
+constant listed
+T{ counted @ listed = counted @ 201 > count-many -> true true 200 }T
 file-server stop-server
 T{ count-many -> 200 }T
 
-\ These words of the server also work in the kernel. So the tests can read the catalog themselves.
-: taken ( -- blocks ) read-catalog block-map disk-blocks 1 count-char drop-catalog ;
+\ The server has read the catalog again.
 T{ taken -> 200 50 + }T
 : delete-many 200 0 do i nth-name delete-file loop ;
 delete-many

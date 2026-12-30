@@ -63,8 +63,9 @@ false value all-saved                    \ before loading
   2dup file-exists? if read-file true else 2drop false then ;
 : run-startup ( -- )
   ['] with-server to reads-part          \ for INCLUDE; the kernel reads no more FAT disks from here on
-  shared-volume? 0= if exit then
-  s" startup" file-exists? 0= if exit then
+  data-drive 0< if shared-volume? 0= if exit then then
+  \ A disk that is damaged must not keep the system from starting.
+  s" startup" ['] file-exists? catch if 2drop false then 0= if exit then
   true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;
 

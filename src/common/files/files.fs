@@ -39,7 +39,7 @@
   true abort" that file changes all the time" ;
 
 \ Runs a word for everything in a folder. "1:" is the outermost folder of a disk, and an empty name
-\ is the shared folder. The word must not use files or other servers, as the list is in the answer.
+\ is the main disk. The word must not use files or other servers, as the list is in the answer.
 : take-entries { text length xt | bytes -- }
   begin length 0> while
     text listed-name c@ 1+  0 listed-name + to bytes

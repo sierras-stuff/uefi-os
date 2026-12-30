@@ -79,7 +79,7 @@ view 2:docs
 \ expect: error: there is no file of that name
 folder 2:kind.txt
 \ expect: error: there is no folder of that name
-folder nowhere
+folder shared:nowhere
 \ expect: error: there is no folder of that name
 view 9:kind.txt
 \ expect: error: there is no disk of that number

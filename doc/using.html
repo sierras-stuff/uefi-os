@@ -89,23 +89,33 @@ file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
 something, such as <code>5 count !</code>, are not saved, so put them in a definition if a
 program needs them. How this works is in <a href="files.html">Files and the disk</a>.</p>
 
-<h2 id="shared">Where the files are</h2>
-<p>The files are in the folder <code>shared</code> of the computer that runs QEMU. In the OS, that folder is a disk with the same
-name:</p>
-<pre>files                                lists what is there
-folder docs                          lists a folder in it
-view notes.txt
-view shared:notes.txt                is the same file
-view "my notes.txt"                  a name with blanks needs quotes
-load games/snake.fs
-edit notes.txt
-delete notes.txt
+<h2 id="data">Where the files are</h2>
+<p>The files are on the <a href="data.html">data disk</a>, which <code>make run</code> creates as <code>data.img</code> when it runs for the first time. The disk has no folders. Instead, files
+can have attributes, and are found by them:</p>
+<pre>files                                lists all files
+view notes
+view "my notes"                      a name with blanks needs quotes
+edit notes
+delete notes
+set notes kind=text year=2026        gives a file attributes
+attributes notes                     shows them
+find kind=text year&gt;2020             lists the files for which both are true
+find note                            lists those with this in their name
+set notes name=diary                 gives a file another name</pre>
+<p>The <a href="data.html#attributes">page about the data disk</a> has everything that a query can contain.</p>
+
+<h2 id="shared">Files from outside</h2>
+<p>The folder <code>shared</code> of the computer that runs QEMU is a disk in the OS, too. This is the way to bring files in and out:</p>
+<pre>folder shared:                       lists what is there
+folder shared:docs                   lists a folder in it
+copy shared:notes.txt                copies a file from there to the data disk
+copy notes shared:                   copies one to the folder
+copy notes shared:docs/              the same, to a folder in it
+edit shared:notes.txt                opens the file that is there
 folder 1:                            lists another disk
-copy 1:forth/load.fs                 copies a file from there
-copy 1:forth/load.fs docs/           the same, to a folder</pre>
+copy 1:forth/load.fs                 copies a file from there</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
-<code>data:</code> is the <a href="data.html">data disk</a>, which has no folders. Its files
-can have <a href="data.html#attributes">attributes</a>, by which <code>find</code> finds them.
+The data disk has the name <code>data:</code>, which is only needed to refer to the disk itself.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS arrive in the folder when QEMU ends, after <code>shutdown</code> or when its window is closed.
 Files added to the folder while QEMU runs are not visible until the next <code>make run</code>. A
@@ -136,7 +146,7 @@ the Forth window. The window shows the text of the page, with its links underlin
 There are no pictures, colours, forms or scripts, and only the first 256 KiB of a page are shown. When the window closes, the pages to go back to are forgotten.</p>
 
 <h2 id="explorer">The file explorer</h2>
-<p>Choose Files in the menu. The window shows the <a href="#shared">shared folder</a>. Backspace or the
+<p>Choose Files in the menu. The window shows the <a href="#data">data disk</a>. Backspace or the
 button Up leads to the list of all
 disks, and from there to the others.</p>
 <table>
@@ -144,8 +154,8 @@ disks, and from there to the others.</p>
 <tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open</td></tr>
 <tr><td>Go to the folder above</td><td>Backspace or Up</td></tr>
 <tr><td>Load a program</td><td>Run. This types <code>load</code> and the name in the Forth window</td></tr>
-<tr><td>Copy a file from another disk to the shared folder</td><td>Copy</td></tr>
-<tr><td>Copy a file from the shared folder to another disk</td><td>Copy. It goes to the folder that was shown last on another disk that can be changed, or else to the first such disk. The window says where</td></tr>
+<tr><td>Copy a file from another disk to the data disk</td><td>Copy</td></tr>
+<tr><td>Copy a file from the data disk to another disk</td><td>Copy. It goes to the folder that was shown last on another disk that can be changed, or else to the first such disk. The window says where</td></tr>
 <tr><td>Delete a file</td><td>Delete, twice. This cannot be undone</td></tr>
 </table>
 

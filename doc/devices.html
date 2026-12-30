@@ -116,7 +116,7 @@ waits for it. Neither another task nor Ctrl-C can come in between, because of
 <a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would otherwise continue with a command whose
 result is no longer expected.</p>
 <p><a href="source/src/kernel/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.
-<a href="source/src/kernel/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/kernel/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
+<a href="source/src/kernel/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a> and the one with the <a href="files.html#shared-folder">shared folder</a>, which have a mark, and those that <a href="source/src/kernel/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
 <a href="source/src/kernel/system/sata.fs.html#run-command"><code>run-command</code></a> writes a command to memory and tells the controller to fetch it. All data passes through
 <a href="source/src/kernel/system/sata.fs.html#drive-buffer"><code>drive-buffer</code></a>, so callers can use any address. A controller that can only reach the first 4 GiB is not used if
 the buffer is above that.

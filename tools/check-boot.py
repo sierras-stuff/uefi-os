@@ -4,7 +4,7 @@ says what, or starts if nothing is. Usage: check-boot.py FOLDER -- QEMU FLAGS...
 
 FOLDER is the one with the finished system, build. The copies go to FOLDER/boot-tests. All start at
 the same time, as each takes only a moment. One is on a disk like those of real computers: with a GPT,
-and FAT32. In another, the OS itself changes the list of its files and starts again.
+and FAT32. One has a data disk with a damaged catalog. In another, the OS itself changes the list of its files and starts again.
 """
 import shutil
 import subprocess
@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from runpy import run_path
 
+from data_disk import BLOCK, create
 from fat import Disk, Volume, store_folder, write_gpt
 
 make_boot = run_path(str(Path(__file__).with_name("make-boot.py")))["make_boot"]
@@ -77,6 +78,8 @@ CASES = {
     "no-desktop": (only(lambda line: "language/" in line or "system/" in line),
                    ["Forth is ready.", "3  ok", NO_WEB]),
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
+    # The file startup could be there, so the OS looks at that disk when it starts.
+    "bad-data": (leave_as_is, ["Forth is ready.", "error: the catalog of the data disk is damaged", "3  ok"]),
     "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),
 }
 
@@ -87,6 +90,13 @@ def gpt_disk(folder, image):
     with image.open("wb") as file:
         volume.write(file, 2048, root)
         write_gpt(file, 2048, 70000, 1)
+
+
+def bad_data_disk(path):
+    create(path, 32)
+    with path.open("r+b") as file:
+        file.seek(BLOCK)
+        file.write(bytes(BLOCK))
 
 
 def start(name, damage, build, command):
@@ -103,6 +113,9 @@ def start(name, damage, build, command):
     boot = f"format=raw,file={build / 'boot.img'}"
     flags = [f"format=raw,file={here / 'boot.img'}" if f.split(",snapshot")[0] == boot else f
              for f in flags]
+    if name == "bad-data":
+        bad_data_disk(here / "data.img")
+        flags += ["-drive", f"format=raw,file={here / 'data.img'}"]
     log = (here / "log").open("wb")
     return here / "log", subprocess.Popen(
         [*flags, "-display", "none", "-monitor", "none", "-serial", "stdio"],

@@ -8,7 +8,7 @@ ed-here           \ see tests/editor.fs
 
 allow-writing 2:
 
-\ The shared folder. The list goes by the names, and folders come first.
+\ The main disk, which is the data disk. The list goes by the names, and folders come first.
 s" x" s" pear" write-file  s" xyz" s" Apple" write-file  s" " s" fig" write-file
 : shown? ( title length n -- flag ) fx-entry fx-name text= ;
 : shows ( title length -- n ) \ its place in the list, or -1
@@ -22,7 +22,7 @@ T{ s" CIRCLE" 0 shown? s" DOCS" 1 shown? s" Many files" 2 shown? s" BIG.BIN" sho
 s" 3:many files" go-to
 T{ fx-count ordered? -> 150 true }T
 
-\ Going down into folders and up again, to the list of the disks and to the shared folder
+\ Going down into folders and up again, to the list of the disks and to the main one
 s" 3:" go-to
 : choose ( name length -- ) shows fx-select ;
 : path? ( text length -- flag ) fx-path count text= ;
@@ -35,12 +35,12 @@ key-backspace fx-key key-backspace fx-key key-backspace fx-key
 T{ fx-disks? s" shared" shows 0> s" sixteen" shows 0> -> true true true }T
 s" sixteen" choose  key-enter fx-key
 T{ s" sixteen:" path? s" kind.txt" shows 0> -> true true }T
-go-to-disks s" shared" choose key-enter fx-key
+go-to-disks s" data" choose key-enter fx-key
 T{ fx-path c@ fx-disks? s" pear" shows 0< -> 0 false false }T
 s" shared:docs" go-to
-T{ s" docs" path? s" read me.txt" shows 0< fx-title s" Files: shared:docs" text= -> true false true }T
+T{ s" shared:docs" path? s" read me.txt" shows 0< fx-title s" Files: shared:docs" text= -> true false true }T
 key-backspace fx-key
-T{ fx-path c@ fx-disks? -> 0 false }T
+T{ s" shared:" path? fx-disks? -> true false }T
 
 \ The keys that move stop at both ends, and what is selected stays visible.
 s" 2:many files" go-to
@@ -54,11 +54,11 @@ T{ fx-selected visible? -> 149 true }T
 key-home fx-key
 T{ fx-selected fx-top @ -> 0 0 }T
 
-\ Copying a file to the shared folder, which works once
+\ Copying a file to the main disk, which works once
 : status? ( text length -- flag ) fx-status count text= ;
 s" 2:" go-to  s" kind.txt" choose
 ' (copy) try
-T{ s" copied to shared:" status? s" kind.txt" file-exists? -> true true }T
+T{ s" copied to data:" status? s" kind.txt" file-exists? -> true true }T
 ' (copy) try
 \ expect: error: that file exists already
 s" docs" choose ' (copy) try
@@ -150,7 +150,7 @@ T{ s" quince" shows false false draw-with s" quince" shows 0< -> -1 false }T
 s" 2:" go-to s" lower.txt" choose
 : press-copy 340 fx-rows 20 * 40 + at false true draw-with false false draw-with ;
 press-copy
-T{ s" copied to shared:" status? s" lower.txt" file-exists? -> true true }T
+T{ s" copied to data:" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
 false canvas page
 
@@ -179,8 +179,8 @@ show-explorer
 T{ s" " path-is ' fx-count value-of 5 > fx-path count s" 3:" text= focus fx-path = -> true true true true }T
 key-backspace type-key
 T{ ' fx-disks? value-of start-disks? fx-disks? -> true true false }T
-\ Going into a disk and a folder there. The second disk is the first one of fat.fs.
-key-home type-key key-down type-key key-enter type-key
+\ Going into a disk and a folder there. The third disk is the first one of fat.fs.
+key-home type-key key-down type-key key-down type-key key-enter type-key
 T{ ' fx-disks? value-of start-disks? start-path count s" TWELVE:" text= -> false false true }T
 T{ fx-other count s" TWELVE:" text= -> true }T
 key-home type-key key-down type-key key-enter type-key

@@ -24,8 +24,9 @@ include kernel/apps/explorer.fs
   fx-other c@ 0= abort" there is no other disk that can be changed" ;
 : (run) ( -- ) chosen-file run-file ;
 : (copy) ( -- )
-  chosen-file in-shared? 0= if
-    s" " in-folder copy-file  s" copied to shared:" fx-say
+  chosen-file on-main-disk? 0= if
+    s" " in-folder copy-file
+    s" copied to " fx-file place-text  main-disk fx-file append-text  fx-file count fx-say
   else
     find-other  fx-other count in-folder copy-file
     s" copied to " fx-file place-text  fx-other count 50 min fx-file append-text

@@ -120,6 +120,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. The kernel uses
   `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
   these has to stop the server. What the server remembers is right until `disk-changes` is another number.
+- Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
 - The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.

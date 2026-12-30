@@ -38,18 +38,18 @@
 <h1>The data disk</h1>
 <p class="lead">This disk has a format of its own, without folders. Each file has a name and can have other attributes. The
 catalog, which lists all files, works like a small database.</p>
-<p>In the OS, the disk is called <code>data:</code>, as in <code>data:letter</code>. All <a href="files.html">words for files</a> work with it.
+<p>It is the main place for files. A name without a disk, such as <code>letter</code>, belongs to it, and <code>data:letter</code> is the same file. All <a href="files.html">words for files</a> work with it.
 Its format is the work of the same <a href="files.html#server">server</a> as that of the FAT disks, and the name of the file decides between them.
 The disk can always be changed, as no other system uses the format.</p>
 <p>A name has up to 255 characters. It cannot have a slash, a colon or a quote. Capital and small letters are the same.</p>
 
 <h2 id="attributes">Attributes and queries</h2>
-<pre>set data:letter kind=text author="Ann Lee" year=2026
-attributes data:letter               shows all of them
+<pre>set letter kind=text author="Ann Lee" year=2026
+attributes letter                    shows all of them
 find kind=text year&gt;2020             lists the files for which all of this is true
 find letter                          lists those with this in their name
-set data:letter author=              removes an attribute
-set data:letter name=post            gives the file another name</pre>
+set letter author=                   removes an attribute
+set letter name=post                 gives the file another name</pre>
 <p>The name of an attribute consists of up to 31 letters, digits, dots, hyphens and underscores. The value is a text of up to 255 characters. If it has blanks, it needs quotes.
 Capital and small letters are the same in both.</p>
 <table>
