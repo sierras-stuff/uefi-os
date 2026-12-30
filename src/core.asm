@@ -5,6 +5,7 @@ global core_end:data hidden
 core_start:
     incbin "src/core.fs"
     incbin "src/ui.fs"
+    incbin "src/gui.fs"
 core_end:
 
 section .note.GNU-stack progbits noalloc noexec nowrite

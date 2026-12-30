@@ -134,7 +134,44 @@ T{ 150 slide 0 slide 999 slide -> 50 0 100 }T
 : drag-to to mouse-y to mouse-x w drag-window false to mouse-down w drag-window ;
 T{ press-title 170 140 drag-to w @ w cell+ @ -> 120 130 }T
 T{ 500 500 drag-to w @ -> 120 }T
+10 field: f
+: type-key f to field edit-field ;
+T{ char a type-key char b type-key char c type-key char d type-key f field-text nip -> 4 }T
+T{ key-left type-key key-backspace type-key char X type-key f field-text swap l@ -> 4 $64586261 }T
+T{ key-home type-key key-delete type-key key-end type-key f field-text nip field-cursor @ -> 3 3 }T
+T{ s" 0123456789abc" f set-field f field-text nip key-home type-key char ! type-key f field-text nip -> 10 10 }T
+T{ key-clear type-key f field-text nip -> 0 }T
+\ Only the window on top reacts to the mouse.
+T{ 110 110 110 110 w to top-window click 0 to top-window -> false }T
 false canvas page
+
+\ The interpreter window. What follows is typed into its text field.
+variable frames
+gui
+\ In the window now.
+6 7 * .
+\ expect: 6 7 * . 42  ok
+: twice
+  2 * ;
+\ expect:   2 * ;  ok
+21 twice
+.
+\ expect: . 42  ok
+drop
+\ expect: error: stack underflow
+0 @
+\ expect: error: cannot access address $0
+: counter 1 frames +! ;  ' counter open-window
+100 ms
+: faulty 1 0 / ;  ' faulty open-window
+\ expect: error: divide error
+\ expect: That window has been closed.
+100 ms
+T{ app-count frames @ 0> ' faulty opened? -> 2 true false }T
+gui
+\ expect: gui The GUI is already running.
+close-ui
+T{ canvas? ui-running depth start @ - -> false false 2 }T
 
 \ Mistakes must be reported and must leave a working prompt.
 drop

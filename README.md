@@ -39,7 +39,7 @@ $ff8000 100 300 200 50 box           draws (colour x y width height)
 Numbers are decimal unless they start with `$` (hexadecimal) or `%` (binary).
 `words` lists every word, `.s` shows the stack, and Ctrl-C stops a running
 program. A mistake, even a bad memory access, returns you to the prompt and
-clears the stack.
+clears the stack. Programs can handle errors themselves with `catch` and `throw`.
 
 These words reach the system itself:
 
@@ -61,6 +61,10 @@ there become part of the OS.
 
 ## Graphics
 
+Type `gui` for a desktop with the same Forth in a window. Up and Down recall
+earlier lines, Page Up and Page Down scroll, and Esc returns to the text prompt.
+An error in a window closes that window and nothing else.
+
 Type `ui-demo` for an example of what the words in `src/ui.fs` can do. If the
 mouse does not move the pointer, click in the QEMU window first; Ctrl-Alt-G
 releases the mouse again.
@@ -79,7 +83,9 @@ variable count
 ' counter run-ui
 ```
 
-Close it with Esc or the x in its title.
+Close it with Esc or the x in its title. In the GUI, use `' counter open-window`
+instead, and it appears next to the Forth window. Lines there can be up to 200
+characters long; definitions can span several.
 
 | Widgets | |
 |---|---|
@@ -89,6 +95,9 @@ Close it with Esc or the x in its title.
 | `button ( text length x y width height -- clicked? )` | |
 | `checkbox ( text length variable x y -- )` | Switches a variable on and off |
 | `slider ( variable max x y width -- )` | Sets a variable from 0 to max |
+| `field: ( size "name" -- )` | Create a text field |
+| `text-field ( field x y width -- entered? )` | Draw and edit it; true when Enter is pressed |
+| `field-text ( field -- text length )`, `clear-field` | What was typed |
 | `progress ( n max x y width -- )` | A bar |
 | `ui-key`, `close-ui` | The key just typed, or 0; and closing from a program |
 
@@ -157,6 +166,7 @@ the keyboard and the mouse.
   still crash the kernel, if that address is one the kernel uses.
 - Only PS/2 keyboards, with a US layout, and PS/2 mice work. There is no USB
   support.
-- Windows do not know about each other: a click where two overlap reaches both.
+- The GUI waits while a command runs, and shows its output when it is done.
+  Commands that wait for a key do not show anything while they do.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

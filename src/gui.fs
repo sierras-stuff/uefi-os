@@ -1,0 +1,128 @@
+\ The graphical desktop: a Forth interpreter in a window, along with any other
+\ windows that are opened from it with OPEN-WINDOW.
+
+\ The open windows, from the bottom to the top. Each is a word that draws one.
+
+16 constant max-apps
+create apps max-apps cells allot
+0 value app-count
+0 value app-index                        \ the one being drawn
+0 value app-depth                        \ how many numbers it found on the stack
+-1 value raised                          \ the one to bring to the top, or -1
+
+: app ( n -- address ) cells apps + ;
+: add-app ( xt -- ) app-count app ! 1 +to app-count ;
+: remove-app ( n -- )
+  dup app dup cell+ swap rot app-count swap - 1- cells move
+  -1 +to app-count ;
+: opened? ( xt -- flag )
+  false app-count 0 ?do over i app @ = or loop nip ;
+
+: open-window ( xt -- )
+  dup opened? if drop exit then
+  app-count max-apps = if drop ." There are too many windows." cr exit then
+  add-app ;
+
+\ A window that causes an error is closed. Anything it leaves on the stack is
+\ removed, or the stack would soon be full.
+: run-app ( n -- )
+  0 to current-window  app @
+  depth 1- to app-depth
+  catch
+  begin depth 1- app-depth > while nip repeat
+  dup if ." That window has been closed." cr then
+  closed or if
+    app-index remove-app  -1 to raised  0 to focus  false to closed
+  else
+    mouse-pressed press-window 0<> and press-window current-window = and
+    if app-index to raised then
+    1 +to app-index
+  then ;
+
+: raise-app ( -- )
+  raised 0< 0= if raised app @ raised remove-app add-app then ;
+
+: draw-desktop ( -- )
+  0 to app-index  -1 to raised
+  begin app-index app-count < while app-index run-app repeat
+  raise-app
+  app-count 0= if close-ui then ;
+
+\ Command history
+
+200 constant max-line
+max-line field: command
+16 constant history-size
+create history history-size max-line cell+ * allot
+0 value history-count                    \ lines entered so far
+0 value history-at                       \ the one now in the field
+
+: history-entry ( n -- address )
+  history-size mod max-line cell+ * history + ;
+: history-line ( n -- text length ) history-entry dup cell+ swap @ ;
+
+: remember ( text length -- )
+  history-count history-entry 2dup ! cell+ swap move
+  1 +to history-count  history-count to history-at ;
+
+: recall ( n -- )
+  history-count history-size - 0 max max  history-count min  to history-at
+  history-at history-count = if command clear-field
+  else history-at history-line command set-field then ;
+
+\ The interpreter window
+
+20 constant visible-lines
+0 value scrolled                         \ lines scrolled back
+
+90 110 transcript-width char-size * 32 + visible-lines 20 * 104 +
+window: forth-frame
+
+: draw-transcript ( -- )
+  visible-lines 0 do
+    i scrolled + transcript
+    16 visible-lines i - 1- 20 * 12 + label
+  loop ;
+
+: clear-stack ( ... -- ) begin depth while drop repeat ;
+
+\ Runs a line as the text prompt would. The text must stay in place, because
+\ strings in it are used where they are. If the line starts another interface
+\ and is stopped, this interface has to be put back.
+: run-line ( text length -- )
+  2dup type space
+  ui-word >r ui-running >r
+  ['] evaluate catch
+  if r> to ui-running r> to ui-word clear-stack
+  else r> r> 2drop  state @ if ."  compiled" else ."  ok" then cr then
+  2 to frames-due ;
+
+: enter-command ( -- )
+  0 to scrolled
+  command field-text remember
+  command clear-field
+  history-count 1- history-line run-line ;
+
+: command-key ( key -- )
+  case
+    key-up        of history-at 1- recall endof
+    key-down      of history-at 1+ recall endof
+    key-page-up   of scrolled 10 + 480 min to scrolled endof
+    key-page-down of scrolled 10 - 0 max to scrolled endof
+  endcase ;
+
+: forth-window ( -- )
+  s" Forth" forth-frame window
+  draw-transcript
+  focus command = if ui-key command-key then
+  command 16 visible-lines 20 * 24 + transcript-width char-size * text-field
+  if enter-command then
+  \ What the user leaves on the stack is meant to stay there.
+  depth to app-depth ;
+
+: gui ( -- )
+  canvas? if ." The GUI is already running." cr exit then
+  ['] forth-window open-window
+  command to focus
+  true capture
+  ['] draw-desktop run-ui ;

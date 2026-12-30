@@ -53,6 +53,15 @@ variable line-x  variable line-y
     pixel
   loop 2drop 2drop ;
 
+\ Windows can overlap, and only the one on top may react to the mouse. Which one
+\ that is follows from the previous frame: the last to be drawn there. 0 stands
+\ for the desktop.
+
+0 value current-window                   \ being drawn now
+0 value top-window                       \ under the mouse
+0 value top-so-far                       \ the same, for the frame being drawn
+0 value press-window                     \ under the mouse at the last press
+
 \ The mouse. PRESS-X and PRESS-Y are where the button last went down.
 
 0 value mouse-x  0 value mouse-y
@@ -68,13 +77,17 @@ false value mouse-released               \ came up since the last frame
   to mouse-down
   2dup mouse-y <> swap mouse-x <> or >r
   to mouse-y to mouse-x
-  mouse-pressed if mouse-x to press-x mouse-y to press-y then
+  mouse-pressed if
+    mouse-x to press-x  mouse-y to press-y  top-window to press-window
+  then
   r> mouse-pressed or mouse-released or ;
 
 \ Questions about the current rectangle
 
-: hover?   ( -- flag ) mouse-x mouse-y inside? ;
-: grabbed? ( -- flag ) press-x press-y inside? ;
+: hover?   ( -- flag )
+  mouse-x mouse-y inside? current-window top-window = and ;
+: grabbed? ( -- flag )
+  press-x press-y inside? current-window press-window = and ;
 : held?    ( -- flag ) mouse-down grabbed? and ;
 : clicked? ( -- flag ) mouse-released grabbed? and hover? and ;
 
@@ -87,27 +100,35 @@ false value ui-running
 0 value last-frame
 
 : close-ui ( -- ) false to ui-running ;
+false value closed                       \ the x of a window was clicked
 
 : draw-ui ( -- )
   0 to origin-x 0 to origin-y
+  0 to current-window  top-so-far to top-window  0 to top-so-far
   desktop-colour 0 0 screen-width screen-height box
-  ui-word execute show ;
+  ui-word execute
+  closed if close-ui false to closed then
+  show ;
 
 \ Draws after every input, once more to show what the input changed, and ten
 \ times a second for interfaces that change by themselves. Esc closes it.
+: ui-frame ( -- )
+  key? if key else 0 then to ui-key
+  read-mouse ui-key or if 2 to frames-due then
+  uptime last-frame - 100 >= if frames-due 1 max to frames-due then
+  ui-key 27 = if close-ui then
+  frames-due if
+    -1 +to frames-due uptime to last-frame draw-ui
+  else 1 ms then ;
+
+\ A program inside an interface can call this again, so put everything back.
 : run-ui ( xt -- )
+  canvas? >r ui-running >r ui-word >r
   to ui-word
   true canvas true to ui-running false to mouse-down 1 to frames-due
-  begin ui-running while
-    key? if key else 0 then to ui-key
-    read-mouse ui-key or if 2 to frames-due then
-    uptime last-frame - 100 >= if frames-due 1 max to frames-due then
-    frames-due if
-      -1 +to frames-due uptime to last-frame draw-ui
-    else 1 ms then
-    ui-key 27 = if close-ui then
-  repeat
-  false canvas page ;
+  begin ui-running while ui-frame repeat
+  r> to ui-word r> to ui-running 2 to frames-due
+  r> 0= if false capture false canvas page then ;
 
 \ Widgets. Positions are relative to the window they are in.
 
@@ -153,8 +174,88 @@ false value ui-running
   accent-colour rx ry 3 pick 16 box drop
   edge-colour rect frame ;
 
+\ Text fields. "size field: name" creates one. It consists of three cells, the
+\ size, the length of the text and the position of the cursor, and the text.
+
+0 value focus                            \ the field that gets what is typed
+0 value field                            \ the one the words below work on
+
+: field: ( size "name" -- ) create dup , 0 , 0 , allot align ;
+
+: field-length ( -- address ) field cell+ ;
+: field-cursor ( -- address ) field 2 cells + ;
+: field-start  ( -- address ) field 3 cells + ;
+: field-at     ( -- address ) field-start field-cursor @ + ;
+: field-rest   ( -- n ) field-length @ field-cursor @ - ;
+
+: field-text   ( field -- text length ) dup 3 cells + swap cell+ @ ;
+: clear-field  ( field -- ) cell+ 0 over ! 0 swap cell+ ! ;
+: set-field    ( text length field -- )
+  to field  field @ min
+  dup field-length ! dup field-cursor !  field-start swap move ;
+
+: insert-char ( char -- )
+  field-length @ field @ < if
+    field-at dup 1+ field-rest move
+    field-at c!  1 field-length +!  1 field-cursor +!
+  else drop then ;
+: delete-char ( -- ) \ the one after the cursor
+  field-rest if
+    field-at dup 1+ swap field-rest 1- move  -1 field-length +!
+  then ;
+
+\ The keyboard sends these codes for the editing keys.
+ 1 constant key-home    5 constant key-end
+ 2 constant key-left    6 constant key-right
+16 constant key-up     14 constant key-down
+25 constant key-page-up  22 constant key-page-down
+ 4 constant key-delete  8 constant key-backspace
+10 constant key-enter  21 constant key-clear    \ Ctrl-U
+
+: edit-field ( key -- )
+  case
+    key-backspace of
+      field-cursor @ if -1 field-cursor +! delete-char then endof
+    key-delete of delete-char endof
+    key-left   of field-cursor @ 1- 0 max field-cursor ! endof
+    key-right  of field-cursor @ 1+ field-length @ min field-cursor ! endof
+    key-home   of 0 field-cursor ! endof
+    key-end    of field-length @ field-cursor ! endof
+    key-clear  of field clear-field endof
+    dup 32 127 within if dup insert-char then
+  endcase ;
+
+: field-columns ( -- n ) rw char-size - char-size / ;
+\ The first character that is visible, so that the cursor always is.
+: field-scroll  ( -- n ) field-cursor @ field-columns - 1+ 0 max ;
+
+: click-field ( -- )
+  field to focus
+  mouse-x rx - 8 - char-size / 0 max field-scroll +
+  field-length @ min field-cursor ! ;
+
+\ Returns true when Enter is pressed in it. Esc is left for RUN-UI.
+: text-field ( field x y width -- entered? )
+  32 place to field
+  focus 0= if field to focus then
+  mouse-pressed hover? and if click-field then
+  field-colour rect box
+  field focus = if accent-colour else edge-colour then rect frame
+  false
+  field focus = ui-key 27 <> and if
+    ui-key key-enter = if drop true else ui-key edit-field then
+    0 to ui-key
+  then
+  field-start field-scroll +
+  field-length @ field-scroll - field-columns min
+  text-colour rx 8 + ry 8 + draw-text
+  field focus = uptime 500 / 1 and 0= and if
+    accent-colour
+    field-cursor @ field-scroll - char-size * rx + 7 + ry 5 + 2 22 box
+  then ;
+
 \ Windows. "x y width height window: name" creates one, which can be dragged by
-\ its title. Windows do not cover each other for the mouse, so keep them apart.
+\ its title.
 
 32 constant title-height
 0 value dragged  0 value drag-x  0 value drag-y
@@ -177,13 +278,16 @@ false value ui-running
 
 \ Draws a window and moves the origin to below its title.
 : window ( title length window -- )
-  dup drag-window window-rect
+  dup to current-window
+  dup drag-window  dup window-rect
+  mouse-x mouse-y inside? if dup to top-so-far then
+  drop
   window-colour rect box
   title-colour rx ry rw title-height box
   edge-colour rect frame
   title-text-colour rx 8 + ry 8 + draw-text
   rx to origin-x  ry title-height + to origin-y
-  s" x" rw 28 - -28 24 24 button if close-ui then ;
+  s" x" rw 28 - -28 24 24 button if true to closed then ;
 
 \ An example. Run it with: ui-demo
 
