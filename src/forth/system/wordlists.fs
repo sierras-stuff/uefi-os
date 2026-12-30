@@ -44,11 +44,11 @@ current-wordlist constant root-list
 : word-exists? ( xt -- flag )
   dup 0= if exit then
   0 begin next-wordlist dup while 2dup link-to if 2drop true exit then repeat 2drop false ;
-: find-in ( text length list -- word | 0 )
-  begin @ dup while
-    >r  2dup r@ word-name text=  r@ word-flags hidden-flag and 0= and
-    if 2drop r> exit then r>
-  repeat nip nip ;
+: find-in { text length list -- word | 0 }
+  begin list @ to list  list while
+    text length list word-name text=  list word-flags hidden-flag and 0= and
+    if list exit then
+  repeat 0 ;
 
 \ Making lists. FORGET.FS has WORDLIST, which first looks for memory to free.
 

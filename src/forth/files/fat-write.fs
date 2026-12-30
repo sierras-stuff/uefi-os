@@ -11,35 +11,36 @@
 \ Changing the file allocation table
 
 : fat-byte! ( n offset -- ) fat-place c!  true to window-changed ;
-: fat-number! ( n offset bytes -- )
-  0 ?do 2dup i + fat-byte!  swap 8 rshift swap loop 2drop ;
+: fat-number! { n offset bytes -- }
+  bytes 0 ?do n i 8 * rshift offset i + fat-byte! loop ;
 $fffffff constant chain-end              \ its lower bits mean the same in all formats
-: link-cluster ( next cluster -- ) \ the bits around a number stay as they are
+: link-cluster { next cluster | place -- } \ the bits around a number stay as they are
   fat-bits @ case
     12 of
-      dup dup 2/ +  swap 1 and if        \ next offset
-        swap 4 lshift over 2 fat-number $f and or
-      else swap $fff and over 2 fat-number $f000 and or then
-      swap 2 fat-number! endof
-    16 of 2* 2 fat-number! endof
-    >r 4 * swap over 4 fat-number $f0000000 and or swap 4 fat-number! r>
+      cluster dup 2/ + to place
+      cluster 1 and if next 4 lshift  place 2 fat-number $f and or
+      else next $fff and  place 2 fat-number $f000 and or then
+      place 2 fat-number! endof
+    16 of next cluster 2* 2 fat-number! endof
+    cluster 4 * to place
+    next  place 4 fat-number $f0000000 and or  place 4 fat-number!
   endcase ;
 
 \ The search for free clusters goes on where the last one ended, as on other systems.
 : cluster-after ( cluster -- cluster ) 1+ dup cluster? 0= if drop 2 then ;
-: need-clusters ( n -- )
-  last-taken @ cluster-limit @ 2 ?do     \ n cluster
-    over 0= if leave then
-    cluster-after dup next-cluster 0= if swap 1- swap then
-  loop drop abort" the disk is full" ;
+: need-clusters { n | cluster -- }
+  last-taken @ to cluster
+  cluster-limit @ 2 ?do
+    n 0= if exit then
+    cluster cluster-after to cluster  cluster next-cluster 0= if -1 +to n then
+  loop n abort" the disk is full" ;
 : take-cluster ( -- cluster )
   last-taken @ begin cluster-after dup next-cluster 0= until
   dup last-taken !  chain-end over link-cluster ;
-: take-chain ( n -- cluster ) \ 0 if n is 0
-  dup 0= if exit then
-  take-cluster dup rot 1 ?do             \ first last
-    take-cluster tuck swap link-cluster
-  loop drop ;
+: take-chain { n | first last -- cluster } \ 0 if n is 0
+  n 0= if 0 exit then
+  take-cluster dup to first to last
+  n 1 ?do take-cluster dup last link-cluster to last loop  first ;
 : free-chain ( cluster -- )
   begin dup cluster? while dup next-cluster 0 rot link-cluster repeat drop ;
 
@@ -57,43 +58,45 @@ sector-bytes buffer: one-sector
 
 \ Writing entries of the folder that is in memory
 
-: folder-sector ( offset -- sector )
+: folder-sector { offset -- sector }
   folder-cluster if
-    folder-cluster over cluster-bytes @ / 0 ?do next-cluster loop cluster-sector
-    swap cluster-bytes @ mod
-  else root-start @ swap then sector-bytes / + ;
+    folder-cluster offset cluster-bytes @ / 0 ?do next-cluster loop cluster-sector
+    offset cluster-bytes @ mod
+  else root-start @ offset then sector-bytes / + ;
 \ The entries of one file can lie in two sectors. The last one has the end of the folder
 \ or the short name, without which the pieces of a long name mean nothing. If it goes
 \ first, the file is there or not at any time, though perhaps under its short name.
-: save-entries ( address bytes -- )
-  over + 1- folder-text - sector-bytes /  swap folder-text - sector-bytes /
-  begin 2dup >= while                    \ last first
-    over sector-bytes *                  \ offset in the folder
-    dup folder-text + sector-bytes rot folder-sector volume-drive @ drive-write commit
-    swap 1- swap
-  repeat 2drop ;
+: save-entries { address bytes | first offset -- }
+  address folder-text - sector-bytes / sector-bytes * to first
+  address bytes + 1- folder-text - sector-bytes / sector-bytes * to offset
+  begin offset first >= while            \ last first
+    folder-text offset + sector-bytes offset folder-sector volume-drive @ drive-write commit
+    sector-bytes negate +to offset
+  repeat ;
 
 \ Room for new entries. After the last entry, there is a zero.
 false value past-end
-: find-gap ( n -- address | 0 )
-  false to past-end  0                   \ n run
+: find-gap { n | run -- address | 0 }
+  false to past-end
   folder-bytes 0 ?do
     folder-text i + c@ dup 0= if true to past-end then
-    $e5 = past-end or if 1+ else drop 0 then
-    2dup = if drop 1- 32 * i swap - folder-text + unloop exit then
-  32 +loop 2drop 0 ;
+    $e5 = past-end or if 1 +to run else 0 to run then
+    run n = if folder-text i + n 1- 32 * - exit then
+  32 +loop 0 ;
 
 \ Makes the folder longer by a cluster of zeros. On FAT12, the number that links it can lie
 \ across two sectors of the table. That is the one change here that is not safe if the power
 \ fails in the middle, and the format offers nothing better.
+: last-cluster { cluster -- cluster } \ of its chain
+  begin cluster next-cluster dup cluster? while to cluster repeat drop cluster ;
 : grow-folder ( -- )
+  { | new }
   folder-cluster 0= folder-bytes cluster-bytes @ + max-folder-bytes > or
   abort" the folder is full"
-  1 need-clusters take-cluster           \ new
+  1 need-clusters take-cluster to new
   one-sector sector-bytes erase
-  cluster-sectors 0 ?do dup cluster-sector i + write-one loop commit
-  folder-cluster begin dup next-cluster dup cluster? while nip repeat drop
-  link-cluster commit
+  cluster-sectors 0 ?do new cluster-sector i + write-one loop commit
+  new folder-cluster last-cluster link-cluster commit
   folder-cluster load-folder ;
 : make-gap ( n -- address )
   begin dup find-gap ?dup 0= while grow-folder repeat nip ;
@@ -117,29 +120,28 @@ false value short-differs                \ from the real name
       short-char new-short short-place + c!  1 +to short-place
     then
   loop ;
-: last-dot ( text length -- offset ) \ or the length, if the name has no ending
-  dup begin dup 1 > while
-    1- 2 pick over + c@ [char] . = if nip nip exit then
-  repeat drop nip ;
+: last-dot { text length | n -- offset } \ or the length, if the name has no ending
+  length to n
+  begin n 1 > while -1 +to n  text n + c@ [char] . = if n exit then repeat length ;
 \ Without N>TEXT, as what is to be written to the file may be in its memory.
-: number-short ( n -- )
-  1 over begin 10 / dup while swap 1+ swap repeat drop     \ n digits
-  7 over - base-length min  [char] ~ over new-short + c!   \ n digits place
-  + begin over while
-    over 10 mod [char] 0 + over new-short + c!  1- swap 10 / swap
-  repeat 2drop ;
-: short-taken? ( -- flag )
+: number-short { n | digits place -- }
+  n begin 1 +to digits  10 / dup 0= until drop
+  7 digits - base-length min to place
+  [char] ~ new-short place + c!
+  digits begin dup while
+    n 10 mod [char] 0 + over place + new-short + c!  n 10 / to n  1-
+  repeat drop ;
+: short-taken? { | entry -- flag }
   folder-bytes 0 ?do
-    folder-text i + c@ 0= if leave then
-    folder-text i + 11 + c@ $3f and $0f <> if
-      folder-text i + 11 new-short 11 text= if true unloop exit then
-    then
+    folder-text i + to entry
+    entry c@ 0= if false exit then
+    entry 11 + c@ $3f and $0f <> if entry 11 new-short 11 text= if true exit then then
   32 +loop false ;
-: make-short ( name length -- )
+: make-short { name length | dot -- }
   new-short 11 bl fill  false to short-differs
-  2dup last-dot >r                       \ name length
-  over r@ 0 8 put-short  short-place to base-length
-  r> 1+ 2dup > if /string 8 11 put-short else drop 2drop then
+  name length last-dot to dot
+  name dot 0 8 put-short  short-place to base-length
+  dot 1+ length < if name length dot 1+ /string 8 11 put-short then
   base-length 0= if true to short-differs then
   short-differs 0= if short-taken? 0= if exit then  true to short-differs then
   0 begin 1+ dup number-short short-taken? 0= until drop ;
@@ -164,23 +166,22 @@ create not-allowed
 0 value long-text  0 value long-length  0 value pieces
 : long-char ( offset -- char ) \ a zero marks the end, and the rest is $ffff
   dup long-length < if long-text + c@ else long-length = if 0 else $ffff then then ;
-: make-piece ( n -- ) \ from 1
-  dup pieces = if dup $40 or else dup then
-  item 2 pick 32 * -                     \ n order entry
-  dup 32 erase  swap over c!  $0f over 11 + c!  short-sum over 13 + c!
-  13 0 do
-    over 1- 13 * i + long-char  over piece-places i + c@ + w!
-  loop 2drop ;
+: make-piece { n | entry -- } \ from 1
+  item n 32 * - to entry
+  entry 32 erase
+  n  n pieces = if $40 or then  entry c!
+  $0f entry 11 + c!  short-sum entry 13 + c!
+  13 0 do  n 1- 13 * i + long-char  piece-places i + c@ entry + w!  loop ;
 0 value end-bytes                        \ 1 if a zero has to follow
-: make-entries ( name length -- ) \ in memory
-  2dup make-short
-  2dup long-needed? if to long-length to long-text  long-length 12 + 13 /
-  else 2drop 0 then to pieces
+: make-entries { name length -- } \ in memory
+  name length make-short
+  name to long-text  length to long-length
+  name length long-needed? if length 12 + 13 / else 0 then to pieces
   pieces 1+ make-gap to item-start  item-start pieces 32 * + to item
   \ What comes after the last entry can be anything.
   past-end  item 32 + folder-text folder-bytes + < and 1 and to end-bytes
   end-bytes if 0 item 32 + c! then
-  item 32 erase  new-short item 11 move  $20 item 11 + c!
+  item 32 erase  new-short item 11 move  $20 item-kind c!
   pieces 1+ 1 ?do i make-piece loop ;
 
 \ The date and time, from the clock of the computer. It shows them in decimal digits of
@@ -193,9 +194,10 @@ create not-allowed
   4 clock 11 lshift  2 clock 5 lshift or  0 clock 2/ or
   9 clock 20 + 9 lshift  8 clock 5 lshift or  7 clock or ;
 
-: set-contents ( cluster bytes -- ) \ of ITEM, in memory
-  item 28 + l!  dup item 26 + w!  16 rshift item 20 + w!
-  fat-time dup item 18 + w!  item 24 + w!  item 22 + w! ;
+: set-contents { cluster bytes -- } \ of ITEM, in memory
+  bytes item-bytes l!
+  cluster item-cluster-low w!  cluster 16 rshift item-cluster-high w!
+  fat-time dup item-used-date w!  item-date w!  item-time w! ;
 
 \ The operations. Replacing a file needs room for both versions, as on our disk.
 
@@ -205,7 +207,7 @@ create not-allowed
   r> /string ;
 : check-item ( -- )
   item-folder? abort" that is a folder"
-  item-kind 1 and abort" that file is protected against changes" ;
+  item-kind c@ 1 and abort" that file is protected against changes" ;
 
 0 value write-text  0 value write-bytes  false value replaces
 : store-contents ( -- cluster )

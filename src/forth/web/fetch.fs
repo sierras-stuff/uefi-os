@@ -21,8 +21,6 @@ create one-char 8 allot
 
 : starts? ( text length start length -- flag )
   rot over < if 2drop drop false exit then  >r r@ swap r> text= ;
-: first-of ( text length char -- n ) \ where it is, or the length
-  >r 2dup r> scan nip - nip ;
 : trim ( text length -- text length ) \ without blanks and line ends around it
   begin dup if over c@ bl <= else false then while 1 /string repeat
   begin dup if 2dup last-char bl <= else false then while 1- repeat ;

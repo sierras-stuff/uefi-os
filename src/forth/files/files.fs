@@ -45,7 +45,7 @@
   alone to each-word  fat-path if
     open-folder 0= abort" there is no folder of that name"
     0 begin next-item while
-      item-name count item-size item-folder? each-word execute
+      item-name count item-bytes l@ item-folder? each-word execute
     repeat
   else
     nip abort" there is no folder of that name"

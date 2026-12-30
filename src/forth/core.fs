@@ -106,6 +106,8 @@
   if c@ dup bl > swap [char] \ <> and else drop false then ;
 : enum: ( n "names" -- ) begin more-names? while dup constant 1+ repeat drop ;
 
+: first-of ( text length char -- n ) \ where it is, or the length
+  over >r scan nip r> swap - ;
 \ Cuts a text at the first CHAR, which is then in neither part. Without one, nothing is left.
 : split { text length char -- rest length first length }
   text length char scan                  \ from CHAR on

@@ -175,7 +175,7 @@ create item-map max-cells allot
 \ TAKEN? is slow, so it comes last.
 : of-end ( item -- address | 0 ) \ if it can be an OF
   dup maybe-of-end dup if swap 16 + taken? 0= if drop 0 then else nip then ;
-: first-of { end | item -- item | 0 }
+: first-of-case { end | item -- item | 0 }
   items-start to item
   begin item end u< while
     item maybe-of-end end = if item of-end if item exit then then
@@ -190,7 +190,7 @@ create item-map max-cells allot
   repeat 0 ;
 \ It is no CASE if there is another jump to its end from inside.
 : ends-case? { end | item -- flag }
-  end first-of to item
+  end first-of-case to item
   item 0= if false exit then
   begin item end u< while
     item jump? if item target end = if
@@ -207,7 +207,7 @@ create item-map max-cells allot
 : endof? ( branch-item -- flag )
   dup target 8 - x-drop item-is? 0= if drop false exit then
   of-with-else dup if of? then ;
-: first-of? ( item -- flag ) dup of? if dup of-end first-of = else drop false then ;
+: first-of-case? ( item -- flag ) dup of? if dup of-end first-of-case = else drop false then ;
 
 : thens-at ( address -- n )
   dup targeted? 0= if drop 0 exit then
@@ -282,7 +282,7 @@ false value new-line-due
 \ CASE leaves no trace. It is shown before the number in front of the first OF.
 : case-value? ( item -- flag )
   dup x-literal item-is? over constant-item? or if
-    next-item dup targeted? 0= swap first-of? and
+    next-item dup targeted? 0= swap first-of-case? and
   else drop false then ;
 : after-value? ( of-item -- flag )
   dup targeted? if drop false exit then
@@ -312,7 +312,7 @@ false value new-line-due
   item begins-at 0 ?do s" begin" out-opening loop
   item case-value? if s" case" out-opening then
   item of? if
-    item first-of? if item after-value? 0= if s" case" out-opening then then
+    item first-of-case? if item after-value? 0= if s" case" out-opening then then
     s" of" out-opening  item 40 + exit
   then
   item @ case

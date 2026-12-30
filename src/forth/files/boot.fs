@@ -34,13 +34,12 @@ false value place-told
   place-told if 2drop 2drop exit then  true to place-told
   ." in forth/" type ." , line " line-of-error 0 .r cr ;
 
-: load-part ( name length -- )
+: load-part { name length | text size -- }
   false to place-told
-  2dup >r >r  read-part
-  2dup >r >r  ['] evaluate catch
-  r> r> r> r>                            \ code text length name length
-  4 pick if 2over 2over tell-place then  2drop
-  free-file throw ;
+  name length read-part to size to text
+  text size ['] evaluate catch           \ code, and what it leaves instead of the text after an error
+  dup if text size name length tell-place then
+  text size free-file throw ;
 \ INCLUDE loads a file of the folder forth, such as "web/page.fs". LOAD.FS consists of these.
 0 value included                         \ how many files
 : include ( "name" -- ) included 1+ to included  parse-name load-part ;
