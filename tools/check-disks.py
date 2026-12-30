@@ -26,6 +26,11 @@ SHARED = {
 OLD = {"change me": b"not changed\n", "delete me": b"not deleted\n"}
 
 
+def left_by_cuts(problem):
+    """tests/file-server.fs ends the server in the middle of writing, on the largest disk."""
+    return problem.endswith("clusters belong to no file") or problem == "the copies of the table differ"
+
+
 def damage(bits, written):
     """The damage that make-fat.py has made on purpose."""
     result = {"CIRCLE/: shares clusters with CIRCLE/"}
@@ -36,14 +41,16 @@ def damage(bits, written):
 
 def main():
     folder = Path(sys.argv[1])
-    written = "== fat-write ==" in (folder / "serial.log").read_text(errors="replace")
+    log = (folder / "serial.log").read_text(errors="replace")
+    written, cut = "== fat-write ==" in log, "== file-server ==" in log
     wrong = []
     for bits in (12, 16, 32):
         name = f"fat{bits}.img"
         with (folder / name).open("rb") as file:
             disk = Disk(file)
             wrong += [f"{name}: {p}"
-                      for p in set(disk.problems) ^ damage(bits, written)]
+                      for p in set(disk.problems) ^ damage(bits, written)
+                      if not (cut and bits == 32 and left_by_cuts(p))]
             wanted = {"BIG.BIN": BIG, **(MADE if written else {})}
             wrong += [f"{name}: {path} is wrong" for path, data in wanted.items()
                       if path not in disk.files or disk.read(path) != data]

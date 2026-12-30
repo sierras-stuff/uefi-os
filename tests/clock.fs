@@ -19,21 +19,20 @@ other end-process
 : broken-clock 44 throw ;
 clock-driver server-main @ constant right-main
 ' broken-clock clock-driver server-main !  clock-driver stop-server
-note-time
+T{ time-now -> 0 $21 }T
 \ expect: error: the server has ended
-T{ write-date write-time -> $21 0 }T
 \ Ctrl-C while it waits for the driver also stops what wanted to write.
 : hanging-clock begin again ;
 ' hanging-clock clock-driver server-main !  clock-driver stop-server
-cr ." asking" cr note-time ." went on" cr
+cr ." asking" cr time-now ." went on" cr
 \ until: asking
 \ wait: 0.3
 \ press: ctrl-c
 \ until: stopped
-T{ write-date write-time only-servers -> $21 0 0 }T
+T{ only-servers -> 0 }T
 clock-driver stop-server
 right-main clock-driver server-main !
-T{ note-time write-date $21 = time&date good-time? -> false true }T
+T{ time-now nip $21 = time&date good-time? -> false true }T
 first-process @ to before
 
 \ Angles start at the top and go to the right.

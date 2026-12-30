@@ -13,7 +13,7 @@ structure
 end-structure shared-size
 32 constant max-shared
 max-shared shared-size table: nth-shared
-1024 constant most-shared-pages
+65536 constant most-shared-pages         \ 256 MiB, also the limit for a file that is written
 
 \ Once nobody has it any more, the memory is free.
 : free-unshared ( block -- )

@@ -93,8 +93,11 @@
 : may-stop? ( -- flag )
   processes-ready? if program-ready? else false then
   dup 0= if ." The system goes on." cr then ;
-: shutdown ( -- ) may-stop? if (shutdown) then ;
-: reboot   ( -- ) may-stop? if (reboot) then ;
+\ With ALONE, nobody asks for more after the last file is written.
+: turn-off ( -- ) alone ['] finish-files catch drop  (shutdown) ;
+: restart  ( -- ) alone ['] finish-files catch drop  (reboot) ;
+: shutdown ( -- ) may-stop? if turn-off then ;
+: reboot   ( -- ) may-stop? if restart then ;
 ' reboot s" Restart" system-command
 ' shutdown s" Shut down" system-command
 

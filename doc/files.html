@@ -36,12 +36,12 @@
 <main>
 <h1>Files and the disk</h1>
 <p class="lead">All files are on disks in the FAT format, which nearly every system can read and write. The code for this is Forth. A
-<a href="#server">server in user mode</a> reads files, and the kernel writes them.</p>
+<a href="#server">server in user mode</a> reads and writes files.</p>
 <p>The name of a file can begin with a disk, as in <code>1:docs/first.txt</code>. That is the number of the disk, or its
 name. Without one, the file is in the <a href="#shared-folder">shared folder</a>, so
 <code>first.txt</code> and <code>shared:first.txt</code> are the same file.
 <a href="source/src/common/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
-<a href="source/src/common/files/files.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
+<a href="source/src/common/files/names.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
 editor, <code>save</code> and the file explorer have only one name for a file.</p>
 <p><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a> has the words that programs use, in the kernel and in
 processes, such as
@@ -49,9 +49,9 @@ processes, such as
 
 <h2>FAT disks</h2>
 <p><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a> reads the format, and
-<a href="source/src/kernel/files/fat-write.fs.html"><code>src/kernel/files/fat-write.fs</code></a> changes it. The first of these runs in two places, each with its own
-variables: in the server, and in the kernel. The kernel needs it to load the rest of Forth when the system <a href="boot.html#files">starts</a>, and to find the place of a file that it
-writes.</p>
+<a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The kernel
+has a copy of the first one, with its own variables, to load the rest of Forth when the system <a href="boot.html#files">starts</a>. After that, it reads no more FAT disks: <a href="words.html#include"><code>include</code></a>
+asks the server, too.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
 at all disks when a FAT disk is needed for the first time. A disk
 consists of one volume, or has a partition table: the old kind with up to four, or a GPT, as UEFI uses
@@ -67,51 +67,58 @@ notice: they are in pieces, in entries before that of the file that look like so
 <p>The contents of such a disk can be damaged. A chain can be too short or lead back to itself, so all numbers are checked
 before they are used.</p>
 
-<h2 id="server">Reading</h2>
-<p>What is on a disk can be damaged, or made to do harm. So files are read by a <a href="servers.html">server</a>,
+<h2 id="server">The server for files</h2>
+<p>What is on a disk can be damaged, or made to do harm. So all this is the work of a <a href="servers.html">server</a>,
 <a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a>. An error there ends a request, or at worst the server, which starts again with the next
-request. The kernel gives it sectors of the disks (<a href="source/src/kernel/system/disks.fs.html#drive-read-for"><code>drive-read-for</code></a>), and it cannot write any. It gets the list of volumes from the
+request. The kernel only moves sectors between the server and the disks
+(<a href="source/src/kernel/system/disks.fs.html#use-disk"><code>use-disk</code></a>), and refuses to write to a disk that nobody has allowed. The server gets the list of volumes from the
 kernel, which has looked for them when the system started.</p>
-<p>There are three requests, in <a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a>:</p>
+<p>It works on one request after the other. So nobody can see a change that is only half done.</p>
+<p>The requests are in <a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a>:</p>
 <table>
 <tr><th>Request</th><th>Answer</th></tr>
 <tr><td><code>files-find</code></td><td>The size of a file, and its stamp, or that there is none</td></tr>
 <tr><td><code>files-read</code></td><td>A part of a file, up to 1 MiB, in <a href="servers.html#shared">shared memory</a></td></tr>
 <tr><td><code>files-list</code></td><td>As many entries of a folder as fit in a message, and where to go on</td></tr>
+<tr><td><code>files-write</code></td><td>Writes a whole file, up to 256 MiB, from shared memory</td></tr>
+<tr><td><code>files-delete</code></td><td>Deletes a file</td></tr>
+<tr><td><code>files-wait</code></td><td>Comes when all requests before it are done. <code>shutdown</code> waits for that</td></tr>
 </table>
 <p><a href="source/src/common/files/files.fs.html#read-once"><code>read-once</code></a> asks for the size, allocates memory, and copies the parts there. The program can use this copy, and the server cannot reach it.
-The server only writes to an address that belongs to memory of whoever asks (<a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make it write over
+The server only uses an address that belongs to memory of whoever asks (<a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make it read or write
 the memory of another one. The kernel checks the lists of folders (<a href="source/src/common/files/files.fs.html#take-entries"><code>take-entries</code></a>), as it does not trust the server either.</p>
-<p><strong>Changes in the meantime.</strong> A process can read a file while something else writes it. Two checks see to it that it gets the old contents or the new ones, and never a mixture.
-The stamp is a checksum of the entry in the folder, and has to be the same for all parts. If it is not, <code>read-file</code> begins again. Within one request, the kernel
-refuses to read any more sectors after a disk was written, and the server does the whole request once more
+<p><strong>Changes in the meantime.</strong> A large file takes several requests to read, and something else can write it between two of them. The stamp is a checksum of the entry in the folder, and
+has to be the same for all parts. If it is not, <code>read-file</code> begins again. So it returns the old contents or the new ones, and never a mixture.</p>
+<p>A request to write can also have a stamp, and is refused if the file is another one by then (<a href="source/src/common/files/changes.fs.html#write-over"><code>write-over</code></a>).
+<a href="words.html#copy-file"><code>copy-file</code></a> uses that to never replace a file.</p>
+<p>Words of the kernel can write sectors as well, with <code>drive-write</code>. If that happens during a request, the kernel gives the server no more sectors, and the server does the whole request once more
 (<a href="source/src/user/files/server.fs.html#file-reply"><code>file-reply</code></a>).</p>
 <p>The same check tells the server when to forget what it has in memory: a folder, a part of the table, and a place in a file. Until then, it can answer without reading the disk
-again. A process that lists a folder while a file is created there can miss that file, or see it twice. The file explorer makes a new list after each change.</p>
+again. It also forgets all this before each change, so that nothing is left over after an error. A process that lists a folder while a file is created there can miss that file, or see it twice. The file explorer makes a new list after each change.</p>
 
 <h2 id="fat-writing">Changing FAT disks</h2>
 <p>A FAT disk may belong to another system on the same computer. The <a href="devices.html">disk driver</a> therefore refuses
 to write to it until the user enters <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exception is the
 disk with the shared
 folder, which is described below.</p>
-<p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these.
-<a href="source/src/kernel/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> goes in this order:</p>
+<p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these. The server can also end in the middle, for example after an error, which is the same for the disk.
+<a href="source/src/user/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> goes in this order:</p>
 <ol>
-<li><a href="source/src/kernel/files/fat-write.fs.html#store-contents"><code>store-contents</code></a> takes free clusters, links them in the table, and writes the data to them. Nothing refers to them yet.</li>
-<li><a href="source/src/kernel/files/fat-write.fs.html#save-entries"><code>save-entries</code></a> writes the entry in the folder. For a file that exists, that is one sector, which goes from the old
+<li><a href="source/src/user/files/fat-write.fs.html#store-contents"><code>store-contents</code></a> takes free clusters, links them in the table, and writes the data to them. Nothing refers to them yet.</li>
+<li><a href="source/src/user/files/fat-write.fs.html#save-entries"><code>save-entries</code></a> writes the entry in the folder. For a file that exists, that is one sector, which goes from the old
 version to the new one at once.</li>
-<li><a href="source/src/kernel/files/fat-write.fs.html#free-chain"><code>free-chain</code></a> gives back the clusters of the old version.</li>
+<li><a href="source/src/user/files/fat-write.fs.html#free-chain"><code>free-chain</code></a> gives back the clusters of the old version.</li>
 </ol>
-<p>After each step, <a href="source/src/kernel/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk
+<p>After each step, <a href="source/src/user/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk
 has stored it permanently. If the power fails, some clusters may stay taken without
 belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. The price is that there has to be room for both versions.</p>
 <p><strong>Long names.</strong> The pieces are in entries before the one of the file, sometimes in another sector. The last
 sector is written first, so that a new file appears completely, or at worst for a moment under its short name.
-<a href="source/src/kernel/files/fat-write.fs.html#make-short"><code>make-short</code></a> invents that name, as in <code>LETTER~1.TEX</code>.</p>
-<p><strong>Folders.</strong> <a href="source/src/kernel/files/fat-write.fs.html#find-gap"><code>find-gap</code></a> looks for room for the entries. If there is none, <a href="source/src/kernel/files/fat-write.fs.html#grow-folder"><code>grow-folder</code></a> adds a cluster. The
+<a href="source/src/user/files/fat-write.fs.html#make-short"><code>make-short</code></a> invents that name, as in <code>LETTER~1.TEX</code>.</p>
+<p><strong>Folders.</strong> <a href="source/src/user/files/fat-write.fs.html#find-gap"><code>find-gap</code></a> looks for room for the entries. If there is none, <a href="source/src/user/files/fat-write.fs.html#grow-folder"><code>grow-folder</code></a> adds a cluster. The
 outermost folder of the older formats cannot grow. On FAT12, the number that links the new cluster can lie across two sectors. Losing power
 exactly between these two could cut off the folder, and the format has no way around it.</p>
-<p><strong>The number of free clusters</strong> is noted on FAT32 disks. <a href="source/src/kernel/files/fat-write.fs.html#forget-free-count"><code>forget-free-count</code></a> marks it as unknown, and
+<p><strong>The number of free clusters</strong> is noted on FAT32 disks. <a href="source/src/user/files/fat-write.fs.html#forget-free-count"><code>forget-free-count</code></a> marks it as unknown, and
 other systems then count again.</p>
 <p>Folders cannot be created or deleted, and <code>allow-writing</code> does not check whether another system has the disk in use, for
 example because it sleeps.</p>

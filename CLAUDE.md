@@ -117,10 +117,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.
-- Reading files is the work of a server (`user/files/server.fs`), and `common/files` has the words for it, in the kernel and in processes. Writing is
-  in the kernel (`kernel/files`). Both use `common/files/fat.fs`, each with its own variables, and the volumes that the kernel found at the start. The server
-  has a copy of `shared-drive`, too, so a test that changes it has to stop the server. What it remembers is right until `disk-changes` is another number.
-- A server that writes to an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
+- Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. The kernel uses
+  `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
+  these has to stop the server. What the server remembers is right until `disk-changes` is another number.
+- The server can end in the middle of writing. So the order in `fat-write.fs` has to be safe at any point, as for a power failure.
+- A server that uses an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
   and read with `number` and `data-after` (`common/system/requests.fs`).
 - The kernel only has the card (`kernel/net`). It checks what the server writes in shared memory, and never gives it the tables of the card.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are

@@ -1,4 +1,4 @@
-\ The commands that show what is on the disks
+\ The commands for files
 
 : .file ( name length size folder? -- )
   if drop 8 spaces space type [char] / emit else 8 .r space type then cr ;
@@ -14,4 +14,8 @@
     volume-drive @ drive-writable? if ."  (can be changed)" then cr
   loop ;
 
-export files folder disks view
+\ Without a second name, or if that is only a folder, the copy has the same as the file.
+: copy ( "from" "to" -- )
+  file-name file-name 2dup folder-name? if in-folder then copy-file ;
+
+export files folder disks view copy

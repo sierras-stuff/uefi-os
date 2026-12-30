@@ -1,6 +1,9 @@
-\ The server that reads files. It uses the words of common/files/fat.fs in its own process, where DRIVE-READ
-\ is a service that can reach the disks, and DRIVE-WRITE does not work. The volumes are those that the
-\ kernel has found when the system started.
+\ The server for files. It uses the words of common/files/fat.fs in its own process, where DRIVE-READ and
+\ DRIVE-WRITE are services that can reach the disks. The kernel refuses to write to those that nobody has
+\ allowed. The volumes are those that the kernel has found when the system started.
+\
+\ It works on one request at a time, so nobody can see a change that is only half done. If it ends in the
+\ middle of one, that is the same for the disk as if the power had failed (fat-write.fs).
 
 \ ---- What it remembers: a part of the file allocation table, a folder, and a place in a file
 
@@ -65,7 +68,30 @@ mail-size buffer: reply
     place listed-name item-name c@ 1+ + to place  next to at
   repeat reply place over - 0 ;
 
-create file-words-for ' for-find , ' for-read , ' for-list ,   \ in the order of common/files/requests.fs
+\ Changes begin with nothing in memory. So after an error, there is no folder with entries that are not
+\ on the disk.
+: path-to-change ( n -- path length ) \ what follows after N numbers, on its volume
+  forget-disks  data-after check-writable fat-path ;
+: check-expected { path length expected | now -- } \ see WRITE-OVER
+  expected any-file = if exit then
+  path length find-file if item-stamp else -1 then to now
+  now expected = if exit then
+  expected -1 = abort" that file exists already"  true abort" that file was changed elsewhere" ;
+\ Numbers: what is expected, time, date, bytes, address
+: for-write ( -- text length n )
+  5 path-to-change { path length }
+  3 number if
+    4 number 3 number shared-by-sender? 0= abort" that memory is not shared"
+  then
+  path length 0 number check-expected
+  1 number to write-time  2 number to write-date
+  4 number 3 number path length fat-write  0 no-text ;
+: for-delete ( -- text length n ) 0 path-to-change fat-delete  0 no-text ;
+\ As requests are done in their order, this only waits for those before it.
+: for-wait ( -- text length n ) 0 no-text ;
+
+create file-words-for                    \ in the order of common/files/requests.fs
+' for-find , ' for-read , ' for-list , ' for-write , ' for-delete , ' for-wait ,
 : do-file-request ( code -- text length n )
   dup 0 file-requests within 0= abort" the server for files knows no such request"
   cells file-words-for + @ execute ;

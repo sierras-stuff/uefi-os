@@ -1,4 +1,4 @@
-\ The server that reads files: from processes, in several parts, and while something else writes. What the
+\ The server for files: from processes, in several parts, and while something else writes. What the
 \ kernel and the server check about each other is here, too. files.fs and fat.fs test the reading itself.
 new
 look-inside net-words internals system-words internals
@@ -100,20 +100,87 @@ elsewhere unshare-memory
 0 s" 2:" 99 ask-files
 \ expect: error: the server for files knows no such request
 
-\ Only this server can read disks, and it cannot write to them.
+\ Processes write, copy and delete files with the same words.
+: change-there ( -- flag flag )
+  s" from there" s" there" write-file  s" there" s" copied" copy-file  s" there" delete-file
+  s" copied" s" from there" reads?  s" there" file-exists? ;
+T{ 0 2 ' change-there in-user -> true false }T
+T{ s" copied" s" from there" reads? -> true }T
+: copy-again s" 2:kind.txt" s" copied" copy-file ;
+0 0 ' copy-again in-user
+\ expect: error: that file exists already
+: change-first s" x" s" 1:x" write-file ;
+0 0 ' change-first in-user
+\ expect: error: that disk can only be read; see allow-writing
+
+\ A file can be replaced only if it is still the one that was read, or created only if there is none.
+s" copied" file-stamp constant old-stamp
+s" new" s" copied" old-stamp write-over
+s" newer" s" copied" old-stamp write-over
+\ expect: error: that file was changed elsewhere
+s" newer" s" copied" -1 write-over
+\ expect: error: that file exists already
+T{ s" copied" s" new" reads? -> true }T
+delete copied
+
+\ What is written also has to come from memory of whoever asks.
+: ask-write ( address -- ) >r any-file 0 $21 10 r> 5 s" bad" files-write ask-files 2drop drop ;
+here ask-write
+\ expect: error: that memory is not shared
+T{ s" bad" file-exists? -> false }T
+
+\ Only this server can use disks. It cannot write to those that nobody has allowed either.
 : read-myself here 512 0 0 drive-read ;
 0 0 ' read-myself in-user
 \ expect: error: this process is not a server
+: write-myself here 512 0 shared-drive drive-write ;
+0 0 ' write-myself in-user
+\ expect: error: this process is not a server
+\ A server that works for longer than the limit does not count as one that hangs while it uses a disk.
+: work-long ( ms -- ) uptime + begin here 512 0 0 drive-read dup uptime < until drop ;
 : tested-reply { text length code -- text length n }
-  code 1000 = if here 512 0 shared-drive drive-write then  text length code file-reply ;
+  code 1000 = if here 512 0 0 drive-write then
+  code 1001 = if 300 work-long 0 no-text exit then
+  text length code file-reply ;
 : run-tested ['] tested-reply serve-messages ;
 file-server stop-server  ' run-tested file-server server-main !
 disk-changes constant changes-before
 0 s" " 1000 ask-files
-\ expect some error
+\ expect: error: cannot write to that disk
 T{ disk-changes changes-before = -> true }T
+100 to answer-patience
+T{ 0 s" " 1001 ask-files nip nip -> 0 }T
+5000 to answer-patience
 file-server stop-server  ' run-file-server file-server server-main !
 T{ s" 2:kind.txt" file-exists? -> true }T
+
+\ If the server ends while it writes, the file has its old contents or the new ones, as if the power had
+\ failed. Clusters can stay taken. tools/check-disks.py looks for other damage on this disk.
+allow-writing 4:
+100000 constant cut-size
+: write-cut ( char limit -- ) \ and ends the server after so many cycles
+  { char limit | shared message }
+  0 s" " files-wait ask-files 2drop drop               \ It has started.
+  cut-size file-pages file-server share-pages to shared  shared cut-size char fill
+  any-file 0 $21 cut-size shared 5 s" 4:cut" files-write file-server post-with to message
+  cycles limit + to limit  begin schedule-servers drop  cycles limit > until
+  file-server stop-server  message forget-message  shared unshare-memory ;
+: cut-char ( -- char ) \ or -1 if the file is a mixture or has another size
+  s" 4:cut" read-file 2dup same? over cut-size = and >r over c@ >r free-file r> r> 0= if drop -1 then ;
+0 value cut-short  0 value cut-late  0 value cut-wrong
+: cut-all
+  cut-size file-memory { text | whole-time }
+  text cut-size 0 fill  text cut-size s" 4:cut" write-file
+  cycles text cut-size s" 4:cut" write-file cycles swap - to whole-time
+  80 1 do
+    cut-char  i  whole-time i * 40 / write-cut  cut-char
+    dup i = if 2drop 1 +to cut-late else = if 1 +to cut-short else 1 +to cut-wrong then then
+  loop  text cut-size free-file ;
+cut-all
+T{ cut-wrong cut-short 0> cut-late 0> -> 0 true true }T
+\ The disk can still be used.
+T{ s" whole" s" 4:cut" write-file s" 4:cut" s" whole" reads? -> true }T
+delete 4:cut
 
 \ The kernel does not trust its list of a folder.
 create bad-list 40 allot  bad-list 40 erase  200 bad-list listed-name c!

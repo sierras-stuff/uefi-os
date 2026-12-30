@@ -18,7 +18,8 @@ structure
   cell: server-collector                 \ a word of the kernel that runs in its interrupts, or 0
   cell: server-input                     \ whether it can type keys and move the mouse
   cell: server-network                   \ whether it can use the network card
-  cell: server-disks                     \ whether it can read the disks
+  cell: server-disks                     \ whether it can use the disks
+  cell: server-worked                    \ when it has last used one
   cell: server-event                     \ a word that says whether there is something to do, or 0
   cell: server-watched                   \ whether the kernel starts it again if it fails
   cell: server-failures  cell: server-retry              \ how often it has, and when to start it
@@ -58,7 +59,7 @@ max-servers server-size table: nth-server
 : collects ( xt -- ) last-server server-collector ! ;
 : uses-input ( -- ) true last-server server-input ! ;
 : uses-network ( -- ) true last-server server-network ! ;
-: uses-disks ( -- ) true last-server server-disks ! ;    \ This is only for reading.
+: uses-disks ( -- ) true last-server server-disks ! ;
 \ For a server that does not only wait for messages and interrupts: a word of the kernel, which returns a flag
 : wakes-on ( xt -- ) last-server server-event ! ;
 \ The registers must not be in a page with anything else. A device that writes to memory on its own can

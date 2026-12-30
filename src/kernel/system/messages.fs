@@ -12,6 +12,7 @@ structure
   cell: message-code                     \ later that of the answer, or an error
   cell: message-length
   cell: message-number                   \ They are counted, so that the oldest comes first.
+  cell: message-since                    \ when it was sent
   cell: message-wanted                   \ whether somebody waits for an answer
   mail-size bytes: message-text
 end-structure message-bytes
@@ -36,9 +37,11 @@ messages max-messages message-bytes * erase
     i nth-message dup message-state @ message-sent =  swap message-from @ sender = and if 1+ then
   loop ;
 
-\ Nobody waits for the answer any more. If the server is working on it, its answer frees the message.
+\ Nobody waits for the answer any more. If the server is working on it, its answer frees the message. One
+\ that has ended will not answer.
 : forget-message ( message -- )
-  dup message-state @ message-taken = if false swap message-wanted ! else free-message then ;
+  dup message-state @ message-taken =  over message-to @ 0<> and
+  if false swap message-wanted ! else free-message then ;
 : free-place ( -- message | 0 )
   max-messages 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
 \ Those of tasks that were stopped while they waited, or after they read the answer
@@ -68,7 +71,7 @@ messages max-messages message-bytes * erase
   kind message message-code !  wanted message message-wanted !
   text message message-text length move  length message message-length !
   1 +to message-count  message-count message message-number !
-  message-sent message message-state !  message ;
+  uptime message message-since !  message-sent message message-state !  message ;
 
 \ Whether the answer is there. A server that has ended does not give any.
 : settled? ( message -- flag )
@@ -80,20 +83,18 @@ messages max-messages message-bytes * erase
   message-kept over message-state !
   dup message-text over message-length @ rot message-code @ ;
 
-\ In the kernel. Tasks and the desktop would wait forever for a server that hangs, so there is a limit.
-\ A turn takes a millisecond at most. If it was longer, the kernel itself has worked for a server, such as
-\ with a slow disk, and that time does not count.
-\ The text of the answer stays until the next message of this task.
+\ Whoever asks would wait forever for a server that hangs, so there is a limit. One that uses a disk still
+\ works. One that is in a service at this moment cannot be ended.
 5000 value answer-patience
-: await { message | end -- }
-  uptime answer-patience + to end
-  begin message settled? 0= while
-    uptime end > if
-      message message-to @ end-process  message free-message
-      true abort" the server does not answer"
-    then
-    uptime help-servers uptime swap - 1- 0 max +to end
-  repeat ;
+: check-patience { message | process -- }
+  message message-to @ to process
+  message message-since @  process process-server @ dup if server-worked @ then  max
+  uptime swap - answer-patience > 0=  process process-state @ state-held = or if exit then
+  process end-process  message free-message  true abort" the server does not answer" ;
+
+\ In the kernel. The text of the answer stays until the next message of this task.
+: await { message -- }
+  begin message settled? 0= while  message check-patience  help-servers  repeat ;
 : await-answer ( message -- text length code )
   dup ['] await catch ?dup if nip swap forget-message throw then read-answer ;
 
@@ -179,7 +180,7 @@ end-code
   if message message-from @ caller =  message message-state @ message-free <> and else false then
   0= abort" there is no such message"  message ;
 : await-answer-for ( message -- address length code )
-  check-message dup settled? 0= if not-yet then
+  check-message dup settled? 0= if check-patience not-yet then
   dup >r read-answer >r answer r>  r> free-message ;
 5 1 ' post-for service-by post-message
 1 3 ' await-answer-for service-by await-answer
@@ -227,7 +228,7 @@ end-code
 : sender-exists-for ( n -- flag )
   first-process @ begin dup while 2dup process-number @ = if 2drop true exit then process-next @ repeat
   nip ;
-\ A server that writes to an address from a message has to ask this first. It could be memory of another
+\ A server that uses an address from a message has to ask this first. It could be memory of another
 \ process, or of the server itself.
 : shared-by-sender? ( address bytes -- flag ) wait-message ;
 : shared-by-sender-for ( address bytes -- flag )

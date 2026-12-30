@@ -1,24 +1,7 @@
-\ Files on all disks. A name like "1:docs/first.txt" says on which one the file is. Without a disk,
-\ as in "docs/first.txt", it is in the shared folder.
-\
-\ These words are for everyone, in the kernel and in processes. Reading is the work of a server
-\ (user/files/server.fs). kernel/files/changes.fs has the words that change files.
+\ Files on all disks. These words are for everyone, in the kernel and in processes. The work is done by a server
+\ (user/files/server.fs). CHANGES.FS has the words that change files.
 \
 \ In the kernel, they begin with ALONE, so that no other task changes a file in between.
-
-\ Without the disk if that is the shared one, so that a file has the same name everywhere.
-: plain-name ( name length -- name length )
-  alone { name length }
-  name length [char] : scan nip 0= if name length exit then
-  name length fat-path  on-shared? 0= if 2drop name length then ;
-: check-name ( name length -- name length )
-  plain-name  dup 0= abort" a file needs a name"
-  dup max-path > abort" that name is too long" ;
-: can-change? ( name length -- flag ) \ whether its disk allows that
-  alone fat-path 2drop  volume-drive @ drive-writable? ;
-: check-writable ( name length -- name length )
-  alone 2dup can-change? 0= abort" that disk can only be read; see allow-writing"
-  fat-copies @ 0= abort" this kind of FAT disk can only be read" ;
 
 \ Reading
 

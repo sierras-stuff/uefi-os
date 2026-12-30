@@ -56,8 +56,8 @@ Whole tasks on them would need locks for the dictionary, memory and drivers. A s
 <h2>3. More drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> have one. The serial port could follow. The kernel also uses it to report
 errors, so a part of it has to stay. The protocols of the <a href="network.html#server">network</a> are a server, too, but its card
-and the disk are not. They write to memory on their own, so their drivers would still have to be trusted, unless the kernel limits these devices with an IOMMU. <a href="files.html#server">Reading files</a> is the work of a server,
-and writing them could be, too. The kernel would then need only what loads Forth when the system starts.</p>
+and the disk are not. They write to memory on their own, so their drivers would still have to be trusted, unless the kernel limits these devices with an IOMMU. The <a href="files.html#server">files</a> are the work of a server as well,
+and the kernel only reads those that it needs to start.</p>
 
 <h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

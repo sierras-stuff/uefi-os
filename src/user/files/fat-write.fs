@@ -123,14 +123,10 @@ false value short-differs                \ from the real name
 : last-dot { text length | n -- offset } \ or the length, if the name has no ending
   length to n
   begin n 1 > while -1 +to n  text n + c@ [char] . = if n exit then repeat length ;
-\ Without N>TEXT, as what is to be written to the file may be in its memory.
-: number-short { n | digits place -- }
-  n begin 1 +to digits  10 / dup 0= until drop
-  7 digits - base-length min to place
-  [char] ~ new-short place + c!
-  digits begin dup while
-    n 10 mod [char] 0 + over place + new-short + c!  n 10 / to n  1-
-  repeat drop ;
+: number-short ( n -- )
+  n>text { digits length | place }
+  7 length - base-length min to place
+  [char] ~ new-short place + c!  digits new-short place + 1+ length move ;
 : short-taken? { | entry -- flag }
   folder-bytes 0 ?do
     folder-text i + to entry
@@ -184,19 +180,7 @@ create not-allowed
   item 32 erase  new-short item 11 move  $20 item-kind c!
   pieces 1+ 1 ?do i make-piece loop ;
 
-\ The date and time, as a disk stores them
-: fat-time ( -- time date )
-  time&date { seconds minutes hours day month year }
-  hours 11 lshift  minutes 5 lshift or  seconds 2/ or
-  year 1980 - 9 lshift  month 5 lshift or  day or ;
-\ A driver has to be asked for it, which can fail or be stopped, so this comes before any change. Without
-\ a clock, it is the first day that a disk can store.
--28 constant ctrl-c-code                 \ see errors.c
-0 value write-time  0 value write-date
-: note-time ( -- )
-  ['] fat-time catch  dup ctrl-c-code = if throw then
-  if 0 $21 then to write-date to write-time ;
-
+0 value write-time  0 value write-date  \ from whoever writes the file
 : set-contents { cluster bytes -- } \ of ITEM, in memory
   bytes item-bytes l!
   cluster item-cluster-low w!  cluster 16 rshift item-cluster-high w!

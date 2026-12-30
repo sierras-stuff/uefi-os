@@ -15,13 +15,18 @@
   loop
   true abort" no SATA disk has the files of Forth, in the folder forth" ;
 
+\ The server for files is one of the files that this has to load. From then on, it reads them, and
+\ PROGRAMS.FS changes the value READS-PART.
+: with-fat ( path length -- text length true | false )
+  fat-path 2dup fat-exists? if fat-read true else 2drop false then ;
+' with-fat value reads-part
 create part-path 256 allot
 : read-part ( name length -- text length )
   alone  dup 200 > abort" that name is too long"
-  system-volume volume!  drop-changes
-  s" forth/" part-path place-text  2dup part-path append-text
-  part-path count fat-exists? 0= if s" is not on the disk of the system" error-about then
-  2drop part-path count fat-read ;
+  s" 0:forth/" part-path place-text  2dup part-path append-text
+  system-volume [char] 1 + part-path 1+ c!
+  part-path count reads-part execute 0= if s" is not on the disk of the system" error-about then
+  2swap 2drop ;
 
 \ An error message does not say where the error was, so this does. A part can include others,
 \ and then only the innermost one matters.

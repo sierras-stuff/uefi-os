@@ -113,9 +113,8 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/forth/words/compiling.asm.html"><code>src/kernel/forth/words/compiling.asm</code></a></td><td>What definitions are compiled to</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/source.asm.html"><code>src/kernel/forth/words/source.asm</code></a></td><td>Reading source text</td></tr>
 <tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads them from the disk</td></tr>
-<tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Changing files: loads those that are not in the kernel</td></tr>
-<tr><td><a href="source/src/kernel/files/fat-write.fs.html"><code>src/kernel/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
-<tr><td><a href="source/src/kernel/files/changes.fs.html"><code>src/kernel/files/changes.fs</code></a></td><td>Writing, deleting and copying files on all disks</td></tr>
+<tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Allowing changes to disks, and saving programs: loads the next ones</td></tr>
+<tr><td><a href="source/src/kernel/files/allow.fs.html"><code>src/kernel/files/allow.fs</code></a></td><td>Which disks can be written</td></tr>
 <tr><td><a href="source/src/kernel/files/programs.fs.html"><code>src/kernel/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a></td><td>Tasks and processes: loads the files that are not in the kernel, and the drivers</td></tr>
 <tr><td><a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a></td><td>Looking at tasks, waiting</td></tr>
@@ -129,7 +128,7 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/system/servers.fs.html"><code>src/kernel/system/servers.fs</code></a></td><td>Servers: starting them, and what they may use</td></tr>
 <tr><td><a href="source/src/kernel/system/sharing.fs.html"><code>src/kernel/system/sharing.fs</code></a></td><td>Memory that a server shares with others</td></tr>
 <tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
-<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Sectors for the server that reads files</td></tr>
+<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Sectors for the server for files</td></tr>
 <tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>What the driver of the keyboard and the mouse can ask the kernel for</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
 <tr><td><a href="source/src/kernel/net/main.fs.html"><code>src/kernel/net/main.fs</code></a></td><td>The kernel's part of the network, and the wordlist for all of it</td></tr>
@@ -188,9 +187,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a></td><td>Chooses between them</td></tr>
 <tr><td><a href="source/src/common/files/main.fs.html"><code>src/common/files/main.fs</code></a></td><td>Files as programs use them: loads the next ones</td></tr>
 <tr><td><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a></td><td>Reading FAT disks. This file is in the kernel</td></tr>
-<tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>What the server that reads files can be asked</td></tr>
-<tr><td><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a></td><td>Files on all disks: names, reading, folders</td></tr>
-<tr><td><a href="source/src/common/files/commands.fs.html"><code>src/common/files/commands.fs</code></a></td><td>The commands that show files</td></tr>
+<tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>What the server for files can be asked</td></tr>
+<tr><td><a href="source/src/common/files/names.fs.html"><code>src/common/files/names.fs</code></a></td><td>Names of files</td></tr>
+<tr><td><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a></td><td>Reading files and folders</td></tr>
+<tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
+<tr><td><a href="source/src/common/files/commands.fs.html"><code>src/common/files/commands.fs</code></a></td><td>The commands for files</td></tr>
 <tr><td><a href="source/src/common/ui/main.fs.html"><code>src/common/ui/main.fs</code></a></td><td>Interfaces: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/common/ui/widgets.fs.html"><code>src/common/ui/widgets.fs</code></a></td><td>Buttons, sliders and
@@ -205,7 +206,8 @@ similar widgets</td></tr>
 <h3 id="files-user">Processes</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
-<tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server that reads files: loads the next one</td></tr>
+<tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next ones</td></tr>
+<tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>What it remembers, and its requests</td></tr>
 <tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The server for the network: loads its files</td></tr>
 <tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames from the kernel and to it</td></tr>

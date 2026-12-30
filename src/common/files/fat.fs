@@ -1,5 +1,5 @@
 \ Reading disks in the FAT format, which other computers use for USB sticks, for example.
-\ FAT-WRITE.FS changes them.
+\ user/files/fat-write.fs changes them.
 \
 \ A disk has a volume at its start, or several that its partition table lists. A
 \ volume consists of a sector that describes it, the file allocation table, and the data
@@ -7,9 +7,9 @@
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
 \
-\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it. The
-\ kernel also uses these words to write files. Whoever wants to read one asks a server, which has a copy
-\ of all this in user mode (user/files/server.fs).
+\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it. After
+\ that, all files are the work of a server, which has a copy of these words in user mode
+\ (user/files/server.fs).
 
 default-words part file-words
 

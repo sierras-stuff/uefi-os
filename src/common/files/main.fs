@@ -4,4 +4,5 @@
 default-words system-words internals file-words internals
 
 include common/files/files.fs
+include common/files/changes.fs
 include common/files/commands.fs

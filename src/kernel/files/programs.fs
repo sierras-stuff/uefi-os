@@ -59,11 +59,13 @@ false value all-saved                    \ before loading
   all-saved if program-text nip to saved-length then ;
 
 \ Runs the file called "startup", if there is one, when the system starts.
+: with-server ( path length -- text length true | false )
+  2dup file-exists? if read-file true else 2drop false then ;
 : run-startup ( -- )
+  ['] with-server to reads-part          \ for INCLUDE; the kernel reads no more FAT disks from here on
   shared-volume? 0= if exit then
   s" startup" file-exists? 0= if exit then
   true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;
 
-export write-file delete-file copy-file copy allow-writing
 export program new save delete load run-startup

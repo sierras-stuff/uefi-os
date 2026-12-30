@@ -131,7 +131,7 @@ T{ 0 0 ' only-share in-user shared-count -> 1 }T
 T{ here 0 here adder ask-server 2drop drop  here 0 here adder ask-server 2drop drop  shared-count -> 0 }T
 here unshare-memory
 \ expect: error: that memory is not shared
-2000 adder share-pages
+70000 adder share-pages
 \ expect: error: that is too much shared memory
 
 \ A driver: the clock that runs while the computer is off causes 1024 interrupts per second. Nobody
