@@ -7,12 +7,6 @@
 \ The kernel must not trust it, so a service gets a text that has been copied from the process
 \ by a word that checks each address.
 
- 64 offset: process-sp                   \ see struct process in process.c
-176 offset: process-mail
-184 offset: process-signal               \ the word that it runs for a signal, or 0
-192 offset: process-ready                \ for stop.fs, like the values for questions
-200 offset: process-next                 \ in the list that begins with FIRST-PROCESS
-
 \ The table of services
 
 structure
@@ -118,7 +112,9 @@ create service-code runs-in-kernel ,
 
 \ Runs a word there that takes and returns the given numbers of numbers. What it throws is
 \ thrown here. Until it ends, no other task gets a turn.
-: in-process ( i*x in out xt process -- j*x ) alone run-process ;
+: in-process ( i*x in out xt process -- j*x ) alone dup wait-for-process (in-process) ;
+\ This does not wait. FINISH-PROCESS gets the results, once PROCESS-FINISHED is true.
+: start-in-process ( i*x in out xt process -- ) alone dup wait-for-process (start-in-process) ;
 
 \ Copies a text that the process has, into memory that FREE-FILE gives back
 : from-process ( address length process -- text length )
@@ -138,7 +134,6 @@ create service-code runs-in-kernel ,
 2 0 ' type-borrowed service-by type
 1 0 service emit
 0 0 service cr
-0 1 service uptime
 : caller-pages ( n -- address | 0 ) caller process-pages ;
 1 1 ' caller-pages service-by pages
 : free-caller-pages ( address n -- ) caller free-process-pages ;
@@ -182,6 +177,7 @@ false value asked-name
 : processes ( -- )
   alone cr first-process @ begin dup while
     ." $" dup base @ swap hex 0 u.r base !
+    dup process-state @ state-running = if ."  runs on processor " dup process-processor @ 0 .r then
     dup process-signal @ ?dup if ." : " .word then cr
     process-next @
   repeat drop ;
@@ -190,7 +186,7 @@ false value asked-name
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
-export process in-process safely service service-by borrow lend answer mail
+export process in-process start-in-process safely service service-by borrow lend answer mail
 export from-process keep-text to-caller caller
 export processes stop-signal close-signal on-signal ask-user send-signal
-export asking asked asked-name asked-question asked-choices process-ready process-next
+export asking asked asked-name asked-question asked-choices

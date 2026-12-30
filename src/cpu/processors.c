@@ -17,7 +17,6 @@
 #define MSR_EFER               0xc0000080
 #define EFER_LONG_MODE_ACTIVE  (1u << 10)
 
-#define MSR_GS_BASE            0xc0000101
 
 /* The memory of a processor begins with struct processor. After that come its stack and the two
  * stacks of Forth, each between two pages that cause a fault. drivers/processors.fs knows how long
@@ -253,8 +252,7 @@ void processor_main(struct processor *p)
 {
     cpu_set_recovery(p->tables, recover, p, p->stack_top);
     cpu_use_tables(p->tables);
-    __asm__ volatile("mov %0, %%fs" : : "r"(OTHER_PROCESSOR_MARK));
-    write_msr(MSR_GS_BASE, (uint64_t)p);
+    cpu_mark_other();
     apic_init_other();
     p->running = true;
     work(p);

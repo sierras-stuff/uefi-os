@@ -22,5 +22,6 @@ default-words system-words internals
 include system/keys.fs
 include system/program.fs
 include system/power.fs
+include system/schedule.fs
 include system/processes.fs
 include system/forget.fs

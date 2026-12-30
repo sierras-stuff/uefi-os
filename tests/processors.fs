@@ -247,3 +247,15 @@ T{ many-words 1 processor-working? 1 signal ! 1 processor-results 100 > -> true 
 : sums-right? ( -- flag ) true processor-count 1 ?do i processor-results i 100 * sum-squares = and loop ;
 : many-sums 200 0 do start-sums sums-right? 0= if ." wrong" cr then loop ;
 T{ many-sums -> }T
+
+\ Processes only use a processor that has nothing else to do, and give it back when RUN-ON needs it.
+system-words internals
+: endless begin again ;
+process constant runner  0 0 ' endless runner start-in-process
+T{ schedule runner process-processor @ free-processor? -> false }T
+: all-take-turns ( -- flag )
+  true processor-count 1 ?do schedule i 1 ['] sum-squares i run-on i processor-results i sum-squares = and loop ;
+T{ all-take-turns -> true }T
+T{ schedule runner process-state @ 0<> runner process-finished @ -> true 0 }T
+runner end-process
+T{ 1 free-processor? -> true }T

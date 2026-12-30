@@ -37,7 +37,9 @@ enum {
 #define ACPI_TIMER_HZ 3579545
 
 static volatile uint32_t *lapic;    /* NULL when in x2APIC mode. */
-static volatile uint64_t milliseconds;
+/* On a page of its own, which processes can read (see space_new) */
+struct clock_page clock_page __attribute__((aligned(PAGE_SIZE)));
+#define milliseconds clock_page.milliseconds
 static void (*timer_handler)(void);
 
 /* Finds an ACPI table that the kernel cannot do without. */

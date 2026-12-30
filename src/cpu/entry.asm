@@ -111,10 +111,10 @@ save_and_dispatch:
 .dispatch:
     mov rdi, rsp
     call interrupt_dispatch
+; Expects the page tables to go on with in rax, or 0 for those of the kernel.
 restore_and_return:
-    test byte [rsp + FRAME_CS], 3
+    test rax, rax
     jz .restore
-    mov rax, [user_tables]
     mov cr3, rax
 .restore:
     pop r15
@@ -135,9 +135,10 @@ restore_and_return:
     add rsp, 16             ; vector and error code
     iretq
 
-; void enter_user_mode(struct interrupt_frame *frame)
-; Goes on in user mode with the registers in the frame. Returns when interrupt_dispatch
-; makes its frame return to leave_user_mode. Interrupts have to be off.
+; void enter_user_mode(struct interrupt_frame *frame, uint64_t tables, uint64_t *kernel_sp)
+; Goes on in user mode with the registers in the frame and these page tables, which need to have
+; the frame. Returns when interrupt_dispatch makes its frame return to leave_user_mode, with the
+; stack pointer that this has stored. Interrupts have to be off.
 global enter_user_mode:function hidden
 enter_user_mode:
     push rbx
@@ -146,8 +147,9 @@ enter_user_mode:
     push r13
     push r14
     push r15
-    mov [kernel_sp], rsp
+    mov [rdx], rsp
     mov rsp, rdi
+    mov rax, rsi
     jmp restore_and_return
 
 global leave_user_mode:function hidden
@@ -162,11 +164,7 @@ leave_user_mode:
 
 section .bss.cpu nobits alloc noexec write align=8
 global kernel_tables:data hidden
-global user_tables:data hidden
-global kernel_sp:data hidden
 kernel_tables: resq 1
-user_tables: resq 1
-kernel_sp: resq 1
 
 section .data
 align 8

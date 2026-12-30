@@ -12,6 +12,8 @@ struct interrupt_frame {
     uint64_t rip, cs, rflags, rsp, ss;
 };
 
+#define MSR_GS_BASE 0xc0000101
+
 enum { RECOVERY_STACK_SIZE = 16 * 1024 };
 
 /* Installs the kernel's own segment and interrupt tables. */
@@ -21,6 +23,7 @@ void cpu_init(void);
  * allocates them, or returns NULL. The second is for the processor that they belong to. */
 struct cpu_tables;
 struct cpu_tables *cpu_tables_new(void);
+uint64_t cpu_tables_pages(void);
 void cpu_use_tables(struct cpu_tables *tables);
 
 /* Fills them in again, before a processor that was reset can use them. */
@@ -35,6 +38,8 @@ void cpu_set_recovery(struct cpu_tables *tables,
 
 /* Other processors have this in fs, where the first one never does. interpreter.asm looks at it. */
 enum { OTHER_PROCESSOR_MARK = 0x2b };
+/* Sets fs, and in gs the address that is the argument of cpu_set_recovery(). */
+void cpu_mark_other(void);
 
 _Noreturn void cpu_halt(void);
 
@@ -79,8 +84,9 @@ struct user_exit {
 /* Runs code in user mode, where the CPU refuses everything that could disturb the
  * kernel. It starts with the registers in the frame, and with the page tables of
  * space_new(). Returns when it calls the kernel, causes an exception, or has to stop
- * for the condition of cpu_set_stoppable_code(). The frame then has its registers. */
-struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space);
+ * for the condition of cpu_set_stoppable_code(). With ONCE, and always on other processors, any
+ * interrupt ends it. The frame then has its registers. */
+struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space, bool once);
 
 /* The stack on which fault handlers run. A process has one at the same address. */
 extern uint8_t recovery_stack[RECOVERY_STACK_SIZE];

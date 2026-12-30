@@ -6,6 +6,7 @@
 #include "display/console.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
+#include "platform/apic.h"
 
 #define LARGE_PAGE_SIZE (2ul << 20)
 
@@ -256,6 +257,11 @@ static uint64_t entry_or_none(uint64_t *space, uint64_t address)
     return entry ? *entry : 0;
 }
 
+bool space_has(uint64_t *space, const void *address)
+{
+    return entry_or_none(space, (uint64_t)address) & PRESENT;
+}
+
 bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
                 bool to_space)
 {
@@ -363,6 +369,9 @@ uint64_t *space_new(void)
         space_free(space);
         return NULL;
     }
+    /* A copy of the time would stand still. */
+    pages_free((void *)(entry_or_none(space, (uint64_t)&clock_page) & ADDRESS_MASK), 1);
+    space_map(space, &clock_page, &clock_page, 1, SPACE_READ_ONLY);
     return space;
 }
 

@@ -53,11 +53,11 @@ extern const uint8_t stack_guard[];
 extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
-void interrupt_dispatch(struct interrupt_frame *frame);
-void enter_user_mode(struct interrupt_frame *frame);
+uint64_t interrupt_dispatch(struct interrupt_frame *frame);
+void enter_user_mode(struct interrupt_frame *frame, uint64_t tables, uint64_t *kernel_sp);
 void leave_user_mode(void);
 #define ENTRY_DATA extern __attribute__((visibility("hidden")))
-ENTRY_DATA uint64_t kernel_tables, user_tables, kernel_sp;
+ENTRY_DATA uint64_t kernel_tables;   /* The same for all processors */
 
 static void (*handlers[VECTOR_COUNT])(unsigned vector);
 static void (*fault_handler)(const struct fault *);
@@ -67,8 +67,6 @@ static struct {
     const volatile bool *stop;
 } stoppable;
 static CPU_BSS struct idt_entry idt[256];
-static CPU_BSS struct interrupt_frame user_frame;
-static struct user_exit user_exit;
 
 /* Handlers do not run on the kernel stack, because that may be nearly full.
  * An exception can happen in an interrupt handler, and a serious problem in
@@ -89,6 +87,11 @@ struct cpu_tables {
     uint8_t stacks[STACK_COUNT - 1][16 * 1024] __attribute__((aligned(16)));
     uint64_t gdt[sizeof(segments) / sizeof(segments[0])];
     struct tss tss;
+    /* For user mode */
+    struct interrupt_frame user_frame;
+    struct user_exit user_exit;
+    uint64_t user_tables, kernel_sp;
+    bool leave_always;          /* Every interrupt ends the stay in user mode. */
     /* Only for other processors, see cpu_set_recovery */
     void (*recovery)(void *argument, uint64_t vector, uint64_t address);
     void *recovery_argument, *recovery_stack;
@@ -113,9 +116,14 @@ void cpu_reset_tables(struct cpu_tables *t)
     t->gdt[4] = base >> 32;
 }
 
+uint64_t cpu_tables_pages(void)
+{
+    return (sizeof(struct cpu_tables) + PAGE_SIZE - 1) / PAGE_SIZE;
+}
+
 struct cpu_tables *cpu_tables_new(void)
 {
-    struct cpu_tables *new = pages_alloc((sizeof(*new) + PAGE_SIZE - 1) / PAGE_SIZE);
+    struct cpu_tables *new = pages_alloc(cpu_tables_pages());
 
     if (new)
         cpu_reset_tables(new);
@@ -147,6 +155,22 @@ static struct cpu_tables *current_tables(void)
 
     __asm__ volatile("sgdt %0" : "=m"(gdtr));
     return (struct cpu_tables *)(gdtr.base - offsetof(struct cpu_tables, gdt));
+}
+
+/* Programs in user mode can change these two registers. */
+static void load_marks(const struct cpu_tables *t)
+{
+    if (t == &first_tables) {
+        __asm__ volatile("mov %0, %%fs" : : "r"(DATA_SELECTOR));
+        return;
+    }
+    __asm__ volatile("mov %0, %%fs" : : "r"(OTHER_PROCESSOR_MARK));
+    write_msr(MSR_GS_BASE, (uint64_t)t->recovery_argument);
+}
+
+void cpu_mark_other(void)
+{
+    load_marks(current_tables());
 }
 
 static int stack_for(int vector)
@@ -274,33 +298,38 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
     return true;
 }
 
-struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space)
+struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space, bool once)
 {
-    struct user_exit result;
+    struct cpu_tables *t = current_tables();
+    bool first = t == &first_tables;
 
     interrupts_off();
-    user_frame = *f;
-    user_frame.cs = USER_CODE_SELECTOR;
-    user_frame.ss = USER_DATA_SELECTOR;
-    user_frame.rflags = (f->rflags & USER_FLAGS) | FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
+    t->user_frame = *f;
+    t->user_frame.cs = USER_CODE_SELECTOR;
+    t->user_frame.ss = USER_DATA_SELECTOR;
+    t->user_frame.rflags = (f->rflags & USER_FLAGS) | FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
+    t->user_tables = (uint64_t)space;
+    t->leave_always = once || !first;
     __asm__ volatile("mov %%cr3, %0" : "=r"(kernel_tables));
-    user_tables = (uint64_t)space;
-    enter_user_mode(&user_frame);
-    *f = user_frame;
-    result = user_exit;
-    interrupts_on();
-    return result;
+    /* A process works the same on every processor, so it must not find the mark of the others.
+     * interrupt_dispatch puts that back. */
+    __asm__ volatile("mov %0, %%fs" : : "r"(DATA_SELECTOR));
+    enter_user_mode(&t->user_frame, t->user_tables, &t->kernel_sp);
+    *f = t->user_frame;
+    if (first)                  /* On the others, they are only on while there is no work. */
+        interrupts_on();
+    return t->user_exit;
 }
 
 /* Makes the interrupt return to where the kernel entered user mode. */
-static void leave(struct interrupt_frame *f, uint64_t address)
+static void leave(struct interrupt_frame *f, struct cpu_tables *t, uint64_t address)
 {
-    user_frame = *f;
-    user_exit = (struct user_exit){ f->vector, address };
+    t->user_frame = *f;
+    t->user_exit = (struct user_exit){ f->vector, address };
     f->rip = (uint64_t)leave_user_mode;
     f->cs = CODE_SELECTOR;
     f->ss = DATA_SELECTOR;
-    f->rsp = kernel_sp;
+    f->rsp = t->kernel_sp;
     f->rflags = FLAG_ALWAYS_SET;
 }
 
@@ -309,14 +338,20 @@ static bool from_user_mode(const struct interrupt_frame *f)
     return f->cs & 3;
 }
 
-/* Another processor only gets requests to wake up, and exceptions of the code that it runs. The
- * variables here are for the first one. */
-static void dispatch_other(struct interrupt_frame *f, const struct cpu_tables *t,
+/* Another processor only gets requests to wake up, and exceptions of the code that it runs. In user
+ * mode, such a request interrupts the process. The variables here are for the first processor. */
+static void dispatch_other(struct interrupt_frame *f, struct cpu_tables *t,
                            uint64_t address)
 {
     if (f->vector >= VECTOR_TIMER && f->vector != VECTOR_CALL) {
         if (f->vector != VECTOR_SPURIOUS)
             apic_end_interrupt();
+        if (from_user_mode(f))
+            leave(f, t, address);
+        return;
+    }
+    if (from_user_mode(f)) {
+        leave(f, t, address);
         return;
     }
     /* The first one makes the area for machine code writable for a moment when it adds some, and
@@ -344,16 +379,14 @@ static uint64_t fault_address(void)     /* of the last page fault */
     return address;
 }
 
-void interrupt_dispatch(struct interrupt_frame *f)
+static void dispatch(struct interrupt_frame *f, struct cpu_tables *tables)
 {
-    const struct cpu_tables *tables = current_tables();
-
     if (tables != &first_tables && !is_serious(f)) {
         dispatch_other(f, tables, fault_address());
         return;
     }
     if (f->vector == VECTOR_CALL) {
-        leave(f, 0);
+        leave(f, tables, 0);
         return;
     }
     if (f->vector >= VECTOR_TIMER) {
@@ -363,8 +396,8 @@ void interrupt_dispatch(struct interrupt_frame *f)
             apic_end_interrupt();
         if (!from_user_mode(f))
             stop_code(f);
-        else if (stoppable.stop && *stoppable.stop)
-            leave(f, 0);
+        else if (tables->leave_always || (stoppable.stop && *stoppable.stop))
+            leave(f, tables, 0);
         return;
     }
     if (f->vector == VECTOR_BREAKPOINT) {
@@ -377,7 +410,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
      * program. */
     if (from_user_mode(f) && f->vector != VECTOR_NMI &&
         f->vector != VECTOR_MACHINE_CHECK) {
-        leave(f, address);
+        leave(f, tables, address);
         return;
     }
     if (recover(f, address))
@@ -403,4 +436,15 @@ void interrupt_dispatch(struct interrupt_frame *f)
     kprintf("r15 %016lx\n", f->r15);
     kprintf("System halted.\n");
     cpu_halt();
+}
+
+/* Returns the page tables to go on with, or 0 for those of the kernel. */
+uint64_t interrupt_dispatch(struct interrupt_frame *f)
+{
+    struct cpu_tables *tables = current_tables();
+
+    if (from_user_mode(f))
+        load_marks(tables);
+    dispatch(f, tables);
+    return from_user_mode(f) ? tables->user_tables : 0;
 }

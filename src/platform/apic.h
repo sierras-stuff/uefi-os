@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "memory/memory.h"
+
 /* Sets up the interrupt controllers and starts the timer. */
 void apic_init(void);
 
@@ -25,6 +27,11 @@ void timer_connect(void (*handler)(void));
 
 /* Milliseconds since the timer started. */
 uint64_t uptime_ms(void);
+struct clock_page {
+    volatile uint64_t milliseconds;
+    uint8_t unused[PAGE_SIZE - sizeof(uint64_t)];
+};
+extern struct clock_page clock_page;
 
 void sleep_ms(uint64_t duration);
 

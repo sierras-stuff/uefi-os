@@ -1,0 +1,66 @@
+\ Processes that run at the same time. The first processor starts words in them, and SCHEDULE divides
+\ the processors between them. With only one, they take turns.
+new
+look-inside system-words internals
+variable shared  7 shared !
+: sum ( n -- sum ) 0 swap 0 ?do i + loop  shared @ + ;
+: throws 44 throw ;
+: speak ." from inside" cr ;
+: divide 1 0 / ;
+: endless begin again ;
+code endless-code .again: jmp .again end-code
+: get-pages ( n -- ) 0 ?do 1 pages 1 free-pages loop ;
+: turn ( a b c -- c b a ) swap rot ;
+process constant one  process constant two  process constant three  process constant four
+: results ( process -- j*x ) dup wait-for-process finish-process ;
+
+\ Starting a word does not wait for it. The results come later, and only once.
+T{ 1000 1 1 ' sum one start-in-process  one results -> 499507 }T
+T{ 1 2 3 3 3 ' turn one start-in-process  one results -> 3 2 1 }T
+one finish-process
+\ expect: error: the process has no results
+0 0 ' throws one start-in-process
+T{ one ' results catch nip -> 44 }T
+0 0 ' speak one start-in-process one results
+\ expect: 0 0 ' speak one start-in-process one results from inside
+0 0 ' divide one start-in-process one results
+\ expect: error: divide error
+
+\ Another word can run there in between, as long as nobody has taken the results.
+T{ 10 1 1 ' sum one start-in-process  1 2 3 3 3 ' turn one in-process  one results -> 3 2 1 52 }T
+
+\ More processes than processors, which are interrupted many times. All get the right results.
+: start-sum ( process -- ) >r 300000 1 1 ['] sum r> start-in-process ;
+: right? ( process -- flag ) results 44999850007 = ;
+: sums ( -- flag )
+  one start-sum two start-sum three start-sum four start-sum
+  one right? two right? and three right? and four right? and ;
+: many-sums ( n -- ) 0 ?do sums 0= if ." wrong" cr then loop ;
+T{ 50 many-sums -> }T
+
+\ An endless word keeps no processor from the others, neither in Forth nor in machine code.
+0 0 ' endless one start-in-process  0 0 ' endless-code two start-in-process
+: others ( -- flag ) three start-sum four start-sum three right? four right? and ;
+T{ others -> true }T
+T{ one process-finished @ two process-finished @ -> 0 0 }T
+
+\ Such a process can be ended while it runs.
+schedule one end-process
+T{ schedule two end-process one process-exists? two process-exists? -> false false }T
+one end-process
+\ expect: error: there is no such process
+
+\ Services run on the first processor, one at a time, whatever processor has called them.
+T{ 500 1 0 ' get-pages three start-in-process 500 1 0 ' get-pages four start-in-process three results four results -> }T
+
+\ Ctrl-C ends waiting. The process goes on.
+0 0 ' endless three start-in-process
+cr ." loop" cr three wait-for-process
+\ until: loop
+\ wait: 0.3
+\ press: ctrl-c
+\ until: stopped
+T{ three process-finished @ -> 0 }T
+three end-process
+
+four end-process

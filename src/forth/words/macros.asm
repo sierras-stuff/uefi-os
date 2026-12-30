@@ -57,7 +57,8 @@ EXTERN print, throw_elsewhere
 ; Functions that are words (see C-WORD: in kernel.fs)
 EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
-EXTERN w_new_process, w_end_process, w_run_process, w_copy_to_process, w_copy_from_process
+EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process
+EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, w_copy_to_process, w_copy_from_process
 EXTERN w_process_pages, w_free_process_pages
 
 ; Functions elsewhere in the kernel

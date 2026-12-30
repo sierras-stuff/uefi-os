@@ -45,6 +45,8 @@ void space_free(uint64_t *space);
 void space_map(uint64_t *space, const void *address, const void *memory,
                uint64_t count, enum space_use use);
 
+bool space_has(uint64_t *space, const void *address);
+
 /* Adds copies of pages, at the same addresses. */
 bool space_copy_pages(uint64_t *space, const void *address, uint64_t count);
 

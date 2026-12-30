@@ -75,6 +75,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
+- Several processes can run at once (`system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
+  happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
   words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
 - Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
@@ -120,4 +122,4 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
-  and with `MEMORY=6G`. After changes to starting processors, also test with `PROCESSORS=1`.
+  and with `MEMORY=6G`. After changes to processors or processes, also test with `PROCESSORS=1`.

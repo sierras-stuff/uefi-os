@@ -1,0 +1,101 @@
+\ Dividing the processors between processes. START-IN-PROCESS starts a word in a process without
+\ waiting for it. From then on, SCHEDULE gives the process a processor whenever it can go on.
+\
+\ All of this runs on the first processor. The others only run a process until something interrupts
+\ it, with RUN-SLICE. Then it has stopped, and SCHEDULE finds out why: it may have called a service,
+\ caused an exception, or ended. If more processes could go on than there are processors, those that
+\ have run for some time are interrupted, so that all get their turns.
+
+ 64 offset: process-sp                   \ see struct process in process.c
+176 offset: process-mail
+184 offset: process-signal               \ the word that it runs for a signal, or 0
+192 offset: process-ready                \ for stop.fs, like the values for questions
+200 offset: process-next                 \ in the list that begins with FIRST-PROCESS
+208 offset: process-state
+216 offset: process-finished             \ whether FINISH-PROCESS can get the results
+224 offset: process-since                \ since when it has run or could go on, in milliseconds
+232 offset: process-processor            \ the last one that had it
+
+0 enum: state-free state-ready state-running state-stopped state-held
+
+10 constant slice-ms                     \ how long one can run if others wait
+
+: process-exists? ( process -- flag )
+  first-process @ begin dup while 2dup = if 2drop true exit then process-next @ repeat nip ;
+
+\ The first process in a state. Of those that could go on, it is the one that has waited longest.
+: find-state { state | process found -- process | 0 }
+  first-process @ to process
+  begin process while
+    process process-state @ state = if
+      found 0= if process to found then
+      process process-since @ found process-since @ < if process to found then
+    then process process-next @ to process
+  repeat found ;
+
+\ ---- On the first processor, after a process has stopped
+
+: attend ( process -- )
+  { process }
+  state-held process process-state !
+  process ['] (attend-process) catch     \ ended? 0, or an item and the error
+  dup if nip process end-run exit then drop
+  if 0 process end-run else
+    uptime process process-since !  state-ready process process-state !
+  then ;
+
+\ ---- Giving processors to those that could go on
+
+: set-running { processor process -- }
+  processor process process-processor !  uptime process process-since !
+  state-running process process-state ! ;
+: free-processor { process | last -- n | 0 } \ if possible the last one, which may still have its data
+  process process-processor @ to last
+  last if last free-processor? if last exit then then
+  processor-total 1 ?do i free-processor? if i unloop exit then loop 0 ;
+: run-on-other { process n -- }
+  process n processor-tables add-processor-tables
+  n process set-running  process ['] run-slice n start-slice ;
+\ Without other processors, or while this one has to wait anyway, it can do the same. That takes a
+\ millisecond at most, as the timer interrupts the process.
+: run-here ( process -- ) 0 over set-running run-slice ;
+
+: interrupt-longest { | process -- } \ if it has run long enough
+  state-running find-state to process
+  process 0= if exit then
+  uptime process process-since @ - slice-ms < if exit then
+  process process-processor @ ?dup if interrupt-processor then ;
+
+: schedule ( -- )
+  alone
+  begin state-stopped find-state ?dup while attend repeat
+  begin
+    state-ready find-state dup if dup free-processor else 0 then
+  ?dup while run-on-other repeat
+  if interrupt-longest then ;
+\ The same, for when nothing else has to be done here
+: schedule-here ( -- )
+  alone schedule  state-ready find-state ?dup if run-here then ;
+
+\ ---- Waiting for a process, and ending it
+
+: wait-for-process ( process -- ) \ until nothing runs there
+  begin
+    dup process-exists? 0= abort" there is no such process"
+  dup process-state @ while
+    dup process-state @ state-held = abort" the process is running"
+    schedule-here check-stop
+  repeat drop ;
+
+: stop-run { process -- } \ if something runs there
+  process process-state @ state-running = if
+    begin process process-state @ state-running = while
+      process process-processor @ interrupt-processor
+    repeat
+  then
+  process process-state @ dup state-ready = swap state-stopped = or if -1 process end-run then ;
+: end-process ( process -- )
+  alone dup process-exists? if dup stop-run then  (end-process) ;
+
+export process-next process-ready process-state process-finished schedule schedule-here
+export wait-for-process finish-process end-process

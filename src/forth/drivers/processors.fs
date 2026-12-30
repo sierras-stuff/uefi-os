@@ -27,6 +27,7 @@ max-processors processor-size table: processor
 \ The parts of the memory. The two stacks are like those of Forth.
   0 offset: memory-kernel-top
   8 offset: memory-running
+ 16 offset: memory-tables                \ see struct cpu_tables in cpu.c
  24 offset: memory-work                  \ The word that it runs. It sets this to 0 at the end.
  32 offset: memory-sp
  40 offset: memory-error                 \ the address of a text, or 0 if there was no error
@@ -125,15 +126,33 @@ max-found cells buffer: found-words
   dup 1 processor-total within if dup running? else false then
   0= abort" there is no such processor for this"
   processor processor-memory @ ;
-: processor-working? ( n -- flag ) other-processor memory-work @ 0<> ;
+: processor-working? ( n -- flag )
+  other-processor dup memory-word @ 0<> swap memory-work @ 0<> and ;
 
 256 constant max-arguments
 $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
+\ The system uses a processor for processes while it has nothing else to do (system/schedule.fs).
+\ Such work ends soon after an interrupt, and nobody wants results from it.
+: free-processor? { n | memory -- flag }
+  n running? 0= if false exit then
+  n processor processor-memory @ to memory
+  memory memory-word @  memory memory-work @ or 0= ;
+: interrupt-processor ( n -- ) wake-request request ;
+: processor-tables ( n -- tables ) processor processor-memory @ memory-tables @ ;
+: start-slice { item xt n | memory -- } \ runs a word with one item there
+  n processor processor-memory @ to memory
+  item memory memory-top @ 1 cells - !  memory memory-top @ 1 cells - memory memory-sp !
+  0 memory memory-error !  xt memory memory-work !  n interrupt-processor ;
+\ An interrupt can come just before the work begins, and be lost.
+: vacate { n memory -- }
+  begin memory memory-word @ 0=  memory memory-work @ 0<> and while n interrupt-processor repeat ;
+
 \ Gives it the word, and the upper n items below that.
 : run-on ( i*x n xt processor -- )
   alone { n xt number | memory items }
   number other-processor to memory
   memory memory-word @ abort" that processor is busy until processor-results has the results"
+  number memory vacate
   xt check-support
   n max-arguments u> abort" that is too much for another processor"
   memory memory-top @ n cells - to items
@@ -160,12 +179,13 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 \ Waits until the work is done, and returns what it has left on its stack.
 : processor-results ( processor -- i*x )
   other-processor { memory }
-  begin memory memory-work @ while wait-turn repeat  memory take-results ;
+  begin memory memory-word @ 0<>  memory memory-work @ 0<> and while wait-turn repeat
+  memory take-results ;
 
 \ Ends work that takes too long, by starting the processor again.
 : stop-processor ( processor -- )
   undisturbed { n }
-  n other-processor drop
+  n dup other-processor vacate
   n init-request request  10 ms
   n  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
 
@@ -201,7 +221,9 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
   n 0= if ." runs Forth" exit then
   n running? 0= if ." did not start" exit then
   n processor-work to word 2drop
-  word 0= if ." has nothing to do" exit then
+  word 0= if
+    n free-processor? if ." has nothing to do" else ." runs a process" then exit
+  then
   n processor-working? if ." runs " else ." has finished " then  word word-name type ;
 : processors ( -- )
   processor-total 0 ?do
@@ -215,3 +237,4 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 
 export processors processor-count run-on processor-results processor-working? stop-processor
 export processor-total processor-work processor-stack
+export free-processor? interrupt-processor processor-tables start-slice

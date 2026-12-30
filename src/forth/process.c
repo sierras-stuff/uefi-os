@@ -5,7 +5,10 @@
  * the kernel can reach the rest: the screen, files, keys. A process calls it for that with
  * the words that processes.fs lists.
  *
- * It is not a task. A task of the kernel runs a word in it, and waits until that is done. */
+ * It is not a task. A task of the kernel runs a word in it, and can wait until that is done. Or it
+ * only starts the word. schedule.fs then divides the processors between all that have been
+ * started. While a process runs on another processor, only its frame and its state may change
+ * there. Everything else about it happens on the first one, when it has stopped for that. */
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -19,16 +22,32 @@ enum { THROW_INTERRUPTED = -28 };       /* errors.c */
 /* The order of its stacks */
 enum { DATA_STACK, RETURN_STACK, MACHINE_STACK, STACK_COUNT };
 
+/* schedule.fs has these, too. */
+enum process_state {
+    PROCESS_FREE,               /* It has nothing to do. */
+    PROCESS_READY,              /* It could go on. */
+    PROCESS_RUNNING,            /* A processor has it. */
+    PROCESS_STOPPED,            /* The first processor has to look at why. */
+    PROCESS_HELD,               /* It is doing that, or a task waits for the process. */
+};
+
 struct process {
     struct interrupt_frame frame;
     uint8_t *mail;              /* A page that processes.fs puts texts on */
     struct word *signal_word;   /* What it runs for a signal, or NULL */
     cell ready;                 /* for stop.fs */
     struct process *next;       /* in the list of all */
+    volatile cell state;
+    cell finished;              /* FINISH-PROCESS can get the results. */
+    /* Only for schedule.fs: since when it is in this state, and which processor had it last */
+    cell since, processor;
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
-    bool busy;
     bool recovering;            /* It has not reported its last exception yet. */
+    struct user_exit exit;      /* Why it has stopped */
+    cell code;                  /* What a word that was only started has thrown, or 0 */
+    ucell out;                  /* How many numbers that word returns */
+    cell results[MOST_ARGUMENTS];
 };
 
 /* processes.fs uses these. */
@@ -37,6 +56,7 @@ _Static_assert(offsetof(struct process, mail) == 176, "layout");
 _Static_assert(offsetof(struct process, signal_word) == 184, "layout");
 _Static_assert(offsetof(struct process, ready) == 192, "layout");
 _Static_assert(offsetof(struct process, next) == 200, "layout");
+_Static_assert(offsetof(struct process, processor) == 232, "layout");
 
 bool user_mode;
 
@@ -209,7 +229,7 @@ WORD(w_end_process)
 {
     struct process *p = checked(pop());
 
-    if (p->busy)
+    if (p->state != PROCESS_FREE)
         fail("the process is running");
     *link_to(p) = p->next;
     free_process(p);
@@ -264,41 +284,53 @@ static void answer_call(struct process *p)
     p->frame.rsp = (p->frame.rsp & -16ul) - 8;
 }
 
-/* Goes on until the word has ended. Returns what it has thrown, or 0. It runs under
- * CATCH, so that BUSY does not stay set after an error in here. */
+/* Looks at why the process has stopped. Returns true if the word has ended, with what it has
+ * thrown, or 0. */
+static bool attend_process(struct process *p, const struct user_exit *exit, cell *code)
+{
+    if (exit->vector == VECTOR_CALL) {
+        if (p->frame.rdi == (uint64_t)&word_leave_process) {
+            *code = p->frame.rsi;
+            return true;
+        }
+        answer_call(p);
+    } else if (exit->vector < VECTOR_TIMER) {
+        report_exception(p, exit);
+    } else {
+        check_interrupted();
+    }
+    return false;
+}
+
+/* Goes on until the word has ended. It runs under CATCH, so that the process does not stay held
+ * after an error in here. */
 static cell run(struct process *p)
 {
-    for (;;) {
-        struct user_exit exit = cpu_run_user_mode(&p->frame, p->space);
+    struct user_exit exit;
+    cell code;
 
-        if (exit.vector == VECTOR_CALL) {
-            if (p->frame.rdi == (uint64_t)&word_leave_process)
-                return p->frame.rsi;
-            answer_call(p);
-        } else if (exit.vector < VECTOR_TIMER) {
-            report_exception(p, &exit);
-        } else {
-            check_interrupted();
-        }
-    }
+    do {
+        exit = cpu_run_user_mode(&p->frame, p->space, false);
+    } while (!attend_process(p, &exit, &code));
+    return code;
 }
 
 /* (RUN-PROCESS) ( process -- code ) */
 WORD(w_go_on) { push(run((struct process *)pop())); }
 
-/* RUN-PROCESS ( i*x in out xt process -- j*x ) runs a word in user mode. IN and OUT are
- * how many numbers it takes and returns. */
-WORD(w_run_process)
+/* Takes ( i*x in out xt process -- ) and prepares the process for running the word. IN and OUT are
+ * how many numbers the word takes and returns. */
+static struct process *prepare_run(ucell *returned)
 {
     struct process *p = checked(pop());
     struct word *w = (struct word *)pop();
     ucell out = pop(), in = pop();
-    cell numbers[MOST_ARGUMENTS], failed, code = 0;
+    cell numbers[MOST_ARGUMENTS];
     struct task first;
 
     if (in > MOST_ARGUMENTS || out > MOST_ARGUMENTS)
         fail("that is too much for a process");
-    if (p->busy)
+    if (p->state != PROCESS_FREE)
         fail("the process is running");
     for (ucell i = 0; i < in; i++)
         numbers[i] = pop();
@@ -318,24 +350,118 @@ WORD(w_run_process)
         .rsp = (uint64_t)stack_end(p, MACHINE_STACK) - 8,
     };
     p->recovering = false;
-    p->busy = true;
-    push((cell)p);
-    push((cell)&word_w_go_on);
-    w_catch();
-    p->busy = false;
-    failed = pop();
-    if (failed)
-        throw(failed);
-    code = pop();
+    *returned = out;
+    return p;
+}
+
+static void copy_results(struct process *p, cell *results, ucell count)
+{
+    cell *sp;
+
+    copy_in(p, &main_task.sp, &sp, sizeof(sp));
+    copy_in(p, sp, results, count * sizeof(cell));
+}
+
+/* Leaves the numbers on the stack, or throws the code. */
+static void return_results(const cell *results, ucell count, cell code)
+{
     if (code) {
         push(code);
         w_throw();
     }
+    while (count)
+        push(results[--count]);
+}
 
-    copy_in(p, &main_task.sp, &first.sp, sizeof(first.sp));
-    copy_in(p, first.sp, numbers, out * sizeof(cell));
-    while (out)
-        push(numbers[--out]);
+/* (IN-PROCESS) ( i*x in out xt process -- j*x ) runs a word in user mode, and waits for it. */
+WORD(w_run_process)
+{
+    ucell out;
+    struct process *p = prepare_run(&out);
+    cell results[MOST_ARGUMENTS], failed, code;
+
+    p->state = PROCESS_HELD;
+    push((cell)p);
+    push((cell)&word_w_go_on);
+    w_catch();
+    p->state = PROCESS_FREE;
+    failed = pop();
+    if (failed)
+        throw(failed);
+    code = pop();
+    if (!code)
+        copy_results(p, results, out);
+    return_results(results, out, code);
+}
+
+/* START-IN-PROCESS ( i*x in out xt process -- ) only makes it ready. */
+WORD(w_start_process)
+{
+    ucell out;
+    struct process *p = prepare_run(&out);
+
+    p->out = out;
+    p->finished = false;
+    p->state = PROCESS_READY;
+}
+
+/* (ATTEND-PROCESS) ( process -- ended? ) does what a process that was started has stopped for. */
+WORD(w_attend_process)
+{
+    struct process *p = (struct process *)pop();
+    bool ended;
+
+    /* Nothing has happened. Ctrl-C is for the task that waits, and is no reason to end this. */
+    if (p->exit.vector >= VECTOR_TIMER && p->exit.vector != VECTOR_CALL) {
+        push(false);
+        return;
+    }
+    p->code = 0;
+    ended = attend_process(p, &p->exit, &p->code);
+
+    if (ended && !p->code)
+        copy_results(p, p->results, p->out);
+    push(-ended);
+}
+
+/* END-RUN ( code process -- ) ends the word in a process that has stopped, whatever it was doing.
+ * With a code, that is what it has thrown. */
+WORD(w_end_run)
+{
+    struct process *p = checked(pop());
+    cell code = pop();
+
+    if (code)
+        p->code = code;
+    p->finished = true;
+    p->state = PROCESS_FREE;
+}
+
+/* FINISH-PROCESS ( process -- j*x ) gets the results once it is finished, or throws its error. */
+WORD(w_finish_process)
+{
+    struct process *p = checked(pop());
+
+    if (!p->finished)
+        fail("the process has no results");
+    p->finished = false;
+    return_results(p->results, p->out, p->code);
+}
+
+/* A processor that runs processes needs its tables in the page tables of each. */
+void process_add_tables(struct process *p, const struct cpu_tables *tables)
+{
+    if (!space_has(p->space, tables))
+        space_map(p->space, tables, tables, cpu_tables_pages(), SPACE_KERNEL);
+}
+
+/* Any processor can call this. It returns when something interrupts the process. */
+void process_run_slice(struct process *p)
+{
+    p->exit = cpu_run_user_mode(&p->frame, p->space, true);
+    /* From then on, the first processor uses the rest, so the compiler must not move this up. */
+    __asm__ volatile("" : : : "memory");
+    p->state = PROCESS_STOPPED;
 }
 
 /* COPY-TO-PROCESS ( from to length process -- ), where TO is an address of the process.
