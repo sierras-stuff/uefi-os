@@ -68,3 +68,7 @@ variable job  0 job !
 
 \ Shows the Forth window, which is defined later.
 0 value show-forth-word
+
+\ Errors go to the transcript, where the last one is now on line 1. Leaves out the
+\ "error: " that it starts with.
+: last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;

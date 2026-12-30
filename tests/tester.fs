@@ -22,7 +22,7 @@ variable failures  variable tests  variable start  variable got  create saved 25
 
 \ The inner words of the desktop, the files and the editor are in lists of their own.
 \ LOOK-INSIDE goes there without becoming a part of the program that SAVE writes.
-file-words ui-words gui-words editor-words
+file-words ui-words gui-words editor-words explorer-words
 current-wordlist forth constant inner-words
 : look-inside definition-changes @ inner-words enter-wordlist definition-changes ! ;
 

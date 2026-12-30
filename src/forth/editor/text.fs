@@ -23,9 +23,7 @@ variable ed-top                          \ first visible line
 
 : say ( text length -- )
   64 min dup ed-status c!  ed-status 1+ swap move ;
-\ Errors go to the transcript, where the last one is now on line 1. Leave out
-\ the "error: " that it starts with.
-: say-error ( -- ) 1 transcript 7 - 0 max swap 7 + swap say ;
+: say-error ( -- ) last-error say ;
 
 \ Positions in the text
 

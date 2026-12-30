@@ -99,6 +99,18 @@ view "shared:my notes.txt"           a name with blanks needs quotes</pre>
 FAT disks can only be read, and QEMU does not notice files that you add while it runs. The folder can have up to
 500 MB. <code>make run SHARED=other</code> uses another one.</p>
 
+<h2 id="explorer">The file explorer</h2>
+<p>Choose Files in the menu. The window shows the files on your disk. Backspace or the button Up leads to the list of all
+disks, and from there to the others.</p>
+<table>
+<tr><th>To</th><th>Do this</th></tr>
+<tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open</td></tr>
+<tr><td>Go to the folder above</td><td>Backspace or Up</td></tr>
+<tr><td>Load a program</td><td>Run. This types <code>load</code> and the name in the Forth window</td></tr>
+<tr><td>Copy a file from a FAT disk to your disk</td><td>Copy</td></tr>
+<tr><td>Delete a file on your disk</td><td>Delete, twice. It cannot be brought back</td></tr>
+</table>
+
 <h2 id="wordlists">Putting words away</h2>
 <p>A larger program can keep its words in a <strong>wordlist</strong> of its own. Those inside can use each other
 and everything outside, but from outside only the exported ones are visible:</p>

@@ -34,8 +34,9 @@ create current-file max-path 1+ allot    \ what the program was saved as
   program-text nip to saved-length
   current! ." saved " program-text nip . ." bytes" ;
 
-: delete ( "name" -- )
-  file-name 2dup delete-file  current? if 0 current-file c! then ;
+: delete-program ( name length -- )
+  2dup delete-file  current? if 0 current-file c! then ;
+: delete ( "name" -- ) file-name delete-program ;
 
 \ Files may load other files. Only the outermost becomes part of the program,
 \ because it contains the commands that load the others.
