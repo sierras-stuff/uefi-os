@@ -31,7 +31,7 @@ create fx-command max-line allot
   loop fx-other c@ 0= abort" there is no other disk that can be changed" ;
 : (copy) ( -- )
   chosen-file fx-path c@ if
-    s" " in-folder copy-file  s" copied to your disk" fx-say
+    s" " in-folder copy-file  s" copied to the data disk" fx-say
   else
     find-other  fx-other count in-folder copy-file
     s" copied to " fx-file place-text  fx-other count 50 min fx-file append-text

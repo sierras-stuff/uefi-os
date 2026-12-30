@@ -76,7 +76,7 @@
 : save-choices ( -- text length ) s" Save|Don't save|Cancel" ;
 : program-ready? ( -- flag )
   program-changed? 0= if true exit then
-  s" Save what you defined at the prompt?"  current-file c@ 0=
+  s" Save what was defined at the prompt?"  current-file c@ 0=
   begin
     >r save-choices r> ask
     dup if nip nip 1 = exit then drop

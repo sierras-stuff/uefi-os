@@ -28,7 +28,7 @@ T{ s" 3:docs/letters" path? s" first.txt" shows -> true 0 }T
 key-backspace fx-key
 T{ s" 3:docs" path? -> true }T
 key-backspace fx-key key-backspace fx-key key-backspace fx-key
-T{ fx-disks? s" your disk" shows s" sixteen" shows 0> -> true 0 true }T
+T{ fx-disks? s" data disk" shows s" sixteen" shows 0> -> true 0 true }T
 s" sixteen" choose  key-enter fx-key
 T{ s" sixteen:" path? s" kind.txt" shows 0> -> true true }T
 go-to-disks 0 fx-select key-enter fx-key
@@ -50,7 +50,7 @@ T{ fx-selected fx-top @ -> 0 0 }T
 : status? ( text length -- flag ) fx-status count text= ;
 s" 2:" go-to  s" kind.txt" choose
 ' (copy) try
-T{ s" copied to your disk" status? s" kind.txt" file-exists? -> true true }T
+T{ s" copied to the data disk" status? s" kind.txt" file-exists? -> true true }T
 ' (copy) try
 \ expect: error: that file exists already
 s" docs" choose ' (copy) try
@@ -142,7 +142,7 @@ T{ s" quince" shows false false draw-with s" quince" shows 0< -> -1 false }T
 s" 2:" go-to s" lower.txt" choose
 : press-copy 340 fx-rows 20 * 40 + at false true draw-with false false draw-with ;
 press-copy
-T{ s" copied to your disk" status? s" lower.txt" file-exists? -> true true }T
+T{ s" copied to the data disk" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
 false canvas page
 

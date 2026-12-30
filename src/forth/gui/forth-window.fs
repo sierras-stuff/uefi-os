@@ -97,7 +97,7 @@ window: forth-frame
     focus command = if
       pass-typed  ui-key if ui-key command-key 0 to ui-key then
     then
-    s" Running. It gets what you type. Ctrl-C stops it."
+    s" Running. It gets the typed keys. Ctrl-C stops it."
     24 lines-height 32 + label
   else
     false begin                          \ until Enter, or there are no more

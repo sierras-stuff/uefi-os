@@ -259,7 +259,7 @@ def finish(image, state):
         return bring_back(image, state)
     except OSError as problem:
         say(f"cannot bring back the changes: {problem}")
-        say(f"They are in {image}. The next run tries again, unless you delete {state}")
+        say(f"They are in {image}. The next run tries again, unless {state} is deleted")
         return False
 
 

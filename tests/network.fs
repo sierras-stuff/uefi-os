@@ -12,7 +12,7 @@ hex cr $0a09004d .address decimal cr
 net-words
 T{ card-works network-task our-address -> false 0 0 }T
 network
-\ expect: our address   10.9.0.77
+\ expect: address       10.9.0.77
 \ expect: network mask  255.255.255.0
 \ expect: gateway       10.9.0.1
 \ expect: name server   10.9.0.1

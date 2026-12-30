@@ -92,7 +92,7 @@ forth
 look-inside
 cr may-stop? .
 2
-\ expect: Save what you defined at the prompt?
+\ expect: Save what was defined at the prompt?
 cr program-ready? .
 1tester
 1precious-file
@@ -157,7 +157,7 @@ char x dialog-with key-enter dialog-with
 T{ dialog-choice dialog-path count s" 2:docs/x" text= -> 0 true }T
 -1 to dialog-choice  dialog-name clear-field  key-backspace dialog-with
 T{ s" 2:" shown? -> true }T
-key-backspace dialog-with  s" your disk:" dialog-name set-field  0 to ui-key
+key-backspace dialog-with  s" data disk:" dialog-name set-field  0 to ui-key
 T{ dialog-list 4 cells + @ -> true }T
 key-page-up dialog-with key-enter dialog-with
 T{ s" " shown? dialog-list 4 cells + @ -> true false }T

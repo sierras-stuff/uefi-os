@@ -102,7 +102,7 @@ explorer-list load-list
   dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
 : list-disks ( -- )
   find-volumes
-  disk-size if s" your disk" disk-size sector-bytes * true add-entry then
+  disk-size if s" data disk" disk-size sector-bytes * true add-entry then
   volume-count 0 ?do
     i disk-name  volume-sectors @ sector-bytes * true add-entry
   loop ;
@@ -220,6 +220,6 @@ create fx-label 80 allot
 
 : fx-title ( -- text length )
   fx-disks? if s" Files: all disks" exit then
-  fx-path c@ 0= if s" Files: your disk" exit then
+  fx-path c@ 0= if s" Files: data disk" exit then
   s" Files: " fx-label place-text
   fx-path count 60 min fx-label append-text  fx-label count ;

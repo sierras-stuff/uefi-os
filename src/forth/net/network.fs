@@ -57,7 +57,7 @@
 : .place ( address text length -- ) cr type ?dup if .address else ." none" then ;
 : network ( -- )
   need-network
-  our-address s" our address   " .place  our-mask s" network mask  " .place
+  our-address s" address       " .place  our-mask s" network mask  " .place
   gateway     s" gateway       " .place  name-server s" name server   " .place
   cr ." network card  " our-mac .mac cr ;
 

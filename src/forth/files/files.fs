@@ -82,7 +82,7 @@
 
 : disks ( -- )
   alone find-volumes cr
-  disk-size if disk-size 2/ 8 .r ."  KiB  your disk" cr then
+  disk-size if disk-size 2/ 8 .r ."  KiB  data disk" cr then
   volume-count 0 ?do
     i volume!  volume-sectors @ 2/ 8 .r ."  KiB  " i 1+ 0 .r ." :"
     volume-name c@ if ."  or " volume-name count type ." :" then

@@ -77,7 +77,7 @@ $63825363 constant dhcp-mark
 : new-address ( -- )
   0 to our-address
   1000 3 0 do dup ask-for-address if drop unloop exit then 2* loop drop
-  true abort" the network gave us no address; see use-address" ;
+  true abort" the network gave no address; see use-address" ;
 : renew-address ( -- )
   uptime 60000 + to renew-at             \ when to try again if this fails
   random to dhcp-number  send-renewal

@@ -67,7 +67,7 @@ T{ press-system press-bar menu-open applications = press-bar menu-open -> true 0
 : unsaved ;
 cr started execute
 3
-\ expect: Save what you defined at the prompt?
+\ expect: Save what was defined at the prompt?
 \ expect: The system goes on.
 forth new
 look-inside

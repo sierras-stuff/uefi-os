@@ -18,7 +18,7 @@ PORTS = {
     4: "says nothing at all",
     5: "breaks the connection off after the first text",
     6: "has no room at first, and does not say when it has",
-    7: "sends everything back, and ends when we do",
+    7: "sends everything back, and ends when the OS does",
     8: "never ends",
     13: "sends a line and ends",
     19: "sends 100000 bytes and ends",
