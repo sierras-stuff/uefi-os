@@ -49,6 +49,8 @@ end-code
 <kbd>' double code-of dump</kbd>
 <var>14f6b0</var>: 48 8b 45 00 48 01 c0 48 89 45 00 c3 <var>cc cc cc cc</var> H.E.H..H.E..<var>....</var> ok
 </pre>
+<p>In the Forth window, with what <code>see</code> makes of the same bytes, it looks like this:</p>
+<p><img src="../doc/images/machine-code.png" width="1100" height="524" alt="The Forth window with the definition of double in assembly, its result for 21, the output of see, and a dump of its bytes"></p>
 <p>The instruction <code>add rax, rax</code> is <code>48 01 c0</code>. The three bytes have these meanings:</p>
 <table>
 <tr><th>Byte</th><th>Bits</th><th>Meaning</th></tr>

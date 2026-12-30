@@ -82,6 +82,8 @@ table with a number of 32 bits for each pixel, and <a href="../doc/words.html#sc
 </pre>
 <p>The line stays until something else is drawn there. Windows, letters and pictures are made of nothing but such numbers. <a href="../doc/words.html#screen-stride"><code>screen-stride</code></a> is the distance from one row to the
 next in pixels, which can be larger than the width.</p>
+<p>With a loop for the rows around the one for the columns, the same words fill an area. Here, the colour depends on the column:</p>
+<p><img src="../doc/images/pixels.png" width="1280" height="800" alt="The desktop with a bar below the Forth window that changes from red to blue, and the definitions of the words that have drawn it"></p>
 <p>The cache would be a problem here. If a register of a device were kept in the cache, reading it again would give the old value. So the page tables mark such addresses as not
 to be cached. <a href="../doc/words.html#map-device"><code>map-device</code></a> does that for a driver.</p>
 

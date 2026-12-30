@@ -10,6 +10,8 @@ web page viewer, an assembler and a disassembler. Its files are on a data disk w
 have attributes and are found by queries. It also reads and writes FAT disks, exchanges files with the folder
 `shared/` of the computer that runs QEMU, and supports UDP, TCP and DNS.
 
+![The desktop with the Forth window, a clock and the file explorer](doc/images/desktop.png)
+
 ## Building and running
 
 Requires GCC, GNU binutils, NASM, GNU make, Python 3, and QEMU with its bundled
@@ -42,6 +44,8 @@ The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of
 folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA disk.
 
 ## Lessons
+
+![A word in machine code: its definition, its result, and its bytes in memory](doc/images/machine-code.png)
 
 `learn/index.html` is the start of a course about how a computer works, with this OS as the example. It begins with bits, memory
 and the processor, and goes on with how an OS takes over the machine. The examples are typed in the Forth window. Open it
