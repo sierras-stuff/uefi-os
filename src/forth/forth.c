@@ -130,6 +130,9 @@ static struct word *latest_before;
 static uint8_t *here_before;
 static cell *sp_before;
 
+/* Whether to run the graphical desktop. If not, there is a text prompt. */
+cell in_desktop;
+
 /* The program: every line entered at a prompt that defined something. Lines of
  * a definition count only once it is finished. */
 char *program;
@@ -205,11 +208,11 @@ static void leave_graphics(void)
 }
 
 /* Call before printing an error. If nothing catches it, the text has to be
- * visible at the prompt. */
+ * visible at the prompt. The desktop shows it in a window. */
 static void begin_error(void)
 {
     error_place = source + source_position;
-    if (!catcher)
+    if (!catcher && !in_desktop)
         leave_graphics();
     kprintf("\n");
 }
@@ -813,12 +816,17 @@ static _Noreturn void prompt(void)
     }
 }
 
+#define RUN(command) evaluate(command, sizeof(command) - 1)
+
+/* Goes on after an error that nothing caught. */
 static _Noreturn void restart(void)
 {
-    leave_graphics();
     sp = stack_base;
     rp = return_base;
     ip = NULL;
+    if (in_desktop)
+        RUN("run-desktop");
+    leave_graphics();
     prompt();
 }
 
@@ -865,8 +873,9 @@ void forth_start(const struct boot_info *info)
 
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
-    kprintf("\nForth is ready. Type words for a list of commands, or gui.\n");
-    static const char startup[] = "run-startup";
-    evaluate(startup, sizeof(startup) - 1);
+    kprintf("\nForth is ready. Type words for a list of commands.\n");
+    RUN("run-startup");
+    RUN("start-desktop");       /* Returns if there is no screen. */
+    leave_graphics();
     prompt();
 }

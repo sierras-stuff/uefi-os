@@ -239,7 +239,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
     if (recover(f, address))
         return;
 
-    console_capture(false);
+    console_show_report();
     kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
             f->vector, exception_name(f->vector), f->error);
 

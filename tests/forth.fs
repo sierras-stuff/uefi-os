@@ -330,8 +330,15 @@ new
 : from-window 77 ;
 save window-file
 T{ program-changed? -> false }T
-close-ui
+console
 T{ canvas? ui-running depth start @ - -> false false 2 }T
+
+\ Leaving the interface is not leaving the desktop, but CONSOLE is.
+gui
+close-ui
+T{ in-desktop @ canvas? ui-running -> true true true }T
+console
+T{ in-desktop @ canvas? -> 0 false }T
 
 \ Files
 : text$ s" The quick brown fox" ;

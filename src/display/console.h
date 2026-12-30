@@ -12,6 +12,10 @@ void console_init(const struct framebuffer *fb);
  * serial port still gets a copy. */
 void console_capture(bool on);
 
+/* Clears the screen for the report of a problem that stops the kernel, unless
+ * it shows text already. */
+void console_show_report(void);
+
 void console_put(char c);
 
 /* Removes the last character. */

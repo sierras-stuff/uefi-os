@@ -3,9 +3,10 @@
 A small x86-64 operating system that boots through UEFI, written in C and NASM
 as a learning project.
 
-It takes over the machine from the firmware and starts a Forth system, which is
-both its command line and its programming language. You can type on the keyboard
-or, through the serial port, in the terminal that started QEMU.
+It takes over the machine from the firmware and starts a graphical desktop with a
+Forth system, which is both its command line and its programming language. You can
+type on the keyboard or, through the serial port, in the terminal that started
+QEMU.
 
 ## Building and running
 
@@ -54,7 +55,8 @@ those lines to a file, and `load` runs them again, for example after a restart.
 | `new` | Start an empty program. Words already defined keep working |
 | `files`, `view name`, `delete name` | List, show and delete files |
 
-A file called `startup` runs by itself when the OS starts. To protect your work,
+A file called `startup` runs by itself when the OS starts. It can open windows
+with `open-window` or `edit`. To protect your work,
 `save` refuses to replace a file that you did not load or save before.
 
 Lines that only change something, such as `5 count !`, are not saved, so put them
@@ -68,7 +70,7 @@ in a definition if a program needs them. `read-file` and `write-file` in
 ### Editing files
 
 `edit name` opens a file in an editor window, or starts a new one. It also works
-at the text prompt, where it starts the GUI. `edit` alone goes back to the file
+at the text prompt, where it starts the desktop. `edit` alone goes back to the file
 that is open.
 
 | Key | |
@@ -78,7 +80,7 @@ that is open.
 | Ctrl-W | Switch between the editor and the Forth window |
 | Arrows, Home, End, Page Up, Page Down | Move |
 
-The editor keeps its text when its window or the GUI is closed. `discard` goes
+The editor keeps its text when its window is closed. `discard` goes
 back to what is in the file, and `edit-as name` continues under another name. If
 the file changes elsewhere while you edit it, the editor does not overwrite it.
 
@@ -150,10 +152,15 @@ of the OS.
 
 ## Graphics
 
-Type `gui` for a desktop with the same Forth in a window. Up and Down recall
-earlier lines, the wheel, the scroll bar and Page Up and Page
-Down scroll, and Esc returns to the text prompt.
-An error in a window closes that window and nothing else.
+The OS starts with a desktop that has Forth in a window. Up and Down recall
+earlier lines, and the wheel, the scroll bar, Page Up and Page Down scroll. If you
+close the window, a button at the top left brings it back. An error in a window
+closes that window and nothing else.
+
+`console` leaves the desktop for a text prompt on the whole screen, and `gui`
+returns to it. The prompt also takes over by itself, on the serial port, if there
+is no usable display. Messages from starting up are at the top of the Forth
+window. If the kernel crashes, the report fills the screen.
 
 Type `ui-demo` for an example of what the words in `src/forth/ui.fs` can do. If
 the mouse does not move the pointer, click in the QEMU window first; Ctrl-Alt-G
@@ -173,8 +180,9 @@ variable count
 ' counter run-ui
 ```
 
-Close it with Esc or the x in its title. In the GUI, use `' counter open-window`
-instead, and it appears next to the Forth window. Lines there can be up to 200
+This takes up the whole screen until you close it with Esc or the x in its title.
+With `' counter open-window` it gets a window on the desktop instead. Lines in the
+Forth window can be up to 200
 characters long; definitions can span several.
 
 | Widgets | |
@@ -237,7 +245,8 @@ The loader and the kernel are one EFI program.
 4. The kernel starts the console, installs its own segment and interrupt tables
    (`src/cpu/cpu.c`), sets up the page allocator (`src/memory/memory.c`), and
    switches to its own page tables (`src/memory/paging.c`).
-5. It starts the timer and input drivers, and then Forth (`src/forth/forth.c`).
+5. It starts the timer and input drivers, and then Forth (`src/forth/forth.c`),
+   which runs the file `startup`, if there is one, and shows the desktop.
 
 GNU ld is not used to write EFI files directly. The build links a
 position-independent ELF file laid out by `linker.ld`, and `objcopy` converts
@@ -292,7 +301,7 @@ file.
   still crash the kernel, if that address is one the kernel uses.
 - Only PS/2 keyboards, with a US layout, and PS/2 mice work. There is no USB
   support.
-- The GUI waits while a command runs, and shows its output when it is done.
+- The desktop waits while a command runs, and shows its output when it is done.
   Commands that wait for a key do not show anything while they do.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

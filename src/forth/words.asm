@@ -40,7 +40,7 @@ extern forth_sp, forth_rp, forth_ip, stack_base
 extern latest, here, dictionary_end, code_here
 extern compiling, base, definition_changes, display
 extern source, source_length, source_position, error_place
-extern program, program_length, program_finished, line_is_in_program
+extern in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in forth.c
 extern check_interrupted, fail, throw, allot, align_here, comma
@@ -1239,6 +1239,8 @@ CODE "transcript-width", transcript_width
 END_CODE
 
 ; ---- Graphics
+
+ADDRESS "in-desktop", in_desktop, in_desktop
 
 CODE "canvas?", canvas_question
     ccall graphics_canvas_in_use

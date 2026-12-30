@@ -21,7 +21,7 @@ enum {
 
 static struct framebuffer fb;
 static uint32_t columns, rows, column, row;
-static bool capturing;
+static bool capturing = true;   /* The graphical desktop comes first. */
 
 /* What is on screen. Scrolling compares against this instead of reading the
  * framebuffer, which is very slow on real hardware. */
@@ -88,6 +88,14 @@ void console_capture(bool on)
     capturing = on;
 }
 
+void console_show_report(void)
+{
+    if (!capturing)
+        return;
+    capturing = false;
+    console_clear();
+}
+
 void console_erase(void)
 {
     serial_put('\b');
@@ -137,10 +145,12 @@ void console_init(const struct framebuffer *framebuffer)
     fb = *framebuffer;
     if (!fb.pixels)
         return;
+    capturing = false;          /* to clear the screen, not the transcript */
+    console_clear();
+    capturing = true;
     columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;
     rows = fb.height / LINE_HEIGHT < MAX_ROWS ? fb.height / LINE_HEIGHT
                                               : MAX_ROWS;
-    console_clear();
 }
 
 static void put_number(uint64_t value, bool negative, unsigned base,
@@ -233,7 +243,7 @@ done:
 
 void panic(const char *message)
 {
-    capturing = false;
+    console_show_report();
     kprintf("\n*** Kernel panic: %s\nSystem halted.\n", message);
     cpu_halt();
 }

@@ -51,11 +51,19 @@ create apps max-apps cells allot
   then
   raised 0< 0= if raised app @ raised remove-app add-app then ;
 
+\ Without this button, there would be no way back to a closed Forth window.
+0 value forth-word                       \ draws the window
+0 value show-forth-word
+: forth-closed? ( -- flag ) forth-word opened? 0= ;
+: forth-button ( -- )
+  s" Forth" 20 20 120 40 button if show-forth-word execute then ;
+
+false value desktop-works                \ whether it was drawn since it started
 : draw-desktop ( -- )
+  forth-closed? if forth-button then
   0 to app-index  -1 to raised
   begin app-index app-count < while app-index run-app repeat
-  raise-app
-  app-count 0= if close-ui then ;
+  raise-app  true to desktop-works ;
 
 \ Command history
 
@@ -145,8 +153,42 @@ window: forth-frame
 
 : show-forth ( -- ) ['] forth-window show-window  command to focus ;
 
-: desktop ( -- ) true capture  ['] draw-desktop run-ui ;
+' forth-window to forth-word
+' show-forth to show-forth-word
+' draw-desktop to desktop-word
+
+\ Shows the desktop until CONSOLE. An error that nothing caught, or Ctrl-C, ends
+\ RUN-UI, and then forth.c calls this again. If the desktop itself is what fails,
+\ only the text prompt is left.
+: run-desktop ( -- )
+  begin in-desktop @ while
+    desktop-works if
+      false to desktop-works  0 to ui-word  false to ui-running
+      true capture  ['] draw-desktop run-ui
+    else
+      false in-desktop !  ." The desktop does not work." cr
+    then
+  repeat
+  no-window
+  false capture false canvas page
+  ." Type gui to return to the desktop." cr ;
+
+\ While the file STARTUP runs, GUI and EDIT only prepare the windows.
+true value starting
+: enter-desktop ( -- )
+  starting if exit then
+  screen 0= abort" there is no screen"
+  true in-desktop !  true to desktop-works  run-desktop ;
 
 : gui ( -- )
-  canvas? if ." The GUI is already running." cr exit then
-  show-forth desktop ;
+  in-desktop @ if ." The GUI is already running." cr exit then
+  show-forth enter-desktop ;
+
+: start-desktop ( -- )
+  false to starting
+  screen 0= if exit then
+  raise-word if ['] forth-window open-window else show-forth then
+  enter-desktop ;
+
+\ Leaves the desktop for a text prompt on the whole screen.
+: console ( -- ) false in-desktop ! close-ui ;

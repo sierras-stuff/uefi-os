@@ -84,6 +84,11 @@ false value mouse-released               \ came up since the last frame
   then
   r> mouse-pressed or mouse-released or wheel or ;
 
+\ Makes positions count from the corner of the screen again.
+: no-window ( -- )
+  0 to origin-x  0 to origin-y
+  0 to current-window  0 to top-window  0 to press-window ;
+
 \ Questions about the current rectangle
 
 : hover?   ( -- flag )
@@ -113,12 +118,14 @@ false value closed                       \ the x of a window was clicked
   show ;
 
 \ Draws after every input, once more to show what the input changed, and ten
-\ times a second for interfaces that change by themselves. Esc closes it.
+\ times a second for interfaces that change by themselves. Esc closes it, except
+\ for the desktop.
+0 value desktop-word
 : ui-frame ( -- )
   key? if key else 0 then to ui-key
   read-mouse ui-key or if 2 to frames-due then
   uptime last-frame - 100 >= if frames-due 1 max to frames-due then
-  ui-key 27 = if close-ui then
+  ui-key 27 = ui-word desktop-word <> and if close-ui then
   frames-due if
     -1 +to frames-due uptime to last-frame draw-ui
   else 1 ms then ;

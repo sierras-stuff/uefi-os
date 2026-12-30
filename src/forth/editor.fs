@@ -225,9 +225,9 @@ create ed-title max-name 20 + allot
   parse-name dup if ed-open else
     2drop ed-name c@ 0= abort" which file? type edit and its name"
   then
-  canvas? if show-editor else
-    ['] forth-window open-window show-editor desktop
-  then ;
+  ['] forth-window in-desktop @ if drop else open-window then
+  show-editor
+  in-desktop @ 0= if enter-desktop then ;
 
 : discard ( -- ) \ goes back to what is in the file
   ed-name c@ 0= abort" there is nothing in the editor"

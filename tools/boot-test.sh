@@ -22,6 +22,9 @@ wait_for() {
 
 type_tests() {
     wait_for '^Forth is ready' || return
+    # The desktop comes first. The tests are for the text prompt.
+    printf 'cr ." starts with the desktop:" canvas? .\n'
+    printf 'console\n'
     cat "$tests"
     wait_for '^[0-9]* tests passed\|TESTS FAILED' || return
     # Ctrl-C has to stop an endless loop.
@@ -37,6 +40,12 @@ type_tests() {
     printf '\003'
     printf 'cr ." and again"\n'
     wait_for '^and again' || return
+    # Ctrl-C in the desktop does not end it.
+    printf 'gui\n'
+    sleep 0.5
+    printf '\033\003'
+    sleep 0.5
+    printf 'cr ." the desktop is still there:" canvas? .\n'
     printf 'new\nshutdown\n'
 }
 
@@ -75,7 +84,9 @@ run() {
         fail "there were unexpected errors: $(grep '^error: ' "$log")"
     wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
 
+    wait_for '^starts with the desktop:-1' || fail "it did not start the desktop"
     wait_for '^and again' || fail "Ctrl-C did not stop machine code"
+    wait_for '^the desktop is still there:-1' || fail "Ctrl-C ended the desktop"
 
     # QEMU ends by itself when the OS turns the computer off.
     (sleep 10; kill "$qemu") >/dev/null 2>&1 &
