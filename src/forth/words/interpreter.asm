@@ -195,10 +195,3 @@ run_wordlist:
     mov rdi, [rdi + WORD_BODY]
     ccall enter_wordlist
     ret
-
-run_does:
-    rpush rbx
-    mov rbx, [rdi + WORD_DOES]
-    add rdi, WORD_BODY
-    dpush rdi
-    ret

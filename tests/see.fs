@@ -88,6 +88,10 @@ code see18 db $0f, $20, $0d, $00, $c3 end-code  see see18
 
 \ Words that cannot be shown
 see catch
-\ expect: \ catch is written in C. See src/forth.
+\ expect: c-word: catch w_catch
+see :
+\ expect: \ : is written in C. See src/forth.
+see j
+\ expect:   mov rax, [r12+16]               ; 498b442410
 see not-a-word
 \ expect: error: not-a-word is not defined

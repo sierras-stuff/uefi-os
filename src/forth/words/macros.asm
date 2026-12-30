@@ -10,11 +10,9 @@ HAS_OPERAND     equ 64
 WORD_CODE       equ 8           ; offsets in struct word
 WORD_DOES       equ 16
 WORD_BODY       equ 40
-WORDLIST_LATEST equ 0           ; offsets in struct wordlist
 TASK_SP         equ 0           ; offsets in struct task
 TASK_RP         equ 8
 TASK_IP         equ 16
-TASK_LIST       equ 72
 TASK_ALONE      equ 96
 TASK_UNDISTURBED equ 120
 
@@ -51,6 +49,12 @@ EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_h
 EXTERN compile_word, enter_wordlist, next_wordlist, free_code_blocks, catch_replace_wordlist
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print
+
+; Functions that are words, see C-WORD: in kernel.fs
+EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
+EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
+EXTERN w_new_process, w_end_process, w_run_process, w_copy_to_process, w_copy_from_process
+EXTERN w_process_pages, w_free_process_pages
 
 ; Functions elsewhere in the kernel
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase
@@ -141,7 +145,8 @@ align 16
 do_%2:
 %endmacro
 
-; CWORD name, function[, flags] defines a word that is written in C.
+; CWORD name, function[, flags] defines a word that is written in C, like C-WORD: in kernel.fs,
+; for the few that are needed before it, or by C itself.
 %macro CWORD 2-3 0
     extern %2
     HEADER %1, %2, %3, run_c, %2

@@ -46,11 +46,9 @@ last_built_in: dq previous
     NAME run_function
     NAME run_test
     NAME run_user
-    NAME run_in_kernel
     NAME run_definition
     NAME run_constant
     NAME run_created
-    NAME run_does
     NAME run_wordlist
     NAME run_offset
     NAME run_part

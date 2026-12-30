@@ -50,9 +50,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   device decides them. Network messages are written with the `put-` words of `net/messages.fs`, under `alone`.
   Names that lead to values or words are lists (`names:`, `system/names.fs`), as for HTML tags. Menus are lists of `items:`.
 - A word for a function in C is one line, `1 procedure: emit console_put`, in `system/functions.fs`, or in `kernel.fs`
-  if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `CWORD` only
-  for C that works with the stacks itself. Assembly goes in `system/code-words.fs`, and in `words/` only what
-  is needed before the assembler.
+  if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `c-word:`
+  for C that works with the stacks itself. Assembly goes in `system/code-words.fs`, with `inner` if it uses `rbx`, `r12`
+  or `r15`, and in `words/` only what is needed before the assembler.
 - `kernel.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.

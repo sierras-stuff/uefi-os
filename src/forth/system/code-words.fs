@@ -1,5 +1,12 @@
 \ Words in machine code that only the files after the assembler need. The registers are explained
 \ in words.asm: rbp points to the last item, and all but rbx, r12 and r15 can be changed.
+\
+\ RUN-DIRECTLY, at the end, makes them the same as the words that the kernel has from the start.
+\ They run without RUN_USER, which saves the registers of the interpreter. That is faster, and
+\ those that say INNER work with these registers. Other machine code cannot call them, because
+\ it may have changed the registers.
+
+: inner ( -- ) newest >flags dup l@ code-flag xor swap l! ;
 
 \ ---- Arithmetic
 
@@ -110,6 +117,76 @@ code net-l! ( n address -- )
   ret
 end-code
 
+\ ---- The other two stacks, without what these words add
+
+code rp@ ( -- address )
+  dpush r12
+  ret
+end-code inner compile-only
+code kernel-sp ( -- address )
+  lea rax, [rsp + 8]
+  dpush rax
+  ret
+end-code
+
+\ The index of the loop around this one. The return stack has the index and limit of both.
+code j ( -- n )
+  mov rax, [r12 + 16]
+  dpush rax
+  ret
+end-code inner compile-only
+
+\ ---- DOES>
+
+\ What the words do that it makes: like a definition, but with the address of their data
+code (run-does)
+  lea r12, [r12 - 8]
+  mov [r12], rbx
+  mov rbx, [rdi + 16]                    ; what follows DOES>
+  add rdi, 40
+  dpush rdi
+  ret
+end-code inner
+' (run-does) machine-code constant run-does
+run-does kinds 4 cells + !
+
+\ Ends the definition that contains it, and lets the newest word do the rest of that.
+kernel' task constant task-variable
+code (does>)
+  mov rax, [task-variable]
+  mov rax, [rax + 72]                    ; its wordlist
+  mov rax, [rax]                         ; the newest word there
+  mov rcx, run-does
+  mov [rax + 8], rcx
+  mov [rax + 16], rbx
+  mov rbx, [r12]
+  lea r12, [r12 + 8]
+  ret
+end-code inner compile-only
+
+\ Forgets named values. r15 points above them, to the r15 of the caller.
+code (drop-locals)
+  mov r12, r15
+  mov r15, [r12]
+  lea r12, [r12 + 8]
+  ret
+end-code inner compile-only
+
+\ What follows can have names of its own.
+: does> ( -- )
+  (locals-names) @ if postpone (drop-locals) then  0 (locals-names) !
+  postpone (does>) ; immediate compile-only
+
+\ ---- Processes
+
+\ In a process, the words that the kernel has to carry out have this as their code. The
+\ address of the word is in rdi, and the kernel finds the numbers for it with rbp.
+code (in-kernel)
+  int 48                                 ; VECTOR_CALL in cpu.h
+  ret
+end-code inner
+' (in-kernel) machine-code constant runs-in-kernel
+
 \ ---- Hardware
 
 \ Registers of devices that are not in memory but at ports, for 8 and 16 bits
@@ -149,5 +226,12 @@ code cycles ( -- n )
   ret
 end-code
 
+\ Not (RUN-DOES), which is only code: with that as its own, it would look made by DOES>.
+: run-directly ( -- )
+  newest begin dup while
+    dup word-kind 1 = over ['] (run-does) <> and if dup machine-code over >code ! then @
+  repeat drop ;
+run-directly
+public rp@ kernel-sp j does> (does>) (drop-locals) runs-in-kernel
 public */mod */ count-char checksum next-pointer net-w@ net-w! net-l@ net-l!
 public port-c@ port-c! port-w@ port-w! cycles

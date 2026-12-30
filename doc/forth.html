@@ -120,7 +120,7 @@ be a number, which goes on the stack.</p>
 <tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
 <tr><td>Part of a structure</td><td><a href="source/src/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, <a href="source/src/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a></td><td>Adds its offset to the address on the stack, or to the one in a value</td></tr>
 <tr><td>Made with <code>table:</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a></td><td>Turns the number on the stack into the address of that structure</td></tr>
-<tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_does"><code>run_does</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
+<tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/forth/system/code-words.fs.html#%28run-does%29"><code>(run-does)</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
 <tr><td>Written in C, and works with the stacks itself</td><td><a href="source/src/forth/words/interpreter.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds them, and calls the function</td></tr>
 <tr><td>Made with <code>procedure:</code>, <code>function:</code> or <code>test:</code></td><td><a href="source/src/forth/words/interpreter.asm.html#run_procedure"><code>run_procedure</code></a>, <a href="source/src/forth/words/interpreter.asm.html#run_function"><code>run_function</code></a>, <a href="source/src/forth/words/interpreter.asm.html#run_test"><code>run_test</code></a></td><td>Takes items from the stack, calls a function in C with them, and puts its result there</td></tr>
 </table>
@@ -133,7 +133,8 @@ number of items it takes, its name, and that of the function:</p>
 <pre>1 procedure: emit console_put           \ no result
 2 function: map-device map_device       \ a number
 0 test: typed? input_ready              \ true or false</pre>
-<p><a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> has these words, and those that are needed to read the disk. <a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a> has the others.
+<p>Functions that work with the stacks themselves, such as that of <code>catch</code>, are made into words with <a href="words.html#c-word:"><code>c-word:</code></a>.
+<a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> has these words, and those that are needed to read the disk. <a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a> has the others.
 <a href="words.html#kernel'"><code>kernel'</code></a> finds the function in a list of names, to which <a href="source/src/forth/words/macros.asm.html#EXTERN"><code>EXTERN</code></a> in assembly adds
 them. A function that has a second result writes it to an address, which can be that of an item on the stack
 (<a href="source/src/forth/kernel.fs.html#parse"><code>parse</code></a>).</p>
@@ -193,7 +194,8 @@ The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> p
 <li>Assembly, for the inner interpreter and the small words that nearly every definition uses: moving items, arithmetic, memory, jumps. In Forth they would be impossible, or a good deal slower. They are in the folder <code>src/forth/words/</code>, a file for each topic, which
 <a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a> puts together. Macros such as <a href="source/src/forth/words/macros.asm.html#CODE"><code>CODE</code></a> create the
 dictionary entries when the kernel is built. Words in assembly that are not needed until the assembler is there are in
-<a href="source/src/forth/system/code-words.fs.html"><code>src/forth/system/code-words.fs</code></a>, written with <code>code</code>.</li>
+<a href="source/src/forth/system/code-words.fs.html"><code>src/forth/system/code-words.fs</code></a>, written with <code>code</code>. There,
+<a href="source/src/forth/system/code-words.fs.html#run-directly"><code>run-directly</code></a> makes them equal to the others: without <code>run_user</code> they are as fast, and can use the interpreter's registers.</li>
 <li>C, for what has to be there before anything in Forth can run, or while it cannot, such as
 <a href="source/src/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/errors.c.html#w_catch"><code>catch</code></a>: <a href="source/src/forth/dictionary.c.html"><code>src/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/forth/wordlists.c.html"><code>src/forth/wordlists.c</code></a> enters
 wordlists, <a href="source/src/forth/locals.c.html"><code>src/forth/locals.c</code></a> has the named values, <a href="source/src/forth/code.c.html"><code>src/forth/code.c</code></a> the memory for machine code, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, <a href="source/src/forth/task.c.html"><code>src/forth/task.c</code></a> switches between tasks, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer

@@ -291,6 +291,7 @@ $b8 $bf shows mov     reg-number
 $c0 $c1 decoded-by shift-group
 $c6 $c7 shows mov     place-number
 $d0 $d3 decoded-by shift-group
+$cd $cd shows int     one-byte
 $e0 $e0 shows loopne  near
 $e1 $e1 shows loope   near
 $e2 $e2 shows loop    near

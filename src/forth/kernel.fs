@@ -96,7 +96,8 @@
 104 (task-part:) leaves                    \ of DO and LEAVE
 112 (task-part:) loading                   \ whether a file is running
 184 (task-part:) defining                  \ whether it is between : and ;
-192 (task-part:) number-buffer             \ for numbers.fs
+192 (task-part:) (locals-names)            \ what { has read in this definition
+200 (task-part:) number-buffer             \ for numbers.fs
 : source        ( -- text length ) (source-text) @ (source-length) @ ;
 : error-place   ( -- address ) (error-place-variable) @ ;
 : depth         ( -- n ) sp@ (stack-base) @ swap - 8 / ;
@@ -113,6 +114,18 @@
 : recurse       newest , ; immediate compile-only
 1 procedure: enter-wordlist enter_wordlist
 1 function: next-wordlist next_wordlist  \ goes through all. 0 is the start and the end
+
+\ Words in C that work with the stacks themselves
+
+: c-word:       ( "name" "function" -- ) [kernel'] run_c (create) kernel' newest 16 + ! ;
+c-word: { w_locals  immediate compile-only
+c-word: find-local w_find_local
+c-word: start-code w_start_code
+c-word: finish-code w_finish_code
+c-word: evaluate w_evaluate
+c-word: catch w_catch
+c-word: throw w_throw
+c-word: error w_error
 
 \ Errors
 

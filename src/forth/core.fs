@@ -55,6 +55,7 @@
 : chars   ;
 : char+   1+ ;
 : count   ( address -- address+1 length ) dup 1+ swap c@ ;
+: invert  -1 xor ;
 : erase   0 fill ;
 : place-text ( text length address -- ) \ for COUNT to get back
   2dup c! 1+ swap move ;

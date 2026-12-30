@@ -44,11 +44,6 @@ BINARY "and", and, and
 BINARY "or", or, or
 BINARY "xor", xor, xor
 
-CODE "invert", invert
-    not qword [rbp]
-    ret
-END_CODE
-
 ; The CPU uses only six bits of the count.
 %macro SHIFT 3                  ; name, label, instruction
 CODE %1, %2

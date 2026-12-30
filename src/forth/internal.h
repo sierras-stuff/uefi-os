@@ -88,8 +88,7 @@ extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
 extern struct word word_exit, word_literal_run, word_string_run, word_w_report,
                    word_leave_process, word_w_go_on, word_locals_run, word_exit_locals,
-                   word_drop_locals, word_does_run, word_local_run, word_alone,
-                   word_undisturbed;
+                   word_local_run, word_alone, word_undisturbed;
 extern struct word *const last_built_in;
 
 /* ---- The state of the interpreter, and forth.c */
@@ -128,6 +127,7 @@ struct task {
     uint64_t *kernel_sp;        /* While it is not running */
     uint8_t *stack_guard, *stack_top;   /* The kernel stack */
     cell defining;              /* Whether it is between : and ; */
+    struct locals *locals;      /* The names of its values, or NULL */
     char number[NUMBER_ROOM];   /* For numbers.fs */
 
     /* Forth does not use what follows. */
@@ -140,7 +140,6 @@ struct task {
     struct word *latest_before;
     uint8_t *here_before;
     cell *sp_before;
-    struct locals *locals;      /* The names of its values, or NULL */
 };
 extern struct task *task;       /* The one that is running */
 extern struct task main_task;   /* The one that runs what the user enters */
@@ -173,7 +172,8 @@ _Static_assert(offsetof(struct task, kernel_sp) == 160, "layout");
 _Static_assert(offsetof(struct task, stack_guard) == 168, "layout");
 _Static_assert(offsetof(struct task, stack_top) == 176, "layout");
 _Static_assert(offsetof(struct task, defining) == 184, "layout");
-_Static_assert(offsetof(struct task, number) == 192, "layout");
+_Static_assert(offsetof(struct task, locals) == 192, "layout");
+_Static_assert(offsetof(struct task, number) == 200, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */

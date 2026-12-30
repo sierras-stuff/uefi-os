@@ -61,9 +61,7 @@ CODE "text=", text_equal        ; text length text length -- flag
 END_CODE
 
 CWORD "error-about", w_error_about
-CWORD "error", w_error
 
-CWORD "evaluate", w_evaluate
 
 CODE "scan", scan               ; text length char -- text length
     dpop rax
@@ -83,5 +81,3 @@ CODE "scan", scan               ; text length char -- text length
     ret
 END_CODE
 
-CWORD "catch", w_catch
-CWORD "throw", w_throw

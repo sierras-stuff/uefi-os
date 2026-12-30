@@ -32,13 +32,11 @@
   ." <" base @ decimal depth 1- 0 .r base ! ." > "
   depth 0 ?do depth i - 1- pick . loop ;
 
+: dump-line ( address -- ) \ 16 bytes, as numbers and as characters
+  cr dup 0 u.r ." : "
+  16 0 do dup i + c@ dup 16 < if ." 0" then 0 u.r space loop
+  16 0 do dup i + c@ dup printable? 0= if drop [char] . then emit loop drop ;
 : dump ( address length -- )
-  base @ >r hex
-  bounds ?do
-    cr i 0 u.r ." : "
-    16 0 do i j + c@ dup 16 < if ." 0" then 0 u.r space loop
-    16 0 do i j + c@ dup printable? 0= if drop [char] . then emit loop
-  16 +loop
-  r> base ! ;
+  base @ >r hex  bounds ?do i dump-line 16 +loop  r> base ! ;
 
 public n>text . u. .r u.r ? .s dump

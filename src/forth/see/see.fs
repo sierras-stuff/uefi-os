@@ -10,6 +10,11 @@
   xt >body cell+ @ n>text out  bl out-char  text length out  bl out-char  xt word-name out
   xt >body @ kernel-name if bl out-char out then  xt out-flags ;
 
+: see-c-word { xt -- } \ C code works with the stacks itself
+  clear-text
+  xt >does @ kernel-name if
+    s" c-word: " out  xt word-name out  bl out-char out  xt out-flags exit then
+  s" \ " out  xt word-name out  s"  is written in C. See src/forth." out ;
 : see-word ( xt -- ) \ leaves the result in SEE-TEXT
   dup word-kind case
     kind-built-in of see-code endof
@@ -36,8 +41,7 @@
     kind-test      of s" test:" see-function endof
     kind-wordlist of clear-text
       s" wordlist " out word-name out endof
-    drop clear-text s" \ " out word-name out
-    s"  is written in C. See src/forth." out 0
+    drop see-c-word 0
   endcase ;
 
 \ For FORGET, an address that stays here would count as a use of the word.

@@ -19,7 +19,7 @@
  8 constant size-shift
 : word-size  ( word -- n ) word-flags size-shift rshift ;
 : set-flags  ( flags word -- ) >flags dup l@ rot or swap l! ;
-: code-word? ( word -- flag ) word-kind 1 = ;            \ made with CODE
+: code-word? ( word -- flag ) word-kind 1 = ;            \ made with CODE by a user
 
 : first-forgotten ( -- list | 0 ) root-list list-sibling @ ;
 : in-list? ( address list -- flag ) dup list-end @ within ;
@@ -102,12 +102,8 @@ false value found                        \ a word that has yet to be searched
 : search-distance ( address -- )
   dup signed-l@ + 4 +
   dup check-both  dup 1+ check-both  dup 2 + check-both  4 + check-both ;
-\ Instructions often look like addresses by chance: "mov rcx, [rbp]" is $4d8b48. So those of
-\ code-words.fs are left out. They were there before this file, and need nothing.
-here constant ours-end
-: ours? ( word -- flag ) system-list ours-end within ;
 : search-code ( word -- )
-  dup code-word? 0= over ours? or if drop exit then
+  dup code-word? 0= if drop exit then
   dup >body @ swap >does @ over + over { place end start }
   begin place 4 + end u> 0= while
     place 8 + end u> 0= if place @ check-both then

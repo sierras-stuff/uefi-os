@@ -79,7 +79,7 @@ TAKES_NAME = {"shown-as:", "kernel'", "[kernel']", ":", "'", "[']", "[char]", "c
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
            "buffer:", "code", "wordlist", "table:", "offset:", "part-of:", "c:", "w:", "l:",
            "cell:", "bytes:", "end-structure", "names:", "items:", "register:", "tcp:", "volume-cell:",
-           "procedure:", "function:", "test:", "(task-part:)"}
+           "procedure:", "function:", "test:", "c-word:", "(task-part:)"}
 TAKES_NAME |= DEFINES
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
 

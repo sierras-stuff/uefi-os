@@ -43,6 +43,11 @@ kernel' in_desktop constant in-desktop
 0 function: mouse-wheel mouse_wheel
 
 \ Tasks
+c-word: start-task w_start_task
+c-word: pause w_pause
+c-word: stop-task w_stop_task
+c-word: wait-turn w_wait_turn
+c-word: check-stop w_check_stop
 kernel' main_task constant first-task
 kernel' key_task constant key-task
 kernel' ui_task constant ui-task
@@ -51,7 +56,13 @@ kernel' input_takes_control_c constant takes-ctrl-c
 \ Processes
 kernel' call_handler constant call-handler
 kernel' first_process constant first-process
-kernel' run_in_kernel constant runs-in-kernel
+c-word: new-process w_new_process
+c-word: end-process w_end_process
+c-word: run-process w_run_process
+c-word: copy-to-process w_copy_to_process
+c-word: copy-from-process w_copy_from_process
+c-word: process-pages w_process_pages
+c-word: free-process-pages w_free_process_pages
 
 \ Memory for machine code, and what FORGET needs
 kernel' code_area @ constant code-area
@@ -74,6 +85,8 @@ kernel' program_finished constant program-finished
 public typed? take-typed show-cursor capture page erase-char transcript transcript-lines
 public transcript-width screen screen-width screen-height screen-stride canvas? canvas box
 public draw-text show pixel in-desktop mouse mouse-wheel first-task key-task ui-task takes-ctrl-c
-public call-handler first-process runs-in-kernel code-area code-area-size code-origin
+public start-task pause stop-task wait-turn check-stop new-process end-process run-process
+public copy-to-process copy-from-process process-pages free-process-pages
+public call-handler first-process code-area code-area-size code-origin
 public free-code-blocks replace-in-catch pages-free program-length program-finished acpi-table
 public text>n (reboot)

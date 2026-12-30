@@ -1,10 +1,5 @@
 ; Tasks. Most of the work is done by task.c, and the rest by system/tasks.fs.
 
-CWORD "start-task", w_start_task
-CWORD "pause", w_pause
-CWORD "stop-task", w_stop_task
-CWORD "wait-turn", w_wait_turn
-CWORD "check-stop", w_check_stop
 
 CODE "this-task", this_task
     mov rax, [task]

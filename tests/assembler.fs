@@ -42,6 +42,9 @@ T{ 0 asm-prime 3 asm-prime 4 asm-prime -> 2 7 $34 }T
 code asm-table mov eax, [.data + 4]  dpush rax ret .data: dd 1, 0xabc end-code
 T{ asm-table -> $abc }T
 
+code asm-breaks int 48 int 200 ret end-code
+T{ ' asm-breaks code-of drop dup l@ swap 4 + c@ -> $c8cd30cd $c3 }T
+
 \ Text that is evaluated can have code in it.
 T{ s" code asm-seven mov eax, 7 dpush rax ret end-code asm-seven" evaluate -> 7 }T
 

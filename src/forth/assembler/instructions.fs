@@ -298,6 +298,9 @@ written-by write-jmp  0 ins jmp
   swap asm, asm, ;
 written-by write-loop  $e2 ins loop  $e1 ins loope  $e0 ins loopne
 
+: write-int ( opcode -- ) 1 need  op1 number? must  asm, op1 byte-number asm, ;
+written-by write-int  $cd ins int
+
 \ Instructions that end in a condition
 : write-jump-if ( condition -- )
   need-target  op1 number? must

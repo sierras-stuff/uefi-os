@@ -100,18 +100,9 @@ INNER "r@", r_fetch, COMPILE_ONLY
     ret
 END_CODE
 
-; The tops of the three stacks, without what these words add
+; The top of the data stack, without what this word adds
 CODE "sp@", sp_fetch
     mov rax, rbp
-    dpush rax
-    ret
-END_CODE
-INNER "rp@", rp_fetch, COMPILE_ONLY
-    dpush r12
-    ret
-END_CODE
-CODE "kernel-sp", kernel_sp
-    lea rax, [rsp + 8]
     dpush rax
     ret
 END_CODE

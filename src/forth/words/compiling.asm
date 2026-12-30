@@ -38,8 +38,6 @@ END_CODE
 ; ---- Named values, see locals.c. r15 points above them on the return stack, to the r15 of
 ; the caller.
 
-CWORD "{", w_locals, IMMEDIATE | COMPILE_ONLY
-CWORD "find-local", w_find_local
 
 ; Followed by a cell with how many values to take and how many to add, and by the names.
 INNER "(locals)", locals_run, COMPILE_ONLY | HAS_OPERAND
@@ -103,28 +101,6 @@ INNER "(exit-locals)", exit_locals, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "(drop-locals)", drop_locals, COMPILE_ONLY
-    mov r12, r15
-    rpop r15
-    ret
-END_CODE
-
-; ---- Machine code, and DOES>
-
-CWORD "start-code", w_start_code
-CWORD "finish-code", w_finish_code
-CWORD "does>", w_does, IMMEDIATE | COMPILE_ONLY
-
-; Ends the definition that contains it. The newest word will do the rest of it.
-INNER "(does>)", does_run, COMPILE_ONLY
-    mov rax, [task]
-    mov rax, [rax + TASK_LIST]
-    mov rax, [rax + WORDLIST_LATEST]
-    lea rcx, [run_does]
-    mov [rax + WORD_CODE], rcx
-    mov [rax + WORD_DOES], rbx
-    jmp do_exit
-END_CODE
 
 ; ---- Counted loops keep the limit on the return stack, and on top the index.
 
@@ -195,8 +171,3 @@ INNER "i", i, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "j", j, COMPILE_ONLY       ; the index of the loop around this one
-    mov rax, [r12 + 16]
-    dpush rax
-    ret
-END_CODE

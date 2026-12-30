@@ -110,12 +110,3 @@ void compile_word(struct word *w)
         fail_name(w->name, w->length, "has to come before the names");
     comma((cell)(w == &word_exit && task->locals ? &word_exit_locals : w));
 }
-
-/* DOES> ends the definition as EXIT does. What follows can have names of its own. */
-WORD(w_does)
-{
-    if (task->locals)
-        comma((cell)&word_drop_locals);
-    task->locals = NULL;
-    comma((cell)&word_does_run);
-}

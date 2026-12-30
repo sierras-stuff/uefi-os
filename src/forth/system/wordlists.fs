@@ -96,7 +96,7 @@ new-wordlist system-words
 current-wordlist  dup constant system-list  forth
 dup move-words (set-flag) (parse) (parse-name) (create)
 dup move-words (task-part:) (stack-base) (source-text) (source-length)
-dup move-words (error-place-variable) (free-pages) (pages-in-use?)
+dup move-words (error-place-variable) (locals-names) (free-pages) (pages-in-use?)
 dup move-words list-here list-end list-start list-parent list-child list-sibling list-name
 dup move-words list-freed list-header list-pages >code >does >flags word-start hidden-flag
 dup move-words root-list in-branch? check-no-definition check-not-root link-to find-in

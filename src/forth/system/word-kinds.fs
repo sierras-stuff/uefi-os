@@ -3,7 +3,7 @@
 
 create kinds                             \ see/definitions.fs has names for these numbers, from 1
   kernel' run_user ,       kernel' run_definition ,  kernel' run_constant ,
-  kernel' run_created ,    kernel' run_does ,        kernel' run_c ,
+  kernel' run_created ,    0 ( see RUN-DOES ) ,       kernel' run_c ,
   kernel' run_wordlist ,   kernel' run_offset ,      kernel' run_part ,
   kernel' run_table ,      kernel' run_procedure ,   kernel' run_function ,
   kernel' run_test ,
