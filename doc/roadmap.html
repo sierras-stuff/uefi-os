@@ -39,8 +39,8 @@ output would appear as it is printed, windows could be moved meanwhile, and a co
 for a key would show its question.</p>
 <p>For this, a command has to run as a <strong>task</strong> of its own. Each task needs its own
 kernel stack, two Forth stacks, list of <a href="words.html#catch"><code>catch</code></a>es, and
-place in the source text. Those are now variables that exist once, declared in
-<a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. The first part is done: words are in a tree of
+place in the source text. Two parts are done. All of this except the kernel stack is in
+<a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, of which there is only one so far. And words are in a tree of
 <a href="forth.html">wordlists</a>. Each task can have a current one of its own, and a program that ends can be removed
 with all its words.</p>
 <ul>

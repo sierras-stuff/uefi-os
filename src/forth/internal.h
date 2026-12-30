@@ -82,25 +82,61 @@ extern struct word *const last_built_in;
 
 /* ---- forth.c: the interpreter, and its state */
 
-/* Both stacks grow down, between unmapped pages. Running off either end causes
- * a page fault, so that no word needs to check. */
-extern cell *stack_base, *stack_limit, *return_base, *return_limit;
+/* The text being interpreted */
+struct source_text {
+    const char *text;
+    cell length, position;
+};
 
-/* NASM knows sp and ip as registers, so these have other names there. While
- * words.asm runs, it has them in registers. */
-extern cell *sp __asm__("forth_sp"), *rp __asm__("forth_rp");
-extern cell **ip __asm__("forth_ip");   /* The next cell in a definition */
+/* Everything that belongs to one thread of work. What is not in here, such as the
+ * dictionary, the program and the screen, is shared.
+ *
+ * Both stacks grow down, between unmapped pages. Running off either end causes
+ * a page fault, so that no word needs to check. */
+struct task {
+    cell *sp, *rp;              /* words.asm has these three in registers */
+    cell **ip;                  /* The next cell in a definition */
+    cell *stack_base;
+    struct source_text source;
+    cell base;
+    cell compiling;             /* STATE */
+    struct wordlist *current_list;  /* New words go here. */
+    const char *error_place;    /* Where in the source the last error was. */
+
+    cell *stack_limit, *return_base, *return_limit;
+    struct catcher *catcher;    /* The innermost CATCH, see errors.c */
+    struct wordlist *line_wordlist; /* The current one before this line */
+    struct word *assembler;     /* If set, reads the source instead of us. */
+
+    /* Between : and ; and what to go back to if the definition fails */
+    bool defining;
+    struct word *latest_before;
+    uint8_t *here_before;
+    cell *sp_before;
+};
+extern struct task *task;       /* The one that is running */
+
+/* words.asm uses these. */
+_Static_assert(offsetof(struct task, sp) == 0, "layout");
+_Static_assert(offsetof(struct task, rp) == 8, "layout");
+_Static_assert(offsetof(struct task, ip) == 16, "layout");
+_Static_assert(offsetof(struct task, stack_base) == 24, "layout");
+_Static_assert(offsetof(struct task, source) == 32, "layout");
+_Static_assert(offsetof(struct task, base) == 56, "layout");
+_Static_assert(offsetof(struct task, compiling) == 64, "layout");
+_Static_assert(offsetof(struct task, current_list) == 72, "layout");
+_Static_assert(offsetof(struct task, error_place) == 80, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
 static inline void push(cell value)
 {
-    *(volatile cell *)--sp = value;
+    *(volatile cell *)--task->sp = value;
 }
 
 static inline cell pop(void)
 {
-    return *(volatile cell *)sp++;
+    return *(volatile cell *)task->sp++;
 }
 
 /* Whether to run the graphical desktop. If not, there is a text prompt. */
@@ -123,8 +159,6 @@ _Noreturn void restart(void);
 
 /* ---- errors.c */
 
-extern const char *error_place;     /* Where in the source it happened. */
-
 /* Returns to the innermost CATCH, or to the prompt if there is none. */
 _Noreturn void throw(cell code);
 
@@ -141,11 +175,7 @@ _Noreturn void on_fault(const struct fault *fault);
 
 /* ---- dictionary.c */
 
-extern struct wordlist *current_list;   /* New words go here. */
-extern struct wordlist *line_wordlist;  /* The current one before this line */
 extern ucell definition_changes;    /* Counts additions to the dictionary. */
-extern cell compiling;              /* STATE */
-extern struct word *assembler;      /* If set, reads the source instead of us. */
 
 void dictionary_init(void);
 void allot(cell size);
@@ -179,33 +209,6 @@ void forget_unfinished_definition(void);
 void free_forgotten(void);
 
 /* ---- text.c */
-
-/* The text being interpreted */
-extern const char *source;
-extern cell source_length, source_position;
-
-/* For going back to it after reading something else. These are inline because
- * CATCH may have no stack left to call them. */
-struct source_text {
-    const char *text;
-    cell length, position;
-};
-
-static inline __attribute__((always_inline)) struct source_text
-source_save(void)
-{
-    return (struct source_text){ source, source_length, source_position };
-}
-
-static inline __attribute__((always_inline)) void
-source_restore(struct source_text saved)
-{
-    source = saved.text;
-    source_length = saved.length;
-    source_position = saved.position;
-}
-
-extern cell base;
 
 /* Returns the text up to a delimiter, and moves past the delimiter. */
 const char *parse(char delimiter, cell *length);

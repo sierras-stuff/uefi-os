@@ -108,7 +108,7 @@ be a number, which goes on the stack.</p>
 <tr><td>Constant or value</td><td><a href="source/src/forth/words.asm.html#run_constant"><code>run_constant</code></a></td><td>Puts the number on the stack</td></tr>
 <tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/forth/words.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
 <tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/forth/words.asm.html#run_does"><code>run_does</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
-<tr><td>Written in C</td><td><a href="source/src/forth/words.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers where C finds them, and calls the function</td></tr>
+<tr><td>Written in C</td><td><a href="source/src/forth/words.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds them, and calls the function</td></tr>
 </table>
 <p>Numbers and jumps are words that use the next cell of the list, such as <a href="source/src/forth/words.asm.html#%28literal%29"><code>(literal)</code></a> and
 <a href="source/src/forth/words.asm.html#0branch"><code>0branch</code></a>.</p>
@@ -121,8 +121,10 @@ be a number, which goes on the stack.</p>
 <tr><td><code>rbx</code></td><td>The next cell to run, or 0</td></tr>
 <tr><td><code>rdi</code></td><td>The word that is starting</td></tr>
 </table>
-<p>C functions preserve the first three. While C runs, they are also in <code>forth_sp</code>,
-<code>forth_rp</code> and <code>forth_ip</code>.</p>
+<p>C functions preserve the first three. While C runs, they are also in
+<a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, with everything else that belongs to one thread of work: its
+stacks, <code>catch</code>es, source text, current wordlist, <code>base</code>, and the definition it has begun.
+The variable <a href="source/src/forth/forth.c.html#task"><code>task</code></a> points to the one that is running.</p>
 
 <h2>What is written in what</h2>
 <ul>

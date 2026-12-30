@@ -15,9 +15,7 @@ struct catcher {
     struct wordlist *wordlist;
     ucell definition_changes;
 };
-static struct catcher *catcher;
 static cell thrown;
-const char *error_place;            /* Where in the source it happened. */
 
 enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
 
@@ -29,18 +27,18 @@ _Noreturn void throw(cell code)
     input_interrupted = false;
     cpu_set_fault_handler(on_fault);
 
-    if (!catcher)
+    if (!task->catcher)
         restart_stack(restart);
     thrown = code;
-    __builtin_longjmp(catcher->context, 1);
+    __builtin_longjmp(task->catcher->context, 1);
 }
 
 /* Call before printing an error. If nothing catches it, the text has to be
  * visible at the prompt. The desktop shows it in a window. */
 static void begin_error(void)
 {
-    error_place = source + source_position;
-    if (!catcher && !in_desktop)
+    task->error_place = task->source.text + task->source.position;
+    if (!task->catcher && !in_desktop)
         leave_graphics();
     kprintf("\n");
 }
@@ -104,13 +102,13 @@ _Noreturn void on_fault(const struct fault *fault)
 {
     check_interrupted();
     if (fault->is_page_fault) {
-        if (in_page_below(fault->address, stack_limit))
+        if (in_page_below(fault->address, task->stack_limit))
             fail("stack overflow");
-        if (in_page_at(fault->address, stack_base))
+        if (in_page_at(fault->address, task->stack_base))
             fail("stack underflow");
-        if (in_page_below(fault->address, return_limit))
+        if (in_page_below(fault->address, task->return_limit))
             fail("return stack overflow");
-        if (in_page_at(fault->address, return_base))
+        if (in_page_at(fault->address, task->return_base))
             fail("return stack underflow");
         begin_error();
         kprintf("error: cannot access address $%lx\n", fault->address);
@@ -138,7 +136,7 @@ WORD(w_error_about)
 
 void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new)
 {
-    for (struct catcher *c = catcher; c; c = c->previous)
+    for (struct catcher *c = task->catcher; c; c = c->previous)
         if (c->wordlist == old)
             c->wordlist = new;
 }
@@ -148,29 +146,30 @@ WORD(w_catch)
 {
     struct word *w = (struct word *)pop();
     struct catcher new = {
-        .previous = catcher, .sp = sp, .rp = rp, .ip = ip,
-        .source = source_save(), .wordlist = current_list,
+        .previous = task->catcher,
+        .sp = task->sp, .rp = task->rp, .ip = task->ip,
+        .source = task->source, .wordlist = task->current_list,
         .definition_changes = definition_changes,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
-        catcher = &new;
+        task->catcher = &new;
         execute(w);
-        catcher = catcher->previous;
+        task->catcher = task->catcher->previous;
         push(0);
     } else {
         /* throw() got us here. Only memory is sure to have survived. After a
          * stack overflow there may be no room for a call here. Taking ourselves
          * off the list first means that another fault gets to the next CATCH,
          * not back to this one forever. */
-        struct catcher *self = catcher;
-        catcher = self->previous;
-        sp = self->sp;
-        rp = self->rp;
-        ip = self->ip;
+        struct catcher *self = task->catcher;
+        task->catcher = self->previous;
+        task->sp = self->sp;
+        task->rp = self->rp;
+        task->ip = self->ip;
         definition_changes = self->definition_changes;
-        source_restore(self->source);
-        current_list = self->wordlist;
+        task->source = self->source;
+        task->current_list = self->wordlist;
         push(thrown);
     }
 }
@@ -182,7 +181,7 @@ WORD(w_throw)
     if (!code)
         return;
     /* Our own codes mean that the error was reported when it happened. */
-    if (!catcher && code != THROW_ERROR && code != THROW_INTERRUPTED) {
+    if (!task->catcher && code != THROW_ERROR && code != THROW_INTERRUPTED) {
         begin_error();
         kprintf("error: nothing caught %ld\n", (long)code);
     }

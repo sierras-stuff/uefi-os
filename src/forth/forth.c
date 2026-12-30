@@ -26,9 +26,8 @@ extern const char core_start[], core_end[];
 
 const struct framebuffer *display;  /* for words.asm */
 
-cell *stack_base, *stack_limit, *return_base, *return_limit;
-cell *sp, *rp;
-cell **ip;
+static struct task main_task = { .base = 10, .current_list = &root_list };
+struct task *task = &main_task;
 
 cell in_desktop;
 
@@ -43,9 +42,9 @@ static void interpret(void)
     cell length;
 
     for (;;) {
-        if (assembler) {
-            execute(assembler);
-            if (assembler)      /* It has read everything. */
+        if (task->assembler) {
+            execute(task->assembler);
+            if (task->assembler)    /* It has read everything. */
                 return;
         }
 
@@ -56,14 +55,14 @@ static void interpret(void)
         cell number;
         struct word *w = find(name, length);
         if (w) {
-            if (compiling && !(w->flags & IMMEDIATE))
+            if (task->compiling && !(w->flags & IMMEDIATE))
                 comma((cell)w);
-            else if (!compiling && (w->flags & COMPILE_ONLY))
+            else if (!task->compiling && (w->flags & COMPILE_ONLY))
                 fail_name(name, length, "only works inside a definition");
             else
                 execute(w);
         } else if (parse_number(name, length, &number)) {
-            if (compiling) {
+            if (task->compiling) {
                 comma((cell)&word_literal_run);
                 comma(number);
             } else {
@@ -77,13 +76,13 @@ static void interpret(void)
 
 static void evaluate(const char *text, cell length)
 {
-    struct source_text before = source_save();
+    struct source_text before = task->source;
 
-    *--rp = (cell)source;       /* So that FORGET keeps the text. */
-    source_restore((struct source_text){ text, length, 0 });
+    *--task->rp = (cell)before.text;    /* So that FORGET keeps the text. */
+    task->source = (struct source_text){ text, length, 0 };
     interpret();
-    rp++;
-    source_restore(before);
+    task->rp++;
+    task->source = before;
 }
 
 WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
@@ -101,17 +100,17 @@ void add_to_program(const char *text, cell length)
 static void interpret_line(const char *line, cell length)
 {
     ucell changes_before = definition_changes;
-    bool was_compiling = compiling;
+    bool was_compiling = task->compiling;
 
     line_is_in_program = false;
     evaluate(line, length);
 
-    if (!line_is_in_program && (was_compiling || compiling ||
+    if (!line_is_in_program && (was_compiling || task->compiling ||
                                 definition_changes != changes_before)) {
         add_to_program(line, length);
         add_to_program("\n", 1);
     }
-    if (!compiling)
+    if (!task->compiling)
         program_finished = program_length;
     /* The line may itself have been run by one that did not define anything. */
     definition_changes = changes_before;
@@ -143,9 +142,9 @@ static _Noreturn void prompt(void)
     for (;;) {
         cell length = read_line(line, sizeof(line));
 
-        line_wordlist = current_list;
+        task->line_wordlist = task->current_list;
         interpret_line(line, length);
-        kprintf(compiling ? " compiled\n" : " ok\n");
+        kprintf(task->compiling ? " compiled\n" : " ok\n");
     }
 }
 
@@ -154,11 +153,12 @@ static _Noreturn void prompt(void)
 /* Goes on after an error that nothing caught. */
 _Noreturn void restart(void)
 {
-    sp = stack_base;
-    rp = return_base;
-    ip = NULL;
-    if (line_wordlist)          /* The program does not have the failed line. */
-        current_list = line_wordlist;
+    task->sp = task->stack_base;
+    task->rp = task->return_base;
+    task->ip = NULL;
+    /* The program does not have the failed line. */
+    if (task->line_wordlist)
+        task->current_list = task->line_wordlist;
     if (in_desktop && find("run-desktop", 11))
         RUN("run-desktop");
     in_desktop = false;         /* It has ended, or was forgotten. */
@@ -188,12 +188,12 @@ void forth_start(const struct boot_info *info)
 {
     display = &info->fb;
 
-    stack_limit = new_stack();
-    stack_base = stack_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
-    return_limit = new_stack();
-    return_base = return_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
-    sp = stack_base;
-    rp = return_base;
+    task->stack_limit = new_stack();
+    task->stack_base = task->stack_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
+    task->return_limit = new_stack();
+    task->return_base = task->return_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
+    task->sp = task->stack_base;
+    task->rp = task->return_base;
 
     dictionary_init();
 

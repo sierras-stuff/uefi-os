@@ -33,6 +33,17 @@ WORDLIST_LATEST equ 0           ; offsets in struct wordlist
 WORDLIST_HERE   equ 8
 WORDLIST_END    equ 16
 WORDLIST_CODE   equ 24
+TASK_SP         equ 0           ; offsets in struct task
+TASK_RP         equ 8
+TASK_IP         equ 16
+TASK_STACK_BASE equ 24
+TASK_SOURCE     equ 32
+TASK_SOURCE_LENGTH equ 40
+TASK_POSITION   equ 48
+TASK_BASE       equ 56
+TASK_COMPILING  equ 64
+TASK_LIST       equ 72
+TASK_ERROR_PLACE equ 80
 
 ; Offsets in struct framebuffer, boot.h
 FB_WIDTH        equ 8
@@ -64,10 +75,7 @@ __?SECT?__
 section .text
 
 ; State of the interpreter, see internal.h
-EXTERN forth_sp, forth_rp, forth_ip, stack_base
-EXTERN current_list
-EXTERN compiling, base, definition_changes, display
-EXTERN source, source_length, source_position, error_place
+EXTERN task, definition_changes, display
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in the C files of this folder
@@ -182,8 +190,8 @@ section .text
 ; address, so rbx becomes 0 again when it is done. Words get their own address in
 ; rdi.
 ;
-; The registers are saved in forth_sp, forth_rp and forth_ip while C runs. It can
-; get back here through a word like CATCH, so forth_ip has to survive that. It is
+; The registers are saved in the task while C runs. It can get back here through
+; a word like CATCH, so the saved rbx has to survive that. It is
 ; also put on the return stack, only so that FORGET finds all the definitions
 ; there that have yet to go on.
 global execute:function hidden
@@ -194,11 +202,12 @@ execute:
     push r13
     push r14
     push r15
-    push qword [forth_ip]
+    mov rax, [task]
+    push qword [rax + TASK_IP]
     xor ebx, ebx
-    mov rbp, [forth_sp]
-    mov r12, [forth_rp]
-    mov rax, [forth_ip]
+    mov rbp, [rax + TASK_SP]
+    mov r12, [rax + TASK_RP]
+    mov rax, [rax + TASK_IP]
     rpush rax
     call [rdi + WORD_CODE]
     jmp .check
@@ -212,9 +221,10 @@ execute:
     test rbx, rbx
     jnz .next
     add r12, 8
-    mov [forth_sp], rbp
-    mov [forth_rp], r12
-    pop qword [forth_ip]
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    pop qword [rax + TASK_IP]
     pop r15
     pop r14
     pop r13
@@ -229,13 +239,15 @@ execute:
 ; What the kinds of word do. C compares with these addresses.
 
 run_c:
-    mov [forth_sp], rbp
-    mov [forth_rp], r12
-    mov [forth_ip], rbx
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
     ccall [rdi + WORD_DOES]
-    mov rbp, [forth_sp]
-    mov r12, [forth_rp]
-    mov rbx, [forth_ip]
+    mov rax, [task]
+    mov rbp, [rax + TASK_SP]
+    mov r12, [rax + TASK_RP]
+    mov rbx, [rax + TASK_IP]
     ret
 
 ; A word that the user wrote in assembly. The body has the address of the code.
@@ -243,8 +255,9 @@ global run_user:function hidden
 run_user:
     push rbx
     push r12
-    mov [forth_rp], r12         ; for call_forth
-    mov [forth_ip], rbx
+    mov rax, [task]
+    mov [rax + TASK_RP], r12    ; for call_forth
+    mov [rax + TASK_IP], rbx
     ccall [rdi + WORD_BODY]
     cld
     pop r12
@@ -255,12 +268,14 @@ run_user:
 ; direction flag and r12, and may have any number of bytes on the stack.
 call_forth:
     cld
-    mov [forth_sp], rbp
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
     mov rbp, rsp
     and rsp, -16
     call execute
     mov rsp, rbp
-    mov rbp, [forth_sp]
+    mov rax, [task]
+    mov rbp, [rax + TASK_SP]
     ret
 
 global run_definition:function hidden
@@ -380,7 +395,8 @@ CODE "pick", pick
 END_CODE
 
 CODE "depth", depth
-    mov rax, [stack_base]
+    mov rax, [task]
+    mov rax, [rax + TASK_STACK_BASE]
     sub rax, rbp
     sar rax, 3
     dpush rax
@@ -596,9 +612,27 @@ CODE %1, %2
 END_CODE
 %endmacro
 
+%macro TASK_VALUE 3             ; name, label, offset in struct task
+CODE %1, %2
+    mov rax, [task]
+    mov rax, [rax + %3]
+    dpush rax
+    ret
+END_CODE
+%endmacro
+%macro TASK_ADDRESS 3           ; name, label, offset in struct task
+CODE %1, %2
+    mov rax, [task]
+    add rax, %3
+    dpush rax
+    ret
+END_CODE
+%endmacro
+
 %macro IN_WORDLIST 3            ; name, label, offset
 CODE %1, %2
-    mov rax, [current_list]
+    mov rax, [task]
+    mov rax, [rax + TASK_LIST]
     mov rax, [rax + %3]
     dpush rax
     ret
@@ -624,7 +658,8 @@ CODE ",", comma
 END_CODE
 
 CODE "c,", c_comma
-    mov rax, [current_list]
+    mov rax, [task]
+    mov rax, [rax + TASK_LIST]
     mov r13, [rax + WORDLIST_HERE]
     mov edi, 1
     ccall allot
@@ -634,7 +669,8 @@ CODE "c,", c_comma
 END_CODE
 
 CODE "unused", unused
-    mov rcx, [current_list]
+    mov rcx, [task]
+    mov rcx, [rcx + TASK_LIST]
     mov rax, [rcx + WORDLIST_END]
     sub rax, [rcx + WORDLIST_HERE]
     dpush rax
@@ -678,7 +714,7 @@ CWORD "public", w_public
 CWORD "forget", w_forget
 CWORD "words", w_words
 CWORD "wordlists", w_wordlists
-VALUE "current-wordlist", current_wordlist, current_list
+TASK_VALUE "current-wordlist", current_wordlist, TASK_LIST
 
 CODE "enter-wordlist", enter_wordlist   ; wordlist --
     dpop rdi
@@ -821,7 +857,8 @@ END_CODE
 
 ; Ends the definition that contains it. The newest word will do the rest of it.
 INNER "(does>)", does_run, COMPILE_ONLY
-    mov rax, [current_list]
+    mov rax, [task]
+    mov rax, [rax + TASK_LIST]
     mov rax, [rax + WORDLIST_LATEST]
     lea rcx, [run_does]
     mov [rax + WORD_CODE], rcx
@@ -831,7 +868,8 @@ END_CODE
 
 %macro SET_FLAG 3               ; name, label, flag
 CODE %1, %2
-    mov rax, [current_list]
+    mov rax, [task]
+    mov rax, [rax + TASK_LIST]
     mov rax, [rax + WORDLIST_LATEST]
     or dword [rax + WORD_FLAGS], %3
     inc qword [definition_changes]
@@ -842,17 +880,20 @@ SET_FLAG "immediate", immediate, IMMEDIATE
 SET_FLAG "compile-only", compile_only, COMPILE_ONLY
 
 CODE "[", left_bracket, IMMEDIATE
-    mov qword [compiling], 0
+    mov rax, [task]
+    mov qword [rax + TASK_COMPILING], 0
     ret
 END_CODE
 
 CODE "]", right_bracket
-    mov qword [compiling], 1
+    mov rax, [task]
+    mov qword [rax + TASK_COMPILING], 1
     ret
 END_CODE
 
 CODE "recurse", recurse, IMMEDIATE | COMPILE_ONLY
-    mov rdi, [current_list]
+    mov rdi, [task]
+    mov rdi, [rdi + TASK_LIST]
     mov rdi, [rdi + WORDLIST_LATEST]
     ccall comma
     ret
@@ -1009,9 +1050,9 @@ INNER '(s")', string_run, COMPILE_ONLY
     ret
 END_CODE
 
-ADDRESS "state", state, compiling
-ADDRESS "base", base, base
-ADDRESS ">in", to_in, source_position
+TASK_ADDRESS "state", state, TASK_COMPILING
+TASK_ADDRESS "base", base, TASK_BASE
+TASK_ADDRESS ">in", to_in, TASK_POSITION
 
 CODE "parse-name", parse_name
     sub rsp, 8
@@ -1071,10 +1112,11 @@ CODE "text=", text_equal        ; text length text length -- flag
 END_CODE
 
 CODE "source", source
-    mov rax, [source]
-    dpush rax
-    mov rax, [source_length]
-    dpush rax
+    mov rax, [task]
+    mov rcx, [rax + TASK_SOURCE]
+    dpush rcx
+    mov rcx, [rax + TASK_SOURCE_LENGTH]
+    dpush rcx
     ret
 END_CODE
 
@@ -1181,7 +1223,7 @@ CODE "abort", abort
     call throw
 END_CODE
 
-VALUE "error-place", error_place, error_place
+TASK_VALUE "error-place", error_place, TASK_ERROR_PLACE
 ADDRESS "definition-changes", definition_changes, definition_changes
 
 CODE "scan", scan               ; text length char -- text length

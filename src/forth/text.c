@@ -5,29 +5,26 @@
 #include "drivers/input.h"
 #include "forth/internal.h"
 
-const char *source;
-cell source_length, source_position;
-cell base = 10;
-
 /* ---- Source text */
 
-static bool at_end(void)
+static bool at_end(const struct source_text *from)
 {
-    return (ucell)source_position >= (ucell)source_length;
+    return (ucell)from->position >= (ucell)from->length;
 }
 
 /* Returns the text up to a delimiter, and moves past the delimiter. */
 const char *parse(char delimiter, cell *length)
 {
-    const char *start = source + source_position;
+    struct source_text *from = &task->source;
+    const char *start = from->text + from->position;
 
     *length = 0;
-    while (!at_end() && source[source_position] != delimiter) {
-        source_position++;
+    while (!at_end(from) && from->text[from->position] != delimiter) {
+        from->position++;
         ++*length;
     }
-    if (!at_end())
-        source_position++;
+    if (!at_end(from))
+        from->position++;
     return start;
 }
 
@@ -39,17 +36,19 @@ static bool is_space(char c)
 /* Returns the next word of the text. The length is 0 at the end. */
 const char *parse_name(cell *length)
 {
-    while (!at_end() && is_space(source[source_position]))
-        source_position++;
+    struct source_text *from = &task->source;
 
-    const char *start = source + source_position;
+    while (!at_end(from) && is_space(from->text[from->position]))
+        from->position++;
+
+    const char *start = from->text + from->position;
     *length = 0;
-    while (!at_end() && !is_space(source[source_position])) {
-        source_position++;
+    while (!at_end(from) && !is_space(from->text[from->position])) {
+        from->position++;
         ++*length;
     }
-    if (!at_end())
-        source_position++;
+    if (!at_end(from))
+        from->position++;
     return start;
 }
 
@@ -72,10 +71,10 @@ WORD(w_s_quote)
     cell length;
     const char *text = parse('"', &length);
 
-    if (compiling) {
+    if (task->compiling) {
         comma((cell)&word_string_run);
         comma(length);
-        char *copy = (char *)current_list->here;
+        char *copy = (char *)task->current_list->here;
         allot(length);
         memcpy(copy, text, length);
         align_here();
@@ -94,7 +93,7 @@ static char lower(char c)
 
 bool parse_number(const char *s, cell length, cell *value)
 {
-    ucell radix = base, result = 0;
+    ucell radix = task->base, result = 0;
     bool negative = false;
 
     if (length == 3 && s[0] == '\'' && s[2] == '\'') {
@@ -134,15 +133,15 @@ static char *format_number(char *buffer, ucell value, bool negative)
 {
     char *at = buffer + NUMBER_SIZE;
 
-    if (base < 2 || base > 36) {
-        base = 10;
+    if (task->base < 2 || task->base > 36) {
+        task->base = 10;
         fail("BASE must be from 2 to 36; it is now 10");
     }
     if (negative)
         value = -value;
     do {
-        *--at = "0123456789abcdefghijklmnopqrstuvwxyz"[value % base];
-        value /= base;
+        *--at = "0123456789abcdefghijklmnopqrstuvwxyz"[value % task->base];
+        value /= task->base;
     } while (value);
     if (negative)
         *--at = '-';
@@ -172,8 +171,8 @@ WORD(w_number_to_text)
 
 WORD(w_dot_s)
 {
-    kprintf("<%ld> ", (long)(stack_base - sp));
-    for (cell *at = stack_base; at-- > sp;) {
+    kprintf("<%ld> ", (long)(task->stack_base - task->sp));
+    for (cell *at = task->stack_base; at-- > task->sp;) {
         print_number(*at, *at < 0, 0);
         console_put(' ');
     }

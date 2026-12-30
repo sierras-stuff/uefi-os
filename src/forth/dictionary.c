@@ -25,22 +25,12 @@ static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
 enum { CODE_EXTRA = sizeof(trap) + CODE_ALIGNMENT };
 
 struct wordlist root_list;
-struct wordlist *current_list = &root_list;
-struct wordlist *line_wordlist;
 
 static uint8_t *code_area;
 static struct wordlist *block_owner[CODE_BLOCKS];
 static bool code_area_open;     /* Writable, so nothing in it can run. */
 
 ucell definition_changes;
-cell compiling;
-struct word *assembler;
-
-/* Between : and ; and what to go back to if the definition fails */
-static bool defining;
-static struct word *latest_before;
-static uint8_t *here_before;
-static cell *sp_before;
 
 /* Memory is never both writable and executable, so this switches the area for
  * machine code between the two. */
@@ -52,22 +42,24 @@ static void open_code_area(bool open)
 
 void allot(cell size)
 {
-    if (size > current_list->end - current_list->here)
+    struct wordlist *list = task->current_list;
+
+    if (size > list->end - list->here)
         fail("dictionary full");
-    if (size < current_list->start - current_list->here)
+    if (size < list->start - list->here)
         fail("cannot release that much");
-    current_list->here += size;
+    list->here += size;
     definition_changes++;
 }
 
 void align_here(void)
 {
-    allot(-(ucell)current_list->here % sizeof(cell));
+    allot(-(ucell)task->current_list->here % sizeof(cell));
 }
 
 void comma(cell value)
 {
-    cell *at = (cell *)current_list->here;
+    cell *at = (cell *)task->current_list->here;
 
     allot(sizeof(cell));
     *at = value;
@@ -75,19 +67,21 @@ void comma(cell value)
 
 static struct word *create(const char *name, cell length, const void *code)
 {
+    struct wordlist *list = task->current_list;
+
     if (!length)
         fail("a name is missing");
 
-    char *copy = (char *)current_list->here;
+    char *copy = (char *)list->here;
     allot(length);
     memcpy(copy, name, length);
     align_here();
 
-    struct word *w = (struct word *)current_list->here;
+    struct word *w = (struct word *)list->here;
     allot(sizeof(*w));
-    *w = (struct word){ .previous = current_list->latest, .code = code, .name = copy,
+    *w = (struct word){ .previous = list->latest, .code = code, .name = copy,
                         .length = length };
-    current_list->latest = w;
+    list->latest = w;
     return w;
 }
 
@@ -111,7 +105,7 @@ static struct word *find_in(const struct wordlist *list, const char *name,
 
 struct word *find(const char *name, cell length)
 {
-    for (const struct wordlist *l = current_list; l; l = l->parent) {
+    for (const struct wordlist *l = task->current_list; l; l = l->parent) {
         struct word *w = find_in(l, name, length);
         if (w)
             return w;
@@ -124,70 +118,78 @@ void forget_unfinished_definition(void)
     /* An error while copying machine code must not disable all of it. */
     if (code_area_open)
         open_code_area(false);
-    if (defining) {
-        current_list->latest = latest_before;
-        current_list->here = here_before;
+    if (task->defining) {
+        task->current_list->latest = task->latest_before;
+        task->current_list->here = task->here_before;
     }
-    defining = false;
-    compiling = false;
-    assembler = NULL;
+    task->defining = false;
+    task->compiling = false;
+    task->assembler = NULL;
 }
 
 void check_not_defining(void)
 {
-    if (defining)
+    if (task->defining)
         fail("already in a definition; end it with ;");
 }
 
 /* Reads a name and starts a word, which stays hidden until it is finished. */
 static void begin_definition(const void *code)
 {
+    struct wordlist *list = task->current_list;
+
     check_not_defining();
-    here_before = current_list->here;
-    latest_before = current_list->latest;
-    defining = true;
+    task->here_before = list->here;
+    task->latest_before = list->latest;
+    task->defining = true;
     create_parsed(code);
-    current_list->latest->flags |= HIDDEN;
-    compiling = true;
+    list->latest->flags |= HIDDEN;
+    task->compiling = true;
 }
 
 static void end_definition(cell length)
 {
-    current_list->latest->code_length = length;
-    current_list->latest->flags &= ~HIDDEN;
-    defining = false;
-    compiling = false;
-    assembler = NULL;
+    struct wordlist *list = task->current_list;
+
+    list->latest->code_length = length;
+    list->latest->flags &= ~HIDDEN;
+    task->defining = false;
+    task->compiling = false;
+    task->assembler = NULL;
 }
 
 WORD(w_colon)
 {
     begin_definition(run_definition);
-    sp_before = sp;
+    task->sp_before = task->sp;
 }
 
 WORD(w_semicolon)
 {
-    if (!defining)
+    const struct wordlist *list = task->current_list;
+
+    if (!task->defining)
         fail("there is no definition to end");
-    if (sp != sp_before)
+    if (task->sp != task->sp_before)
         fail("unfinished IF, DO, BEGIN or similar in this definition");
     comma((cell)&word_exit);
-    end_definition(current_list->here - (uint8_t *)current_list->latest->body);
+    end_definition(list->here - (uint8_t *)list->latest->body);
 }
 
 /* Makes sure that the longest code fits, because the assembler has to know from
  * the start where the code will be. */
 static void find_code_room(void)
 {
-    if (current_list->code_end - current_list->code_here >= LONGEST_CODE + CODE_EXTRA)
+    struct wordlist *list = task->current_list;
+
+    if (list->code_end - list->code_here >= LONGEST_CODE + CODE_EXTRA)
         return;
     for (int i = 0; i < CODE_BLOCKS; i++) {
         if (block_owner[i])
             continue;
-        block_owner[i] = current_list;
-        current_list->code_here = code_area + i * CODE_BLOCK_PAGES * PAGE_SIZE;
-        current_list->code_end = current_list->code_here + CODE_BLOCK_PAGES * PAGE_SIZE;
+        block_owner[i] = list;
+        list->code_here = code_area + i * CODE_BLOCK_PAGES * PAGE_SIZE;
+        list->code_end = list->code_here + CODE_BLOCK_PAGES * PAGE_SIZE;
         return;
     }
     fail("there is no room for more machine code");
@@ -222,23 +224,24 @@ WORD(w_start_code)
     check_not_defining();
     find_code_room();
     begin_definition(run_user);
-    assembler = (struct word *)pop();
+    task->assembler = (struct word *)pop();
 }
 
 /* FINISH-CODE ( address length -- ) */
 WORD(w_finish_code)
 {
+    struct wordlist *list = task->current_list;
     cell length = pop();
     const void *code = (const void *)pop();
 
-    if (!assembler)
+    if (!task->assembler)
         fail("there is no code to end");
     /* As an unsigned number, a negative length is too long as well. */
-    ucell room = current_list->code_end - current_list->code_here;
+    ucell room = list->code_end - list->code_here;
     if ((ucell)length > room - CODE_EXTRA)
         fail("there is no room for more machine code");
 
-    uint8_t *to = current_list->code_here;
+    uint8_t *to = list->code_here;
     comma((cell)to);
     open_code_area(true);
     memcpy(to, code, length);
@@ -247,8 +250,8 @@ WORD(w_finish_code)
     open_code_area(false);
 
     to += length + sizeof(trap);
-    current_list->code_here = to + -(ucell)to % CODE_ALIGNMENT;
-    current_list->latest->flags |= IS_CODE;
+    list->code_here = to + -(ucell)to % CODE_ALIGNMENT;
+    list->latest->flags |= IS_CODE;
     end_definition(length);
 }
 
@@ -294,11 +297,11 @@ static bool is_inside_existing(const struct wordlist *list)
 void enter_wordlist(struct wordlist *list)
 {
     check_not_defining();
-    if (list == current_list)
+    if (list == task->current_list)
         return;
     if (!is_inside_existing(list))
         fail("this wordlist has been forgotten");
-    current_list = list;
+    task->current_list = list;
     definition_changes++;       /* The program needs this line, too. */
 }
 
@@ -337,31 +340,31 @@ WORD(w_wordlist)
     struct word *entry = create_entry(name, length, NULL);
     uint8_t *pages = pages_alloc(WORDLIST_PAGES);
     if (!pages) {
-        current_list->latest = entry->previous;
+        task->current_list->latest = entry->previous;
         fail("there is not enough memory for another wordlist");
     }
 
     struct wordlist *list = (struct wordlist *)pages;
     *list = (struct wordlist){
         .here = pages + sizeof(*list), .end = pages + WORDLIST_PAGES * PAGE_SIZE,
-        .start = pages + sizeof(*list), .parent = current_list,
-        .next_sibling = current_list->first_child, .name = entry,
+        .start = pages + sizeof(*list), .parent = task->current_list,
+        .next_sibling = task->current_list->first_child, .name = entry,
     };
-    current_list->first_child = list;
+    task->current_list->first_child = list;
     entry->body[0] = (cell)list;
     enter_wordlist(list);
 }
 
 static void check_not_root(void)
 {
-    if (current_list == &root_list)
+    if (task->current_list == &root_list)
         fail("this is the outermost wordlist");
 }
 
 WORD(w_end_wordlist)
 {
     check_not_root();
-    enter_wordlist(current_list->parent);
+    enter_wordlist(task->current_list->parent);
 }
 
 /* Takes a word out of the list that it is in. */
@@ -392,7 +395,7 @@ static void move_words(struct wordlist *to)
         while (at < end && (unsigned char)*at > ' ')
             at++;
 
-        struct word *w = find_in(current_list, name, at - name);
+        struct word *w = find_in(task->current_list, name, at - name);
         if (!w)
             fail_name(name, at - name, "is not in this wordlist");
         unlink_word(w);
@@ -402,7 +405,7 @@ static void move_words(struct wordlist *to)
     }
 }
 
-WORD(w_export) { check_not_root(); move_words(current_list->parent); }
+WORD(w_export) { check_not_root(); move_words(task->current_list->parent); }
 WORD(w_public) { check_not_root(); move_words(&root_list); }
 
 static void print_name(const struct word *w)
@@ -413,9 +416,9 @@ static void print_name(const struct word *w)
 /* Prints the words that can be used now, the nearest first. */
 WORD(w_words)
 {
-    for (const struct wordlist *l = current_list; l; l = l->parent) {
+    for (const struct wordlist *l = task->current_list; l; l = l->parent) {
         console_put('\n');
-        if (current_list != &root_list) {
+        if (task->current_list != &root_list) {
             print_name(l->name);
             kprintf(": ");
         }
@@ -451,7 +454,7 @@ WORD(w_wordlists)
         print_name(l->name);
         kprintf(": %ld words, %ld KiB%s", (long)count,
                 (long)((l->here - l->start + 1023) / 1024),
-                l == current_list ? " (current)" : "");
+                l == task->current_list ? " (current)" : "");
     }
     console_put('\n');
 }

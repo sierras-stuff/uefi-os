@@ -87,9 +87,9 @@ static void check_code_address(uint64_t address)
                 use(w);
 }
 
-/* Searches data. An address may be at any place, for example after a byte. But the end of one
- * number and the start of the next can easily look like an address, too. So at
- * odd places it has to be exact. */
+/* Searches data. An address may be at any place, for example after a byte. But
+ * the end of one number and the start of the next can easily look like an
+ * address, too. So at odd places it has to be exact. */
 static void search(const uint8_t *at, const uint8_t *end)
 {
     for (; at + sizeof(uint64_t) <= end; at++) {
@@ -146,11 +146,11 @@ static bool search_lasting(void)
     for (; stack + sizeof(uint64_t) <= stack_top; stack++)
         check_code_address(*(const any_u64 *)stack);
 
-    search_cells(sp, stack_base);
-    search_cells(rp, return_base);
-    check_address((uint64_t)ip, false);
-    check_address((uint64_t)source, false);
-    check_address((uint64_t)error_place, false);
+    search_cells(task->sp, task->stack_base);
+    search_cells(task->rp, task->return_base);
+    check_address((uint64_t)task->ip, false);
+    check_address((uint64_t)task->source.text, false);
+    check_address((uint64_t)task->error_place, false);
 
     for (struct wordlist *l = NULL; (l = next_wordlist(l));) {
         if (!is_inside(l, &root_list))
@@ -303,8 +303,8 @@ static void detach(struct wordlist *list)
     }
 
     catch_replace_wordlist(list, &root_list);
-    if (line_wordlist == list)
-        line_wordlist = &root_list;
+    if (task->line_wordlist == list)
+        task->line_wordlist = &root_list;
     list->name->body[0] = 0;    /* Definitions may still have this word. */
     list->name = NULL;
     list->parent = list->first_child = NULL;
@@ -321,7 +321,7 @@ WORD(w_forget)
     if (entry->code != run_wordlist)
         fail_name(entry->name, entry->length, "is not a wordlist");
     struct wordlist *branch = (struct wordlist *)entry->body[0];
-    if (is_inside(current_list, branch))
+    if (is_inside(task->current_list, branch))
         fail_name(entry->name, entry->length, "is in use; leave it first");
 
     unlink_word(entry);
