@@ -25,13 +25,7 @@ create see-buffer max-see allot
 \ ---- Words. See struct word in internal.h.
 
 16 offset: >does                         \ what is after DOES>, or the length of the body
-64 constant operand-flag                 \ of words that use the next cell of a definition
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
-
-\ What WORD-KIND returns (see system/word-kinds.fs)
-0 enum: kind-built-in kind-code kind-forth kind-constant kind-created
-5 enum: kind-does kind-c kind-wordlist kind-offset kind-part kind-table
-11 enum: kind-procedure kind-function kind-test
 
 \ Goes through the words of all wordlists, whether they are in use or not. Each
 \ word starts with a link to the one before it.
@@ -44,9 +38,14 @@ create see-buffer max-see allot
 : first-word ( -- xt ) 0 to walked-list 0 skip-empty ;
 : next-word ( xt -- xt | 0 ) @ skip-empty ;
 
+\ Words for C functions are only for the first processor unless they say something else.
+: from-c? ( kind -- flag )
+  dup kind-c = over kind-wordlist = or swap kind-procedure kind-test 1+ within or ;
 : out-flags ( xt -- )
   dup immediate? if s"  immediate" out then
-  word-flags 2 and if s"  compile-only" out then ;
+  dup word-flags 2 and if s"  compile-only" out then
+  dup word-flags first-flag and 0<>  swap word-kind from-c?  2dup and if 2drop exit then
+  if drop s"  any-processor" out else if s"  first-only" out then then ;
 
 \ ---- Definitions in Forth. An item is a word in the list and what belongs to it:
 \ a number, the target of a jump, or a text.
@@ -65,13 +64,6 @@ create see-buffer max-see allot
 ' compile, constant x-compile,   ' ! constant x-!    ' +! constant x-+!
 
 0 value items-start  0 value items-end
-: item-size ( item -- n )
-  dup @ word-flags operand-flag and 0= if drop 8 exit then
-  dup @ case
-    x-text of cell+ @ 23 + -8 and endof
-    x-locals of 12 + l@ 16 + endof       \ see struct locals in locals.c
-    2drop 16 0
-  endcase ;
 : next-item ( item -- item ) dup item-size + ;
 
 \ For each cell: 1 if an item starts there, plus 2 if something jumps to it

@@ -1,7 +1,7 @@
 ; Tasks. Most of the work is done by task.c, and the rest by system/tasks.fs.
 
 
-CODE "this-task", this_task
+CODE "this-task", this_task, FIRST_ONLY
     mov rax, [task]
     dpush rax
     ret
@@ -10,7 +10,7 @@ END_CODE
 ; Prevents switching until the definition that it is at the start of ends. For
 ; that, it puts the address of ALONE_ENDS below everything that the definition
 ; will put on the return stack, so EXIT gets there first.
-INNER "alone", alone, COMPILE_ONLY
+INNER "alone", alone, COMPILE_ONLY | FIRST_ONLY
     mov rax, [task]
     inc qword [rax + TASK_ALONE]
     lea rax, [alone_ends]
@@ -18,7 +18,7 @@ INNER "alone", alone, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "(alone-ends)", alone_ends, COMPILE_ONLY
+INNER "(alone-ends)", alone_ends, COMPILE_ONLY | FIRST_ONLY
     mov rax, [task]
     dec qword [rax + TASK_ALONE]
     jnz .done
@@ -30,7 +30,7 @@ END_CODE
 
 ; The same, but Ctrl-C has to wait as well. For words that would leave the system inconsistent if
 ; they stopped in the middle. They must not run words of the user.
-INNER "undisturbed", undisturbed, COMPILE_ONLY
+INNER "undisturbed", undisturbed, COMPILE_ONLY | FIRST_ONLY
     mov rax, [task]
     inc qword [rax + TASK_ALONE]
     inc qword [rax + TASK_UNDISTURBED]
@@ -39,7 +39,7 @@ INNER "undisturbed", undisturbed, COMPILE_ONLY
     ret
 END_CODE
 
-INNER "(undisturbed-ends)", undisturbed_ends, COMPILE_ONLY
+INNER "(undisturbed-ends)", undisturbed_ends, COMPILE_ONLY | FIRST_ONLY
     mov rax, [task]
     dec qword [rax + TASK_UNDISTURBED]
     jmp do_alone_ends

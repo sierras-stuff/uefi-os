@@ -1,7 +1,7 @@
 /* The other processors: what they need before they can run code of the kernel.
  *
  * drivers/processors.fs finds and starts them, one after the other. Each then sets up its own
- * tables, and sleeps until that file gives it machine code to run. It can also ask all of them to
+ * tables, and sleeps until that file gives it a word to run. It can also ask all of them to
  * help with the same work, which those do that have nothing else to do. */
 #include <stddef.h>
 #include <string.h>
@@ -17,17 +17,31 @@
 #define MSR_EFER               0xc0000080
 #define EFER_LONG_MODE_ACTIVE  (1u << 10)
 
-/* The memory of a processor begins with struct processor. After that come its stack and the data
- * stack of Forth, each between two pages that cause a fault. */
+#define MSR_GS_BASE            0xc0000101
+
+/* The memory of a processor begins with struct processor. After that come its stack and the two
+ * stacks of Forth, each between two pages that cause a fault. drivers/processors.fs knows how long
+ * they are. */
 enum {
-    STACK_GUARD = 1,
-    STACK = 2,
     STACK_PAGES = 4,
-    DATA_GUARD = STACK + STACK_PAGES,
+    STACK_GUARD = 1,
+    STACK,
+    STACK_END = STACK + STACK_PAGES,
     DATA_STACK,
-    END_GUARD,
+    DATA_END = DATA_STACK + STACK_PAGES,
+    RETURN_GUARD,
+    RETURN_STACK,
+    RETURN_END = RETURN_STACK + STACK_PAGES,
     PROCESSOR_PAGES,
 };
+static const struct { int page; const char *error; } guards[] = {
+    { STACK_GUARD, "kernel stack overflow" },
+    { STACK_END, "stack overflow" },
+    { DATA_END, "stack underflow" },
+    { RETURN_GUARD, "return stack overflow" },
+    { RETURN_END, "return stack underflow" },
+};
+enum { GUARDS = sizeof(guards) / sizeof(guards[0]) };
 
 /* At the end of the code in processors.asm */
 struct start_data {
@@ -45,35 +59,42 @@ struct start_data {
     uint32_t gdt_address;
 } __attribute__((packed));
 
-/* Offsets are repeated in drivers/processors.fs. The first processor sets code to start work, and
+/* Offsets are repeated in drivers/processors.fs. The first processor sets work to start, and
  * the other one sets it to NULL when it is done. */
 struct processor {
     void *stack_top;            /* processors.asm expects it here. */
     volatile bool running;
     struct cpu_tables *tables;
-    void *volatile code;
+    struct word *volatile work; /* The word that it runs now */
     void *volatile sp;          /* of the data stack, before and after the work */
     const char *volatile error; /* What went wrong, or NULL */
-    volatile uint64_t address;  /* For page faults */
-    void *word;                 /* Only for processors.fs: what it has to do, or 0 */
+    volatile uint64_t address;  /* For page faults, and a word that it cannot run */
+    struct word *word;          /* Only for processors.fs: the last work, or 0 */
     void *data_top;             /* Where the data stack is empty */
+    void *return_top;
+    void *rp;                   /* While it runs machine code of the user (interpreter.asm) */
+    volatile int64_t error_length;
+    volatile int64_t thrown;    /* If the error is a number for THROW */
 };
 _Static_assert(offsetof(struct processor, running) == 8, "layout");
-_Static_assert(offsetof(struct processor, data_top) == 64, "layout");
+_Static_assert(offsetof(struct processor, rp) == 80, "layout");
+_Static_assert(offsetof(struct processor, thrown) == 96, "layout");
+
+/* interpreter.asm */
+void *execute_elsewhere(struct word *word, void *sp, void *rp);
 
 /* processors.asm */
 #define START_CODE extern __attribute__((visibility("hidden"))) const uint8_t
 START_CODE start_code[], start_data[], start_code_end[];
 void processor_entry(void);
-void *run_code(void *code, void *sp);
 void processor_main(struct processor *processor);
 
 /* The one that is being started */
 struct processor *starting_processor;
 
-/* The code for the work that they do together, and how often it was asked for. It must return at
+/* The word for the work that they do together, and how often it was asked for. It must return at
  * once when nothing is left to do, since a processor may come late. */
-void *volatile shared_code;
+struct word *volatile shared_word;
 volatile uint64_t shared_requests;
 
 static uint64_t first_id;       /* The number of the first processor */
@@ -123,16 +144,16 @@ struct processor *processor_new(void)
         return NULL;
     *new = (struct processor){
         .stack_top = pages + (STACK + STACK_PAGES) * PAGE_SIZE,
-        .data_top = pages + END_GUARD * PAGE_SIZE,
+        .data_top = pages + DATA_END * PAGE_SIZE,
+        .return_top = pages + RETURN_END * PAGE_SIZE,
         .tables = cpu_tables_new(),
     };
     if (!new->tables) {
         pages_free(pages, PROCESSOR_PAGES);
         return NULL;
     }
-    unmap_page(pages + STACK_GUARD * PAGE_SIZE);
-    unmap_page(pages + DATA_GUARD * PAGE_SIZE);
-    unmap_page(pages + END_GUARD * PAGE_SIZE);
+    for (int i = 0; i < GUARDS; i++)
+        unmap_page(pages + guards[i].page * PAGE_SIZE);
     return new;
 }
 
@@ -140,7 +161,7 @@ void processor_reset(struct processor *p)
 {
     cpu_reset_tables(p->tables);
     p->running = false;
-    p->code = p->word = NULL;
+    p->work = p->word = NULL;
 }
 
 /* Forgets addresses that the first processor has mapped differently since. */
@@ -154,7 +175,7 @@ static void forget_translations(void)
 /* The first processor may be waiting for this one. */
 static void finish(struct processor *p)
 {
-    p->code = NULL;
+    p->work = NULL;
     apic_send(first_id, VECTOR_WAKE);
 }
 
@@ -164,32 +185,66 @@ static _Noreturn void work(struct processor *p)
 
     for (;;) {
         interrupts_off();
-        while (!p->code && shared_requests == seen) {
+        while (!p->work && shared_requests == seen) {
             wait_for_interrupt();
             interrupts_off();
         }
         forget_translations();
-        if (p->code) {
-            p->sp = run_code(p->code, p->sp);
+        if (p->work) {
+            p->sp = execute_elsewhere(p->work, p->sp, p->return_top);
             finish(p);
         } else {
             seen = shared_requests;
-            /* There is no data stack, as that can have results which nobody has taken yet. */
-            run_code(shared_code, NULL);
+            /* It gets no stacks, as they can have results that nobody has taken yet. So this has
+             * to be machine code. */
+            execute_elsewhere(shared_word, NULL, NULL);
         }
     }
 }
 
-/* The work caused an exception. */
+static const char *error_for(const struct processor *p, uint64_t vector, uint64_t address)
+{
+    if (vector == VECTOR_PAGE_FAULT)
+        for (int i = 0; i < GUARDS; i++)
+            if (address / PAGE_SIZE == (uint64_t)p / PAGE_SIZE + guards[i].page)
+                return guards[i].error;
+    return cpu_exception_name(vector);
+}
+
+/* The work caused an exception, or cannot go on. With VECTOR_CALL, the address is the word that
+ * cannot run here, unless processor_fail() has said what is wrong. */
 static void recover(void *argument, uint64_t vector, uint64_t address)
 {
     struct processor *p = argument;
 
-    p->address = vector == VECTOR_PAGE_FAULT ? address : 0;
-    p->error = vector == VECTOR_CALL ? "call of a word that is written in Forth"
-                                     : cpu_exception_name(vector);
+    if (!p->error) {
+        p->address = vector == VECTOR_CALL || vector == VECTOR_PAGE_FAULT ? address : 0;
+        p->error_length = 0;
+        if (vector != VECTOR_CALL) {
+            const char *error = error_for(p, vector, address);
+
+            if (error != cpu_exception_name(vector))
+                p->address = 0;
+            p->error_length = strlen(error);
+            p->error = error;
+        } else {
+            p->error = "";
+        }
+    }
     finish(p);
     work(p);
+}
+
+_Noreturn void processor_fail(const char *message, int64_t length, int64_t code)
+{
+    struct processor *p = (void *)read_msr(MSR_GS_BASE);
+
+    p->address = 0;
+    p->thrown = code;
+    p->error_length = length;
+    p->error = message;
+    __asm__ volatile("int %0" : : "i"(VECTOR_CALL));    /* goes to recover() */
+    __builtin_unreachable();
 }
 
 /* Runs on the new processor. Nothing in the kernel is made for being used by two at the same
@@ -199,6 +254,7 @@ void processor_main(struct processor *p)
     cpu_set_recovery(p->tables, recover, p, p->stack_top);
     cpu_use_tables(p->tables);
     __asm__ volatile("mov %0, %%fs" : : "r"(OTHER_PROCESSOR_MARK));
+    write_msr(MSR_GS_BASE, (uint64_t)p);
     apic_init_other();
     p->running = true;
     work(p);

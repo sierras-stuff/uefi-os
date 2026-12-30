@@ -45,7 +45,7 @@ one has compiled.</p>
 <tr><td>8</td><td><code>code</code></td><td>Address of the machine code that runs it</td></tr>
 <tr><td>16</td><td>one of several</td><td>Length of the code or definition, where the part after <a href="words.html#does%3E"><code>does&gt;</code></a> is, or a C function</td></tr>
 <tr><td>24</td><td><code>name</code>, <code>length</code></td><td>The name</td></tr>
-<tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate</td></tr>
+<tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate, or only works on the <a href="cpu.html#processors">first processor</a></td></tr>
 <tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
 </table>
 
@@ -127,7 +127,7 @@ be a number, which goes on the stack.</p>
 <p><code>if</code> compiles a jump with an unknown target and leaves the place of the target on the stack.
 <code>then</code> fills it in.</p>
 
-<h2>Running definitions: the inner interpreter</h2>
+<h2 id="inner">Running definitions: the inner interpreter</h2>
 <p>The body of <code>: square dup * ;</code> is a list of three xts:</p>
 <pre>[dup] [*] [exit]</pre>
 <p><a href="source/src/forth/words/interpreter.asm.html#execute"><code>execute</code></a> in <a href="source/src/forth/words/interpreter.asm.html"><code>src/forth/words/interpreter.asm</code></a> steps through such a list. It takes the xt that

@@ -7,8 +7,10 @@ IMMEDIATE       equ 1
 COMPILE_ONLY    equ 2
 IS_CODE         equ 8
 HAS_OPERAND     equ 64
+FIRST_ONLY      equ 128         ; Other processors cannot run it.
 WORD_CODE       equ 8           ; offsets in struct word
 WORD_DOES       equ 16
+WORD_FLAGS      equ 36
 WORD_BODY       equ 40
 TASK_SP         equ 0           ; offsets in struct task
 TASK_RP         equ 8
@@ -50,7 +52,7 @@ EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_h
 EXTERN compile_word, enter_wordlist, next_wordlist, free_code_blocks, drop_wordlist
 EXTERN end_wordlist, nth_available, remember_line_order
 EXTERN create, create_parsed, find, parse, parse_name, parse_word, parse_number
-EXTERN print
+EXTERN print, throw_elsewhere
 
 ; Functions that are words (see C-WORD: in kernel.fs)
 EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
@@ -63,7 +65,7 @@ EXTERN console_put, console_clear, console_capture, console_show_cursor, console
 EXTERN transcript_line, transcript_count
 EXTERN font_glyphs, serial_present, apic_id, apic_send
 EXTERN processors_prepare, processors_finish, processor_new, processor_reset, starting_processor
-EXTERN shared_code, shared_requests
+EXTERN shared_word, shared_requests
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, acpi_find_table, memmove
 
@@ -151,7 +153,7 @@ do_%2:
 ; for the few that are needed before it, or by C itself.
 %macro CWORD 2-3 0
     extern %2
-    HEADER %1, %2, %3, run_c, %2
+    HEADER %1, %2, %3 | FIRST_ONLY, run_c, %2
 section .text
 %endmacro
 
@@ -159,7 +161,7 @@ section .text
 ; a function in C that takes and returns cells. kernel.fs does the same in Forth, so here are
 ; only those that it needs for that.
 %macro DEFINE_FUNCTION 5
-    HEADER %1, %2, 0, %5, 0
+    HEADER %1, %2, FIRST_ONLY, %5, 0
     dq %3, %4                   ; the body
 section .text
 %endmacro

@@ -57,7 +57,7 @@ END_CODE
 
 ; Registers of devices that are at ports instead of in memory. pci.fs needs these two before the
 ; assembler is there, and system/code-words.fs has those for fewer bits.
-CODE "port-l@", port_l_fetch    ; port -- n
+CODE "port-l@", port_l_fetch, FIRST_ONLY    ; port -- n
     mov rdx, [rbp]
     xor eax, eax
     in eax, dx
@@ -65,7 +65,7 @@ CODE "port-l@", port_l_fetch    ; port -- n
     ret
 END_CODE
 
-CODE "port-l!", port_l_store    ; n port --
+CODE "port-l!", port_l_store, FIRST_ONLY    ; n port --
     dpop rdx
     dpop rax
     out dx, eax

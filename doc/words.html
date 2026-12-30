@@ -196,6 +196,7 @@
 <tr id="unused"><td><a href="source/src/forth/kernel.fs.html#unused"><code>unused</code></a></td><td><code>-- bytes</code></td><td>Room left in the dictionary</td></tr>
 <tr id="immediate"><td><a href="source/src/forth/kernel.fs.html#immediate"><code>immediate</code></a></td><td><code>--</code></td><td>Makes the newest word run even while compiling</td></tr>
 <tr id="compile-only"><td><a href="source/src/forth/kernel.fs.html#compile-only"><code>compile-only</code></a></td><td><code>--</code></td><td>Makes it an error to use the newest word outside of a definition</td></tr>
+<tr id="first-only"><td><a href="source/src/forth/kernel.fs.html#first-only"><code>first-only</code></a></td><td><code>--</code></td><td>Makes it an error to run the newest word on <a href="using.html#processors">another processor</a></td></tr>
 <tr id="code"><td><a href="source/src/forth/assembler/assemble.fs.html#code"><code>code</code></a></td><td><code>"name" --</code></td><td>Start a definition in assembly, up to <code>end-code</code></td></tr>
 </table>
 <h2 id="wordlists-words">Wordlists</h2>
@@ -462,8 +463,8 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="ms"><td><a href="source/src/forth/system/tasks.fs.html#ms"><code>ms</code></a></td><td><code>n --</code></td><td>Wait</td></tr>
 <tr id="cycles"><td><a href="source/src/forth/system/code-words.fs.html#cycles"><code>cycles</code></a></td><td><code>-- n</code></td><td>A counter of the processor, for measuring short times</td></tr>
 <tr id="processors"><td><a href="source/src/forth/drivers/processors.fs.html#processors"><code>processors</code></a></td><td><code>--</code></td><td>Show all <a href="cpu.html#processors">processors</a>, and what they do</td></tr>
-<tr id="processor-count"><td><a href="source/src/forth/drivers/processors.fs.html#processor-count"><code>processor-count</code></a></td><td><code>-- n</code></td><td>How many have started, with the one that runs Forth</td></tr>
-<tr id="run-on"><td><a href="source/src/forth/drivers/processors.fs.html#run-on"><code>run-on</code></a></td><td><code>i*x n xt processor --</code></td><td>Let another processor run a word in machine code, with <code>n</code> items from the stack. Their numbers begin with 1</td></tr>
+<tr id="processor-count"><td><a href="source/src/forth/drivers/processors.fs.html#processor-count"><code>processor-count</code></a></td><td><code>-- n</code></td><td>How many have started, with the first one</td></tr>
+<tr id="run-on"><td><a href="source/src/forth/drivers/processors.fs.html#run-on"><code>run-on</code></a></td><td><code>i*x n xt processor --</code></td><td>Let <a href="using.html#processors">another processor</a> run a word, with <code>n</code> items from the stack. Their numbers begin with 1. An error if the word needs the first one</td></tr>
 <tr id="processor-results"><td><a href="source/src/forth/drivers/processors.fs.html#processor-results"><code>processor-results</code></a></td><td><code>processor -- i*x</code></td><td>Wait until it is done, and get what is on its stack then. An error there is reported here</td></tr>
 <tr id="processor-working?"><td><a href="source/src/forth/drivers/processors.fs.html#processor-working%3F"><code>processor-working?</code></a></td><td><code>processor -- flag</code></td><td>Whether it is still running the word</td></tr>
 <tr id="stop-processor"><td><a href="source/src/forth/drivers/processors.fs.html#stop-processor"><code>stop-processor</code></a></td><td><code>processor --</code></td><td>End what it does. It can then be used again</td></tr>
@@ -552,6 +553,7 @@ n</code></td><td>How many disks there are, including those of other systems. The
 <tr id="end-loop"><td><a href="source/src/forth/core.fs.html#end-loop"><code>end-loop</code></a></td><td><code>... --</code></td><td>Used by <code>loop</code> and <code>+loop</code></td></tr>
 <tr id="kernel'"><td><a href="source/src/forth/kernel.fs.html#kernel%27"><code>kernel'</code></a></td><td><code>"name" -- address</code></td><td>Where a function or variable of the kernel is, if <code>words/macros.asm</code> lists it</td></tr>
 <tr id="[kernel']"><td><a href="source/src/forth/kernel.fs.html#%5Bkernel%27%5D"><code>[kernel']</code></a></td><td><code>"name" --</code></td><td>The same inside a definition</td></tr>
+<tr id="any-processor"><td><a href="source/src/forth/kernel.fs.html#any-processor"><code>any-processor</code></a></td><td><code>--</code></td><td>Lets other processors run the newest word, which is for a C function that works on all of them</td></tr>
 <tr id="function:"><td><a href="source/src/forth/kernel.fs.html#function%3A"><code>function:</code></a></td><td><code>inputs "name" "function" --</code></td><td>Make a word that calls a function in C with this many items, up to 5, and gives its result</td></tr>
 <tr id="procedure:"><td><a href="source/src/forth/kernel.fs.html#procedure%3A"><code>procedure:</code></a></td><td><code>inputs "name" "function" --</code></td><td>The same for a function without a result</td></tr>
 <tr id="test:"><td><a href="source/src/forth/kernel.fs.html#test%3A"><code>test:</code></a></td><td><code>inputs "name" "function" --</code></td><td>The same for a function that returns a <code>bool</code>, which becomes a flag</td></tr>

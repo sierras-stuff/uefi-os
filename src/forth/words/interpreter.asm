@@ -1,6 +1,14 @@
 ; The inner interpreter: runs words, and does what each kind of word does.
 
 %define OTHER_PROCESSOR_MARK 0x2b   ; Must match cpu.h.
+%define PROCESSOR_RP 80             ; in struct processor, see processors.c
+
+; Goes to a label if this is not the first processor.
+%macro if_other 1
+    mov eax, fs
+    cmp eax, OTHER_PROCESSOR_MARK
+    je %1
+%endmacro
 
 ; void execute(struct word *w)
 ; Runs a word to completion. A definition saves the 0 in rbx as its return
@@ -58,9 +66,55 @@ execute:
     call attend                 ; can take a while, or throw an error
     jmp .go
 
+; cell *execute_elsewhere(struct word *w, cell *sp, cell *rp)
+; The same for another processor, which has no task. Takes and returns the data stack.
+global execute_elsewhere:function hidden
+execute_elsewhere:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 8                  ; aligns the stack
+    mov rbp, rsi
+    mov r12, rdx
+    call run_elsewhere
+    cld
+    mov rax, rbp
+    add rsp, 8
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+
+; Runs the word in rdi there, with the registers of the interpreter. It looks at the flags of every
+; word, as RUN-ON cannot know what EXECUTE will get.
+run_elsewhere:
+    push rbx
+    xor ebx, ebx
+    jmp .run
+.next:
+    mov rdi, [rbx]
+    add rbx, 8
+.run:
+    test byte [rdi + WORD_FLAGS], FIRST_ONLY
+    jnz .refuse
+    call [rdi + WORD_CODE]
+    test rbx, rbx
+    jnz .next
+    pop rbx
+    ret
+.refuse:
+    int 48                      ; VECTOR_CALL. processors.c reports the word in rdi.
+
 ; What the kinds of word do. C compares with these addresses.
 
 run_c:
+    if_other .other
     mov rax, [task]
     mov [rax + TASK_SP], rbp
     mov [rax + TASK_RP], r12
@@ -70,6 +124,11 @@ run_c:
     mov rbp, [rax + TASK_SP]
     mov r12, [rax + TASK_RP]
     mov rbx, [rax + TASK_IP]
+    ret
+.other:                         ; Only ERROR and THROW get here.
+    mov rsi, rbp
+    ccall throw_elsewhere
+    mov rbp, rax
     ret
 
 ; The same for a function in C that does not access the stacks of Forth: its arguments and its
@@ -124,24 +183,26 @@ run_user:
     push rbx
     push r12
     push r15                    ; This also aligns the stack.
+    if_other .other
     mov rax, [task]
     mov [rax + TASK_RP], r12    ; for call_forth
     mov [rax + TASK_IP], rbx
+.run:
     call [rdi + WORD_BODY]
     cld
     pop r15
     pop r12
     pop rbx
     ret
+.other:                         ; Its struct processor is at gs.
+    mov [gs:PROCESSOR_RP], r12
+    jmp .run
 
 ; Runs the word in rdi for the user's machine code, which may have changed the
 ; direction flag and r12, and may have any number of bytes on the stack.
-; Another processor cannot do this, and has a mark in fs (cpu.h).
 call_forth:
     cld
-    mov eax, fs
-    cmp eax, OTHER_PROCESSOR_MARK
-    je .refuse
+    if_other .other
     mov rax, [task]
     mov [rax + TASK_SP], rbp
     mov rbp, rsp
@@ -151,8 +212,17 @@ call_forth:
     mov rax, [task]
     mov rbp, [rax + TASK_SP]
     ret
-.refuse:
-    int 48                      ; VECTOR_CALL. processors.c reports it.
+.other:
+    mov r12, [gs:PROCESSOR_RP]
+    mov rax, rsp
+    and rsp, -16
+    push rax
+    sub rsp, 8
+    call run_elsewhere
+    mov [gs:PROCESSOR_RP], r12
+    add rsp, 8
+    pop rsp
+    ret
 
 global run_definition:function hidden
 run_definition:

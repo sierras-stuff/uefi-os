@@ -141,11 +141,13 @@ false value found                        \ a word that has yet to be searched
     dup search-task 0= if drop false exit then
   repeat drop true ;
 
-\ Another processor may run a word in machine code. Its stack can have addresses, too.
-: search-processors ( -- )
-  processor-total 1 ?do
-    i processor-work ?dup if false check-address search else 2drop then
-  loop ;
+\ Another processor may run a word. Its stacks can have addresses, too. Until its results are taken,
+\ the word and the results count.
+: search-processor { n | word -- }
+  n processor-work to word  word 0= if 2drop exit then
+  word false check-address search
+  n processor-working? if 3 0 do n i processor-stack search loop then ;
+: search-processors ( -- ) processor-total 1 ?do i search-processor loop ;
 
 : search-lists ( -- ) \ those that are left
   0 begin next-wordlist dup while

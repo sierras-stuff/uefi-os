@@ -1,6 +1,7 @@
 : (set-flag)      this-task 72 + @ dup claim-wordlist @ 36 + dup l@ rot or swap l!  1 this-task 88 + +! ;
 : immediate     1 (set-flag) ;
 : compile-only  2 (set-flag) ;
+: first-only    128 (set-flag) ;
 : parse         0 swap sp@ 8 + (parse) swap ;
 : (             41 parse 2drop ; immediate
 
@@ -65,9 +66,14 @@
 \     2 function: map-device map_device
 \     2 test: (pages-in-use?) pages_in_use
 
-: procedure:    ( inputs "name" "function" -- ) [kernel'] run_procedure (create) kernel' , , ;
-: function:     ( inputs "name" "function" -- ) [kernel'] run_function (create) kernel' , , ;
-: test:         ( inputs "name" "function" -- ) [kernel'] run_test (create) kernel' , , ;
+: procedure:    ( inputs "name" "function" -- ) [kernel'] run_procedure (create) kernel' , , first-only ;
+: function:     ( inputs "name" "function" -- ) [kernel'] run_function (create) kernel' , , first-only ;
+: test:         ( inputs "name" "function" -- ) [kernel'] run_test (create) kernel' , , first-only ;
+
+\ Other processors can run Forth, too (see drivers/processors.fs). FIRST-ONLY, like IMMEDIATE, is
+\ for a word that they cannot run, because it uses what belongs to the first one, such as the task
+\ or a device. That includes nearly all C functions. This is for those that work anywhere.
+: any-processor ( -- ) this-task 72 + @ @ 36 + dup l@ 127 and swap l! ;
 
 \ A function in C can only take 0 or 1 where it expects a bool.
 : >bool         ( flag -- 0 | 1 ) 0= 1 + ;
@@ -84,7 +90,7 @@
 
 \ Variables that each task has for itself. See struct task in internal.h.
 
-: (task-part:)    ( offset "name" -- ) [kernel'] task part-of: ;
+: (task-part:)    ( offset "name" -- ) [kernel'] task part-of: first-only ;
  24 (task-part:) (stack-base)
  32 (task-part:) (source-text)
  40 (task-part:) (source-length)
@@ -119,15 +125,15 @@
 
 \ Words in C that work with the stacks themselves
 
-: c-word:       ( "name" "function" -- ) [kernel'] run_c (create) kernel' newest 16 + ! ;
+: c-word:       ( "name" "function" -- ) [kernel'] run_c (create) kernel' newest 16 + ! first-only ;
 c-word: { w_locals  immediate compile-only
 c-word: find-local w_find_local
 c-word: start-code w_start_code
 c-word: finish-code w_finish_code
 c-word: evaluate w_evaluate
 c-word: catch w_catch
-c-word: throw w_throw
-c-word: error w_error
+c-word: throw w_throw  any-processor
+c-word: error w_error  any-processor
 
 \ Errors
 
@@ -138,7 +144,7 @@ c-word: error w_error
 
 \ What the files in the kernel need. The rest is in system/functions.fs.
 
-0 function: uptime uptime_ms
+0 function: uptime uptime_ms  any-processor
 1 function: pages pages_alloc
 2 procedure: (free-pages) pages_free
 2 test: (pages-in-use?) pages_in_use

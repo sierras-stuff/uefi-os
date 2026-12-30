@@ -100,29 +100,4 @@ processor_entry:
     call processor_main
     ud2
 
-; void *run_code(void *code, void *sp)
-; Calls machine code as RUN_USER in interpreter.asm does, but without the registers of the
-; interpreter. Takes and returns the data stack.
-global run_code:function hidden
-run_code:
-    push rbx
-    push rbp
-    push r12
-    push r13
-    push r14
-    push r15
-    sub rsp, 8                      ; aligns the stack
-    mov rbp, rsi
-    call rdi
-    cld
-    mov rax, rbp
-    add rsp, 8
-    pop r15
-    pop r14
-    pop r13
-    pop r12
-    pop rbp
-    pop rbx
-    ret
-
 section .note.GNU-stack progbits noalloc noexec nowrite

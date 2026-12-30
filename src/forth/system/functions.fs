@@ -69,7 +69,7 @@ kernel' program_finished constant program-finished
 0 function: new-processor processor_new  \ -- memory | 0
 1 procedure: reset-processor processor_reset             \ memory --
 kernel' starting_processor constant starting-processor
-kernel' shared_code constant shared-code
+kernel' shared_word constant shared-word
 kernel' shared_requests constant shared-requests
 3 test: (text>n) parse_number
 : text>n      ( text length -- n true | false )

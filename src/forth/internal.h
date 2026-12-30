@@ -20,6 +20,7 @@ enum {
     IS_CODE = 8,                /* Other machine code can call it. */
     /* forget.fs has 16 and 32, for words that are forgotten. */
     HAS_OPERAND = 64,           /* In a definition, a number or an address follows. */
+    FIRST_ONLY = 128,           /* Other processors cannot run it. */
 };
 
 struct word {
@@ -267,6 +268,9 @@ extern uint8_t *code_area;                  /* All machine code of the user is h
 
 /* Gives back the blocks for machine code that have no word of the list. */
 void free_code_blocks(const struct wordlist *list);
+
+/* What run_c does on another processor. Of the words in C, only ERROR and THROW work there. */
+cell *throw_elsewhere(struct word *w, cell *sp);
 
 /* ---- wordlists.c */
 

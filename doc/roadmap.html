@@ -48,8 +48,8 @@ is encrypted, only for trusted networks.</li>
 </ul>
 
 <h2>2. Work for the other processors</h2>
-<p>They can run <a href="using.html#processors">words in machine code</a>, and help to <a href="display.html#strips">draw the screen</a>. Running Forth on them needs a state of the interpreter for each processor, and locks for the dictionary, memory
-and drivers.</p>
+<p>They run <a href="using.html#processors">words that need nothing from the first processor</a>, and help to <a href="display.html#strips">draw the screen</a>.
+Whole tasks on them would need locks for the dictionary, memory and drivers. A smaller step is a word that divides a loop between all processors.</p>
 
 <h2>3. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

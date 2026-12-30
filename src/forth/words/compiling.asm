@@ -32,7 +32,13 @@ END_CODE
 
 INNER "execute", execute
     dpop rdi
+    if_other .other
     jmp [rdi + WORD_CODE]
+.other:
+    push rdi                    ; This also aligns the stack. FORGET finds the word there.
+    call run_elsewhere
+    pop rdi
+    ret
 END_CODE
 
 ; ---- Named values (see locals.c). r15 points above them on the return stack, to the r15 of

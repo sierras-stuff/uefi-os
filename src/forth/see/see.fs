@@ -32,7 +32,7 @@
       dup >body @ n>text out s"  offset: " out word-name out endof
     kind-part     of clear-text
       dup >body @ n>text out  dup >body cell+ @ out-variable
-      s"  part-of: " out word-name out endof
+      s"  part-of: " out dup word-name out  out-flags endof
     kind-table    of clear-text
       dup >body cell+ @ n>text out s"  " out dup >body @ n>text out
       s"  table: " out word-name out endof

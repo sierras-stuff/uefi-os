@@ -162,7 +162,7 @@ code (does>)
   mov rbx, [r12]
   lea r12, [r12 + 8]
   ret
-end-code inner compile-only
+end-code inner compile-only first-only
 
 \ Forgets named values. r15 points above them, to the r15 of the caller.
 code (drop-locals)
@@ -196,26 +196,26 @@ code port-c@ ( port -- n )
   in al, dx
   mov [rbp], rax
   ret
-end-code
+end-code first-only
 code port-c! ( n port -- )
   dpop rdx
   dpop rax
   out dx, al
   ret
-end-code
+end-code first-only
 code port-w@ ( port -- n )
   mov rdx, [rbp]
   xor eax, eax
   in ax, dx
   mov [rbp], rax
   ret
-end-code
+end-code first-only
 code port-w! ( n port -- )
   dpop rdx
   dpop rax
   out dx, ax
   ret
-end-code
+end-code first-only
 
 \ Counts so fast that its lowest digits cannot be predicted.
 code cycles ( -- n )

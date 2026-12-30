@@ -58,7 +58,7 @@ forth-list list-parent @ constant root-list              \ ONLY
   repeat 2drop ;
 : make-wordlist ( name length -- )
   undisturbed check-no-definition
-  [kernel'] run_wordlist create-word drop  0 ,
+  [kernel'] run_wordlist create-word drop  0 ,  first-only
   list-pages pages dup 0= if
     newest unlink-word true abort" there is not enough memory for another wordlist" then
   { list }

@@ -272,7 +272,7 @@ the whole screen until Esc is pressed. <a href="words.html#ui-demo"><code>ui-dem
 <a href="desktop.html">Desktop and
 widgets</a>.</p>
 
-<h2>Writing words in assembly</h2>
+<h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
 with the syntax of NASM.</p>
 <pre>code sum-to ( n -- sum )
@@ -287,14 +287,27 @@ with the syntax of NASM.</p>
 end-code
 100 sum-to .            prints 5050</pre>
 <p>The rules are in <a href="assembler.html">Assembler and see</a>.</p>
-<h3 id="processors">On several processors</h3>
-<p>Such a word can run on another processor, while the prompt and all tasks go on. <a href="words.html#processor-count"><code>processor-count</code></a> says how many there are.
-Number 0 runs Forth, so the others begin with 1:</p>
-<pre>4000000000 1 ' sum-to 1 run-on     gives processor 1 the word and 1 item from the stack
-1 processor-results .              waits for the end, and prints 8000000002000000000</pre>
-<p>The rules are the same, with one more: the word must not call words that are written in Forth. It can use variables and all other memory,
-but nothing prevents Forth from changing that at the same time. An error in it is reported by <a href="words.html#processor-results"><code>processor-results</code></a>. If the
-word does not end, Ctrl-C ends only the waiting, and <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word.</p>
+<h2 id="processors">Using several processors</h2>
+<p>A word can run on another processor, while the prompt and all tasks go on. <a href="words.html#processor-count"><code>processor-count</code></a> says how many there are.
+Number 0 runs everything else, so the others begin with 1:</p>
+<pre>: squares ( n -- sum ) 0 swap 0 ?do i i * + loop ;
+1000000 1 ' squares 1 run-on       gives processor 1 the word and 1 item from the stack
+1 processor-results .              waits for the end, and prints 333332833333500000</pre>
+<p>Words in Forth and in <a href="#assembly">assembly</a> both work, and can call each other. Some words need the first processor: those that print, read files, define words, or use
+tasks, <code>alone</code> or devices. <a href="words.html#run-on"><code>run-on</code></a> looks through the word and all that it uses, and names the first one that is in the way:</p>
+<pre>: greet ." hello" ;
+0 ' greet 1 run-on                 error: type only works on the first processor</pre>
+<p>So a word for another processor calculates, and leaves its result on the stack or in memory. A text can be printed afterwards. These rules are for memory:</p>
+<ul>
+<li>The word can use variables and all other memory, but nothing prevents another processor from changing that at the same time. Even <code>+!</code> can lose a
+change if two use it on the same variable. The simplest way is that each processor has its own part.</li>
+<li>To make sure that a word is never sent to another processor, write <a href="words.html#first-only"><code>first-only</code></a> after its definition, like <code>immediate</code>.</li>
+</ul>
+<p>An error, also from <code>abort"</code> or <code>throw</code>, is reported by <a href="words.html#processor-results"><code>processor-results</code></a>. If the
+word does not end, Ctrl-C ends only the waiting, and <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word. To use all processors, start the word on each:</p>
+<pre>: start-all ( -- ) processor-count 1 ?do 100000 i * 1 ['] squares i run-on loop ;
+: show-all ( -- ) processor-count 1 ?do i processor-results . loop ;
+start-all show-all</pre>
 
 <h2>Limits</h2>
 <ul>

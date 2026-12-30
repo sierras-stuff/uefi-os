@@ -2,9 +2,9 @@
 \
 \ BOX and DRAW-TEXT draw straight to the screen, or on a canvas in memory that SHOW copies there,
 \ which avoids flicker. For the canvas they only add to a list. SHOW then divides the rows of the
-\ screen between all processors that have nothing else to do. Each draws the part of the list that is
-\ in its rows, and copies the pixels that changed. This is machine code, because it handles every
-\ pixel, and because only that runs on other processors.
+\ screen between all processors that have nothing else to do. Each draws the part of the list that
+\ is in its rows, and copies the pixels that changed. This is machine code, because it handles
+\ every pixel.
 
 \ What the machine code needs to know. The first two groups of three have the same parts.
 structure
@@ -36,8 +36,8 @@ kernel' canvas_in_use constant canvas-in-use    \ C resets this after an error.
 kernel' font_glyphs constant glyphs             \ 8 bytes for each character, see font.h
 
 \ ---- Drawing in some of the rows. The words with an address in rdi draw there. They also expect
-\ the bytes of a row in rsi, the pixel in eax, and in r13 and r14 the first row and the one after the
-\ last. They keep rbx, r13 and r14.
+\ the bytes of a row in rsi, the pixel in eax, and in r13 and r14 the first row and the one after
+\ the last. They keep rbx, r13 and r14.
 
 \ A box with x, y, width and height in r8 to r11. It has been cut off at the sides of the screen.
 code (fill)
@@ -331,7 +331,7 @@ code box ( colour x y width height -- )
   mov ecx, 8
   call (add-command)
   ret
-end-code
+end-code first-only
 : pixel ( colour x y -- ) 1 1 box ;
 
 code draw-text ( text length colour x y -- )
@@ -384,7 +384,7 @@ code draw-text ( text length colour x y -- )
   mov rdi, rdx
   call (add-command)
   ret
-end-code
+end-code first-only
 
 \ ---- The canvas
 
@@ -496,9 +496,9 @@ code show-rows ( from to -- )
   ret
 end-code
 
-\ Every processor runs this for a frame, and takes one strip of rows after another. So one that comes
-\ late, or not at all, has no strip that the others wait for. When NEXT-ROW is not below the height,
-\ there is nothing to do.
+\ Every processor runs this for a frame, and takes one strip of rows after another. So one that
+\ comes late, or not at all, has no strip that the others wait for. When NEXT-ROW is not below the
+\ height, there is nothing to do.
 48 constant strip-rows
 code draw-strips ( -- )
 .strip:

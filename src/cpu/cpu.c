@@ -325,10 +325,10 @@ static void dispatch_other(struct interrupt_frame *f, const struct cpu_tables *t
         f->rip - stoppable.start < stoppable.size)
         return;
 
+    f->rdx = f->vector == VECTOR_CALL ? f->rdi : address;
     f->rip = (uint64_t)t->recovery;
     f->rdi = (uint64_t)t->recovery_argument;
     f->rsi = f->vector;
-    f->rdx = address;
     f->cs = CODE_SELECTOR;
     f->ss = DATA_SELECTOR;
     f->rsp = (uint64_t)t->recovery_stack - 8;

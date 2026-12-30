@@ -27,12 +27,13 @@ void cpu_use_tables(struct cpu_tables *tables);
 void cpu_reset_tables(struct cpu_tables *tables);
 
 /* Where another processor goes on after an exception, or after int VECTOR_CALL. The function gets
- * the argument and what happened, with interrupts off, on an empty stack. It must not return. */
+ * the argument and what happened, with interrupts off, on an empty stack. It must not return.
+ * The address is that of a page fault, or for VECTOR_CALL what was in rdi. */
 void cpu_set_recovery(struct cpu_tables *tables,
                       void (*function)(void *argument, uint64_t vector, uint64_t address),
                       void *argument, void *stack_top);
 
-/* Other processors have this in fs, where the first one never does. call_forth looks at it. */
+/* Other processors have this in fs, where the first one never does. interpreter.asm looks at it. */
 enum { OTHER_PROCESSOR_MARK = 0x2b };
 
 _Noreturn void cpu_halt(void);

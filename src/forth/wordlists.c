@@ -173,6 +173,7 @@ static void set_memory(struct wordlist *list, cell pages)
 static void name_wordlist(struct wordlist *list, const char *name)
 {
     list->name = create(name, strlen(name), run_wordlist);
+    list->name->flags |= FIRST_ONLY;
     comma((cell)list);
 }
 

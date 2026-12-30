@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "cpu/cpu.h"
+#include "cpu/processors.h"
 #include "display/console.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
@@ -180,6 +181,17 @@ WORD(w_error)
     cell length = pop();
 
     report(NULL, 0, (const char *)pop(), length);
+}
+
+cell *throw_elsewhere(struct word *w, cell *sp)
+{
+    cell n = *sp++;
+
+    if (w->function == w_error)
+        processor_fail((const char *)*sp, n, 0);
+    if (n)
+        processor_fail("", 0, n);
+    return sp;
 }
 
 /* ERROR-ABOUT ( name length message length -- ) */

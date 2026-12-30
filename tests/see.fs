@@ -73,7 +73,11 @@ see emit
 2 test: see-taken? pages_in_use  see see-taken?
 \ expect: 2 test: see-taken? pages_in_use
 see state
-\ expect: 64 kernel' task part-of: state
+\ expect: 64 kernel' task part-of: state first-only
+see uptime
+\ expect: 0 function: uptime uptime_ms any-processor
+: see19 1 ; first-only  see see19
+\ expect: : see19 1 ; first-only
 
 \ Bytes that are no instruction. MOV with a control register cannot have a place in memory.
 code see11 db $0f, $20, $00, $c3 end-code  see see11

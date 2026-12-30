@@ -1,4 +1,4 @@
-\ Work for the other processors: words in machine code that run while Forth goes on.
+\ Work for the other processors: words in machine code and in Forth, which run while the prompt goes on.
 \ That they start is tested in drivers.fs.
 
 \ Arguments go to the other processor, and results come back, in the same order.
@@ -37,11 +37,10 @@ T{ 1 processor-results -> -6 }T
 \ expect: error: that processor has nothing to do
 
 \ What cannot be run, and where
-: in-forth 1 ;
-0 ' in-forth 1 run-on
-\ expect: error: another processor can only run words in machine code
-0 ' execute 1 run-on
-\ expect: error: another processor can only run words in machine code
+0 ' emit 1 run-on
+\ expect: error: emit only works on the first processor
+0 ' exit 1 run-on
+\ expect: error: that word only works in a definition
 1000 ' cycles 1 run-on
 \ expect: error: that is too much for another processor
 0 ' cycles 0 run-on
@@ -54,7 +53,6 @@ T{ 0 ' cycles -1 ' run-on catch nip nip nip -> -1 }T
 \ An error there is reported by PROCESSOR-RESULTS, and the processor goes on with the next work.
 code bad-address mov rax, [$10] ret end-code
 code bad-division xor ecx, ecx mov eax, 1 cqo idiv rcx ret end-code
-code calls-forth call in-forth ret end-code
 code no-return nop end-code
 code too-deep
 .again:
@@ -67,14 +65,12 @@ end-code
 \ expect: error: page fault on another processor
 0 ' bad-division 1 run-on 1 processor-results
 \ expect: error: divide error on another processor
-0 ' calls-forth 1 run-on 1 processor-results
-\ expect: error: call of a word that is written in Forth on another processor
 0 ' no-return 1 run-on 1 processor-results
 \ expect: error: invalid opcode on another processor
 T{ 0 ' too-deep 1 run-on 1 ' processor-results catch nip -> -1 }T
-\ expect: error: page fault on another processor
+\ expect: error: kernel stack overflow on another processor
 T{ 0 ' add-two 1 run-on 1 ' processor-results catch nip -> -1 }T
-\ expect: error: page fault on another processor
+\ expect: error: stack underflow on another processor
 T{ 3 4 2 ' add-two 1 run-on 1 processor-results -> 7 }T
 
 \ Work that does not end can be stopped. Ctrl-C ends only the waiting.
@@ -147,3 +143,107 @@ T{ start-all sum-all processor-count dup 1- * 2/ 1000 * = -> true }T
 \ Many short pieces of work, one after the other, to see that no request is lost
 : short-work { | sum -- sum } 5000 0 do i 1 2 ['] add-two 1 run-on 1 processor-results +to sum loop sum ;
 T{ short-work -> 12502500 }T
+
+\ ---- Words in Forth
+
+\ Loops, named values, texts, words made with DOES>, and words that call others
+: square dup * ;
+: sum-squares { n | sum -- sum } n 0 ?do i square +to sum loop sum ;
+: vowels ( text length -- n ) 0 -rot bounds ?do i c@ case [char] a of 1+ endof [char] o of 1+ endof endcase loop ;
+: count-down ( n -- n ) begin dup while dup 7 = if exit then 1- repeat ;
+: letter ( n -- char ) s" abcdef" drop + c@ ;
+: times create , does> @ * ;  5 times five-times
+: factorial ( n -- n! ) dup 2 < if drop 1 else dup 1- recurse * then ;
+: compare-both ( n xt -- flag ) { n xt } n 1 xt 1 run-on 1 processor-results n xt execute = ;
+T{ 1000 ' sum-squares compare-both 20 ' count-down compare-both 3 ' letter compare-both -> true true true }T
+T{ 9 ' five-times compare-both 12 ' factorial compare-both 3 1 ' count-down 1 run-on 1 processor-results -> true true 0 }T
+T{ s" good morning, all" 2 ' vowels 1 run-on 1 processor-results -> 4 }T
+
+\ Forth and machine code can call each other there. The return stack has to survive that.
+code square-more ( n -- n ) call square  inc qword [rbp]  xor r12, r12  call sum-squares  xor r12, r12 ret end-code
+: both-kinds ( n -- n ) { n } 3 0 do n i + square-more loop + + n + ;
+T{ 5 ' both-kinds compare-both -> true }T
+\ EXECUTE gets a word that nobody could check before.
+T{ 5 ' negate 2 ' execute 1 run-on 1 processor-results -> -5 }T
+: do-it ( i*x xt -- j*x ) execute 1+ ;
+T{ 5 ' square 2 ' do-it 1 run-on 1 processor-results -> 26 }T
+T{ 5 ' alone 2 ' do-it 1 run-on 1 ' processor-results catch nip -> -1 }T
+\ expect: error: alone only works on the first processor
+
+\ RUN-ON looks for words that do not work there, however deep they are, and also after a jump and an EXIT.
+: far1 dup if exit then begin while repeat 0 0 ?do loop cr ;
+: far2 s" far" 2drop far1 ;  : far3 { a } a far2 a five-times ;
+0 1 ' far3 1 run-on
+\ expect: error: emit only works on the first processor
+: with-task alone 1 ;  0 ' with-task 1 run-on
+\ expect: error: alone only works on the first processor
+0 ' depth 1 run-on
+\ expect: error: (stack-base) only works on the first processor
+0 ' forth 1 run-on
+\ expect: error: forth only works on the first processor
+: only-here 1 ; first-only  : uses-it only-here ;  0 ' uses-it 1 run-on
+\ expect: error: only-here only works on the first processor
+create some-data  0 ' some-data 1 run-on
+\ A refused word leaves the processor free.
+T{ 1 processor-results some-data = 3 4 2 ' + 1 run-on 1 processor-results -> true 7 }T
+\ Words that call each other in a circle are looked at once.
+variable later  : ping ( n -- ) dup 0> if 1- later @ execute then ;  : pong ping ;  ' pong later !
+T{ 9 1 ' ping 1 run-on 1 processor-results -> 0 }T
+
+\ Errors that words cause themselves, and those of the stacks
+: divide ( a b -- a/b ) dup 0= abort" zero was given" / ;
+T{ 8 2 2 ' divide 1 run-on 1 processor-results -> 4 }T
+8 0 2 ' divide 1 run-on 1 processor-results
+\ expect: error: zero was given on another processor
+: throws throw 6 ;
+T{ 0 1 ' throws 1 run-on 1 processor-results  5 1 ' throws 1 run-on 1 ' processor-results catch nip -> 6 5 }T
+T{ 0 ' abort 1 run-on 1 ' processor-results catch nip -> -1 }T
+: too-deep-in-forth recurse ;  0 ' too-deep-in-forth 1 run-on 1 processor-results
+\ expect: error: return stack overflow on another processor
+: too-much begin 1 again ;  0 ' too-much 1 run-on 1 processor-results
+\ expect: error: stack overflow on another processor
+: takes-too-much r> r> r> drop ;  0 ' takes-too-much 1 run-on 1 processor-results
+\ expect: error: return stack underflow on another processor
+: takes-from-nothing drop ;  0 ' takes-from-nothing 1 run-on 1 processor-results
+\ expect: error: stack underflow on another processor
+
+\ A definition that does not end can be stopped, and FORGET keeps what one uses, also what it got as an
+\ item and has taken from the stack.
+: forever begin again ;
+T{ 0 ' forever 1 run-on 5 ms 1 processor-working? 1 stop-processor 1 processor-working? -> true false }T
+: starts-it ( xt -- n ) execute 1+ ;
+0 go-on !
+wordlist lent-forth
+: told-by-now begin go-on @ until ;
+: hidden-part told-by-now 33 ;
+' hidden-part 1 ' starts-it 1 run-on
+end-wordlist
+forget lent-forth
+overwrite
+wordlist filler : fill1 1 2 3 ; code fill-code ud2 end-code end-wordlist
+T{ 1 processor-working? 1 go-on ! 1 processor-results -> true 34 }T
+forget filler
+\ The same for machine code, which leaves its address nowhere else
+0 go-on !
+wordlist lent-machine
+code machine-wait .wait: cmp qword [go-on], 0 je .wait mov eax, 44 dpush rax ret end-code
+' machine-wait 1 ' starts-it 1 run-on
+end-wordlist
+forget lent-machine
+overwrite
+wordlist filler code fill-code ud2 end-code end-wordlist
+T{ 1 processor-working? 1 go-on ! 1 processor-results -> true 45 }T
+forget filler
+
+\ Definitions that are added meanwhile do not disturb those that run.
+: counts-until ( -- n ) 0 begin 1+ 3 square-more drop signal @ until ;
+0 signal !
+0 ' counts-until 1 run-on
+: many-words 200 0 do s" : added-word 1 + dup drop ; code added nop ret end-code" evaluate loop ;
+T{ many-words 1 processor-working? 1 signal ! 1 processor-results 100 > -> true true }T
+
+\ All at the same time, each with its own stacks
+: start-sums processor-count 1 ?do i 100 * 1 ['] sum-squares i run-on loop ;
+: sums-right? ( -- flag ) true processor-count 1 ?do i processor-results i 100 * sum-squares = and loop ;
+: many-sums 200 0 do start-sums sums-right? 0= if ." wrong" cr then loop ;
+T{ many-sums -> }T
