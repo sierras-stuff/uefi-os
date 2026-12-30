@@ -23,6 +23,18 @@ struct cpu_tables;
 struct cpu_tables *cpu_tables_new(void);
 void cpu_use_tables(struct cpu_tables *tables);
 
+/* Fills them in again, before a processor that was reset can use them. */
+void cpu_reset_tables(struct cpu_tables *tables);
+
+/* Where another processor goes on after an exception, or after int VECTOR_CALL. The function gets
+ * the argument and what happened, with interrupts off, on an empty stack. It must not return. */
+void cpu_set_recovery(struct cpu_tables *tables,
+                      void (*function)(void *argument, uint64_t vector, uint64_t address),
+                      void *argument, void *stack_top);
+
+/* Other processors have this in fs, where the first one never does. call_forth looks at it. */
+enum { OTHER_PROCESSOR_MARK = 0x2b };
+
 _Noreturn void cpu_halt(void);
 
 /* entry.asm. Empties the kernel stack and calls a function that must not
@@ -80,7 +92,8 @@ enum {
     VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. Must match drivers/. */
     VECTOR_SPURIOUS = 47,
     VECTOR_CALL = 48,           /* User mode calls the kernel: int 48 */
-    VECTOR_COUNT = 49,
+    VECTOR_WAKE = 49,           /* From another processor. Must match drivers/processors.fs. */
+    VECTOR_COUNT = 50,
 };
 
 /* Handlers run with interrupts off. */

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from itertools import pairwise
 from pathlib import Path
 
 from test_network import Network
@@ -21,9 +22,11 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining errors system assembler machine-code graphics drivers
     widgets desktop menu files fat fat-write programs editor explorer see wordlists
-    forget tasks switching task-words processes stop network tcp web ctrl-c restart""".split()
+    forget tasks switching task-words processors processes stop network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
         "escape": "\33", "backspace": "\b"}
+
+SEVERAL = {"processors"}      # needs more than one, as with PROCESSORS=1 in the Makefile
 
 SILENCE = 30            # seconds without any output, after which the script gives up
 FLOOD = 1_000_000       # bytes of output; more means that an error repeats itself
@@ -205,13 +208,17 @@ def main():
         sys.exit("ORDER in tools/run-tests.py does not match the files in tests/: "
                  + " ".join(sorted(files ^ set(ORDER))))
 
+    order = [n for n in ORDER if not names or n in names]
+    if dict(pairwise(arguments)).get("-smp", "1") == "1":       # also the default of QEMU
+        order = [n for n in order if n not in SEVERAL]
+
     network = Network(Path(log).resolve().parent)
     network.start()
     machine = Machine(arguments[split + 1:] + network.flags, Path(log))
     total, failed, name = 0, [], "tester"
     try:
         machine.start()
-        for name in ["tester", *(n for n in ORDER if not names or n in names)]:
+        for name in ["tester", *order]:
             start, began = machine.position, time.monotonic()
             if name != "tester":
                 # This one starts in the same state, regardless of what the last file left.

@@ -146,6 +146,17 @@ void apic_init(void)
     timer_start();
 }
 
+void apic_init_other(void)
+{
+    uint64_t base = read_msr(MSR_APIC_BASE) | APIC_BASE_ENABLE;
+
+    if (!lapic)                 /* All have to use the same mode. */
+        base |= APIC_BASE_X2APIC;
+    write_msr(MSR_APIC_BASE, base);
+    lapic_write(LAPIC_PRIORITY, 0);
+    lapic_write(LAPIC_SPURIOUS, LAPIC_ENABLE | VECTOR_SPURIOUS);
+}
+
 uint64_t apic_id(void)
 {
     uint32_t id = lapic_read(LAPIC_ID);

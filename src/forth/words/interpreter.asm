@@ -1,5 +1,7 @@
 ; The inner interpreter: runs words, and does what each kind of word does.
 
+%define OTHER_PROCESSOR_MARK 0x2b   ; Must match cpu.h.
+
 ; void execute(struct word *w)
 ; Runs a word to completion. A definition saves the 0 in rbx as its return
 ; address, so rbx becomes 0 again when it is done. Words get their own address in
@@ -134,8 +136,12 @@ run_user:
 
 ; Runs the word in rdi for the user's machine code, which may have changed the
 ; direction flag and r12, and may have any number of bytes on the stack.
+; Another processor cannot do this, and has a mark in fs (cpu.h).
 call_forth:
     cld
+    mov eax, fs
+    cmp eax, OTHER_PROCESSOR_MARK
+    je .refuse
     mov rax, [task]
     mov [rax + TASK_SP], rbp
     mov rbp, rsp
@@ -145,6 +151,8 @@ call_forth:
     mov rax, [task]
     mov rbp, [rax + TASK_SP]
     ret
+.refuse:
+    int 48                      ; VECTOR_CALL. processors.c reports it.
 
 global run_definition:function hidden
 run_definition:

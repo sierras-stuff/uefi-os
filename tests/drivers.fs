@@ -81,16 +81,15 @@ processors
 \ expect: 0: runs Forth (APIC 0)
 
 \ They can be started again, as after a request to reset them.
-: restart-others processor-count  listed 1 ?do 0 i processor processor-memory ! loop start-processors processor-count = ;
-T{ restart-others -> true }T
+T{ processor-count start-processors processor-count = -> true }T
 
 \ One that does not exist is reported, and the system goes on.
 : start-missing
-  200 add-processor  listed 1-  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
+  200 add-processor  processor-total 1-  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
 T{ processor-count start-missing processor-count = -> true }T
-T{ listed 1- running? -> false }T
+T{ processor-total 1- running? -> false }T
 processors
--1 +to listed
+-1 +to processor-total
 \ The same number is listed only once, and request 255 would reach every processor.
-T{ listed this-cpu add-processor listed = 255 $4500 send-request -> true false }T
+T{ processor-total this-cpu add-processor processor-total = 255 $4500 send-request -> true false }T
 default-words

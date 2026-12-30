@@ -15,6 +15,9 @@ void processors_finish(void);
 /* Allocates what a processor needs for itself, or returns NULL. */
 struct processor *processor_new(void);
 
+/* Has to be called before it starts, also when it starts again. */
+void processor_reset(struct processor *processor);
+
 /* Which of these the next one to start gets */
 extern struct processor *starting_processor;
 

@@ -84,8 +84,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   dialogs only within `in-dialog-list`.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
-- Forth, C and the drivers run on one processor. The others (`drivers/processors.fs`) are started and then halted,
-  because nothing has locks. Code for them must not use anything that the first one changes, page tables included.
+- Forth, C and the drivers run on one processor. The others (`drivers/processors.fs`) only run words in
+  machine code (`run-on`), because nothing has locks. C for them (`cpu/processors.c`) must not use what the first one changes.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share

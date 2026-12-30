@@ -64,8 +64,8 @@ happen during an interrupt, and a serious problem during either, so each needs i
 
 <h2 id="processors">Other processors</h2>
 <p>Most computers have several processors, usually as cores of one chip. When the system starts, only one of them runs. <a href="source/src/forth/drivers/processors.fs.html"><code>src/forth/drivers/processors.fs</code></a>
-starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> shows them. After that they are halted. The interpreter, its
-tasks and the drivers all work without locks, because only one processor uses them.</p>
+starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> shows them. After that they sleep until there is work for them, which is always a word
+in machine code. The interpreter, its tasks and the drivers all work without locks, because only the first processor uses them.</p>
 <ol>
 <li><a href="source/src/forth/drivers/processors.fs.html#list-processors"><code>list-processors</code></a> reads their numbers from the <a href="devices.html">ACPI</a> table <code>APIC</code>, the same one that lists the
 interrupt controllers. It leaves out those that the firmware has turned off.</li>
@@ -78,8 +78,26 @@ first PC, and cannot reach other memory. The page is executable only until all h
 100 milliseconds, the processor is reset again, so that it cannot start later with the memory of another one.</li>
 <li>The new processor goes through 32-bit mode to 64-bit mode. For that it uses the page tables and settings of the first one, which are at the
 end of the page. At <a href="source/src/cpu/processors.asm.html#processor_entry"><code>processor_entry</code></a> it is in the kernel and gets a stack.</li>
-<li><a href="source/src/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, reports that it runs, and halts with interrupts off.</li>
+<li><a href="source/src/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, turns on its interrupt controller, reports that it runs, and sleeps.</li>
 </ol>
+<h3>Work for them</h3>
+<p><a href="using.html#processors">Using the OS</a> shows an example. <a href="words.html#run-on"><code>run-on</code></a> copies the arguments to the data stack of the other processor, writes the address of the
+code to its <a href="source/src/cpu/processors.c.html#struct-processor"><code>struct processor</code></a>, and wakes it with an interrupt. <a href="source/src/cpu/processors.c.html#work"><code>work</code></a> there calls the code, clears the address, and wakes
+the first processor. <a href="words.html#processor-results"><code>processor-results</code></a> waits for that and copies back what is on the stack.</p>
+<p>These things need care:</p>
+<ul>
+<li><strong>Exceptions.</strong> <a href="source/src/cpu/cpu.c.html#dispatch_other"><code>dispatch_other</code></a> makes the interrupt return to <a href="source/src/cpu/processors.c.html#recover"><code>recover</code></a>, which notes what happened.
+<code>processor-results</code> reports it as an error. The stacks lie between unmapped pages here, too.</li>
+<li><strong>Calls of Forth words.</strong> These would use the state of the first processor. The others have a mark in the register <code>fs</code>, by which
+<a href="source/src/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a> recognizes them. It then causes an error.</li>
+<li><strong>New machine code.</strong> While <code>code</code> adds a word, all machine code is writable and cannot be executed for a moment. If another processor
+runs into that, <code>dispatch_other</code> lets it try again.</li>
+<li><strong>Changed page tables.</strong> A processor remembers translations of addresses. Before each piece of work, <a href="source/src/cpu/processors.c.html#forget_translations"><code>forget_translations</code></a>
+drops them.</li>
+<li><strong><code>forget</code>.</strong> <a href="source/src/forth/system/forget.fs.html#search-processors"><code>search-processors</code></a> counts the word that a processor runs as used, and everything that an address on its data stack
+points to.</li>
+</ul>
+<p><a href="words.html#stop-processor"><code>stop-processor</code></a> starts the processor again from the beginning, whatever it was doing. It cannot hold a lock, as there are none.</p>
 
 <h2>Recovering from mistakes</h2>
 <p>When the kernel accesses a wrong address, the cause is usually a typing mistake in Forth, so the kernel can continue.</p>

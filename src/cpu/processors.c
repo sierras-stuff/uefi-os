@@ -1,7 +1,7 @@
 /* The other processors: what they need before they can run code of the kernel.
  *
  * drivers/processors.fs finds and starts them, one after the other. Each then sets up its own
- * tables and halts. */
+ * tables, and sleeps until that file gives it machine code to run. */
 #include <stddef.h>
 #include <string.h>
 
@@ -9,13 +9,24 @@
 #include "cpu/processors.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
+#include "platform/apic.h"
 
 #define CR4_PHYSICAL_EXTENSION (1u << 5)
 #define CR4_FIVE_LEVELS        (1u << 12)
 #define MSR_EFER               0xc0000080
 #define EFER_LONG_MODE_ACTIVE  (1u << 10)
 
-enum { STACK_PAGES = 4 };
+/* The memory of a processor begins with struct processor. After that come its stack and the data
+ * stack of Forth, each between two pages that cause a fault. */
+enum {
+    STACK_GUARD = 1,
+    STACK = 2,
+    STACK_PAGES = 4,
+    DATA_GUARD = STACK + STACK_PAGES,
+    DATA_STACK,
+    END_GUARD,
+    PROCESSOR_PAGES,
+};
 
 /* At the end of the code in processors.asm */
 struct start_data {
@@ -33,22 +44,33 @@ struct start_data {
     uint32_t gdt_address;
 } __attribute__((packed));
 
-/* At the start of its stack */
+/* Offsets are repeated in drivers/processors.fs. The first processor sets code to start work, and
+ * the other one sets it to NULL when it is done. */
 struct processor {
     void *stack_top;            /* processors.asm expects it here. */
-    volatile bool running;      /* drivers/processors.fs reads it. */
+    volatile bool running;
     struct cpu_tables *tables;
+    void *volatile code;
+    void *volatile sp;          /* of the data stack, before and after the work */
+    const char *volatile error; /* What went wrong, or NULL */
+    volatile uint64_t address;  /* For page faults */
+    void *word;                 /* Only for processors.fs: what it has to do, or 0 */
+    void *data_top;             /* Where the data stack is empty */
 };
 _Static_assert(offsetof(struct processor, running) == 8, "layout");
+_Static_assert(offsetof(struct processor, data_top) == 64, "layout");
 
 /* processors.asm */
 #define START_CODE extern __attribute__((visibility("hidden"))) const uint8_t
 START_CODE start_code[], start_data[], start_code_end[];
 void processor_entry(void);
+void *run_code(void *code, void *sp);
 void processor_main(struct processor *processor);
 
 /* The one that is being started */
 struct processor *starting_processor;
+
+static uint64_t first_id;       /* The number of the first processor */
 
 uint64_t processors_prepare(void)
 {
@@ -62,6 +84,7 @@ uint64_t processors_prepare(void)
     if (!page || cr3 > UINT32_MAX)
         return 0;
 
+    first_id = apic_id();
     memcpy(page, start_code, start_code_end - start_code);
 
     struct start_data *data = (void *)(page + (start_data - start_code));
@@ -87,25 +110,82 @@ void processors_finish(void)
 
 struct processor *processor_new(void)
 {
-    struct processor *new = pages_alloc(STACK_PAGES);
+    uint8_t *pages = pages_alloc(PROCESSOR_PAGES);
+    struct processor *new = (void *)pages;
 
     if (!new)
         return NULL;
-    new->stack_top = (uint8_t *)new + STACK_PAGES * PAGE_SIZE;
-    new->running = false;
-    new->tables = cpu_tables_new();
+    *new = (struct processor){
+        .stack_top = pages + (STACK + STACK_PAGES) * PAGE_SIZE,
+        .data_top = pages + END_GUARD * PAGE_SIZE,
+        .tables = cpu_tables_new(),
+    };
     if (!new->tables) {
-        pages_free(new, STACK_PAGES);
+        pages_free(pages, PROCESSOR_PAGES);
         return NULL;
     }
+    unmap_page(pages + STACK_GUARD * PAGE_SIZE);
+    unmap_page(pages + DATA_GUARD * PAGE_SIZE);
+    unmap_page(pages + END_GUARD * PAGE_SIZE);
     return new;
 }
 
-/* Runs on the new processor. Nothing in the kernel is made for being used by two at the same
- * time, so it does not go on from here. */
-void processor_main(struct processor *processor)
+void processor_reset(struct processor *p)
 {
-    cpu_use_tables(processor->tables);
-    processor->running = true;
-    cpu_halt();
+    cpu_reset_tables(p->tables);
+    p->running = false;
+    p->code = p->word = NULL;
+}
+
+/* Forgets addresses that the first processor has mapped differently since. */
+static void forget_translations(void)
+{
+    uint64_t cr3;
+
+    __asm__ volatile("mov %%cr3, %0; mov %0, %%cr3" : "=r"(cr3) : : "memory");
+}
+
+/* The first processor may be waiting for this one. */
+static void finish(struct processor *p)
+{
+    p->code = NULL;
+    apic_send(first_id, VECTOR_WAKE);
+}
+
+static _Noreturn void work(struct processor *p)
+{
+    for (;;) {
+        interrupts_off();
+        while (!p->code) {
+            wait_for_interrupt();
+            interrupts_off();
+        }
+        forget_translations();
+        p->sp = run_code(p->code, p->sp);
+        finish(p);
+    }
+}
+
+/* The work caused an exception. */
+static void recover(void *argument, uint64_t vector, uint64_t address)
+{
+    struct processor *p = argument;
+
+    p->address = vector == VECTOR_PAGE_FAULT ? address : 0;
+    p->error = vector == VECTOR_CALL ? "call of a word that is written in Forth"
+                                     : cpu_exception_name(vector);
+    finish(p);
+    work(p);
+}
+
+/* Runs on the new processor. Nothing in the kernel is made for being used by two at the same
+ * time, so it must not call anything that the first one could be using. */
+void processor_main(struct processor *p)
+{
+    cpu_set_recovery(p->tables, recover, p, p->stack_top);
+    cpu_use_tables(p->tables);
+    __asm__ volatile("mov %0, %%fs" : : "r"(OTHER_PROCESSOR_MARK));
+    apic_init_other();
+    p->running = true;
+    work(p);
 }

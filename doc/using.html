@@ -287,6 +287,14 @@ with the syntax of NASM.</p>
 end-code
 100 sum-to .            prints 5050</pre>
 <p>The rules are in <a href="assembler.html">Assembler and see</a>.</p>
+<h3 id="processors">On several processors</h3>
+<p>Such a word can run on another processor, while the prompt and all tasks go on. <a href="words.html#processor-count"><code>processor-count</code></a> says how many there are.
+Number 0 runs Forth, so the others begin with 1:</p>
+<pre>4000000000 1 ' sum-to 1 run-on     gives processor 1 the word and 1 item from the stack
+1 processor-results .              waits for the end, and prints 8000000002000000000</pre>
+<p>The rules are the same, with one more: the word must not call words that are written in Forth. It can use variables and all other memory,
+but nothing prevents Forth from changing that at the same time. An error in it is reported by <a href="words.html#processor-results"><code>processor-results</code></a>. If the
+word does not end, Ctrl-C ends only the waiting, and <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word.</p>
 
 <h2>Limits</h2>
 <ul>

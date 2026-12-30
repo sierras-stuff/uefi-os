@@ -62,7 +62,7 @@ EXTERN w_process_pages, w_free_process_pages
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase
 EXTERN transcript_line, transcript_count
 EXTERN font_glyphs, serial_present, apic_id, apic_send
-EXTERN processors_prepare, processors_finish, processor_new, starting_processor
+EXTERN processors_prepare, processors_finish, processor_new, processor_reset, starting_processor
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, acpi_find_table, memmove
 

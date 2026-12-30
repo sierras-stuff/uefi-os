@@ -6,7 +6,7 @@ extern kernel_main
 extern interrupt_dispatch
 
 ; Must match cpu.h.
-%define VECTOR_COUNT 49
+%define VECTOR_COUNT 50
 %define FRAME_CS 18 * 8            ; offset in struct interrupt_frame
 
 section .text

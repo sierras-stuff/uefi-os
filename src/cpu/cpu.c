@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -14,6 +15,7 @@ enum {
     VECTOR_DOUBLE_FAULT = 8,
     VECTOR_MACHINE_CHECK = 18,
 };
+enum { FAULT_FETCH = 1 << 4 };    /* In the error code of a page fault */
 enum { FLAG_ALWAYS_SET = 1 << 1, FLAG_INTERRUPTS = 1 << 9 };
 /* The flags that programs may change: the results of arithmetic, and the direction */
 enum { USER_FLAGS = 0xcd5 };
@@ -77,7 +79,7 @@ static const uint64_t segments[] = {
     0,
     0x00af9b000000ffff,     /* 64-bit kernel code */
     0x00cf93000000ffff,     /* kernel data */
-    0, 0,                   /* TSS, filled in by init_tables */
+    0, 0,                   /* TSS, filled in by cpu_reset_tables */
     0x00cff3000000ffff,     /* data for user mode */
     0x00affb000000ffff,     /* 64-bit code for user mode */
 };
@@ -87,12 +89,15 @@ struct cpu_tables {
     uint8_t stacks[STACK_COUNT - 1][16 * 1024] __attribute__((aligned(16)));
     uint64_t gdt[sizeof(segments) / sizeof(segments[0])];
     struct tss tss;
+    /* Only for other processors, see cpu_set_recovery */
+    void (*recovery)(void *argument, uint64_t vector, uint64_t address);
+    void *recovery_argument, *recovery_stack;
 };
 static CPU_BSS struct cpu_tables first_tables;
 
 uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
 
-static void init_tables(struct cpu_tables *t)
+void cpu_reset_tables(struct cpu_tables *t)
 {
     uint64_t base = (uint64_t)&t->tss;
     uint64_t limit = sizeof(t->tss) - 1;
@@ -113,7 +118,7 @@ struct cpu_tables *cpu_tables_new(void)
     struct cpu_tables *new = pages_alloc((sizeof(*new) + PAGE_SIZE - 1) / PAGE_SIZE);
 
     if (new)
-        init_tables(new);
+        cpu_reset_tables(new);
     return new;
 }
 
@@ -124,6 +129,24 @@ void cpu_use_tables(struct cpu_tables *t)
 
     load_gdt(&gdtr, CODE_SELECTOR, DATA_SELECTOR, TSS_SELECTOR);
     __asm__ volatile("lidt %0" : : "m"(idtr));
+}
+
+void cpu_set_recovery(struct cpu_tables *t,
+                      void (*function)(void *argument, uint64_t vector, uint64_t address),
+                      void *argument, void *stack_top)
+{
+    t->recovery = function;
+    t->recovery_argument = argument;
+    t->recovery_stack = stack_top;
+}
+
+/* Those of the processor that this runs on */
+static struct cpu_tables *current_tables(void)
+{
+    struct table_register gdtr;
+
+    __asm__ volatile("sgdt %0" : "=m"(gdtr));
+    return (struct cpu_tables *)(gdtr.base - offsetof(struct cpu_tables, gdt));
 }
 
 static int stack_for(int vector)
@@ -153,7 +176,7 @@ static void idt_init(void)
 void cpu_init(void)
 {
     idt_init();
-    init_tables(&first_tables);
+    cpu_reset_tables(&first_tables);
     cpu_use_tables(&first_tables);
 }
 
@@ -228,19 +251,20 @@ static bool is_stack_overflow(const struct interrupt_frame *f, uint64_t address)
            address - (uint64_t)current_guard < 4096;
 }
 
+/* These mean that the hardware or the kernel is faulty. */
+static bool is_serious(const struct interrupt_frame *f)
+{
+    return stack_for(f->vector) == STACK_SERIOUS;
+}
+
 /* Recovers from an exception with the fault handler, if possible. */
 static bool recover(struct interrupt_frame *f, uint64_t address)
 {
     static struct fault fault;
     bool stack_overflow = is_stack_overflow(f, address);
 
-    if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS))
+    if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS) || is_serious(f))
         return false;
-    /* These mean that the hardware or the kernel is faulty. */
-    if (f->vector == VECTOR_NMI || f->vector == VECTOR_MACHINE_CHECK ||
-        f->vector == VECTOR_DOUBLE_FAULT)
-        return false;
-
     fault.name = stack_overflow ? "kernel stack overflow"
                                 : cpu_exception_name(f->vector);
     fault.is_page_fault = f->vector == VECTOR_PAGE_FAULT && !stack_overflow;
@@ -285,8 +309,49 @@ static bool from_user_mode(const struct interrupt_frame *f)
     return f->cs & 3;
 }
 
+/* Another processor only gets requests to wake up, and exceptions of the code that it runs. The
+ * variables here are for the first one. */
+static void dispatch_other(struct interrupt_frame *f, const struct cpu_tables *t,
+                           uint64_t address)
+{
+    if (f->vector >= VECTOR_TIMER && f->vector != VECTOR_CALL) {
+        if (f->vector != VECTOR_SPURIOUS)
+            apic_end_interrupt();
+        return;
+    }
+    /* The first one makes the area for machine code writable for a moment when it adds some, and
+     * nothing there can run meanwhile. So this tries again. */
+    if (f->vector == VECTOR_PAGE_FAULT && f->error & FAULT_FETCH &&
+        f->rip - stoppable.start < stoppable.size)
+        return;
+
+    f->rip = (uint64_t)t->recovery;
+    f->rdi = (uint64_t)t->recovery_argument;
+    f->rsi = f->vector;
+    f->rdx = address;
+    f->cs = CODE_SELECTOR;
+    f->ss = DATA_SELECTOR;
+    f->rsp = (uint64_t)t->recovery_stack - 8;
+    f->rbp = 0;
+    f->rflags = FLAG_ALWAYS_SET;
+}
+
+static uint64_t fault_address(void)     /* of the last page fault */
+{
+    uint64_t address;
+
+    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    return address;
+}
+
 void interrupt_dispatch(struct interrupt_frame *f)
 {
+    const struct cpu_tables *tables = current_tables();
+
+    if (tables != &first_tables && !is_serious(f)) {
+        dispatch_other(f, tables, fault_address());
+        return;
+    }
     if (f->vector == VECTOR_CALL) {
         leave(f, 0);
         return;
@@ -307,8 +372,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
         return;
     }
 
-    uint64_t address;       /* of the last page fault */
-    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    uint64_t address = fault_address();
     /* Errors of a program in user mode do not affect the kernel. These two do not come from the
      * program. */
     if (from_user_mode(f) && f->vector != VECTOR_NMI &&

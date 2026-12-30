@@ -7,6 +7,9 @@
 /* Sets up the interrupt controllers and starts the timer. */
 void apic_init(void);
 
+/* The same for another processor, which only needs to receive requests. */
+void apic_init_other(void);
+
 /* The number of this processor, for the controllers that send it interrupts */
 uint64_t apic_id(void);
 

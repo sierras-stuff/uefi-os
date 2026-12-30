@@ -67,6 +67,7 @@ kernel' program_finished constant program-finished
 0 function: prepare-processors processors_prepare        \ -- address | 0
 0 procedure: finish-processors processors_finish
 0 function: new-processor processor_new  \ -- memory | 0
+1 procedure: reset-processor processor_reset             \ memory --
 kernel' starting_processor constant starting-processor
 3 test: (text>n) parse_number
 : text>n      ( text length -- n true | false )

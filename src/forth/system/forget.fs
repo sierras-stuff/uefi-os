@@ -141,6 +141,12 @@ false value found                        \ a word that has yet to be searched
     dup search-task 0= if drop false exit then
   repeat drop true ;
 
+\ Another processor may run a word in machine code. Its stack can have addresses, too.
+: search-processors ( -- )
+  processor-total 1 ?do
+    i processor-work ?dup if false check-address search else 2drop then
+  loop ;
+
 : search-lists ( -- ) \ those that are left
   0 begin next-wordlist dup while
     dup root-list in-branch? if
@@ -206,7 +212,7 @@ create pages-used list-pages allot       \ whether something is in use on each
   find-range  highest 0= if exit then
   true to found                          \ there may be some from a search that failed
   search-tasks 0= if exit then           \ keep everything for now
-  search-lists search-found sweep ;
+  search-processors search-lists search-found sweep ;
 
 \ ---- Taking a branch out of the tree. Its lists become siblings of the outermost one.
 
