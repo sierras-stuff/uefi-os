@@ -12,8 +12,8 @@ OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 # "make clean" leaves it alone.
 DISK ?= disk.img
 
-# The files in this folder are on a disk in the OS. Its name there is "shared:". Changes
-# come back when the OS ends, see tools/run-shared.py.
+# The files in this folder are on a disk in the OS. Its name there is "shared:". Changes come back
+# when the OS ends (see tools/run-shared.py).
 SHARED ?= shared
 
 B := build

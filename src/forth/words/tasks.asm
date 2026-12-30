@@ -28,8 +28,8 @@ INNER "(alone-ends)", alone_ends, COMPILE_ONLY
     ret
 END_CODE
 
-; The same, but Ctrl-C has to wait as well. For words that would leave the system in
-; pieces if they stopped in the middle. They must not run words of the user.
+; The same, but Ctrl-C has to wait as well. For words that would leave the system inconsistent if
+; they stopped in the middle. They must not run words of the user.
 INNER "undisturbed", undisturbed, COMPILE_ONLY
     mov rax, [task]
     inc qword [rax + TASK_ALONE]

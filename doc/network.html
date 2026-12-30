@@ -44,7 +44,7 @@ ping 10.0.2.2                asks a computer for an answer, four times
 host example.com             shows the address of a name
 dig example.com mx           shows what else a name server knows about it</pre>
 <p>Nothing is sent before a word needs the network. The first one that does starts the card, and asks for an address.
-After that, others can also ask us for an echo.</p>
+After that, other computers can also ask the OS for an echo.</p>
 <p>With <code>make run</code>, QEMU stands between the OS and your network. The OS can reach other computers, but they cannot reach
 it. The computer that runs QEMU is 10.0.2.2, with everything that listens there. An echo from outside may not come
 back, because many systems do not let QEMU ask for one. <code>make run NETWORK=</code> starts without a network card.</p>
@@ -71,7 +71,7 @@ texts, a control character appears as its code, such as <code>\027</code>, becau
 
 <h2 id="messages">Messages from a program</h2>
 <p>A message goes to an address and a port, a number that tells which program there gets it. <a href="words.html#open-udp"><code>open-udp</code></a> returns a
-socket, which collects the messages that arrive for our own port. This sends a text and shows the answer:</p>
+socket, which collects the messages that arrive for its own port. This sends a text and shows the answer:</p>
 <pre>0 value s
 : say ( text length -- )
   s" 10.0.2.2" find-address 5000 s send-udp
@@ -105,15 +105,16 @@ page</pre>
 <ul>
 <li><a href="words.html#open-tcp"><code>open-tcp</code></a> waits until the other side has answered, for about half a minute at most. It is an error if it does not, or if
 nothing listens at that port.</li>
-<li><a href="words.html#send-tcp"><code>send-tcp</code></a> returns as soon as the rest of the text fits in the memory of the connection, 32 KiB. If the other side takes nothing for
-a long time, it waits for as long.</li>
+<li><a href="words.html#send-tcp"><code>send-tcp</code></a> returns as soon as the rest of the text fits in the memory of the
+connection, 32 KiB. If the other side accepts nothing, it waits until that changes.</li>
 <li><a href="words.html#receive-tcp"><code>receive-tcp</code></a> returns what has arrived, but at least one byte. This can be less or more than what the other side sent at
 once, because there are no borders between messages. A length of 0 means that the other side has ended. The text stays where it
 is until the next <code>receive-tcp</code>.</li>
 <li><a href="words.html#close-tcp"><code>close-tcp</code></a> returns at once. What was sent before still arrives. Without it, the connection stays open, and 16 of them
 is the most there can be.</li>
 </ul>
-<p>The OS can open connections, but nobody can open one to it yet. Most web sites only answer with encryption, which it does not have.
+<p>The OS can open connections, but other computers cannot open one to it yet. Most web sites only answer with encryption,
+which it does not have.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
 
 <h2>Layers</h2>
@@ -144,12 +145,12 @@ only takes a look at memory.</p>
 
 <h2>What arrives</h2>
 <p><a href="source/src/forth/net/network.fs.html#handle-frame"><code>handle-frame</code></a> passes a frame on by its kind, and <a href="source/src/forth/net/ip.fs.html#open-packet"><code>open-packet</code></a> checks a packet before anything else reads it.
-A frame can have anything in it, so each length is compared with what has really arrived. What is damaged, only a
-part, or not for us is dropped without a message.</p>
+The contents of a frame cannot be trusted, so each length is compared with what has arrived. Frames that are damaged,
+incomplete or meant for another computer are dropped without a message.</p>
 <p>Answers are made at once, in the same turn. <a href="source/src/forth/net/udp.fs.html#put-message"><code>put-message</code></a> copies messages to their socket, where they wait for the
 program.</p>
 
-<h2>What we send</h2>
+<h2>Sending</h2>
 <p>This has two steps, and they must not be mixed:</p>
 <ol>
 <li><a href="source/src/forth/net/ethernet.fs.html#mac-for"><code>mac-for</code></a> finds the card that the frame has to go to. If it is not known, this asks for it and waits. Other tasks
@@ -169,38 +170,45 @@ it has everything. A program only puts text in a ring in memory or takes it out.
 else: at each turn, <a href="source/src/forth/net/tcp-send.fs.html#serve"><code>serve</code></a> looks at what a connection needs. So nothing has to wait to send, and all changes are made in
 words that begin with <a href="words.html#alone"><code>alone</code></a>.</p>
 <table>
-<tr><th>Problem</th><th>What we do</th></tr>
+<tr><th>Problem</th><th>Response</th></tr>
 <tr><td>A segment is lost</td><td>If the same number is confirmed three times more, the segment after it is missing, and
 <a href="source/src/forth/net/tcp-send.fs.html#fill-gap"><code>fill-gap</code></a> sends that again. Otherwise <a href="source/src/forth/net/tcp-send.fs.html#too-late"><code>too-late</code></a> sends all again after some time. That depends on how long answers usually take,
 and doubles each time. After 8 times, the connection is broken</td></tr>
 <tr><td>Segments arrive in the wrong order</td><td><a href="source/src/forth/net/tcp-receive.fs.html#keep-early"><code>keep-early</code></a> keeps one part that came too early. If there is a second gap, the other side has
 to send what is after it again</td></tr>
-<tr><td>The other side has no room</td><td>We send only as much as it says. If that is nothing, <a href="source/src/forth/net/tcp-send.fs.html#ask-for-room"><code>ask-for-room</code></a> sends one byte now and then, because the
-message that there is room again could be lost</td></tr>
-<tr><td>We have no room</td><td><a href="source/src/forth/net/tcp.fs.html#update-window"><code>update-window</code></a> tells the other side how much we can take, in large steps, so that it does not send
+<tr><td>The other side has no room</td><td>The OS sends only as much as it says. If that is nothing,
+<a href="source/src/forth/net/tcp-send.fs.html#ask-for-room"><code>ask-for-room</code></a> sends one byte at intervals,
+because the message that there is room again could be lost</td></tr>
+<tr><td>The OS has no room</td><td><a href="source/src/forth/net/tcp.fs.html#update-window"><code>update-window</code></a>
+tells the other side how much the OS can accept, in large steps, so that it does not send
 tiny segments</td></tr>
-<tr><td>The network has no room</td><td>We begin with four segments at a time and send more as they are confirmed, and less after
-a loss</td></tr>
-<tr><td>Somebody else sends wrong segments</td><td>What does not fit the numbers is ignored. They start with a <a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> one</td></tr>
+<tr><td>The network has no room</td><td>The OS begins with four segments at a time. It sends more as they are confirmed, and
+less after a loss</td></tr>
+<tr><td>A third computer sends forged segments</td><td>Segments with wrong numbers are ignored. The numbers start with a
+<a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> one</td></tr>
 </table>
 <p>Each connection goes through these phases:</p>
 <table>
 <tr><th>Phase</th><th>Meaning</th></tr>
-<tr><td><code>asking</code></td><td>We have sent the first segment, and wait for the answer</td></tr>
+<tr><td><code>asking</code></td><td>The OS has sent the first segment and waits for the answer</td></tr>
 <tr><td><code>connected</code></td><td>Also after one side has ended, as the other can still send</td></tr>
 <tr><td><code>ended</code></td><td>It is broken. The program has to close it, and is told why if it uses it before</td></tr>
-<tr><td><code>lingering</code></td><td>Both sides have ended. We keep it for 5 seconds, to confirm the end again if the other side
-did not hear that</td></tr>
+<tr><td><code>lingering</code></td><td>Both sides have ended. The connection is kept for 5 seconds, to confirm the end again
+if the confirmation was lost</td></tr>
 </table>
-<p>If the other side does not end within 10 seconds after our program has, we break the connection off.</p>
+<p>If the other side does not end within 10 seconds after the program has, the OS breaks the connection off.</p>
 
-<h2>Our address</h2>
-<p>We have it for a limited time. When half of that is over, <a href="source/src/forth/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to keep it, but only when a program
-uses the network. If nobody did until the end, the next one gets a new address. In a network without DHCP, use
+<h2>The address of the OS</h2>
+<p>The address is valid for a limited time. When half of that is over,
+<a href="source/src/forth/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to keep it, but only when a
+program
+uses the network. If no program used it before the time ended, the next one that does causes a request for a new address. In
+a network without DHCP, use
 <a href="words.html#use-address"><code>use-address</code></a>.</p>
 
 <h2>How safe it is</h2>
-<p>Nothing is encrypted, and anybody in the same network can pretend to be another computer. <a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
+<p>Nothing is encrypted, and any computer in the same network can pretend to be another one.
+<a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
 answer has to repeat hard to guess, but not impossible. Do not trust what arrives, and do not use this for secrets.</p>
 </main>
 </body>

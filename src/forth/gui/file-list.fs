@@ -79,8 +79,9 @@ explorer-list load-list
   one fx-folder? other fx-folder? <> if one fx-folder? exit then
   one fx-name other fx-name name-before? ;
 
-\ Sorts pieces that consist of every 1000th entry, then every 500th and so on. Entries get
-\ near their place in few steps, which is much faster than going through all neighbours.
+\ Sorts pieces that consist of every 1000th entry, then every 500th, and further down to every
+\ entry. Entries get near their place in few steps, which is much faster than going through all
+\ neighbours.
 : sort-entries { | step place entry -- }
   fx-count 2/ to step
   begin step while

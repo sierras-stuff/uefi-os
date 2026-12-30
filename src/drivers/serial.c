@@ -45,7 +45,7 @@ void serial_put(char c)
 {
     if (!present)
         return;
-    /* Give up eventually rather than hang on a stuck port. */
+    /* Stop waiting after a while, so that a faulty port cannot block the kernel. */
     for (int i = 0; i < 100000 && !(inb(COM1 + LINE_STATUS) & CAN_SEND); i++)
         ;
     outb(COM1 + DATA, c);

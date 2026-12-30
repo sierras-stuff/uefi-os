@@ -69,7 +69,7 @@ false value ed-run-next                  \ run the text after drawing
     seen if this editor-process @ if this exit then then
     this editor = if true to seen then
   loop 0 ;
-\ FOCUS is ours as soon as the window has been drawn, so the process has to set it as well.
+\ The kernel takes over FOCUS once the window has been drawn, so the process has to set it as well.
 : next-window ( -- focus )
   caller-editor dup if next-text then
   ?dup if show-text else show-forth then  focus ;

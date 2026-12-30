@@ -71,7 +71,7 @@ create apps max-apps cells allot
 \ Jobs. The desktop leaves a word here for the first task to run.
 
 variable job  0 job !
-\ Whether typed keys are for a command and not for the desktop
+\ Whether typed keys are for a command instead of the desktop
 : busy? ( -- flag ) job @ 0<>  key-task @ first-task <>  or ;
 
 \ Shows the Forth window, which is defined later.

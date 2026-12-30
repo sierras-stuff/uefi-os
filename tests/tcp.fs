@@ -1,5 +1,5 @@
-\ TCP connections. The other side is tools/test_tcp.py, which does something else at each port,
-\ and collects what we do wrong. The messages to port 9 with "tcp-" are for it.
+\ TCP connections. The other side is tools/test_tcp.py, which behaves differently at each port, and
+\ collects the mistakes of the OS. The messages to port 9 with "tcp-" are for it.
 net-words
 0 to our-address  need-network           \ from DHCP, even if another test has set one
 0 value s  0 open-udp to s
@@ -105,8 +105,8 @@ T{ 7 open to c data 10 c send-tcp 10 until-amount s" tcp-bad" order 2drop -> 0 1
 T{ 50 c receive-tcp data 5000 c send-tcp 5000 until-amount fine? -> false 0 5000 true }T
 T{ c close-tcp all-closed -> true }T
 
-\ Anything at all. The connection may break, but nothing else. Afterwards the two do not agree
-\ on what was sent, so the other side has to forget it.
+\ Random segments. The connection may break, and everything else has to go on. Afterwards the two do
+\ not agree on what was sent, so the other side has to forget it.
 T{ 7 open to c s" tcp-random 2000" order 2drop 300 ms s" tcp-forget" order 2drop c close-tcp all-closed network-alive? -> true true }T
 T{ s" tcp-wrong?" order nip 0<> -> true }T
 T{ 13 open to c 2000 c receive-tcp nip nip 50 ms c close-tcp all-closed -> true true }T

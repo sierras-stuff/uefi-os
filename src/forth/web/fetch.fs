@@ -1,6 +1,6 @@
 \ The page viewer: addresses of pages, and getting them from a web server.
 \
-\ There is no encryption, so only pages with http can be shown, not those with https.
+\ There is no encryption, so only pages with http can be shown.
 
 file-words ui-words gui-words
 wordlist web-words
@@ -102,7 +102,7 @@ web-room 4096 / 1+ pages value shown-raw
 0 value raw-length
 false value raw-cut                      \ whether there was more
 0 value raw-body                         \ where the page begins, after what is about it
-false value web-stop                     \ the user does not want to wait any more
+false value web-stop                     \ the user has stopped waiting
 15000 constant web-patience
 
 create crlf 13 c, 10 c, align

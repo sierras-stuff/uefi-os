@@ -1,8 +1,8 @@
 /* Physical page allocator: one bit per page, set when the page is in use or
- * is not memory we may touch.
+ * is not memory that the kernel may use.
  *
- * Physical addresses are used directly as pointers, because both the
- * firmware's page tables and ours map memory at its physical address. */
+ * Physical addresses are used directly as pointers, because the page tables of the firmware and of
+ * the kernel both map memory at its physical address. */
 #include <stdbool.h>
 
 #include "boot/efi.h"
@@ -80,7 +80,7 @@ void memory_init(const struct boot_info *info)
     if (!bitmap)
         panic("no room for the page bitmap");
 
-    /* Everything is off limits unless the map says otherwise. */
+    /* Everything counts as used unless the map lists it as free. */
     for (uint64_t i = 0; i < words; i++)
         bitmap[i] = ~0ull;
     for (uint64_t i = 0; (d = memory_map_entry(info, i)); i++) {

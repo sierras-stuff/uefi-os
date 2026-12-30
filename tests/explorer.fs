@@ -1,5 +1,5 @@
-\ The file explorer. The words behind its keys and buttons, and then the window itself
-\ with a pretended mouse. The FAT disks are those of fat.fs.
+\ The file explorer. The words behind its keys and buttons, and then the window itself with a
+\ simulated mouse. The FAT disks are those of fat.fs.
 new
 look-inside
 ed-here           \ see tests/editor.fs

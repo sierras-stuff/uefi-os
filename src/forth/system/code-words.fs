@@ -189,7 +189,7 @@ end-code inner
 
 \ ---- Hardware
 
-\ Registers of devices that are not in memory but at ports, for 8 and 16 bits
+\ Registers of devices that are at ports instead of in memory, for 8 and 16 bits
 code port-c@ ( port -- n )
   mov rdx, [rbp]
   xor eax, eax
@@ -217,7 +217,7 @@ code port-w! ( n port -- )
   ret
 end-code
 
-\ Counts so fast that nobody can tell what the lowest digits will be.
+\ Counts so fast that its lowest digits cannot be predicted.
 code cycles ( -- n )
   rdtsc
   shl rdx, 32
@@ -226,7 +226,8 @@ code cycles ( -- n )
   ret
 end-code
 
-\ Not (RUN-DOES), which is only code: with that as its own, it would look made by DOES>.
+\ This leaves out (RUN-DOES), which is only code. With its own code as its kind, it would look like
+\ a word made by DOES>.
 : run-directly ( -- )
   newest begin dup while
     dup word-kind 1 = over ['] (run-does) <> and if dup machine-code over >code ! then @

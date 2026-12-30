@@ -16,7 +16,7 @@ wordlist room4 end-wordlist  wordlist room5 end-wordlist
 forget room1  forget room2  forget room3  forget room4  forget room5
 wordlist empty end-wordlist forget empty
 
-\ All of a list that nobody uses is freed, with its machine code. An old address
+\ All of a list that is not used is freed, with its machine code. An old address
 \ of the last one may still lie in the kernel stack, so that goes with the next FORGET.
 : make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
 pages-free constant pages-at-first

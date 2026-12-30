@@ -61,8 +61,8 @@ open
 ] nonsense3
 \ expect: error: nonsense3 is not defined
 
-\ Asking for too much memory, or giving back what is not ours. The dictionary has room for
-\ the first line, which is undone at the end: FORGET would search all of it.
+\ Asking for too much memory, or giving back pages that were not allocated. The dictionary has room
+\ for the first line, which is undone at the end: FORGET would search all of it.
 $200000 5000000 allot allot
 1 allot 100000000 allot
 \ expect: error: dictionary full

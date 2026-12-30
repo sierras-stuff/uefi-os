@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Looks at the disks that the tests have changed. Usage: check-disks.py FOLDER
 
-The tests see them with the eyes of the OS. This reads them with tools/fat.py, and also
+The tests see them through the OS. This reads them with tools/fat.py, and also
 looks for damage that the OS would not notice. FOLDER is the one of make-fat.py.
 """
 import sys

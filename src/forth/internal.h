@@ -38,7 +38,7 @@ struct word {
 
 /* A list of words, with memory of its own for what they contain. The lists form a
  * tree. A name is looked for in the current list, then in its parent, and so on,
- * so words in other branches are out of the way.
+ * so words in other branches are not visible.
  *
  * A branch can be forgotten. Its lists then leave the tree and become siblings
  * of the outermost one, with only those words that are still in use. */
@@ -50,7 +50,7 @@ struct wordlist {
     struct wordlist *parent, *first_child, *next_sibling;
     struct word *name;          /* The word that enters it */
     uint64_t freed[4];          /* A bit for each page that is not ours now */
-    struct task *writer;        /* The last to add to it, see claim_wordlist */
+    struct task *writer;        /* The last to add to it (see claim_wordlist) */
 };
 
 /* The words in words/ use some of these, and kernel.fs and wordlists.fs have them again. */
@@ -117,8 +117,8 @@ struct task {
     const char *error_place;    /* Where in the source the last error was. */
     ucell definition_changes;   /* Counts what it changed in the dictionary. */
     cell alone;                 /* Above 0, no other task gets a turn. */
-    cell leaves;                /* A variable of DO and LEAVE, see core.fs */
-    cell loading;               /* Whether a file is running, see programs.fs */
+    cell leaves;                /* A variable of DO and LEAVE (see core.fs) */
+    cell loading;               /* Whether a file is running (see programs.fs) */
     cell undisturbed;           /* Above 0, Ctrl-C has to wait, too. */
     struct task *next;          /* They form a ring. */
     struct word *word;          /* What it was started with */
@@ -132,7 +132,7 @@ struct task {
 
     /* Forth does not use what follows. */
     cell *stack_limit, *return_limit;
-    struct catcher *catcher;    /* The innermost CATCH, see errors.c */
+    struct catcher *catcher;    /* The innermost CATCH (see errors.c) */
     struct word *assembler;     /* If set, reads the source instead of us. */
     bool waiting;               /* It only looks whether it can go on. */
 

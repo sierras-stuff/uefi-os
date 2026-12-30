@@ -217,9 +217,9 @@
 <tr id="start-task"><td><a href="source/src/forth/system/functions.fs.html#start-task"><code>start-task</code></a></td><td><code>xt -- task</code></td><td>Make a task that runs a word and then ends</td></tr>
 <tr id="pause"><td><a href="source/src/forth/system/functions.fs.html#pause"><code>pause</code></a></td><td><code>--</code></td><td>Give the others their turn now. This also happens by itself, every millisecond and while a task waits</td></tr>
 <tr id="alone"><td><a href="source/src/forth/words/tasks.asm.html#alone"><code>alone</code></a></td><td><code>--</code></td><td>At the start of a definition: no other task runs until it ends</td></tr>
-<tr id="undisturbed"><td><a href="source/src/forth/words/tasks.asm.html#undisturbed"><code>undisturbed</code></a></td><td><code>--</code></td><td>The same, and Ctrl-C has to wait, too. Only for short definitions that would leave the system in pieces if they stopped in the middle</td></tr>
+<tr id="undisturbed"><td><a href="source/src/forth/words/tasks.asm.html#undisturbed"><code>undisturbed</code></a></td><td><code>--</code></td><td>The same, and Ctrl-C has to wait, too. Only for short definitions that would leave the system inconsistent if they stopped in the middle</td></tr>
 <tr id="wait-turn"><td><a href="source/src/forth/system/functions.fs.html#wait-turn"><code>wait-turn</code></a></td><td><code>--</code></td><td>Let others run while this task waits for something. Returns after a moment, so repeat it until that has happened</td></tr>
-<tr id="check-stop"><td><a href="source/src/forth/system/functions.fs.html#check-stop"><code>check-stop</code></a></td><td><code>--</code></td><td>Stop here if Ctrl-C was typed for this task. That happens by itself between two words, but maybe a little later</td></tr>
+<tr id="check-stop"><td><a href="source/src/forth/system/functions.fs.html#check-stop"><code>check-stop</code></a></td><td><code>--</code></td><td>Stop here if Ctrl-C was typed for this task. This also happens by itself between two words, but possibly a little later</td></tr>
 <tr id="stop-task"><td><a href="source/src/forth/system/functions.fs.html#stop-task"><code>stop-task</code></a></td><td><code>task --</code></td><td>End a task, which can be the one that is running, but not the first</td></tr>
 <tr id="tasks"><td><a href="source/src/forth/system/tasks.fs.html#tasks"><code>tasks</code></a></td><td><code>--</code></td><td>Show all tasks</td></tr>
 <tr id="this-task"><td><a href="source/src/forth/words/tasks.asm.html#this-task"><code>this-task</code></a></td><td><code>-- task</code></td><td>The one that is running</td></tr>
@@ -406,7 +406,8 @@
 <tr id="clear-field"><td><a href="source/src/forth/ui/fields.fs.html#clear-field"><code>clear-field</code></a></td><td><code>field --</code></td><td></td></tr>
 <tr id="scrollbar"><td><a href="source/src/forth/ui/widgets.fs.html#scrollbar"><code>scrollbar</code></a></td><td><code>variable lines visible x y height --</code></td><td>Sets the number of lines above the visible ones</td></tr>
 <tr id="progress"><td><a href="source/src/forth/ui/widgets.fs.html#progress"><code>progress</code></a></td><td><code>n max x y width --</code></td><td>A bar</td></tr>
-<tr id="ui-key"><td><a href="source/src/forth/ui/interface.fs.html#ui-key"><code>ui-key</code></a></td><td><code>-- char</code></td><td>The key that was just typed, or 0</td></tr>
+<tr id="ui-key"><td><a href="source/src/forth/ui/interface.fs.html#ui-key"><code>ui-key</code></a></td><td><code>--
+char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="origin-x"><td><a href="source/src/forth/ui/interface.fs.html#origin-x"><code>origin-x</code></a></td><td><code>-- x</code></td><td>Corner of the current window, on the screen</td></tr>
 <tr id="origin-y"><td><a href="source/src/forth/ui/interface.fs.html#origin-y"><code>origin-y</code></a></td><td><code>-- y</code></td><td></td></tr>
 </table>
@@ -474,10 +475,11 @@
 <tr id="disk-size"><td><a href="source/src/forth/system/sata.fs.html#disk-size"><code>disk-size</code></a></td><td><code>-- sectors</code></td><td>0 if there is no disk</td></tr>
 <tr id="disk-read"><td><a href="source/src/forth/system/sata.fs.html#disk-read"><code>disk-read</code></a></td><td><code>address bytes sector --</code></td><td></td></tr>
 <tr id="disk-write"><td><a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
-<tr id="drives"><td><a href="source/src/forth/system/sata.fs.html#drives"><code>drives</code></a></td><td><code>-- n</code></td><td>How many disks there are, ours and others. They have numbers from 0</td></tr>
+<tr id="drives"><td><a href="source/src/forth/system/sata.fs.html#drives"><code>drives</code></a></td><td><code>--
+n</code></td><td>How many disks there are, including those of other systems. They have numbers from 0</td></tr>
 <tr id="drive-size"><td><a href="source/src/forth/system/sata.fs.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
 <tr id="drive-read"><td><a href="source/src/forth/system/sata.fs.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
-<tr id="drive-write"><td><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on ours and on disks that somebody has allowed</td></tr>
+<tr id="drive-write"><td><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on our disk and on those that were allowed with <code>allow-drive</code></td></tr>
 <tr id="drive-flush"><td><a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
 <tr id="drive-writable?"><td><a href="source/src/forth/system/sata.fs.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
 <tr id="allow-drive"><td><a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>

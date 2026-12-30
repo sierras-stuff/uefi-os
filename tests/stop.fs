@@ -66,7 +66,7 @@ s" ?" s" Yes" false 0 ask-user
 0 on-signal
 \ expect: error: only a process can get signals
 
-\ A process that cannot answer does not keep the computer on for ever.
+\ A process that cannot answer does not keep the computer on forever.
 ' fail-to-answer with-handler constant broken
 cr processes-ready? drop
 \ expect some error
@@ -110,7 +110,7 @@ new
 delete precious-file
 look-inside
 
-\ The dialog on the desktop, with a pretended mouse and keys. Windows below get neither.
+\ The dialog on the desktop, with a simulated mouse and keys. Windows below get neither.
 true canvas
 : dialog-with ( key -- ) to ui-key hold-windows draw-dialog 0 to ui-key ;
 : prepare ( name? -- )

@@ -151,7 +151,7 @@ T{ s" echo 0" order get s" echo is right" text= s" echo 33" order get s" echo is
 T{ s" bad" order get s" the good one" text= 50 ms s waiting -> true 1 }T
 T{ rest -> 0 }T
 
-\ Any damage at all. Afterwards everything still works.
+\ Frames with random damage. Afterwards everything still works.
 s" random 1500" order 400 ms
 T{ rest drop network-alive? gateway echo nip -> true true }T
 

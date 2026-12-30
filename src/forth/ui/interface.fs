@@ -1,8 +1,8 @@
 \ Graphical user interface.
 \
-\ A program is a word that draws its whole interface with the words below. RUN-UI
-\ calls it again and again. Nothing remembers the buttons between calls: BUTTON
-\ draws one and returns true if it was just clicked. See UI-DEMO at the end.
+\ A program is a word that draws its whole interface with the words below. RUN-UI calls it
+\ repeatedly. No state of the buttons is kept between calls: BUTTON draws one and returns true if it
+\ was just clicked. See UI-DEMO at the end.
 \
 \ This file has frames, the mouse, and RUN-UI. The other files of this folder add
 \ widgets, text fields with the clipboard, and windows.
@@ -170,5 +170,5 @@ false value closed                       \ the x of a window was clicked
   begin ui-running while word ui-frame repeat
   old-task ui-task !  old-word to ui-word  old-running to ui-running  2 to frames-due
   old-canvas? 0= if false capture false canvas page then
-  \ Whatever happened in there, the line that started it defined nothing.
+  \ The line that started the interface defined nothing itself.
   changes definition-changes ! ;

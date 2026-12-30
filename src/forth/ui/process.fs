@@ -1,7 +1,7 @@
 \ An interface in a process. The words of this folder keep their state in values, of which a
 \ process has a copy, so most work there as they are. What has to be the same on both sides is
 \ copied before and after the process draws a window. The kernel only compares and adds these
-\ numbers, so they cannot do harm.
+\ numbers, so wrong ones are harmless.
 
 : both ( "name" -- ) ' >body , ;
 10 constant returned-values              \ the first ones, which a window can change

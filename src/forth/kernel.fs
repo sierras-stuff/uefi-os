@@ -7,7 +7,7 @@
 ( The first file in Forth, which the kernel reads when it starts. words/ has only what cannot be
   written in Forth, or would be too slow, and the C files find and define words. So there are no
   comments before the lines above, no jumps before IF, and no constants before CONSTANT. The
-  numbers so far are places in struct task, struct wordlist and struct word, see internal.h.
+  numbers so far are places in struct task, struct wordlist and struct word. See internal.h.
 
   SP@ is the address of the last item. That is how (PARSE can return a length: it writes it into
   the 0 that PARSE has put on the stack. )
@@ -42,12 +42,12 @@
 ( Reading a name also takes the character after it. If that was the line end, the comment is
   empty and already over: skipping to a line end would lose the next line. )
 : \             ( -- )
-  this-task 48 + @ 1 -  dup this-task 40 + @ u< if       ( >IN can be anything )
+  this-task 48 + @ 1 -  dup this-task 40 + @ u< if       ( a program can set >IN to any number )
     this-task 32 + @ + c@ 10 = if exit then 0
   then drop  10 parse 2drop ; immediate
 
-\ Functions and variables of the kernel. It has a list of those that Forth may use, with their
-\ names, see NAME in words/macros.asm.
+\ Functions and variables of the kernel. It has a list of those that Forth may use, with their names
+\ (see NAME in words/macros.asm).
 
 : parse-name    ( "name" -- text length ) 0 sp@ (parse-name) swap ;
 : kernel'       ( "name" -- address )
@@ -77,7 +77,7 @@
 : create        ( "name" -- ) [kernel'] run_created (create) ;
 : constant      ( n "name" -- ) [kernel'] run_constant (create) , ;
 : variable      ( "name" -- ) create 0 , ;
-\ For parts of structures, see core.fs
+\ For parts of structures (see core.fs)
 : offset:       ( n "name" -- ) [kernel'] run_offset (create) , ;
 : part-of:      ( n address "name" -- ) [kernel'] run_part (create) swap , , ;
 : (table:)      ( n size "name" -- ) [kernel'] run_table (create) , , ;

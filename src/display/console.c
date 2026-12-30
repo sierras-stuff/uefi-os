@@ -158,7 +158,7 @@ void console_init(const struct framebuffer *framebuffer)
     fb = *framebuffer;
     if (!fb.pixels)
         return;
-    capturing = false;          /* to clear the screen, not the transcript */
+    capturing = false;          /* to clear only the screen */
     console_clear();
     capturing = true;
     columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;

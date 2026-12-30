@@ -1,7 +1,7 @@
 \ Loads the rest of Forth from the disk that the system starts from. This is the last file
 \ that is a part of the kernel.
 \
-\ The firmware has read only the kernel for us. We have to find its disk again: it is the first
+\ The firmware has read only the kernel. Its disk has to be found again: it is the first
 \ one with both the kernel and the list of our files. The Makefile puts them there.
 
 -1 value system-volume                   \ its number

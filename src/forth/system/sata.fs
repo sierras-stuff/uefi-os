@@ -3,8 +3,8 @@
 \ that we no longer wait for.
 \
 \ Our disk is the one that starts with the signature written by tools/make-disk.sh. We can
-\ write to it, and to the one that tools/run-shared.py makes for the shared folder. All others
-\ can only be read until somebody allows more, so nothing on them comes to harm by mistake.
+\ write to it, and to the one that tools/run-shared.py makes for the shared folder. All others can
+\ only be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
 
 512 constant sector-bytes
 : sectors ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
@@ -51,7 +51,7 @@ $ffffffff constant all-bits              \ writing ones clears what happened bef
 56 offset: port-issue                    \ starts commands
    1 constant port-start      $10 constant port-receive          \ in PORT-COMMAND
 $4000 constant port-receiving  $8000 constant port-running
-\ The disk reports an error, or one of three kinds of trouble with memory or the cable. The
+\ The disk reports an error, or one of three kinds of problems with memory or the cable. The
 \ command will not finish after any.
 $78000000 constant event-trouble
    1 constant task-error       $88 constant task-busy

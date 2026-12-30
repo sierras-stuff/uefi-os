@@ -116,7 +116,7 @@
     ahead negate in-size > if exit then
     ahead negate already  0 to ahead
   then
-  \ Nobody reads this any more. Say so, but not before the other side has all that we sent.
+  \ No program reads this any more. The other side is told so once it has all that we sent.
   closing @ in-size 0> and if
     all-confirmed? if send-reset release-connection then exit then
   ahead cut-to-window

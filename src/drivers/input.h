@@ -13,11 +13,11 @@ enum { CONTROL_C = CONTROL('C') };
 /* Added to the character of an arrow or another editing key if Shift is held. */
 enum { SHIFTED = 0x80 };
 
-/* Set when Ctrl-C is typed. Whoever acts on it clears it. */
+/* Set when Ctrl-C is typed. The code that acts on it clears it. */
 extern volatile bool input_interrupted;
 
 /* While this is not 0, Ctrl-C is a character like others, so that the editor can
- * copy with it. It still interrupts if nobody reads it. */
+ * copy with it. It still interrupts if no task reads it. */
 extern volatile int64_t input_takes_control_c;
 
 /* Called by drivers, with interrupts off. */

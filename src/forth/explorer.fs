@@ -38,7 +38,7 @@ create fx-command max-line allot
     fx-file count fx-say
   then ;
 
-\ Deleting takes two clicks, as nothing brings the file back.
+\ Deleting takes two clicks, as it cannot be undone.
 : (delete) ( -- )
   chosen-file check-writable
   fx-sure 0= if 2drop true to fx-sure s" click again to delete it" fx-say exit then

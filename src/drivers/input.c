@@ -22,8 +22,8 @@ bool input_ready(void)
     return head != tail;
 }
 
-/* Whether Ctrl-C goes in the queue. If the last one is still there after a while,
- * whoever should read it hangs, and this one has to stop that. */
+/* Whether Ctrl-C goes in the queue. If the last one is still there after a while, the task that
+ * should read it hangs, and this one has to stop that task. */
 static bool control_c_is_character(void)
 {
     static unsigned place;      /* of the last one in the queue */

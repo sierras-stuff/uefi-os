@@ -3,8 +3,8 @@
 \ A change touches several places on the disk, and the computer can lose power between any
 \ two of them. So the order is: first what nothing refers to yet, then the one sector that
 \ makes it count, and last the freeing of what is no longer needed. COMMIT between the
-\ steps makes the disk keep to that. The worst that can happen is that some clusters stay
-\ taken without belonging to a file. Programs that check disks give them back.
+\ steps makes the disk keep to that. In the worst case, some clusters stay taken without belonging
+\ to a file. Programs that check disks release them.
 
 : commit ( -- ) save-window  volume-drive @ drive-flush ;
 
@@ -44,8 +44,8 @@ $fffffff constant chain-end              \ its lower bits mean the same in all f
 : free-chain ( cluster -- )
   begin dup cluster? while dup next-cluster 0 rot link-cluster repeat drop ;
 
-\ FAT32 disks have a note of how many clusters are free. We do not keep it up, so it has to
-\ say that this is unknown.
+\ FAT32 disks have a note of how many clusters are free. This driver does not update it, so the note
+\ has to say that the number is unknown.
 sector-bytes buffer: one-sector
 : read-one  ( sector -- ) one-sector sector-bytes rot volume-drive @ drive-read ;
 : write-one ( sector -- ) one-sector sector-bytes rot volume-drive @ drive-write ;

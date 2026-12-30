@@ -52,7 +52,7 @@ one has compiled.</p>
 <h2>The tree of wordlists</h2>
 <p>The dictionary is a tree. Each <a href="source/src/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them. New
 words go to the current list. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> looks there first, from the newest word on, then in the list around
-it, and so on up to the outermost one, <code>forth</code>. Lists beside or inside the current one are not
+it, and finally in the outermost one, <code>forth</code>. Lists beside or inside the current one are not
 searched. A new definition hides an older one of the same name, and words that already use the old one keep it.</p>
 <p>The system is divided in the same way. Each file or folder lists at its end the words that are for everyone,
 and <a href="words.html#public"><code>public</code></a> moves these to <code>forth</code>:</p>
@@ -83,7 +83,7 @@ stack for this. On the kernel stack, only machine code to return to counts.</li>
 use each other are not found.</li>
 <li><a href="source/src/forth/system/forget.fs.html#free-unused-pages"><code>free-unused-pages</code></a> frees all pages of 4 KiB on which there is nothing in use.</li>
 </ol>
-<p>A number that happens to look like an address counts as one, so now and then a word is kept without need. Texts
+<p>A number that happens to look like an address counts as one, so a word is occasionally kept without need. Texts
 would do that often, so <a href="source/src/forth/dictionary.c.html#align_here"><code>align_here</code></a> does not put zeros after them. Words
 that lose their last user later are freed at the next <code>forget</code> or <code>wordlist</code>. <a href="words.html#wordlists"><code>wordlists</code></a> shows
 which ones are kept. One place is not searched: memory from <a href="words.html#pages"><code>pages</code></a>. If the address of a forgotten
@@ -99,7 +99,8 @@ a word during the search. <a href="source/src/forth/system/code-words.fs.html#ne
 <p><a href="source/src/forth/forth.c.html#interpret"><code>interpret</code></a> takes the next word of the text and looks it up. If it exists, it runs. If not, it has to
 be a number, which goes on the stack.</p>
 <p>After <a href="words.html#%3A"><code>:</code></a> the interpreter is compiling: instead of running a word, it adds its xt to the new definition.
-<em>Immediate</em> words run even then. That is all it takes to have control structures, and so <a href="words.html#if"><code>if</code></a>,
+<em>Immediate</em> words run even then. This is sufficient for control structures, so
+<a href="words.html#if"><code>if</code></a>,
 <a href="words.html#do"><code>do</code></a> and the others are written in Forth, in <a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> and <a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a>:</p>
 <pre>: if    [ ' 0branch ] literal , here 0 , ; immediate compile-only
 : then  here swap ! ; immediate compile-only</pre>
@@ -149,7 +150,7 @@ them. A function that has a second result writes it to an address, which can be 
 follows <code>--</code> is only for the reader. A name gives its value, and <a href="words.html#to"><code>to</code></a> and <a href="words.html#%2Bto"><code>+to</code></a> change it. The names are gone
 after <code>;</code>, and until then they hide words that are called the same.</p>
 <p>The values are on the return stack, and <code>r15</code> points to them. The return stack can change after that, for example
-in a loop, so <code>r12</code> would not do. Every call has its own values, and
+in a loop, so <code>r12</code> cannot be used for this. Every call has its own values, and
 <a href="words.html#exit"><code>exit</code></a> removes them together with the loops it is in, so it needs no <a href="words.html#unloop"><code>unloop</code></a>.
 <a href="words.html#alone"><code>alone</code></a> has to come before the names, because it also leaves something on that stack.</p>
 <p><a href="source/src/forth/words/compiling.asm.html#%28local%29"><code>(local)</code></a> takes about as long as <a href="words.html#dup"><code>dup</code></a>, because all items of the stack are in memory. So names
@@ -158,7 +159,8 @@ cost nothing where they replace two or more words like <code>swap</code>. A shor
 
 <h2 id="structures">Describing data</h2>
 <p>A <em>structure</em> is memory with parts that have names. The words between <a href="words.html#structure"><code>structure</code></a> and
-<a href="words.html#end-structure"><code>end-structure</code></a> say how long each part is, so nobody has to count offsets:</p>
+<a href="words.html#end-structure"><code>end-structure</code></a> say how long each part is, so no offsets have to be
+counted:</p>
 <pre>structure
   cell: neighbour-address
   8 bytes: neighbour-mac
@@ -191,7 +193,9 @@ The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> p
 
 <h2>What is written in what</h2>
 <ul>
-<li>Assembly, for the inner interpreter and the small words that nearly every definition uses: moving items, arithmetic, memory, jumps. In Forth they would be impossible, or a good deal slower. They are in the folder <code>src/forth/words/</code>, a file for each topic, which
+<li>Assembly, for the inner interpreter and the small words that nearly every definition uses: moving items, arithmetic,
+memory, jumps. In Forth they would be impossible or considerably slower. They are in the folder
+<code>src/forth/words/</code>, a file for each topic, which
 <a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a> puts together. Macros such as <a href="source/src/forth/words/macros.asm.html#CODE"><code>CODE</code></a> create the
 dictionary entries when the kernel is built. Words in assembly that are not needed until the assembler is there are in
 <a href="source/src/forth/system/code-words.fs.html"><code>src/forth/system/code-words.fs</code></a>, written with <code>code</code>. There,
@@ -201,10 +205,12 @@ dictionary entries when the kernel is built. Words in assembly that are not need
 wordlists, <a href="source/src/forth/locals.c.html"><code>src/forth/locals.c</code></a> has the named values, <a href="source/src/forth/code.c.html"><code>src/forth/code.c</code></a> the memory for machine code, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, <a href="source/src/forth/task.c.html"><code>src/forth/task.c</code></a> switches between tasks, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
 interpreter. They share <a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of
 the kernel sees.</li>
-<li>Forth, for everything else. It is interpreted at every start, so words you add there are part of the OS. <a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> comes first. It begins with nothing
-but <code>:</code>, words in assembly and numbers, and makes <code>immediate</code>, comments, <code>if</code>, <code>constant</code> and so on, each with the ones before it.
-<a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a> has counted loops, structures and simple words made of others. The files in <code>src/forth/system/</code> have what is not much more than that,
-but close to the kernel:
+<li>Forth, for everything else. It is interpreted at every start, so words you add there are part of the OS.
+<a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> comes first. It starts with only
+<code>:</code>, words in assembly and numbers. From these it defines <code>immediate</code>, comments, <code>if</code>,
+<code>constant</code> and others, each with the ones before it.
+<a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a> has counted loops, structures and simple words
+made of others. The files in <code>src/forth/system/</code> have further basic words that depend on the kernel:
 <a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a> and <a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a> for the tree of wordlists, <a href="source/src/forth/system/forget.fs.html"><code>src/forth/system/forget.fs</code></a>,
 <a href="source/src/forth/system/numbers.fs.html"><code>src/forth/system/numbers.fs</code></a> for printing numbers, <a href="source/src/forth/system/keys.fs.html"><code>src/forth/system/keys.fs</code></a>, which gives typed keys to the right task, <a href="source/src/forth/system/tasks.fs.html"><code>src/forth/system/tasks.fs</code></a>,
 and <a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a> with the program and the text prompt. Offsets in <code>struct word</code>, <code>struct wordlist</code>
@@ -245,9 +251,14 @@ assembler (<a href="source/src/forth/dictionary.c.html#wait_for_code"><code>wait
 <h3>Ctrl-C</h3>
 <p><a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> decides whom it is for, and sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>. That is the first task, which
 gets the next turn. If the running one has not let go after half a second, it is stopped instead.</p>
-<p>Built-in words are never stopped in the middle. Those written with <code>code</code> can be, as one of yours may have an endless loop. In Forth, being safe from it takes <a href="words.html#undisturbed"><code>undisturbed</code></a>, which is
-<code>alone</code> with a second number in the task. <a href="source/src/forth/errors.c.html#check_interrupted"><code>check_interrupted</code></a> does nothing while that is not 0, and neither is machine code stopped then. <code>forget</code> and the
-words that move others between lists begin with it, or Ctrl-C could leave half a dictionary.</p>
+<p>Built-in words are never stopped in the middle. Words written with <code>code</code> can be stopped, because they may
+contain an endless loop. In Forth, a definition is protected by
+<a href="words.html#undisturbed"><code>undisturbed</code></a>, which is
+<code>alone</code> with a second number in the task.
+<a href="source/src/forth/errors.c.html#check_interrupted"><code>check_interrupted</code></a> does nothing while that is not
+0, and machine code is not stopped during that time either. <code>forget</code> and the
+words that move others between lists begin with it, because the dictionary would be inconsistent if Ctrl-C stopped them
+halfway.</p>
 <h3>The end</h3>
 <p>A task that ends still needs its kernel stack to switch to the next one, so that one frees its memory
 (<a href="source/src/forth/task.c.html#free_ended"><code>free_ended</code></a>).</p>

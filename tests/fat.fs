@@ -9,7 +9,7 @@ disks
 \ expect:    10000 KiB  3: or SIXTEEN:
 \ expect:    35000 KiB  4: or THIRTYTWO:
 
-\ READS? tells whether a file has just this line.
+\ READS? tells whether a file has exactly this line.
 create the-line 100 allot  variable the-size
 : reads? ( name length text length -- flag )
   2swap read-file 2dup 100 min dup the-size ! the-line swap move free-file

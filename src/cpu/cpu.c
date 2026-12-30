@@ -164,8 +164,7 @@ void cpu_reset(void)
     for (int i = 0; i < 100000; i++)
         inb(0x64);              /* Give it time. */
 
-    /* If that did not work: with no interrupt table, an exception makes the
-     * CPU give up and reset. */
+    /* The fallback: without an interrupt table, an exception makes the CPU reset. */
     struct table_register none = { 0, 0 };
     __asm__ volatile("lidt %0; int3" : : "m"(none));
     cpu_halt();
@@ -227,7 +226,7 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
 
     if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS))
         return false;
-    /* These mean that the hardware or the kernel is in trouble. */
+    /* These mean that the hardware or the kernel is faulty. */
     if (f->vector == VECTOR_NMI || f->vector == VECTOR_MACHINE_CHECK ||
         f->vector == VECTOR_DOUBLE_FAULT)
         return false;
@@ -300,8 +299,8 @@ void interrupt_dispatch(struct interrupt_frame *f)
 
     uint64_t address;       /* of the last page fault */
     __asm__ volatile("mov %%cr2, %0" : "=r"(address));
-    /* Whatever a program does wrong in user mode is no problem for the kernel. These
-     * two do not come from the program. */
+    /* Errors of a program in user mode do not affect the kernel. These two do not come from the
+     * program. */
     if (from_user_mode(f) && f->vector != VECTOR_NMI &&
         f->vector != VECTOR_MACHINE_CHECK) {
         leave(f, address);

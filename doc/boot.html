@@ -45,7 +45,7 @@ build makes a position-independent ELF file and lets <code>objcopy</code> conver
 <li>The firmware may load the program at any address. A pointer in initialised data is wrong until
 the real address is added to it, which <a href="source/src/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.</li>
 <li>The PE file must say that it can be moved, so <a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a> contains a
-<code>.reloc</code> section with nothing useful in it.</li>
+<code>.reloc</code> section that has no effect.</li>
 </ul>
 
 <h2>In the firmware's hands</h2>
@@ -59,7 +59,7 @@ screen's memory. Without a usable display, the kernel works over the serial port
 only accepts this with the key of the current map. Asking can itself change the map, so it
 tries a second time.</li>
 </ol>
-<p>From here on, the firmware does nothing for us: no text output, no memory, no disk.</p>
+<p>From here on, the services of the firmware for text output, memory and disks are no longer available.</p>
 
 <h2>Starting the kernel</h2>
 <p><a href="source/src/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to our own and calls <a href="source/src/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
@@ -83,7 +83,7 @@ interprets the parts of Forth that are written in Forth, which come from two pla
 <a href="source/src/forth/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
 
 <h2 id="files">Where the Forth files are</h2>
-<p>Most files of Forth are not in the kernel, but beside it on the disk, in the folder <code>forth</code>. The firmware could read them for us,
+<p>Most files of Forth are beside the kernel on the disk, in the folder <code>forth</code>. The firmware could read them,
 but the OS has a driver for such disks anyway. That is written in Forth as well, so a few files have to be in the kernel, as text:
 <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a> lists them. They are the basic words, wordlists, numbers, PCI, SATA and FAT.</p>
 <p>The last of them, <a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a>, loads the others:</p>

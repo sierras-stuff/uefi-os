@@ -156,7 +156,7 @@ create service-code runs-in-kernel ,
 : on-signal ( xt -- ) true abort" only a process can get signals" ;
 : on-signal-for ( xt -- ) caller process-signal ! ;
 1 0 ' on-signal-for service-by on-signal
-: send-signal { signal process | does -- flag } \ true from one that does not care
+: send-signal { signal process | does -- flag } \ true from one without a word for signals
   process process-signal @ to does  does 0= if true exit then
   signal 1 1 does process in-process ;
 
@@ -185,7 +185,7 @@ false value asked-name
     process-next @
   repeat drop ;
 
-\ Runs a word that nobody trusts. It cannot change anything outside, only print.
+\ Runs a word that is not trusted. It can print, and cannot change anything outside.
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 

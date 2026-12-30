@@ -58,7 +58,7 @@
   slow-down  far-size @ allowed !
   confirmed @ dup send-next ! repair-end !  0 repeats !  false gap? ! ;
 
-\ If there is no room on the other side, we send one byte now and then. The answer says
+\ If there is no room on the other side, we send one byte at intervals. The answer says
 \ whether there is some now. Otherwise we would wait forever if that message gets lost.
 : ask-for-room ( -- )
   confirmed @ send-next !  1 0 send-part  confirmed @ send-next ! ;
@@ -82,8 +82,8 @@
   tries @ if double-patience then  1 tries +!
   uptime timed-from !  send-start  wait-for-answer ;
 
-\ When all has arrived there, we wait for the other side to end, but not forever: the program
-\ is not interested any more.
+\ When all has arrived there, we wait for the other side to end, but only for a limited time, as the
+\ program has closed the connection.
 : end-connection ( -- )
   finished-at @ 0= if uptime finished-at ! then
   they-ended @ if free-rings  lingering phase !  uptime wait-after-end + due !  exit then
@@ -96,7 +96,7 @@
   unconfirmed 0>  put-end @ confirmed @ seq- 0> or if
     due @ 0= if wait-for-answer then
   else 0 due ! then
-  \ The program has taken a lot, so the other side can send more.
+  \ The program has read much of the text, so the other side can send more.
   free-until window-end @ seq- ring-size 2/ >=  owe-answer @ or if send-answer then
   all-confirmed? if end-connection then ;
 

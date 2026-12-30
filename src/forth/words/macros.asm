@@ -40,7 +40,7 @@ __?SECT?__
 
 section .text
 
-; State of the interpreter, see internal.h
+; State of the interpreter (see internal.h)
 EXTERN task, main_task, key_task, ui_task, display
 EXTERN call_handler, first_process, in_desktop, program_length, program_finished, code_area
 
@@ -50,7 +50,7 @@ EXTERN compile_word, enter_wordlist, next_wordlist, free_code_blocks, catch_repl
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print
 
-; Functions that are words, see C-WORD: in kernel.fs
+; Functions that are words (see C-WORD: in kernel.fs)
 EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_copy_to_process, w_copy_from_process

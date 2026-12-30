@@ -1,7 +1,7 @@
 \ Words for functions and variables of the kernel. kernel.fs explains PROCEDURE: and the others,
 \ and has those that are needed before the disk can be read.
 
-\ Typed characters that nobody has taken. keys.fs says for whom they are.
+\ Typed characters that no task has taken. keys.fs says for whom they are.
 0 test: typed? input_ready
 0 function: (take-typed) input_take
 : take-typed  ( -- char ) (take-typed) 255 and ;         \ if there is one

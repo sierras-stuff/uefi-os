@@ -37,7 +37,7 @@
 <p class="lead">Start it with <code>make run</code>. It opens a desktop with a Forth window,
 where you type commands.</p>
 
-<h2>Forth in five minutes</h2>
+<h2>A short introduction to Forth</h2>
 <p>Forth reads words separated by spaces and runs them from left to right. Numbers go on a
 stack, where other words find them.</p>
 <pre>2 3 + .                              prints 5
@@ -66,8 +66,9 @@ prompt with an empty stack.</p>
 </table>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
-<p>While a command runs, the desktop goes on, and what you type in the Forth window is for that command. If
-it does not read it, it is there as the next line. A line can have up to 200 characters, and a definition can span several lines. An
+<p>While a command runs, the desktop keeps working, and what you type in the Forth window is for that command. What the
+command
+does not read becomes the next line. A line can have up to 200 characters, and a definition can span several lines. An
 error in another window closes that window and nothing else. If there is no usable display, there is only a
 text prompt on the serial port, which is the terminal that started QEMU. You can always type there too. If
 the kernel crashes, a report fills the screen.</p>
@@ -142,10 +143,10 @@ disks, and from there to the others.</p>
 <tr><td>Copy a file from a FAT disk to your disk</td><td>Copy</td></tr>
 <tr><td>Copy a file from your disk to a FAT disk</td><td>Copy. It goes to the folder that you looked at last on a disk that can be
 changed, or else to the first such disk. The window says where</td></tr>
-<tr><td>Delete a file</td><td>Delete, twice. It cannot be brought back</td></tr>
+<tr><td>Delete a file</td><td>Delete, twice. This cannot be undone</td></tr>
 </table>
 
-<h2 id="wordlists">Putting words away</h2>
+<h2 id="wordlists">Organizing words in wordlists</h2>
 <p>A larger program can keep its words in a <strong>wordlist</strong> of its own. Those inside can use each other
 and everything outside, but from outside only the exported ones are visible:</p>
 <pre>wordlist shapes
@@ -158,7 +159,7 @@ shapes                               goes back in, to add or try something
 end-wordlist
 forget shapes                        removes all of it and frees the memory</pre>
 <p>If you have defined a word that uses <code>room</code>, that still works after <a href="words.html#forget"><code>forget</code></a>: the words it needs stay in
-memory. You just cannot use <code>room</code> in anything new.</p>
+memory. New definitions can no longer use <code>room</code>.</p>
 <p><a href="words.html#words"><code>words</code></a> shows what is visible from where you are, and <a href="words.html#wordlists"><code>wordlists</code></a> shows the whole tree. Most of the
 system's own words are in lists, too. To use the parts that widgets are made of, for example, enter
 <code>file-words ui-words</code>. <a href="words.html#new"><code>new</code></a> always goes back to the outermost list.</p>
@@ -171,8 +172,8 @@ system's own words are in lists, too. To use the parts that widgets are made of,
 <p><a href="words.html#start-task"><code>start-task</code></a> leaves a number that stands for the task. <a href="words.html#stop-task"><code>stop-task</code></a> takes it to end the task early, and
 <a href="words.html#tasks"><code>tasks</code></a> shows the numbers of all. An error ends only the task that it happens in.</p>
 <ul>
-<li><strong>Ctrl-C</strong> stops what you started at the prompt, not other tasks. But if one of those does not let anything
-else run for half a second, Ctrl-C stops that one.</li>
+<li><strong>Ctrl-C</strong> stops only what you started at the prompt. The exception is a task that does not let anything
+else run for half a second: Ctrl-C stops that task instead.</li>
 <li><strong>Shared variables.</strong> If several tasks change the same ones, begin the words that do so with
 <a href="words.html#alone"><code>alone</code></a>. Until such a word ends, no other task runs, so keep it short:
 <pre>variable apples  variable pears
@@ -215,7 +216,8 @@ it, the editor does not overwrite it.</p>
 
 <h2>Drawing an interface</h2>
 <p>An interface is a word that draws everything. <a href="words.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
-There is nothing to register: <a href="words.html#button"><code>button</code></a> draws a button and returns whether it was just
+Widgets do not have to be registered: <a href="words.html#button"><code>button</code></a> draws a button and returns whether
+it was just
 clicked.</p>
 <pre>variable count
 300 200 400 200 window: main

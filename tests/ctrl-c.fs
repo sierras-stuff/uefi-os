@@ -129,7 +129,7 @@ cr ." the text has stopped" cr
 \ until: the text has stopped
 discard
 
-\ A window that copies with Ctrl-C can hang, and then nobody reads the key. So the
+\ A window that copies with Ctrl-C can hang, and then the key is never read. So the
 \ next Ctrl-C stops the window. It hangs only in its fifth frame, when it is known
 \ that it copies.
 variable frame-count  0 frame-count !

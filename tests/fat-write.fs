@@ -11,7 +11,7 @@ create big 200003 allot
 : fill-big 200003 0 do i 7 * i 8 rshift xor big i + c! loop ; fill-big
 big 200003 checksum constant big-sum
 
-\ Nothing can be written before somebody allows it, not even with the words below.
+\ Nothing can be written without permission. This includes the words below.
 s" x" s" 2:new.txt" write-file
 \ expect: error: that disk can only be read; see allow-writing
 delete 2:kind.txt

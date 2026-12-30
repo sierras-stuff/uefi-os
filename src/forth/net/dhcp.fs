@@ -1,5 +1,5 @@
-\ DHCP: asks the network for an address. We have it for a limited time, and ask to keep it
-\ when half of that is over, if somebody uses the network then.
+\ DHCP: asks the network for an address. It is valid for a limited time. When half of that is over,
+\ the next use of the network asks to keep it.
 
 0 value dhcp-socket
 0 value dhcp-server
@@ -17,7 +17,7 @@ $63825363 constant dhcp-mark
   dhcp-message dhcp-bytes erase  dhcp-message put-at
   $01010600 put-l                        \ a question, on Ethernet
   dhcp-number put-l  0 put-w
-  $8000 put-w                            \ answer to everybody, as we may have no address yet
+  $8000 put-w                            \ answer to all computers, as we may have no address yet
   our-address put-l  12 put-zeros        \ others fill in the three addresses after ours
   our-mac put-mac  202 put-zeros
   dhcp-mark put-l
@@ -65,7 +65,7 @@ $63825363 constant dhcp-mark
 
 1 constant dhcp-discover  2 constant dhcp-offer  3 constant dhcp-request  5 constant dhcp-yes
 : send-discover ( -- ) alone dhcp-discover start-dhcp send-dhcp ;
-: send-request ( -- ) \ for the address that somebody has offered
+: send-request ( -- ) \ for the address that a server has offered
   alone dhcp-request start-dhcp
   offered-address 50 put-option-l  dhcp-server 54 put-option-l  send-dhcp ;
 : send-renewal ( -- ) alone dhcp-request start-dhcp send-dhcp ;

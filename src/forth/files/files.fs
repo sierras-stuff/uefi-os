@@ -1,5 +1,5 @@
 \ Files on all disks. A name like "1:docs/first.txt" or "shared:first.txt" is on a FAT
-\ disk, and any other on ours.
+\ disk, and any other name is on our disk.
 \
 \ These words are for everyone. They begin with ALONE, as other tasks use the same
 \ variables.
@@ -89,8 +89,8 @@
     volume-drive @ drive-writable? if ."  (can be changed)" then cr
   loop ;
 
-\ Lets us change a disk until the system restarts. It is not automatic, because a disk that
-\ we know nothing about can belong to another system.
+\ Allows changes to a disk until the system restarts. The user has to ask for this, because an
+\ unknown disk can belong to another system.
 : allow-writing ( "name" -- )
   alone file-name fat-path 0= abort" there is no disk of that name"
   2drop volume-drive @ allow-drive ;

@@ -4,8 +4,8 @@ new
 save nothing
 \ expect: error: there is no program to save
 
-\ The file gets the lines that define something, and only those: not the mistake, and
-\ not the line that just uses a word.
+\ The file gets the lines that define something, and only those. The mistake and the line that only
+\ uses a word are left out.
 variable apples
 5 apples !
 : basket ( -- n )

@@ -1,4 +1,4 @@
-\ DIG shows all that a name server says about a name, while HOST only wants an address.
+\ DIG shows all that a name server says about a name, while HOST only shows an address.
 \
 \ An answer has three lists of facts (called records): the answer itself, who is responsible for the
 \ name, and what else could be of use. Each fact has a name, a kind, and data in the format
@@ -29,15 +29,15 @@ here constant kinds-end
 0 value fact-end
 : bad-answer ( -- ) true abort" the name server sent something wrong" ;
 
-\ Control characters would do something to the screen, so their codes are shown.
+\ Control characters would change the screen, so their codes are shown.
 : .safe ( text length -- )
   bounds ?do
     i c@ dup printable? if emit else
       ." \" dup 100 / 0 .r  dup 10 / 10 mod 0 .r  10 mod 0 .r then
   loop ;
 
-\ A part of a name can be a reference to an earlier name. Each has to lead further back, or a
-\ name could go in circles.
+\ A part of a name can be a reference to an earlier name. Each has to lead further back, or reading
+\ a name might never end.
 : .parts { at | start size -- }
   at to start
   begin at check-place c@ to size  size while
@@ -60,7 +60,7 @@ here constant kinds-end
     address n 2* + w@ if count exit then  1 +to n  1 +to count
   repeat count ;
 : find-zeros ( address -- )
-  1 to zeros  -1 to zeros-at             \ a single one is not worth it
+  1 to zeros  -1 to zeros-at             \ a single one is written out
   8 0 do dup i zeros-from dup zeros > if to zeros i to zeros-at else drop then loop drop ;
 : .address6 { address | n -- }
   address find-zeros  base @ hex

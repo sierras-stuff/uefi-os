@@ -1,4 +1,4 @@
-\ Buttons, checkboxes, sliders and the like. Positions are relative to the window that
+\ Buttons, checkboxes, sliders and similar widgets. Positions are relative to the window that
 \ they are in.
 
 : label ( text length x y -- )

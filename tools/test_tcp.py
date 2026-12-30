@@ -1,6 +1,6 @@
 """TCP for the test network: the other side of the connections that the tests open.
 
-What it does depends on the port, see `Peer`. It is much simpler than a real one, but strict: what
+What it does depends on the port (see `Peer`). It is much simpler than a real one, but strict: what
 the OS must not do is collected in `wrong`, which a test can ask for. `trouble` makes the network
 lose, repeat, delay and damage segments in both directions.
 """

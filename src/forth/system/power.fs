@@ -42,7 +42,7 @@
   repeat false ;
 
 : controlled? ( port -- flag ) port-w@ 1 and 0<> ;
-: take-control { table | port -- } \ the firmware may have it until we ask
+: take-control { table | port -- } \ the firmware may control it until the system asks for it
   table control-port-a l@ to port
   port controlled?  table enable-port l@ 0= or if exit then
   table enable-value c@ table enable-port l@ port-c!

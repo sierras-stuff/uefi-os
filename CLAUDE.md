@@ -4,6 +4,12 @@ A small x86-64 UEFI OS in C, NASM and Forth. One EFI program is loader and kerne
 It boots to a graphical desktop with a Forth system, which is the command line and
 the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
+## Style
+
+- No Comma splices
+- Professional language in comments and docs
+- Avoid use of phrasing like "not x, not y, but z"
+
 ## Commands
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.

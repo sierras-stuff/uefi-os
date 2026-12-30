@@ -1,8 +1,8 @@
 \ Messages: writing down their parts, one after the other.
 \
-\ Networks send the highest byte of a number first, unlike the CPU, so NET-W@ and the like
-\ take the place of W@. PUT-AT says where a message begins. Each PUT- word then adds one item
-\ behind the last one, so a definition with them reads like the description of the message:
+\ Networks send the highest byte of a number first, unlike the CPU, so NET-W@ and similar words take
+\ the place of W@. PUT-AT says where a message begins. Each PUT- word then adds one item behind the
+\ last one, so a definition with them reads like the description of the message:
 \
 \   kind put-w  our-mac put-mac  our-address put-l
 \

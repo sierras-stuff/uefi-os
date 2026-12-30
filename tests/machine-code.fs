@@ -1,4 +1,4 @@
-\ Machine code that calls Forth, is called by it, and goes wrong.
+\ Machine code that calls Forth, is called by it, and causes errors.
 code asm-square ( n -- n*n ) dpop rax  imul rax, rax  dpush rax  ret end-code
 : thrower 5 throw ;
 

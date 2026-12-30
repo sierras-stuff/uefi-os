@@ -71,7 +71,8 @@ memory that <a href="words.html#free-file"><code>free-file</code></a> gives back
 <p>FAT is what nearly every system can read and write, so it is good for exchanging files. <a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
 <a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a> changes it.</p>
 <ul>
-<li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks at all disks the first time that somebody needs a FAT disk. A disk
+<li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
+at all disks when a FAT disk is needed for the first time. A disk
 consists of one volume, or has a partition table: the old kind with up to four, or a GPT, as UEFI uses
 (<a href="source/src/forth/files/fat.fs.html#find-in-gpt"><code>find-in-gpt</code></a>).</li>
 <li><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, has for each
@@ -83,11 +84,14 @@ other in one go. <a href="source/src/forth/files/fat.fs.html#fat-byte"><code>fat
 notice: they are in pieces, in entries before that of the file that look like something to skip.
 <a href="source/src/forth/files/fat.fs.html#add-piece"><code>add-piece</code></a> puts them together. The font only has ASCII, so other characters become question marks.</li>
 </ul>
-<p>Nothing on such a disk can be trusted. A chain can be too short, or a circle, so all numbers are checked before they are used.</p>
+<p>The contents of such a disk can be damaged. A chain can be too short or lead back to itself, so all numbers are checked
+before they are used.</p>
 
 <h2 id="fat-writing">Changing FAT disks</h2>
-<p>A FAT disk may belong to another system on the same computer. So the <a href="devices.html">disk driver</a> refuses to write to it until
-somebody says <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exception is the disk with the shared folder, see below.</p>
+<p>A FAT disk may belong to another system on the same computer. The <a href="devices.html">disk driver</a> therefore refuses
+to write to it until the user enters <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exception is the
+disk with the shared
+folder, which is described below.</p>
 <p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these.
 <a href="source/src/forth/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> goes in this order:</p>
 <ol>
@@ -96,7 +100,8 @@ somebody says <a href="words.html#allow-writing"><code>allow-writing</code></a>.
 version to the new one at once.</li>
 <li><a href="source/src/forth/files/fat-write.fs.html#free-chain"><code>free-chain</code></a> gives back the clusters of the old version.</li>
 </ol>
-<p>After each step, <a href="source/src/forth/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk has really stored it. If the power fails, some clusters may stay taken without
+<p>After each step, <a href="source/src/forth/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk
+has stored it permanently. If the power fails, some clusters may stay taken without
 belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. As on our disk, there has to be room for both versions.</p>
 <ul>
 <li><strong>Long names.</strong> The pieces are in entries before the one of the file, sometimes in another sector. The last
@@ -124,7 +129,8 @@ written.</p>
 </ul>
 
 <h2>Saving programs</h2>
-<p>What <a href="words.html#save"><code>save</code></a> writes is the text of the lines that defined something, not compiled code. <a href="words.html#load"><code>load</code></a> interprets it
+<p>What <a href="words.html#save"><code>save</code></a> writes is the source text of the lines that defined something.
+<a href="words.html#load"><code>load</code></a> interprets it
 again. See <a href="forth.html">The Forth interpreter</a> for how lines are chosen.</p>
 <p>Two things protect your work. <code>save</code> refuses to replace a file that you did not load or save before, and a
 file that has changed since then (<a href="source/src/forth/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> asks about everything that is not

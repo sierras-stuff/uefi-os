@@ -35,7 +35,7 @@ INNER "execute", execute
     jmp [rdi + WORD_CODE]
 END_CODE
 
-; ---- Named values, see locals.c. r15 points above them on the return stack, to the r15 of
+; ---- Named values (see locals.c). r15 points above them on the return stack, to the r15 of
 ; the caller.
 
 
@@ -139,8 +139,7 @@ INNER "(+loop)", plus_loop, COMPILE_ONLY | HAS_OPERAND
 END_CODE
 
 ; Adds the step in rax. The loop is done when the index crosses from limit - 1
-; to limit or back: the distance changes its sign, and not because of a step in
-; the same direction overflowing.
+; to limit or back: the distance changes its sign without an overflow in the direction of the step.
 loop_step:
     mov rcx, [r12]              ; index
     mov r8, rcx

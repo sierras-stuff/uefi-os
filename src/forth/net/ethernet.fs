@@ -58,7 +58,7 @@ max-neighbours neighbour-size table: neighbour
   address entry neighbour-address !  uptime entry neighbour-time !
   mac entry neighbour-mac move-mac ;
 
-\ ---- ARP: "who has this address?" goes to everybody, and that one answers.
+\ ---- ARP: "who has this address?" goes to all cards, and the one that has it answers.
 
 structure
   w: arp-network
@@ -86,7 +86,7 @@ end-structure arp-bytes
   length arp-bytes < if exit then
   message about-ip? 0= if exit then
   message arp-from net-l@ to sender
-  sender 0= if exit then                 \ it only wants to know if we exist
+  sender 0= if exit then                 \ it only asks whether we exist
   message arp-to net-l@ our-address =  our-address 0<> and to for-us?
   \ Others that ask for each other would fill our table.
   for-us?  sender find-neighbour or if message arp-from-mac sender learn then

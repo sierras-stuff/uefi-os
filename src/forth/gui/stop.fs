@@ -63,7 +63,7 @@
   alone first-process @ begin dup while
     dup process-ready @ 1 = if 0 over process-ready ! then  process-next @
   repeat drop ;
-\ Looks at the list anew each time, as it can change while the user thinks.
+\ Looks at the list anew each time, as it can change while the user decides.
 : next-to-ask ( -- process | 0 )
   alone first-process @
   begin dup if dup process-ready @ else false then while process-next @ repeat ;

@@ -4,7 +4,7 @@
 : sign dup 0< if drop -1 else 0> if 1 else 0 then then ;
 T{ -5 sign 0 sign 9 sign -> -1 0 1 }T
 
-\ Counted loops. DO runs at least once, ?DO not at all if there is nothing to count.
+\ Counted loops. DO runs at least once. ?DO does nothing if there is nothing to count.
 : sum 0 swap 1+ 0 ?do i + loop ;
 T{ 10 sum 0 sum -> 55 0 }T
 : none 0 0 ?do i loop ;

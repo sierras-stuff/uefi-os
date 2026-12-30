@@ -29,7 +29,7 @@ T{ 10 asm-count ! asm-bump asm-bump asm-count @ -> 20 }T
 code asm-twice call asm-bump  mov rax, asm-count  add qword [rax], cell-8 * 10  jmp asm-bump end-code
 T{ asm-count @ asm-twice asm-count @ swap - -> 90 }T
 
-\ A value is read when the code is assembled, not when it runs.
+\ A value is read when the code is assembled. Later changes have no effect on the code.
 T{ 9 to cell-8 asm-twice asm-count @ -> 200 }T
 
 \ Data in the code, found through its label

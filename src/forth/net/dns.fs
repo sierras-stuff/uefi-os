@@ -37,8 +37,8 @@ create dns-message dns-room allot
   dup 1 254 within 0= if bad-name then
   2dup s" ." text= if 1- then            \ the name above all others
   begin dup while [char] . split put-part repeat 2drop  0 put-c ;
-\ Old name servers send 512 bytes at most, unless we say that we have room for more, in a
-\ fact of a kind of its own.
+\ Name servers send 512 bytes at most, unless the question says that there is room for more. That
+\ takes a fact of a kind of its own.
 41 constant kind-room
 : make-question ( text length kind room | 0 -- )
   alone { text length kind room }

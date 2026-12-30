@@ -41,7 +41,7 @@ back into instructions, and definitions back into Forth. Both are written in For
 <ul>
 <li><code>rbp</code> points to the top of the Forth stack, which grows down in steps of 8 bytes.
 <code>dpop</code> and <code>dpush</code> move a 64-bit register from and to it. You can also use
-<code>[rbp]</code>, <code>[rbp+8]</code> and so on.</li>
+<code>[rbp]</code>, <code>[rbp+8]</code> and further addresses.</li>
 <li>End with <code>ret</code>, with <code>rsp</code> as it was. All other registers are free to use.</li>
 <li>The name of a constant or <code>value</code> stands for its value at that moment, and that of a variable for its
 address: <code>inc qword [count]</code>.</li>
@@ -71,15 +71,18 @@ instruction here and a Forth word elsewhere.</p>
 opcode, so that <code>add</code> and <code>sub</code> can share one. Conditions, as in <code>jne</code>, are
 taken apart by <a href="source/src/forth/assembler/assemble.fs.html#find-instruction"><code>find-instruction</code></a>. Instructions and registers are in
 lists of their own, <a href="source/src/forth/system/names.fs.html"><code>src/forth/system/names.fs</code></a>, so they do not hide words.</li>
-<li><a href="source/src/forth/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the operands. Names in Forth may contain operators, so it tries the longest
-text first: with a word called <code>a-b</code>, that is what <code>a-b</code> means.</li>
+<li><a href="source/src/forth/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the
+operands. Names in Forth may contain operators, so it tries the longest text first: with a word called <code>a-b</code>, that
+is what <code>a-b</code> means.</li>
 <li>The bytes go in <a href="source/src/forth/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
 <a href="source/src/forth/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
 <li><code>end-code</code> fills in the distances with <a href="source/src/forth/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. For that moment the memory is writable, and nothing in it can run.</li>
 </ol>
-<p><a href="source/src/forth/code.c.html#find_code_room"><code>find_code_room</code></a> makes sure in advance that there is room. So the address is known from the start (<a href="source/src/forth/system/functions.fs.html#code-origin"><code>code-origin</code></a>), so distances to the kernel are right although the code is
-put together elsewhere.</p>
+<p><a href="source/src/forth/code.c.html#find_code_room"><code>find_code_room</code></a> makes sure in advance that there is
+room. The address is therefore known from the start
+(<a href="source/src/forth/system/functions.fs.html#code-origin"><code>code-origin</code></a>), and distances to the kernel
+are right although the code is put together elsewhere.</p>
 
 <h2>Calling Forth from assembly</h2>
 <p>Words in Forth have no machine code to call. For each one that is used, <a href="source/src/forth/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions

@@ -70,9 +70,9 @@ run_c:
     mov rbx, [rax + TASK_IP]
     ret
 
-; The same for a function in C that knows nothing of our stacks: its arguments and its result
-; are cells. The body has its address and the number of arguments, up to five. No such function
-; may come back here, as EXECUTE would not find the stacks where they are.
+; The same for a function in C that does not access the stacks of Forth: its arguments and its
+; result are cells. The body has its address and the number of arguments, up to five. No such
+; function may come back here, as EXECUTE would not find the stacks where they are.
 run_procedure:
     call take_arguments
     ccall rax

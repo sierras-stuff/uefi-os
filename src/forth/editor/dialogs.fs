@@ -1,5 +1,5 @@
 \ The dialogs of an editor: Find, Replace, and Go to line. They are small windows that its
-\ process draws after its own. Other than those of ASK, they do not stop anything.
+\ process draws after its own. Unlike the dialogs of ASK, they do not block other work.
 
 \ Keys
 
@@ -48,7 +48,7 @@
 
 \ The windows
 
-\ A field takes the focus if nothing has it, but that is for the Forth window to do.
+\ A field would take the focus if nothing has it. Only the Forth window may do that.
 : dialog-field ( field x y width -- )
   focus >r  focus 0= if editor-frame to focus then
   text-field drop

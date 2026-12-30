@@ -1,4 +1,4 @@
-\ Reading disks in the FAT format, which other computers use for USB sticks and the like.
+\ Reading disks in the FAT format, which other computers use for USB sticks, for example.
 \ FAT-WRITE.FS changes them.
 \
 \ A disk has a volume at its start, or several that its partition table lists. A
@@ -7,7 +7,7 @@
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
 \
-\ This is a part of the kernel, because most of Forth is itself on such a disk, see BOOT.FS.
+\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it.
 
 \ WORDLIST is not there yet, and what it uses can only be seen from inside of the system.
 ' new-wordlist forth execute file-words
@@ -157,8 +157,8 @@ create partitions 4 cells allot
   loop
   4 0 do partitions i cells + @ ?dup if drive swap try-volume drop then loop ;
 
-\ Disks cannot be exchanged while the system runs, so this happens once, when somebody
-\ asks. A disk that does not work must not hide the others.
+\ Disks cannot be exchanged while the system runs, so this happens once, when a FAT disk is first
+\ needed. A disk that does not work must not hide the others.
 : find-volumes ( -- )
   volumes-known if exit then  true to volumes-known
   drives 0 ?do i ['] find-volumes-on catch if drop then loop ;

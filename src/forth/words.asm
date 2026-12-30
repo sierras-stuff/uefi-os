@@ -9,7 +9,7 @@
 ;   rbp  the data stack
 ;   r12  the return stack
 ;   rbx  the next cell to run in a definition, or 0
-;   r15  the named values of the definition, see locals.c
+;   r15  the named values of the definition (see locals.c)
 ; Words here may change all other registers. Users may also change these last three,
 ; because run_user saves them.
 ;

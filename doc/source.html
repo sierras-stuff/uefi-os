@@ -106,7 +106,8 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 <tr><td><a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a></td><td>The tree of wordlists</td></tr>
 <tr><td><a href="source/src/forth/system/numbers.fs.html"><code>src/forth/system/numbers.fs</code></a></td><td>Printing numbers</td></tr>
 <tr><td><a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a></td><td>Words for more functions and variables of the kernel</td></tr>
-<tr><td><a href="source/src/forth/system/word-kinds.fs.html"><code>src/forth/system/word-kinds.fs</code></a></td><td>What kind of word something is</td></tr>
+<tr><td><a href="source/src/forth/system/word-kinds.fs.html"><code>src/forth/system/word-kinds.fs</code></a></td><td>The
+kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/forth/system/code-words.fs.html"><code>src/forth/system/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/forth/system/names.fs.html"><code>src/forth/system/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
@@ -144,7 +145,8 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 <tr><td><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a></td><td>Files on all disks, and their commands</td></tr>
 <tr><td><a href="source/src/forth/files/programs.fs.html"><code>src/forth/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
-<tr><td><a href="source/src/forth/ui/widgets.fs.html"><code>src/forth/ui/widgets.fs</code></a></td><td>Buttons, sliders and the like</td></tr>
+<tr><td><a href="source/src/forth/ui/widgets.fs.html"><code>src/forth/ui/widgets.fs</code></a></td><td>Buttons, sliders and
+similar widgets</td></tr>
 <tr><td><a href="source/src/forth/ui/fields.fs.html"><code>src/forth/ui/fields.fs</code></a></td><td>Text fields, codes of the keys, the clipboard</td></tr>
 <tr><td><a href="source/src/forth/ui/windows.fs.html"><code>src/forth/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
 <tr><td><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
@@ -186,7 +188,8 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 </table>
 
 <h2>Keeping these pages right</h2>
-<p>The pages in <code>doc/</code> are written by hand. They link to code by the name of a definition, not by line number:</p>
+<p>The pages in <code>doc/</code> are written by hand. They link to code by the name of a definition, which stays valid when
+lines move:</p>
 <pre>&lt;a href="source/src/memory/memory.c.html#pages_alloc"&gt;</pre>
 <p>Everything in <code>doc/source/</code> is made by <a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a> and is not in git. That script also stops
 <code>make</code> and <code>make test</code> with an error if</p>

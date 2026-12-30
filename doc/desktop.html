@@ -41,8 +41,8 @@ named here that are not in the <a href="words.html">reference</a> can only be us
 <h2>Widgets</h2>
 <p>The folder <code>src/forth/ui/</code> has them. <a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a> follows the idea of an <em>immediate mode</em> interface: there are no objects for buttons or
 windows. A program is a word that draws everything, and it runs again whenever something may have changed.
-<a href="words.html#button"><code>button</code></a> draws a button, and at the same time answers whether it was just clicked. What is not drawn does not
-exist.</p>
+<a href="words.html#button"><code>button</code></a> draws a button, and returns whether it was just clicked. A widget exists
+only while it is drawn.</p>
 
 <h3>Frames</h3>
 <p><a href="words.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/forth/ui/interface.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After
@@ -86,7 +86,9 @@ the mouse. Windows cannot be dragged behind it
 these, <a href="source/src/forth/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> tells them that the mouse is over the dialog and that it has the keys, so they do not react. Enter is the first choice, Esc the last one.
 The task of the desktop draws it, while the command that asked waits in the first task (<a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> in <a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a>).</p>
 <p>If the answer is the name of a file, the dialog has a list as well (<a href="source/src/forth/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It is the same as in the file explorer, <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a>, but shows a folder of its own:
-<a href="source/src/forth/gui/file-list.fs.html#in-dialog-list"><code>in-dialog-list</code></a> exchanges the values that the list works with. A name that ends like a folder does not close the dialog but goes there (<a href="source/src/forth/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>).</p>
+<a href="source/src/forth/gui/file-list.fs.html#in-dialog-list"><code>in-dialog-list</code></a> exchanges the values that the
+list works with. A name that ends like a folder opens that folder and leaves the dialog open
+(<a href="source/src/forth/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>).</p>
 <h3>Menus in windows</h3>
 <p><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a> has menus for any window. While one is open, <a href="source/src/forth/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is over another window, <a href="source/src/forth/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so
 the widgets below do not react. That window does not exist. It is the address of the real one plus one.</p>
@@ -109,8 +111,11 @@ only one job at a time.</li>
 <a href="words.html#alone"><code>alone</code></a>, so the two never mix.</li>
 </ul>
 <h3>Errors</h3>
-<p>If the task of the desktop fails, <a href="source/src/forth/gui/desktop.fs.html#keep-desktop"><code>keep-desktop</code></a> starts another one. If that could not draw even once
-(<a href="source/src/forth/gui/desktop.fs.html#desktop-works"><code>desktop-works</code></a>), only the text prompt is left, so that a broken desktop does not make the computer useless.
+<p>If the task of the desktop fails,
+<a href="source/src/forth/gui/desktop.fs.html#keep-desktop"><code>keep-desktop</code></a> starts another one. If the new task
+cannot draw a single frame
+(<a href="source/src/forth/gui/desktop.fs.html#desktop-works"><code>desktop-works</code></a>), only the text prompt is left,
+so that the computer stays usable without a desktop.
 After Ctrl-C while no command runs, the kernel calls <code>run-desktop</code> again (<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>).</p>
 
 <h2>The editor</h2>
@@ -121,7 +126,8 @@ for files of this size, and keeps everything else simple: lines are found by loo
 selecting began (<a href="source/src/forth/editor/text.fs.html#selection"><code>selection</code></a>).</p>
 <h3 id="editor-process">In user mode</h3>
 <p>Every open text has a <a href="processes.html">process</a> of its own (<a href="source/src/forth/editor/process.fs.html"><code>src/forth/editor/process.fs</code></a>). The text and all
-variables are there, so most words of the editor do not know that there can be other texts. If one goes wrong, it cannot damage anything else, and <code>discard</code> starts a new process if the old one no longer
+variables are there, so most words of the editor do not know that there can be other texts. If one fails, it cannot damage
+anything else, and <code>discard</code> starts a new process if the old one no longer
 answers.</p>
 <p>In the kernel, an <em>editor</em> is a word that draws one of the windows, with the process and the place of the window as its data. <a href="source/src/forth/editor/process.fs.html#editor%3A"><code>editor:</code></a> makes them, and there are 8.
 <a href="source/src/forth/editor/process.fs.html#process-of"><code>process-of</code></a> makes the process when it is needed for the first time. The kernel calls the words there with <a href="source/src/forth/editor/process.fs.html#in-editor"><code>in-editor</code></a>:</p>
@@ -141,7 +147,7 @@ Most tests do this.</p>
 <p>All changes go through two words in <a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a>: <a href="source/src/forth/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/forth/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They write down
 where the change was and which characters it was about (<a href="source/src/forth/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion is removing the
 same characters, and the other way round, so <a href="source/src/forth/editor/changes.fs.html#repeat-change"><code>repeat-change</code></a> can go through the list in both directions.</p>
-<p>Undoing single characters would be tedious, so several changes in a row form a step
+<p>Undoing single characters would take many steps, so several changes in a row form a step
 (<a href="source/src/forth/editor/changes.fs.html#new-step"><code>new-step</code></a>): what was typed in one line, or a selection that was deleted together with what
 replaced it. If the list is full, the older half is dropped (<a href="source/src/forth/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only
 <a href="source/src/forth/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without the list, and clears it.</p>
@@ -159,10 +165,16 @@ Every character typed in the field searches again from the same place (<a href="
 <p><a href="source/src/forth/editor/search.fs.html#replace-all"><code>replace-all</code></a> would have to move the rest of the text for every match, and write all of them down for undo. So it builds the new text in other memory, from the first match
 to the last one, and then replaces that part in one step.</p>
 <p>The dialogs in <a href="source/src/forth/editor/dialogs.fs.html"><code>src/forth/editor/dialogs.fs</code></a> are windows that the same process draws after its own (<a href="source/src/forth/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). For the desktop they are one, so
-<a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> says at the end which of the two was pressed. Unlike a question, they do not hold up anything.</p>
+<a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> says at the end which of the two
+was pressed. Unlike a question, they do not block other work.</p>
 <h3>Files</h3>
 <ul>
-<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the kernel, so the kernel copies the text and runs the copy (<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, typed keys are for it and not for the editor. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
+<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job
+(<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the
+kernel, so the kernel copies the text and runs the copy
+(<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, it receives the
+typed keys. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the
+cursor to it, using
 <a href="words.html#error-place"><code>error-place</code></a>.</li>
 <li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
 <li>Opening and saving under a name need an answer from the user, and opening needs another process. So the process asks for a job by its number (<a href="source/src/forth/editor/files.fs.html#start-file-job"><code>start-file-job</code></a>). The jobs are <a href="source/src/forth/editor/commands.fs.html#open-job"><code>open-job</code></a> and
@@ -177,9 +189,12 @@ because the task of the desktop cannot wait for an answer that it has to draw it
 <p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> has the window, and <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/forth/gui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
 <a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when you go somewhere, and when a file
 has changed (<a href="source/src/forth/files/our-disk.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
-<p>The list of all disks is not a real folder, but looks like one, so <a href="source/src/forth/gui/file-list.fs.html#go-up"><code>go-up</code></a> and <a href="source/src/forth/gui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
-get anywhere. Whatever can go wrong runs under <a href="source/src/forth/gui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button Run does not load
-the file itself, but types the command for it in the Forth window.</p>
+<p>The list of all disks is shown in the same way as a folder, so
+<a href="source/src/forth/gui/file-list.fs.html#go-up"><code>go-up</code></a> and
+<a href="source/src/forth/gui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
+get anywhere. Every operation that can fail runs under
+<a href="source/src/forth/gui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button
+Run types the command that loads the file in the Forth window.</p>
 
 <h2 id="web">The page viewer</h2>
 <p>The folder <code>src/forth/web/</code> has three steps, one in each file:</p>

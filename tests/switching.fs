@@ -32,7 +32,7 @@ T{ ' writes start-task ' writes start-task finish finish s" task-file" read-file
 delete task-file
 beater stop-task
 
-\ A task that is nearly always in ALONE still lets others run in between.
+\ A task that is in ALONE most of the time still lets others run in between.
 : hogs alone spend ;
 : hogs-and-throws alone spend 1 throw ;
 : greedy begin hogs ['] hogs-and-throws catch drop again ;

@@ -71,8 +71,8 @@ to build and document a change. <a href="tests.html">Tests</a> tells how to test
 <li><strong>The user may do everything.</strong> Commands run with full access to the machine. The kernel
 recovers from mistakes, but does not prevent them. Only a word that runs in a <a href="processes.html">process</a> is kept
 away from the rest.</li>
-<li><strong>Addresses are physical.</strong> Memory is mapped where it really is, so a
-pointer can be given to a device as it is.</li>
+<li><strong>Addresses are physical.</strong> Memory is mapped at its physical address, so a pointer can be given to a device
+without conversion.</li>
 <li><strong>Memory is never both writable and executable.</strong> That includes the machine
 code you write yourself.</li>
 <li><strong>The hardware finds the mistakes.</strong> Stacks lie between unmapped pages, so

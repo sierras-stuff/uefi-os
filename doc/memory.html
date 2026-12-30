@@ -49,9 +49,10 @@ that is large enough, and skips 64 used pages at a time.</li>
 <li><a href="source/src/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.</li>
 <li>The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid.</li>
 </ul>
-<p>There is no <code>malloc</code>. Whoever needs small pieces divides up pages, as the Forth
-dictionary does. Programs in Forth use <a href="words.html#pages"><code>pages</code></a> and <a href="words.html#free-pages"><code>free-pages</code></a>, which checks first that the
-pages are really in use, since freeing the wrong ones halts the kernel.</p>
+<p>There is no <code>malloc</code>. Code that needs small pieces divides up pages, as the Forth dictionary does. Programs in
+Forth use <a href="words.html#pages"><code>pages</code></a> and
+<a href="words.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use, since freeing the
+wrong ones halts the kernel.</p>
 
 <h2>The page tables</h2>
 <p><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> in <a href="source/src/memory/paging.c.html"><code>src/memory/paging.c</code></a> replaces the firmware's tables. Each address
@@ -76,8 +77,9 @@ data, and <a href="source/src/memory/paging.c.html#unmap_page"><code>unmap_page<
 "run" column, and a bit in register CR0 makes "write" apply to the kernel itself.</p>
 
 <h2>Order matters</h2>
-<p>The firmware's page tables are in memory that it used for itself. That memory can only be reused
-once ours are active, so <a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a> is a separate step after
+<p>The firmware's page tables are in memory that it used for itself. That memory can only be reused once the kernel's own
+tables are active, so <a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a> is a separate
+step after
 <code>paging_init</code>.</p>
 
 <h2>Copying</h2>

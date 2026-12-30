@@ -227,7 +227,7 @@ static void report_exception(struct process *p, const struct user_exit *exit)
         .address = exit->address,
     };
 
-    /* Without this, one that has damaged its variables could go on like that forever. */
+    /* Without this, a process that has damaged its variables could repeat this forever. */
     if (p->recovering)
         fail("the process cannot go on, not even to report its error");
     p->recovering = true;

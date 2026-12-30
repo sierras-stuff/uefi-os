@@ -48,7 +48,7 @@ end-structure ip-header
 
 : for-us? ( address -- flag )
   dup our-address =  over all-addresses = or
-  swap our-address our-mask invert $ffffffff and or = or       \ everybody in our network
+  swap our-address our-mask invert $ffffffff and or = or       \ all computers in our network
   our-address 0= or ;                    \ then we wait for one
 \ Returns the protocol, or 0 if we have no use for the packet.
 : open-packet { start length | header -- protocol | 0 }

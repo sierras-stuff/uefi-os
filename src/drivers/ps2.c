@@ -98,7 +98,7 @@ void ps2_init(void)
     if (inb(STATUS) == 0xff)
         return;                 /* Nothing answers at this port. */
 
-    /* Keep both devices quiet during setup. */
+    /* Neither device may send anything during setup. */
     send(COMMAND, KEYBOARD_OFF);
     send(COMMAND, MOUSE_OFF);
     for (int i = 0; i < 100 && (inb(STATUS) & OUTPUT_FULL); i++)

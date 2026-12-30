@@ -46,8 +46,8 @@ enum efi_memory_type {
     EFI_ACPI_NVS_MEMORY,
 };
 
-/* Step through a memory map by its reported descriptor size, not by
- * sizeof: firmware may use larger descriptors. */
+/* Step through a memory map by its reported descriptor size. It can be larger than sizeof, as
+ * firmware may extend the descriptors. */
 struct efi_memory_descriptor {
     uint32_t type;
     uint64_t physical_start;

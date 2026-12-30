@@ -94,7 +94,7 @@ console
 T{ canvas? ui-running depth start @ - -> false false 2 }T
 delete window-file
 
-\ Leaving the interface is not leaving the desktop, but CONSOLE is.
+\ CONSOLE leaves the desktop. Leaving an interface does not.
 gui
 close-ui
 T{ in-desktop @ canvas? ui-running -> true true true }T

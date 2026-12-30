@@ -1,7 +1,7 @@
 """Disks in the FAT format: creating, reading and checking them.
 
-This knows nothing of the Forth words for the same format in src/forth/files/, so each can
-find the mistakes of the other.
+This shares no code with the Forth words for the same format in src/forth/files/, so each can find
+the mistakes of the other.
 """
 import struct
 import uuid

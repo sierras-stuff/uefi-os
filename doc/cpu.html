@@ -34,14 +34,14 @@
 </nav>
 <main>
 <h1>Processor and interrupts</h1>
-<p class="lead">How the kernel hears from devices, and what happens when a program does something
-impossible.</p>
+<p class="lead">How devices reach the kernel, and what happens when a program causes an exception.</p>
 
 <h2>Tables</h2>
 <p><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a> installs three tables that the CPU reads by itself:</p>
 <ul>
-<li>The <strong>GDT</strong> defines segments. In 64-bit mode they do hardly anything, but the CPU
-insists on them. <a href="source/src/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is in assembly because the code segment only changes with a jump.</li>
+<li>The <strong>GDT</strong> defines segments. In 64-bit mode they have little effect, but the CPU requires them.
+<a href="source/src/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is in assembly because the code segment only
+changes with a jump.</li>
 <li>The <strong>IDT</strong> has an entry for each of the <a href="source/src/cpu/cpu.h.html#VECTOR_COUNT"><code>VECTOR_COUNT</code></a> interrupt vectors we
 use: 0 to 31 are exceptions, 32 is the timer, and those above are devices. The last one is for calls from <a href="processes.html">user mode</a>.</li>
 <li>The <strong>TSS</strong> has the addresses of the stacks for interrupts.</li>
@@ -60,8 +60,8 @@ happen during an interrupt, and a serious problem during either, so each needs i
 <a href="source/src/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses.</p>
 
 <h2>Recovering from mistakes</h2>
-<p>In most systems, a kernel that touches a wrong address is finished. Here it is usually a typing
-mistake in Forth, so the kernel can go on.</p>
+<p>In most systems, a kernel that accesses a wrong address has to stop. Here the cause is usually a typing mistake in Forth,
+so the kernel can continue.</p>
 <ol>
 <li>Forth registers its function <a href="source/src/forth/errors.c.html#on_fault"><code>on_fault</code></a> with <a href="source/src/cpu/cpu.c.html#cpu_set_fault_handler"><code>cpu_set_fault_handler</code></a>.</li>
 <li>When an exception happens, <a href="source/src/cpu/cpu.c.html#recover"><code>recover</code></a> checks that this is safe: interrupts have to be on, which
@@ -77,7 +77,9 @@ therefore halts the kernel with a report of all registers, instead of repeating 
 <p>Ctrl-C sets <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
 sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. (The editor can also <a href="desktop.html">copy</a> with it.) The Forth interpreter checks between
 words. Machine code that you wrote
-does not check anything, so for that there is <a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each interrupt,
+does not check anything, so it is handled by
+<a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each
+interrupt,
 <a href="source/src/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was your code and it has to stop, it diverts to the same
 <code>on_fault</code>. Since the timer interrupts every millisecond, this works at once, unless the code has
 turned interrupts off.</p>
@@ -85,7 +87,8 @@ turned interrupts off.</p>
 <h2>Other things in cpu.h</h2>
 <p><a href="source/src/cpu/cpu.h.html"><code>src/cpu/cpu.h</code></a> also has the small functions for instructions that C does not know, such as
 <a href="source/src/cpu/cpu.h.html#inb"><code>inb</code></a> and <a href="source/src/cpu/cpu.h.html#outb"><code>outb</code></a> for ports. <a href="source/src/cpu/cpu.h.html#wait_for_interrupt"><code>wait_for_interrupt</code></a> sleeps until something happens; the CPU guarantees that
-no interrupt can slip in between turning them on and going to sleep. <a href="source/src/cpu/cpu.c.html"><code>src/cpu/cpu.c</code></a> also has
+no interrupt can arrive between turning them on and going to sleep.
+<a href="source/src/cpu/cpu.c.html"><code>src/cpu/cpu.c</code></a> also has
 <a href="source/src/cpu/cpu.c.html#cpu_reset"><code>cpu_reset</code></a>, which restarts the computer.</p>
 </main>
 </body>

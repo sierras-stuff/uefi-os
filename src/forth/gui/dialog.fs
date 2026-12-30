@@ -35,7 +35,7 @@ plain-height fx-height + 48 + constant list-dialog-height
 : close-dialog ( -- )
   alone  false to dialog-open  focus-before to focus  2 to frames-due ;
 
-\ The other windows believe that the mouse is over this one, so they ignore it.
+\ For the other windows, the mouse counts as over this one, so they ignore it.
 : hold-windows ( -- )
   dialog-open if dialog-frame to top-window  dialog-focus to focus then ;
 

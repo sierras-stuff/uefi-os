@@ -14,7 +14,7 @@ variable passed-in  variable passed-out  \ count up forever
   alone passed-count passed-size < if
     passed-in @ passed-place c!  1 passed-in +!
   else drop then ;
-: passed-key ( -- char | 0 ) \ takes back one that nobody has read
+: passed-key ( -- char | 0 ) \ takes back one that was not read
   alone passed-count if passed-out @ passed-place c@  1 passed-out +! else 0 then ;
 
 : key? ( -- flag )
@@ -25,8 +25,8 @@ variable passed-in  variable passed-out  \ count up forever
   this-task key-task @ =
   passed-count 0<>  ui-task @ 0= typed? and or and ;
 
-\ If Ctrl-C came first, it has to stop us before we take the key, which is for whoever
-\ reads next. If it is for another task, it is no reason to wait.
+\ If Ctrl-C came first, it has to stop this task before the key is taken, as that belongs to the
+\ next reader. A Ctrl-C for another task is no reason to wait.
 : key ( -- char )
   begin key? 0= while wait-turn repeat
   alone check-stop

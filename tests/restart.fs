@@ -41,7 +41,7 @@ s" 3 constant three" s" startup" write-file
 
 \ restart
 
-\ The new start knows nothing of the tests above, except what is in STARTUP.
+\ After the new start, only what is in STARTUP is left of the tests above.
 tests
 \ expect: error: tests is not defined
 load tester

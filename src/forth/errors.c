@@ -223,10 +223,9 @@ WORD(w_catch)
         task->catcher = task->catcher->previous;
         push(0);
     } else {
-        /* throw() got us here. Only memory is sure to have survived. After a
-         * stack overflow there may be no room for a call here. Taking ourselves
-         * off the list first means that another fault gets to the next CATCH,
-         * not back to this one forever. */
+        /* throw() continues here. Only memory is sure to have survived. After a
+         * stack overflow there may be no room for a call here. This CATCH takes itself off the list
+         * first, so another fault reaches the next one instead of repeating here. */
         struct catcher *self = task->catcher;
         task->catcher = self->previous;
         task->sp = self->sp;

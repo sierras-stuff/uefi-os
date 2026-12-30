@@ -1,5 +1,5 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
-\ going from page to page, and the window with a pretended mouse.
+\ going from page to page, and the window with a simulated mouse.
 net-words
 0 to our-address  need-network           \ from DHCP, even if another test has set one
 forth

@@ -32,7 +32,7 @@ REPORT = r"\d+ tests passed|\d+ of \d+ tests FAILED"
 
 
 class Stuck(Exception):
-    """The OS does not go on, so there is no point in typing more."""
+    """The OS has stopped, so typing more has no effect."""
 
 
 class Machine:
@@ -184,7 +184,7 @@ def check(name, output, tests):
             if printed[wanted] < expected[wanted]:
                 problems.append((number, f"this was not printed: {wanted}"))
 
-    # An error that nobody expected may have skipped the rest of a line of tests.
+    # An unexpected error may have skipped the rest of a line of tests.
     errors = Counter({line: count for line, count in printed.items()
                       if line.startswith("error: ")}) - expected
     if errors.total() != any_error:
@@ -214,7 +214,7 @@ def main():
         for name in ["tester", *(n for n in ORDER if not names or n in names)]:
             start, began = machine.position, time.monotonic()
             if name != "tester":
-                # Whatever the last file left, this one starts in the same state.
+                # This one starts in the same state, regardless of what the last file left.
                 machine.type(f'forth new cr ." == {name} ==" cr\n')
                 machine.wait_for(f"== {name} ==")
             tests = run(machine, name)

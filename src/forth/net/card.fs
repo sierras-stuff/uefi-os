@@ -1,7 +1,7 @@
-\ The network card. This is the virtual one of QEMU and others, called virtio, which is much
-\ simpler than real ones: we share memory with it that says where the frames are.
+\ The network card. This is the virtual one of QEMU and others, called virtio, which is much simpler
+\ than real ones: it reads the places of the frames from shared memory.
 \
-\ Nothing in this folder is sent before a word needs the network, see network.fs.
+\ Nothing is sent before a word needs the network (see network.fs).
 
 system-words
 wordlist net-words
@@ -83,7 +83,7 @@ end-structure slot-bytes
   queue-size w@ queue-length < abort" the network card has too little room"
   queue-length queue-size w!
   queue frame-table queue-frames address!
-  queue given queue-given address!  1 queue given w!       \ we do not want interrupts
+  queue given queue-given address!  1 queue given w!       \ no interrupts
   queue returned queue-returned address!
   queue-bell w@ bell-distance * bells +  1 queue-enabled w! ;
 
@@ -140,8 +140,8 @@ false value card-works
   received 1+ $ffff and to received ;
 
 \ A frame is put together at FRAME, and then sent. If the card still has all that we gave it,
-\ the frame is lost, as can happen anywhere in a network. Whoever can wait for room does so
-\ before, without ALONE, because what arrives has to be read meanwhile.
+\ the frame is lost, as can happen anywhere in a network. Words that can wait for room do so before,
+\ without ALONE, because what arrives has to be read meanwhile.
 0 value frame
 create lost-frame frame-room allot
 : room? ( -- flag ) sent send-queue returned-count count- queue-length < ;

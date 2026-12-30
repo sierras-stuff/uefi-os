@@ -11,7 +11,7 @@ struct framebuffer {
     volatile uint32_t *pixels;  /* NULL when there is no usable display. */
     uint32_t width, height;
     uint32_t stride;            /* Pixels per row, including padding. */
-    bool red_first;             /* Red in the lowest byte, not blue. */
+    bool red_first;             /* Whether red is in the lowest byte instead of blue. */
 };
 
 /* Everything the kernel learns from the firmware before taking over. */

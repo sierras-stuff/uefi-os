@@ -31,7 +31,7 @@ false value was-open                     \ whether it was open before the mouse 
   then ;
 
 \ Pressing the title of the open menu closes it. Moving to another title with the button held
-\ opens that. Without it, that would only confuse, as a click there would close it again.
+\ opens that. Without the button, a menu that opened this way would close again at the click.
 : menu { text length | open -- open? }
   1 +to title-number
   title-x 0 length 2 + text-width bar-height 1- place  rw +to title-x

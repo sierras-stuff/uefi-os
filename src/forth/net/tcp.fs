@@ -13,8 +13,8 @@
 : seq+ ( number n -- number ) + $ffffffff and ;
 : seq- ( a b -- n ) - $ffffffff and $80000000 xor $80000000 - ;
 
-\ ---- A connection. These words are about the one in TCP, so whoever uses them begins with
-\ ALONE and sets that. It is not kept while something waits.
+\ ---- A connection. These words are about the one in TCP, so words that use them begin with ALONE
+\ and set it. It is not kept while something waits.
 
 0 value tcp
 : tcp: ( offset "name" -- offset ) dup ['] tcp >body part-of: cell+ ;

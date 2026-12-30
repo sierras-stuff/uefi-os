@@ -16,7 +16,7 @@ structure
   cell: socket-memory
   cell: socket-in                        \ how many messages were put in and taken out;
   cell: socket-out                       \ these count up forever
-  cell: socket-held                      \ whether somebody still reads the last one
+  cell: socket-held                      \ whether a program still reads the last one
 end-structure socket-size
 max-sockets socket-size table: socket
 8 constant max-waiting                   \ messages in a socket; more are lost

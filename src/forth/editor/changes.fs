@@ -127,5 +127,5 @@ create typed-char 1 allot
 
 : ed-copy  ( -- ) selected? if selection over - swap ed-at swap clip! then ;
 : ed-cut   ( -- ) ed-copy  other-step new-step  remove-selection ;
-0 value pasted                           \ memory for it, as the clipboard is not ours
+0 value pasted                           \ memory for it, as the clipboard belongs to the kernel
 : ed-paste ( -- ) other-step new-step  pasted dup clip-size clip@ ed-replace ;

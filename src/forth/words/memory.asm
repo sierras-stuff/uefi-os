@@ -55,7 +55,7 @@ CODE "fill", fill               ; address length byte --
     ret
 END_CODE
 
-; Registers of devices that are not in memory but at ports. pci.fs needs these two before the
+; Registers of devices that are at ports instead of in memory. pci.fs needs these two before the
 ; assembler is there, and system/code-words.fs has those for fewer bits.
 CODE "port-l@", port_l_fetch    ; port -- n
     mov rdx, [rbp]

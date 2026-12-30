@@ -91,7 +91,7 @@ void tasks_init(void)
 
 static void free_task(struct task *t)
 {
-    /* Whoever gets the pages next has to be able to use all of them. */
+    /* The next owner of the pages has to be able to use all of them. */
     set_executable(t, TASK_PAGES, false);
     pages_free(t, TASK_PAGES);
 }
@@ -147,7 +147,7 @@ void wait_turn(void)
         count++;
         all_wait = all_wait && t->waiting;
     }
-    /* Once all have looked in vain, only an interrupt can change something. */
+    /* Once all of them have checked without success, only an interrupt can change something. */
     turns = all_wait ? turns + 1 : 0;
     if (turns >= count) {
         turns = 0;

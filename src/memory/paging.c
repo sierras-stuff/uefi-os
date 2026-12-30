@@ -306,7 +306,7 @@ void *space_pages(uint64_t *space, uint64_t count, enum space_use use)
         pages_free(unsuitable[--tries], count);
     if (!pages)
         return NULL;
-    /* What was there before is none of the program's business. */
+    /* The program must not see what was there before. */
     memset(pages, 0, count * PAGE_SIZE);
     space_map(space, pages, pages, count, use);
     return pages;
@@ -326,7 +326,7 @@ bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count)
 }
 
 /* Every page belongs to the image or was copied from it, except for what the CPU needs,
- * which stays the same but is out of reach. */
+ * which stays the same and is inaccessible. */
 static void map_image(uint64_t *space)
 {
     space_map(space, text_start, text_start, (rodata_start - text_start) / PAGE_SIZE,

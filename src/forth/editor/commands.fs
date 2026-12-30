@@ -1,6 +1,6 @@
 \ The commands of the editor, and what it does when its window or the system closes.
 
-\ Finding an editor. One whose process is broken is not the right one for anything.
+\ Finding an editor. One whose process is broken never counts.
 
 : editor-is? { word editor -- flag } \ what this word returns there
   editor editor-process @ 0= if false exit then
@@ -38,7 +38,7 @@
   name length named-editor ?dup 0= if unused-editor then to editor
   editor editor-process @ to process
   name length editor ['] open-in catch ?dup if
-    process 0= if editor end-editor then throw      \ a new one is of no use then
+    process 0= if editor end-editor then throw      \ a new one is not needed then
   then editor to current-editor ;
 
 : used-editor ( -- editor )
@@ -136,8 +136,8 @@ create ed-question 240 allot
   s" saved" file-editor ed-mail 2 0 ['] say file-editor in-editor ;
 ' save-as-job job-save-as cells file-jobs + !
 
-\ For looking at an editor from the prompt: from now on, there is only the first one, and it
-\ is in the kernel. ED-APART ends that.
+\ For looking at an editor from the prompt: from now on, only the first one is used, and its words
+\ run in the kernel. ED-APART ends that.
 : ed-here  ( -- )
   false to ed-separate  ['] editor-1 dup to current-editor  dup to run-editor  ed-init ;
 : ed-apart ( -- ) true to ed-separate  0 next-text to current-editor ;

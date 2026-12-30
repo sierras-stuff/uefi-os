@@ -103,8 +103,8 @@ void leave_graphics(void)
 #define RUN_IF_LOADED(command) \
     do { if (find(command, sizeof(command) - 1)) RUN(command); } while (0)
 
-/* The prompt is in program.fs, on the disk. Without it, we cannot go on after an
- * error, which has been printed. */
+/* The prompt is in program.fs, on the disk. Without it, the system cannot continue after an error,
+ * which has been printed. */
 static _Noreturn void prompt(void)
 {
     RUN_IF_LOADED("(prompt)");

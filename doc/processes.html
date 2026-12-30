@@ -104,7 +104,8 @@ kernel. So a definition that uses <code>type</code> does not have to know where 
 and runs the word. An error there is thrown in the process.</p>
 <p>An address must not be used as it is. <a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process and <a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a> gives it one. <code>service</code>, without <code>-by</code>,
 is only for words that take no addresses.</p>
-<p>A word that needs the kernel but is not in the table tries to do its work with the copy, and reaches a device or memory that is not there. That is an error, but does no harm.</p>
+<p>A word that needs the kernel but is not in the table tries to work with the copy, and accesses a device or memory that
+does not exist there. This is reported as an error and has no effect on the system.</p>
 
 <h2 id="signals">Signals</h2>
 <p>A process has its own work, such as a text that is not saved. When the computer is turned off, only the process knows what has to happen
@@ -113,8 +114,9 @@ with that. So <a href="words.html#shutdown"><code>shutdown</code></a> and <a hre
 : tidy ( signal -- flag ) stop-signal = if finish-work then true ;
 ' tidy on-signal           in the process
 </pre>
-<p><a href="words.html#on-signal"><code>on-signal</code></a> says which word gets the signals. Its flag is the answer: true if the system may stop, false if not. A process
-without such a word does not care. <a href="words.html#send-signal"><code>send-signal</code></a> runs the word and returns the flag.</p>
+<p><a href="words.html#on-signal"><code>on-signal</code></a> says which word gets the signals. Its flag is the answer: true
+if the system may stop, false if not. A process without such a word always agrees.
+<a href="words.html#send-signal"><code>send-signal</code></a> runs the word and returns the flag.</p>
 <p>A process cannot wait for the user, because nothing else runs until it returns. Instead of answering, the word can call <a href="words.html#ask-user"><code>ask-user</code></a> with a question, the
 choices, and another word. The kernel asks, and then runs that word with the answer. This one returns the flag, or asks again:</p>
 <pre>
@@ -124,7 +126,8 @@ choices, and another word. The kernel asks, and then runs that word with the ans
 <p><a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a> does this for all processes, one after the other (<a href="source/src/forth/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about what was defined at the prompt
 (<a href="source/src/forth/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no desktop.</p>
 <ul>
-<li>No process ends before all have agreed. So Cancel in the last question leaves everything as it was, but for what has been saved.</li>
+<li>No process ends before all have agreed. Cancel in the last question therefore leaves everything as it was, except that
+some texts may have been saved.</li>
 <li>If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.</li>
 <li>A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).</li>
 <li>Only the process that has just got a signal can ask, so others cannot open dialogs.</li>

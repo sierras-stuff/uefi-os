@@ -1,8 +1,8 @@
 \ SEE shows how a word is defined, as text that would define it again.
 \
-\ A definition in Forth is a list of words with jumps between them. IF, BEGIN and
-\ the like are gone, so SEE works out where they must have been. Machine code is
-\ disassembled to the syntax that CODE accepts. Comments cannot be recovered.
+\ A definition in Forth is a list of words with jumps between them. IF, BEGIN and similar words are
+\ gone, so SEE works out where they must have been. Machine code is disassembled to the syntax that
+\ CODE accepts. Comments cannot be recovered.
 \
 \ This file is about definitions in Forth. The others of this folder continue it.
 
@@ -33,7 +33,7 @@ create see-buffer max-see allot
 64 constant operand-flag                 \ of words that use the next cell of a definition
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
 
-\ What WORD-KIND returns, see system/word-kinds.fs
+\ What WORD-KIND returns (see system/word-kinds.fs)
 0 enum: kind-built-in kind-code kind-forth kind-constant kind-created
 5 enum: kind-does kind-c kind-wordlist kind-offset kind-part kind-table
 11 enum: kind-procedure kind-function kind-test
@@ -280,7 +280,7 @@ false value new-line-due
 
 : constant-item? ( address -- flag )
   dup item? if @ word-kind kind-constant = else drop false then ;
-\ CASE leaves no trace. It is shown before the number in front of the first OF.
+\ CASE compiles nothing. It is shown before the number in front of the first OF.
 : case-value? ( item -- flag )
   dup x-literal item-is? over constant-item? or if
     next-item dup targeted? 0= swap first-of-case? and
