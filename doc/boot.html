@@ -62,14 +62,17 @@ tries a second time.</li>
 <p>From here on, the services of the firmware for text output, memory and disks are no longer available.</p>
 
 <h2>Starting the kernel</h2>
-<p><a href="source/src/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to our own and calls <a href="source/src/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
+<p><a href="source/src/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to
+that of the kernel and calls <a href="source/src/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
 <a href="source/src/boot/kernel.c.html"><code>src/boot/kernel.c</code></a>. That starts each part once the ones it needs are there:</p>
 <table>
 <tr><th>Call</th><th>What works after it</th></tr>
 <tr><td><a href="source/src/display/console.c.html#console_init"><code>console_init</code></a></td><td>Text output, so that the rest can report problems</td></tr>
-<tr><td><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a></td><td>Exceptions are reported. A breakpoint right after it shows that they reach us and return</td></tr>
+<tr><td><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a></td><td>Exceptions are reported. A breakpoint
+right after it shows that they reach the kernel and return</td></tr>
 <tr><td><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a></td><td>The page allocator</td></tr>
-<tr><td><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a></td><td>Our own page tables</td></tr>
+<tr><td><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a></td><td>The kernel's own page
+tables</td></tr>
 <tr><td><a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a></td><td>The firmware's memory is free too. <a href="source/src/boot/kernel.c.html#test_pages"><code>test_pages</code></a> then tries out the allocator</td></tr>
 <tr><td><a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a>, <a href="source/src/platform/apic.c.html#apic_init"><code>apic_init</code></a></td><td>Interrupts and the timer</td></tr>
 <tr><td><a href="source/src/drivers/mouse.c.html#mouse_init"><code>mouse_init</code></a>, <a href="source/src/drivers/ps2.c.html#ps2_init"><code>ps2_init</code></a>, <a href="source/src/drivers/serial.c.html#serial_start_input"><code>serial_start_input</code></a></td><td>Input</td></tr>
@@ -89,7 +92,7 @@ but the OS has a driver for such disks anyway. That is written in Forth as well,
 <p>The last of them, <a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a>, loads the others:</p>
 <ol>
 <li><a href="source/src/forth/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows
-which one it was, but uses other names for disks than we do.</li>
+which one it was, but uses other names for disks than the OS.</li>
 <li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for each file. The order matters, because a file can only use words of those before it.</li>
 </ol>
 <p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>, and

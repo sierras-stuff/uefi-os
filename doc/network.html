@@ -39,13 +39,15 @@ messages with UDP, and open connections with TCP. All of this is Forth, in the f
 <code>src/forth/net/</code>.</p>
 
 <h2>Using it</h2>
-<pre>network                      shows our address and that of the gateway
+<pre>network                      shows the address of the OS and that of the gateway
 ping 10.0.2.2                asks a computer for an answer, four times
 host example.com             shows the address of a name
 dig example.com mx           shows what else a name server knows about it</pre>
 <p>Nothing is sent before a word needs the network. The first one that does starts the card, and asks for an address.
 After that, other computers can also ask the OS for an echo.</p>
-<p>With <code>make run</code>, QEMU stands between the OS and your network. The OS can reach other computers, but they cannot reach
+<p>With <code>make run</code>, QEMU stands between the OS and the network of the computer that runs it. The OS can reach
+other
+computers, but they cannot reach
 it. The computer that runs QEMU is 10.0.2.2, with everything that listens there. An echo from outside may not come
 back, because many systems do not let QEMU ask for one. <code>make run NETWORK=</code> starts without a network card.</p>
 
@@ -137,7 +139,8 @@ which it does not have.
 </table>
 
 <h2>The card</h2>
-<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in our memory, one for each direction. Each has a
+<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in the memory of the OS, one for each
+direction. Each has a
 table that says where the memory for 32 frames is. <a href="source/src/forth/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
 returns it in another, when the frame is sent or filled. <a href="source/src/forth/net/card.fs.html#start-card"><code>start-card</code></a> finds the registers and sets this up.</p>
 <p>The card makes no interrupts. <a href="source/src/forth/net/network.fs.html#network-loop"><code>network-loop</code></a> is a <a href="forth.html#tasks">task</a> that looks at the ring at least every millisecond, which
@@ -206,7 +209,7 @@ uses the network. If no program used it before the time ended, the next one that
 a network without DHCP, use
 <a href="words.html#use-address"><code>use-address</code></a>.</p>
 
-<h2>How safe it is</h2>
+<h2>Security</h2>
 <p>Nothing is encrypted, and any computer in the same network can pretend to be another one.
 <a href="source/src/forth/net/udp.fs.html#random"><code>random</code></a> makes the numbers that an
 answer has to repeat hard to guess, but not impossible. Do not trust what arrives, and do not use this for secrets.</p>

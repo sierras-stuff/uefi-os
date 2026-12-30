@@ -93,7 +93,8 @@ waits for it. Neither another task nor Ctrl-C can come in between, because of
 result is no longer expected.</p>
 <ul>
 <li><a href="source/src/forth/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/forth/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.</li>
-<li>Ours is the one that starts with the signature <code>UEFIOSFS</code>. <a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a>
+<li>The <a href="files.html#data-disk">data disk</a> is the one that starts with the signature <code>UEFIOSFS</code>.
+<a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a>
 creates an image with it.</li>
 <li><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
 disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.</li>

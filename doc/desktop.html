@@ -96,15 +96,18 @@ the widgets below do not react. That window does not exist. It is the address of
 <p>The list of applications counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
 <a href="words.html#drop-app"><code>drop-app</code></a> takes it off the menu.</p>
 <h3>Two tasks</h3>
-<p>A <a href="forth.html#tasks">task</a> of its own draws the desktop (<a href="source/src/forth/gui/desktop.fs.html#desktop-main"><code>desktop-main</code></a>). What you enter runs in the first task, as at the
-text prompt, because that has your stack, the current wordlist and the program. So the desktop goes on while a command
+<p>A <a href="forth.html#tasks">task</a> of its own draws the desktop
+(<a href="source/src/forth/gui/desktop.fs.html#desktop-main"><code>desktop-main</code></a>). Commands run in the first task,
+as at the
+text prompt, because that has the user's stack, the current wordlist and the program. So the desktop goes on while a command
 runs.</p>
 <ul>
 <li><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui/apps.fs.html#job"><code>job</code></a>. In the first
 task, <a href="source/src/forth/gui/desktop.fs.html#run-desktop"><code>run-desktop</code></a> waits for that, and <a href="source/src/forth/gui/desktop.fs.html#run-job"><code>run-job</code></a> runs it and keeps errors from ending the desktop. There is
 only one job at a time.</li>
 <li><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window gives them to it
-(<a href="source/src/forth/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it ends goes to the text field, so you can type ahead
+(<a href="source/src/forth/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it
+ends goes to the text field, so the user can type ahead
 (<a href="source/src/forth/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</li>
 <li><strong>The screen.</strong> A command can run an interface itself. Then <a href="words.html#run-ui"><code>run-ui</code></a> puts its task in
 <a href="words.html#ui-task"><code>ui-task</code></a>, and <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until it is over. Each frame is drawn under
@@ -121,7 +124,7 @@ After Ctrl-C while no command runs, the kernel calls <code>run-desktop</code> ag
 <h2>The editor</h2>
 <p>The folder <code>src/forth/editor/</code> has another window. In <a href="source/src/forth/editor/text.fs.html"><code>src/forth/editor/text.fs</code></a>, the text is one block of memory,
 <a href="source/src/forth/editor/text.fs.html#ed-text"><code>ed-text</code></a>, with a length and a cursor. Inserting a character moves everything after it, which is fast enough
-for files of this size, and keeps everything else simple: lines are found by looking for line ends
+for files of this size, and there is no list of lines to update: lines are found by looking for line ends
 (<a href="source/src/forth/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/forth/editor/text.fs.html#next-line"><code>next-line</code></a>). What is selected lies between the cursor and the place where
 selecting began (<a href="source/src/forth/editor/text.fs.html#selection"><code>selection</code></a>).</p>
 <h3 id="editor-process">In user mode</h3>
@@ -154,7 +157,9 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 <h3>Keys and copying</h3>
 <p>In <a href="source/src/forth/editor/keys.fs.html"><code>src/forth/editor/keys.fs</code></a>, <a href="source/src/forth/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
 <a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
-<a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field. The editor reaches it with two services, <code>clip!</code> and <a href="source/src/forth/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
+<a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so pasting works in
+any text field. The editor reaches it with two services, <code>clip!</code> and
+<a href="source/src/forth/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
 <a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
@@ -187,7 +192,8 @@ because the task of the desktop cannot wait for an answer that it has to draw it
 
 <h2>The file explorer</h2>
 <p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> has the window, and <a href="source/src/forth/gui/file-list.fs.html"><code>src/forth/gui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/forth/gui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
-<a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when you go somewhere, and when a file
+<a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when another folder is opened, and
+when a file
 has changed (<a href="source/src/forth/files/our-disk.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is shown in the same way as a folder, so
 <a href="source/src/forth/gui/file-list.fs.html#go-up"><code>go-up</code></a> and

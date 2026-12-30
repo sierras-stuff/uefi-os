@@ -4,9 +4,9 @@ A small x86-64 operating system that boots through UEFI, written in C, assembly
 and Forth as a learning project.
 
 It takes over the machine from the firmware and starts a graphical desktop with a
-Forth system, which is both its command line and its programming language. It can run words in user mode. It has
-a file system, an editor, a file explorer, a simple web page viewer, an assembler and a disassembler. It reads and writes FAT disks,
-shares the folder `shared/` with your computer, and can use a network: messages, connections and names.
+Forth system, which is both its command line and its programming language. Words can
+also run in user mode. The OS includes a file system, an editor, a file explorer, a text-only
+web page viewer, an assembler and a disassembler. It reads and writes FAT disks, shares the folder `shared/` with the computer that runs QEMU, and supports UDP, TCP and DNS.
 
 ## Building and running
 
@@ -18,12 +18,12 @@ UEFI firmware.
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
-| `make clean` | Deletes what was built, but not your files in `disk.img` |
+| `make clean` | Deletes what was built, but keeps the files in `disk.img` |
 
-If your firmware files are not in `/usr/share/qemu`, pass their paths:
+If the firmware files are not in `/usr/share/qemu`, pass their paths:
 `make run OVMF_CODE=... OVMF_VARS=...`
 
-Then try this in the Forth window:
+Examples for the Forth window:
 
 ```
 2 3 + .                    prints 5
@@ -31,7 +31,7 @@ Then try this in the Forth window:
 12 square .                prints 144
 ping 10.0.2.2              asks the computer that runs QEMU for an answer
 see square                 shows how it is defined
-ui-demo                    shows what an interface can do; Esc closes it
+ui-demo                    shows the widgets; Esc closes it
 shutdown
 ```
 
@@ -44,5 +44,4 @@ After `make`, open `doc/index.html` in a browser. It has a guide to using the OS
 reference of the Forth words, and an explanation of how each part works, with
 links to the code.
 
-When you change the code, update the page about it. `doc/source.html` tells how,
-and `make` reports broken links and code that is not documented.
+After a change to the code, update the page about it. `doc/source.html` explains how, and `make` reports broken links and code that is not documented.

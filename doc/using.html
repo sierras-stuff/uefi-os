@@ -34,8 +34,7 @@
 </nav>
 <main>
 <h1>Using the OS</h1>
-<p class="lead">Start it with <code>make run</code>. It opens a desktop with a Forth window,
-where you type commands.</p>
+<p class="lead">Start it with <code>make run</code>. It opens a desktop with a Forth window for commands.</p>
 
 <h2>A short introduction to Forth</h2>
 <p>Forth reads words separated by spaces and runs them from left to right. Numbers go on a
@@ -50,8 +49,7 @@ and what it leaves there; the last one is on top. Numbers are decimal unless the
 <code>$</code> or <code>0x</code> (hexadecimal) or <code>%</code> (binary), and
 <code>'A'</code> is the code of a character.</p>
 <p><a href="words.html#words"><code>words</code></a> lists the words, <a href="words.html#.s"><code>.s</code></a> shows the stack, and <a href="words.html#see"><code>see</code></a> shows how a word is defined.
-Ctrl-C stops a running program. A mistake, even a bad memory access, brings you back to the
-prompt with an empty stack.</p>
+Ctrl-C stops a running program. A mistake, even a bad memory access, leads back to the prompt with an empty stack.</p>
 
 <h2>The desktop</h2>
 <table>
@@ -62,19 +60,20 @@ prompt with an empty stack.</p>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
 <tr><td>Go to the next text in the editor, or the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words.html#console"><code>console</code></a>, and <a href="words.html#gui"><code>gui</code></a></td></tr>
-<tr><td>Turn off or restart</td><td>The menu System, or <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a>. If something is not saved, you are asked what to do with it. Cancel, or Esc, keeps the system on</td></tr>
+<tr><td>Turn off or restart</td><td>The menu System, or <a href="words.html#shutdown"><code>shutdown</code></a> and
+<a href="words.html#reboot"><code>reboot</code></a>. If something is not saved, the OS asks what to do with it. Cancel, or
+Esc, keeps the system on</td></tr>
 </table>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
-<p>While a command runs, the desktop keeps working, and what you type in the Forth window is for that command. What the
-command
-does not read becomes the next line. A line can have up to 200 characters, and a definition can span several lines. An
+<p>While a command runs, the desktop keeps working, and text typed in the Forth window is for that command. What it does not
+read becomes the next line. A line can have up to 200 characters, and a definition can span several lines. An
 error in another window closes that window and nothing else. If there is no usable display, there is only a
-text prompt on the serial port, which is the terminal that started QEMU. You can always type there too. If
+text prompt on the serial port, which is the terminal that started QEMU. It always accepts commands, too. If
 the kernel crashes, a report fills the screen.</p>
 
-<h2>Saving your work</h2>
-<p>The OS remembers each line you enter that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a
+<h2>Saving a program</h2>
+<p>The OS remembers each line that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a
 file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
 <table>
 <tr><th>Command</th><th></th></tr>
@@ -96,7 +95,7 @@ program needs them. How this works is in <a href="files.html">Files and the disk
 <pre>folder shared:                       lists what is there
 view shared:notes.txt
 load shared:games/snake.fs
-copy shared:notes.txt                copies it to your own disk
+copy shared:notes.txt                copies it to the data disk
 copy notes.txt shared:               copies it from there
 edit shared:notes.txt                changes it where it is
 save shared:games/new.fs
@@ -104,10 +103,10 @@ delete shared:notes.txt
 view "shared:my notes.txt"           a name with blanks needs quotes</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
 <code>make run SHARED=other</code> uses another folder.</p>
-<p>Your changes arrive in the folder when QEMU ends, after <code>shutdown</code> or when you close its window.
-Files that you add there while it runs are not visible until the next <code>make run</code>. A
+<p>Changes made in the OS arrive in the folder when QEMU ends, after <code>shutdown</code> or when its window is closed.
+Files added to the folder while QEMU runs are not visible until the next <code>make run</code>. A
 <code>reboot</code> is not enough for either, because QEMU goes on. The old versions of files that the OS has replaced or deleted go to
-<code>shared.old</code>, which you can delete. If a file has changed on both sides, you get both versions. More
+<code>shared.old</code>, which can be deleted. If a file has changed on both sides, both versions are kept. More
 about this is in <a href="files.html#shared-folder">Files and the disk</a>.</p>
 <p>Other FAT disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
 restarts. Do not use it on a disk that another system has not shut down properly.</p>
@@ -121,7 +120,7 @@ dig example.com mx                   shows more about it, here who takes its mai
 
 <h2 id="web">Web pages</h2>
 <p>Choose Web in the menu, type an address such as <code>info.cern.ch</code>, and press Enter. Or type <code>web info.cern.ch</code> in
-the Forth window. You see the text of the page, with its links underlined.</p>
+the Forth window. The window shows the text of the page, with its links underlined.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Follow a link</td><td>Click it. While the mouse is over it, its address is at the bottom</td></tr>
@@ -133,15 +132,17 @@ the Forth window. You see the text of the page, with its links underlined.</p>
 There are no pictures, colours, forms or scripts, and only the first 256 KiB of a page are shown.</p>
 
 <h2 id="explorer">The file explorer</h2>
-<p>Choose Files in the menu. The window shows the files on your disk. Backspace or the button Up leads to the list of all
+<p>Choose Files in the menu. The window shows the files on the <a href="files.html#data-disk">data disk</a>. Backspace or the
+button Up leads to the list of all
 disks, and from there to the others.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open</td></tr>
 <tr><td>Go to the folder above</td><td>Backspace or Up</td></tr>
 <tr><td>Load a program</td><td>Run. This types <code>load</code> and the name in the Forth window</td></tr>
-<tr><td>Copy a file from a FAT disk to your disk</td><td>Copy</td></tr>
-<tr><td>Copy a file from your disk to a FAT disk</td><td>Copy. It goes to the folder that you looked at last on a disk that can be
+<tr><td>Copy a file from a FAT disk to the data disk</td><td>Copy</td></tr>
+<tr><td>Copy a file from the data disk to a FAT disk</td><td>Copy. It goes to the folder that was shown last on a disk
+that can be
 changed, or else to the first such disk. The window says where</td></tr>
 <tr><td>Delete a file</td><td>Delete, twice. This cannot be undone</td></tr>
 </table>
@@ -158,21 +159,23 @@ end-wordlist
 shapes                               goes back in, to add or try something
 end-wordlist
 forget shapes                        removes all of it and frees the memory</pre>
-<p>If you have defined a word that uses <code>room</code>, that still works after <a href="words.html#forget"><code>forget</code></a>: the words it needs stay in
+<p>A word outside the list that uses <code>room</code> still works after <a href="words.html#forget"><code>forget</code></a>:
+the words it needs stay in
 memory. New definitions can no longer use <code>room</code>.</p>
-<p><a href="words.html#words"><code>words</code></a> shows what is visible from where you are, and <a href="words.html#wordlists"><code>wordlists</code></a> shows the whole tree. Most of the
+<p><a href="words.html#words"><code>words</code></a> shows what is visible from the current list, and
+<a href="words.html#wordlists"><code>wordlists</code></a> shows the whole tree. Most of the
 system's own words are in lists, too. To use the parts that widgets are made of, for example, enter
 <code>file-words ui-words</code>. <a href="words.html#new"><code>new</code></a> always goes back to the outermost list.</p>
 
 <h2 id="tasks">Doing several things at once</h2>
-<p>A <strong>task</strong> runs a word while you go on working:</p>
+<p>A <strong>task</strong> runs a word while the prompt stays available:</p>
 <pre>: count-down 0 swap do i . 1000 ms -1 +loop ;
 : ten 10 count-down ;
-' ten start-task drop                counts, and you can type meanwhile</pre>
+' ten start-task drop                counts while the prompt accepts input</pre>
 <p><a href="words.html#start-task"><code>start-task</code></a> leaves a number that stands for the task. <a href="words.html#stop-task"><code>stop-task</code></a> takes it to end the task early, and
 <a href="words.html#tasks"><code>tasks</code></a> shows the numbers of all. An error ends only the task that it happens in.</p>
 <ul>
-<li><strong>Ctrl-C</strong> stops only what you started at the prompt. The exception is a task that does not let anything
+<li><strong>Ctrl-C</strong> stops only what was started at the prompt. The exception is a task that does not let anything
 else run for half a second: Ctrl-C stops that task instead.</li>
 <li><strong>Shared variables.</strong> If several tasks change the same ones, begin the words that do so with
 <a href="words.html#alone"><code>alone</code></a>. Until such a word ends, no other task runs, so keep it short:
@@ -181,13 +184,13 @@ else run for half a second: Ctrl-C stops that task instead.</li>
 <li><strong>Defining words.</strong> Only one task at a time can add to a wordlist. Give a task that defines words a list
 of its own, by entering it before <code>start-task</code>. Such words are not part of the program that <code>save</code>
 writes.</li>
-<li><strong>Keys</strong> are for what you started at the prompt. A task that waits for one gets it only if you say so,
-with <code>this-task key-task !</code> in the task.</li>
+<li><strong>Keys</strong> are for what was started at the prompt. A task that waits for one gets it only after
+<code>this-task key-task !</code> in the task.</li>
 </ul>
 
 <h2 id="editing">Editing files</h2>
-<p><code>edit name</code> opens a file, or starts a new one. The menus File, Edit and Search of the window have everything that it can do, and the most
-common things have a key as well.</p>
+<p><code>edit name</code> opens a file, or starts a new one. The menus File, Edit and Search of the window have all its
+commands, and the most common ones have a key as well.</p>
 <table>
 <tr><th>To</th><th>Press</th></tr>
 <tr><td>Open, save</td><td>Ctrl-O, Ctrl-S. Save as is in the menu File</td></tr>
@@ -195,24 +198,27 @@ common things have a key as well.</p>
 <tr><td>Select</td><td>Shift with the arrows, Home, End, Page Up or Page Down, or drag the mouse</td></tr>
 <tr><td>Copy, cut, paste</td><td>Ctrl-C, Ctrl-X, Ctrl-V</td></tr>
 <tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
-<tr><td>Find</td><td>Ctrl-F, then type. What you have selected is already in the field</td></tr>
+<tr><td>Find</td><td>Ctrl-F, then type. Selected text is already in the field</td></tr>
 <tr><td>Go to the next match</td><td>Enter or Down in the dialog, or Ctrl-G anywhere</td></tr>
 <tr><td>Go to the match before</td><td>Up in the dialog, or Previous</td></tr>
 <tr><td>Replace</td><td>Ctrl-K. Tab goes to the second field, and Enter there replaces the match that is selected and goes to the next one</td></tr>
 <tr><td>Close the dialog</td><td>Esc. The match stays selected</td></tr>
 </table>
-<p>The dialogs for finding, replacing and going to a line stay open while you work in the text. Finding takes capital and small letters as the same. At the end of the text it goes on from the start, and says so.
+<p>The dialogs for finding, replacing and going to a line stay open while the text is edited. Finding takes capital and small
+letters as the same. At the end of the text it goes on from the start, and says so.
 Replace all changes the whole text, and one Ctrl-Z takes that back.</p>
 <p>The dialogs for opening and saving have a list of files. Click a name or use the arrows, or type one. Up goes to the folder around the one that is shown, and
-from the outermost one to the list of all disks. A name that you type can begin with a disk, such as <code>shared:notes.txt</code>.</p>
+from the outermost one to the list of all disks. A typed name can begin with a disk, such as
+<code>shared:notes.txt</code>.</p>
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo goes back to when the file was opened, also past saving.</p>
 <p>Every file has a window of its own, and up to 8 can be open. <code>edit</code> with the name of an open file brings its window back, and
 without a name, it goes to the last text. Ctrl-W goes through all of them and then to the Forth window. Editor in the menu Applications begins a
 new text. Closing a window, or turning the computer off, asks what to do with changes that are not saved.</p>
-<p>These commands are about the text that you used last: <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
-name. A new text gets its name when you save it. If a file changes elsewhere while you edit
-it, the editor does not overwrite it.</p>
+<p>These commands are about the text that was used last: <a href="words.html#discard"><code>discard</code></a> goes back to
+what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
+name. A new text gets its name when it is saved. If a file changes elsewhere while it is open, the editor does not overwrite
+it.</p>
 
 <h2>Drawing an interface</h2>
 <p>An interface is a word that draws everything. <a href="words.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
@@ -233,7 +239,7 @@ clicked.</p>
     s" Reset" s" " menu-item if 0 count ! then
   then</pre>
 <p>The second text of <a href="words.html#menu-item"><code>menu-item</code></a> is shown at the right, for a key that does the same. It does not react to that key itself.</p>
-<p>A longer menu is easier to read as a list. Each item runs a word, or stands for a key:</p>
+<p>A longer menu can be written as a list. Each item runs a word, or stands for a key:</p>
 <pre>items: count-items
   ' add-one     runs: Add
   key-delete    presses: Reset|Del</pre>
@@ -245,13 +251,14 @@ See <a href="words.html#items%3A"><code>items:</code></a>.</p>
 drop-app Counter                     takes it off the menu</pre>
 <p><a href="words.html#save"><code>save</code></a> keeps these lines with the program. If a file called <code>startup</code> loads the program, the
 application is always there.</p>
-<p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop at once, and <code>run-ui</code> on the whole screen until you
-press Esc. <a href="words.html#ui-demo"><code>ui-demo</code></a> is a larger example. See <a href="desktop.html">Desktop and
+<p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop at once, and <code>run-ui</code> on
+the whole screen until Esc is pressed. <a href="words.html#ui-demo"><code>ui-demo</code></a> is a larger example. See
+<a href="desktop.html">Desktop and
 widgets</a>.</p>
 
 <h2>Writing words in assembly</h2>
-<p>Between <a href="words.html#code"><code>code</code></a> and <code>end-code</code> you write x86-64 instructions with the syntax of
-NASM.</p>
+<p>Between <a href="words.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
+with the syntax of NASM.</p>
 <pre>code sum-to ( n -- sum )
   dpop rcx              ; take n from the stack of Forth
   xor eax, eax
@@ -267,10 +274,9 @@ end-code
 
 <h2>Limits</h2>
 <ul>
-<li>A file in the editor can have up to 128 KiB. You cannot copy from
-the output in the Forth window.</li>
-<li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
-format is our own. Copy them to <code>shared:</code>.</li>
+<li>A file in the editor can have up to 128 KiB. Copying from the output in the Forth window is not possible.</li>
+<li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the format is specific to this OS.
+Copy them to <code>shared:</code>.</li>
 <li>Folders on FAT disks cannot be created or deleted.</li>
 <li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or
 NVMe.</li>

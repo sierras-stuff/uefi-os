@@ -34,13 +34,14 @@
 </nav>
 <main>
 <h1>Files and the disk</h1>
-<p class="lead">Your files are on a disk with a format of our own, which is small enough to describe completely: a
-signature, a directory, and the files. Disks in the FAT format, which other systems use, work as well. All of this is Forth, in the folder
+<p class="lead">The files of the user are on the <em>data disk</em>. Its format is specific to this OS, and consists of a
+signature, a directory, and the files. Disks in the FAT format, which other systems use, work as well. All of this is Forth,
+in the folder
 <code>src/forth/files/</code>.</p>
 <p><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a> has the words for both kinds. <a href="source/src/forth/files/fat.fs.html#fat-path"><code>fat-path</code></a> decides by the name: if a FAT disk or its number stands before a
-colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on our disk.</p>
+colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on the data disk.</p>
 
-<h2>Our disk</h2>
+<h2 id="data-disk">The data disk</h2>
 <p>This is <a href="source/src/forth/files/our-disk.fs.html"><code>src/forth/files/our-disk.fs</code></a>.</p>
 <table>
 <tr><th>Sectors</th><th>Contents</th></tr>
@@ -60,7 +61,7 @@ colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on 
 way, until there is none. With 128 files that is fast enough. An empty disk needs no formatting beyond the signature,
 because zeros are free entries.</p>
 
-<h2>Writing safely</h2>
+<h2>Replacing a file</h2>
 <p><a href="source/src/forth/files/our-disk.fs.html#our-write"><code>our-write</code></a> never writes over the old version. The new one goes to a free place, and
 then one directory entry changes. An entry lies within one sector, which a disk writes completely or not at all. So
 after a crash, there is either the old version or the new one. The price is that the disk needs room for both.</p>
@@ -68,7 +69,8 @@ after a crash, there is either the old version or the new one. The price is that
 memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
 
 <h2>FAT disks</h2>
-<p>FAT is what nearly every system can read and write, so it is good for exchanging files. <a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
+<p>Nearly every system can read and write FAT, so the OS uses it to exchange files.
+<a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
 <a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a> changes it.</p>
 <ul>
 <li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
@@ -102,7 +104,8 @@ version to the new one at once.</li>
 </ol>
 <p>After each step, <a href="source/src/forth/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk
 has stored it permanently. If the power fails, some clusters may stay taken without
-belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. As on our disk, there has to be room for both versions.</p>
+belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. As on the data disk,
+there has to be room for both versions.</p>
 <ul>
 <li><strong>Long names.</strong> The pieces are in entries before the one of the file, sometimes in another sector. The last
 sector is written first, so that a new file appears completely, or at worst for a moment under its short name.
@@ -132,7 +135,8 @@ written.</p>
 <p>What <a href="words.html#save"><code>save</code></a> writes is the source text of the lines that defined something.
 <a href="words.html#load"><code>load</code></a> interprets it
 again. See <a href="forth.html">The Forth interpreter</a> for how lines are chosen.</p>
-<p>Two things protect your work. <code>save</code> refuses to replace a file that you did not load or save before, and a
+<p>Two checks prevent the loss of work. <code>save</code> refuses to replace a file that was not loaded or saved before, and
+a
 file that has changed since then (<a href="source/src/forth/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> asks about everything that is not
 saved (<a href="source/src/forth/gui/stop.fs.html#may-stop%3F"><code>may-stop?</code></a>, <a href="processes.html#signals">Signals</a>).</p>
 <p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/forth/kernel.fs.html#loading"><code>loading</code></a> keeps

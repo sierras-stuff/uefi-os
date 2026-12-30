@@ -66,16 +66,16 @@ to build and document a change. <a href="tests.html">Tests</a> tells how to test
 <div><a href="boot.html">UEFI loader</a><span>C</span></div>
 </div>
 
-<h2>Ideas that shape it</h2>
+<h2>Design decisions</h2>
 <ul>
-<li><strong>The user may do everything.</strong> Commands run with full access to the machine. The kernel
+<li><strong>Commands are not restricted.</strong> They run with full access to the machine. The kernel
 recovers from mistakes, but does not prevent them. Only a word that runs in a <a href="processes.html">process</a> is kept
 away from the rest.</li>
 <li><strong>Addresses are physical.</strong> Memory is mapped at its physical address, so a pointer can be given to a device
 without conversion.</li>
-<li><strong>Memory is never both writable and executable.</strong> That includes the machine
-code you write yourself.</li>
-<li><strong>The hardware finds the mistakes.</strong> Stacks lie between unmapped pages, so
+<li><strong>Memory is never both writable and executable.</strong> That includes machine code that is entered at the
+prompt.</li>
+<li><strong>The hardware detects stack errors.</strong> Stacks lie between unmapped pages, so
 that no word has to check whether there is something on the stack.</li>
 <li><strong>One thing at a time.</strong> There is one processor core. Tasks take turns, but only
 between two Forth words, and interrupts only collect input and count time. So nothing needs locks.</li>
