@@ -67,6 +67,7 @@ variable line-x  variable line-y
 0 value top-window                       \ under the mouse
 0 value top-so-far                       \ the same, for the frame being drawn
 0 value press-window                     \ under the mouse at the last press
+0 value top-edge                         \ no window is above it
 
 \ The mouse. PRESS-X and PRESS-Y are where the button last went down.
 
@@ -120,6 +121,7 @@ false value closed                       \ the x of a window was clicked
   alone
   0 to origin-x 0 to origin-y
   0 to current-window  top-so-far to top-window  0 to top-so-far
+  0 to top-edge                          \ only the desktop has a menu bar
   desktop-colour 0 0 screen-width screen-height box
   ui-word execute
   closed if close-ui false to closed then

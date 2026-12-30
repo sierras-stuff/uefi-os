@@ -61,32 +61,42 @@ its contents noticing. The drawing words, such as <a href="words.html#box"><code
 <a href="words.html#origin-x"><code>origin-x</code></a> and <a href="words.html#origin-y"><code>origin-y</code></a>.</p>
 
 <h2>The desktop</h2>
-<p><a href="source/src/forth/gui.fs.html"><code>src/forth/gui.fs</code></a> is one interface that draws several: <a href="source/src/forth/gui.fs.html#apps"><code>apps</code></a> is a list of words that each draw a window, from the
+<p>The folder <code>src/forth/gui/</code> is one interface that draws several: <a href="source/src/forth/gui/apps.fs.html#apps"><code>apps</code></a> is a list of words that each draw a window, from the
 bottom to the top. <a href="words.html#open-window"><code>open-window</code></a> adds one.</p>
 <ul>
-<li><a href="source/src/forth/gui.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words.html#catch"><code>catch</code></a>. One that causes an error is closed, and the others go on. Whatever it left on
+<li><a href="source/src/forth/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words.html#catch"><code>catch</code></a>. One that causes an error is closed, and the others go on. Whatever it left on
 the stack is removed.</li>
-<li><a href="source/src/forth/gui.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top, after all have been drawn.</li>
-<li><a href="source/src/forth/gui.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</li>
+<li><a href="source/src/forth/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top, after all have been drawn.</li>
+<li><a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</li>
 </ul>
+<h3>The menu bar</h3>
+<p><a href="source/src/forth/gui/menu.fs.html"><code>src/forth/gui/menu.fs</code></a> has a list of <a href="source/src/forth/gui/menu.fs.html#applications"><code>applications</code></a>. Each is a word, a name, and a second word that starts the first
+(<a href="source/src/forth/gui/menu.fs.html#register"><code>register</code></a>). <a href="words.html#window-app"><code>window-app</code></a> registers a word that draws a window, which is only shown.
+<a href="words.html#command-app"><code>command-app</code></a> is for a word that does something. That has to run in the first task
+(<a href="source/src/forth/gui/menu.fs.html#start-command"><code>start-command</code></a>), so it cannot start while a command runs.</p>
+<p><a href="source/src/forth/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> comes after all windows and acts like one that is always on top, so the windows below do not react to
+the mouse. Windows cannot be dragged behind it
+(<a href="source/src/forth/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
+<p>The list counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
+<a href="words.html#drop-app"><code>drop-app</code></a> takes it off the menu.</p>
 <h3>Two tasks</h3>
-<p>A <a href="forth.html#tasks">task</a> of its own draws the desktop (<a href="source/src/forth/gui.fs.html#desktop-main"><code>desktop-main</code></a>). What you enter runs in the first task, as at the
+<p>A <a href="forth.html#tasks">task</a> of its own draws the desktop (<a href="source/src/forth/gui/desktop.fs.html#desktop-main"><code>desktop-main</code></a>). What you enter runs in the first task, as at the
 text prompt, because that has your stack, the current wordlist and the program. So the desktop goes on while a command
 runs.</p>
 <ul>
-<li><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui.fs.html#job"><code>job</code></a>. In the first
-task, <a href="source/src/forth/gui.fs.html#run-desktop"><code>run-desktop</code></a> waits for that, and <a href="source/src/forth/gui.fs.html#run-job"><code>run-job</code></a> runs it and keeps errors from ending the desktop. There is
+<li><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui/apps.fs.html#job"><code>job</code></a>. In the first
+task, <a href="source/src/forth/gui/desktop.fs.html#run-desktop"><code>run-desktop</code></a> waits for that, and <a href="source/src/forth/gui/desktop.fs.html#run-job"><code>run-job</code></a> runs it and keeps errors from ending the desktop. There is
 only one job at a time.</li>
 <li><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window gives them to it
-(<a href="source/src/forth/gui.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it ends goes to the text field, so you can type ahead
-(<a href="source/src/forth/gui.fs.html#next-typed"><code>next-typed</code></a>).</li>
+(<a href="source/src/forth/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it ends goes to the text field, so you can type ahead
+(<a href="source/src/forth/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</li>
 <li><strong>The screen.</strong> A command can run an interface itself. Then <a href="words.html#run-ui"><code>run-ui</code></a> puts its task in
 <a href="words.html#ui-task"><code>ui-task</code></a>, and <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until it is over. Each frame is drawn under
 <a href="words.html#alone"><code>alone</code></a>, so the two never mix.</li>
 </ul>
 <h3>Errors</h3>
-<p>If the task of the desktop fails, <a href="source/src/forth/gui.fs.html#keep-desktop"><code>keep-desktop</code></a> starts another one. If that could not draw even once
-(<a href="source/src/forth/gui.fs.html#desktop-works"><code>desktop-works</code></a>), only the text prompt is left, so that a broken desktop does not make the computer useless.
+<p>If the task of the desktop fails, <a href="source/src/forth/gui/desktop.fs.html#keep-desktop"><code>keep-desktop</code></a> starts another one. If that could not draw even once
+(<a href="source/src/forth/gui/desktop.fs.html#desktop-works"><code>desktop-works</code></a>), only the text prompt is left, so that a broken desktop does not make the computer useless.
 After Ctrl-C while no command runs, the kernel calls <code>run-desktop</code> again (<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>).</p>
 
 <h2>The editor</h2>
@@ -108,7 +118,7 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 <a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/window.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
 <a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
-<a href="source/src/forth/gui.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
+<a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Files</h3>
 <ul>

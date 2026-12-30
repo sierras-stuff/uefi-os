@@ -6,8 +6,14 @@ variable stage  variable go
 : endless-task begin pause again ;
 : spend uptime 20 + begin uptime over > until drop ;
 
-\ Free what earlier files left, and make the page tables for a second task.
-: nothing ;  ' nothing start-task finish
+\ Free what earlier files left. The first tasks and lists in a part of the memory also
+\ need page tables, which stay, so this starts tasks behind more and more lists.
+: nothing ;
+' nothing start-task finish  wordlist room1 end-wordlist
+' nothing start-task finish  wordlist room2 end-wordlist
+' nothing start-task finish  wordlist room3 end-wordlist
+' nothing start-task finish
+forget room1  forget room2  forget room3
 wordlist empty end-wordlist forget empty
 pages-free constant pages-without
 
@@ -65,6 +71,8 @@ T{ pages-free forget needed pages-free swap - 200 > -> true }T
 overwrite
 T{ true go ! worker2 finish helped @ -> 1 }T
 
-\ In the end, all memory is back.
+\ In the end, all memory is back. An old address in the kernel stack can keep a page until
+\ the next FORGET, so there are two.
+wordlist empty end-wordlist forget empty
 wordlist empty end-wordlist forget empty
 T{ pages-free pages-without = -> true }T

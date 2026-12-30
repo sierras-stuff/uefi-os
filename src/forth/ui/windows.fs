@@ -18,7 +18,9 @@
   mouse-down 0= if 0 to dragged then
   dup dragged = if
     mouse-x drag-x - over !  mouse-y drag-y - over cell+ !
-  then drop ;
+  then
+  \ Its title must not be behind the menu bar.
+  cell+ dup @ top-edge max swap ! ;
 
 \ Draws a window and moves the origin to below its title.
 : window ( title length window -- )

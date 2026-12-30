@@ -1,0 +1,92 @@
+\ The desktop itself: what a frame consists of, and the task that draws it.
+
+\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
+\ Ctrl-C stops that all the same.
+false value copies
+
+false value desktop-works                \ whether it was drawn since it started
+: draw-desktop ( -- )
+  bar-height to top-edge
+  menu-open ui-key 27 = and if false to menu-open  0 to ui-key then
+  false to copies  0 to app-index  -1 to raised
+  begin app-index app-count < while app-index run-app repeat
+  raise-app  draw-menu-bar  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;
+' draw-desktop to desktop-word
+
+\ The task that draws the desktop. It ends after CONSOLE, or if it fails.
+0 value desktop-task
+: desktop-alive? ( -- flag ) desktop-task dup if task-exists? then ;
+\ Only while it has the screen, or it would undo the CLOSE-UI of a command.
+: keep-running ( -- )
+  alone ui-task @ this-task = if true to ui-running then ;
+: desktop-loop ( -- )
+  forth                                  \ so that any other list can be forgotten
+  begin in-desktop @ while
+    keep-running desktop-word ui-frame
+  repeat ;
+: desktop-main ( -- ) ['] desktop-loop catch drop  0 to desktop-task ;
+
+\ Starts it if it is not there. If it could not draw even once, only the text prompt
+\ is left.
+: keep-desktop ( -- )
+  alone desktop-alive? if exit then
+  desktop-works if
+    false to desktop-works  ['] desktop-main start-task to desktop-task
+  else
+    false in-desktop !  ." The desktop does not work." cr
+  then ;
+
+\ A command may have had the screen, and may have ended with an error.
+: return-screen ( -- )
+  alone desktop-alive? if desktop-task ui-task !  2 to frames-due then ;
+
+: run-job ( -- )
+  job @ catch dup if
+    \ Errors of the system have been reported when they happened.
+    dup -1 = over -28 = or 0= if cr ." error: nothing caught " dup 0 .r cr then
+    clear-stack 0
+  then drop
+  return-screen
+  \ While the desktop ends, it must not take keys that are for the text prompt.
+  in-desktop @ if 0 job ! then ;
+
+\ Shows the desktop and runs what is entered there, until CONSOLE. After an error
+\ that nothing caught, or Ctrl-C while nothing runs, forth.c calls this again.
+: run-desktop ( -- )
+  definition-changes @ >r
+  true canvas true capture  0 job !
+  begin keep-desktop in-desktop @ while
+    return-screen
+    begin job @ 0= desktop-alive? and in-desktop @ and while 1 ms repeat
+    job @ if run-job then
+  repeat
+  begin desktop-alive? while pause repeat
+  0 takes-ctrl-c !  0 job !  no-window
+  false capture false canvas page
+  ." Type gui to return to the desktop." cr
+  \ The commands have been added to the program already, and GUI defined nothing.
+  r> definition-changes ! ;
+
+\ While the file STARTUP runs, GUI and EDIT only prepare the windows.
+true value starting
+: enter-desktop ( -- )
+  starting if exit then
+  check-screen
+  screen 0= abort" there is no screen"
+  true in-desktop !  true to desktop-works  run-desktop ;
+
+: gui ( -- )
+  in-desktop @ if ." The GUI is already running." cr exit then
+  show-forth enter-desktop ;
+
+: start-desktop ( -- )
+  false to starting
+  screen 0= if exit then
+  raise-word if ['] forth-window open-window else show-forth then
+  enter-desktop ;
+
+\ Leaves the desktop for a text prompt on the whole screen.
+: console ( -- ) false in-desktop ! close-ui ;
+
+public open-window window-app command-app drop-app
+public gui console run-desktop start-desktop

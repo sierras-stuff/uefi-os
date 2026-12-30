@@ -172,5 +172,15 @@ new
 look-inside
 T{ program-changed? ed-changed may-stop? -> false false true }T
 
+\ Without a file, the text can be typed first. EDIT-AS gives it a name.
+0 ed-name c!
+discard
+T{ ed-length ed-changed -> 0 false }T
+s" text" keys ed-store
+\ expect: error: it has no name yet; use edit-as
+edit-as notes3
+ed-store
+T{ s" notes3" read-file dup -rot free-file -> 5 }T
+delete notes3
 delete notes
 delete notes2

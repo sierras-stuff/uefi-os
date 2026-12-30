@@ -57,7 +57,7 @@ prompt with an empty stack.</p>
 <tr><td>Recall an earlier line</td><td>Up and Down</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
-<tr><td>Bring back a closed Forth window</td><td>The button at the top left</td></tr>
+<tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
 <tr><td>Switch between the editor and the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words.html#console"><code>console</code></a>, and <a href="words.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td><a href="words.html#shutdown"><code>shutdown</code></a>, <a href="words.html#reboot"><code>reboot</code></a>. If something is not saved, repeat it</td></tr>
@@ -151,7 +151,8 @@ with <code>this-task key-task !</code> in the task.</li>
 that instead of copying. Undo goes back to when the file was opened, also past saving, until you open another
 file or use <code>discard</code>. The editor keeps its text when you close its
 window. <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
-name. <code>edit</code> alone goes back to the file that is open. If the file changes elsewhere while you edit
+name. <code>edit</code> alone goes back to the editor. Text that you typed there without opening a file gets its name
+from <code>edit-as</code>. If the file changes elsewhere while you edit
 it, the editor does not overwrite it.</p>
 
 <h2>Drawing an interface</h2>
@@ -165,7 +166,13 @@ clicked.</p>
   count @ n&gt;text 20 20 label
   s" Add" 20 60 120 40 button if 1 count +! then ;
 ' counter open-window</pre>
-<p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop, and <code>run-ui</code> on the whole screen until you
+<p>To start it from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
+<pre>' counter window-app Counter         a word that draws a window
+' ui-demo command-app Demo           a word that does something else
+drop-app Counter                     takes it off the menu</pre>
+<p><a href="words.html#save"><code>save</code></a> keeps these lines with the program. If a file called <code>startup</code> loads the program, the
+application is always there.</p>
+<p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop at once, and <code>run-ui</code> on the whole screen until you
 press Esc. <a href="words.html#ui-demo"><code>ui-demo</code></a> is a larger example. See <a href="desktop.html">Desktop and
 widgets</a>.</p>
 

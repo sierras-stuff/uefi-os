@@ -2,6 +2,12 @@
 
 -1 value ed-stamp                        \ FILE-STAMP of the file as we know it
 
+\ What we know about the old text does not fit the new one.
+: new-text-loaded ( -- )
+  false to ed-changed  0 ed-status c!
+  forget-changes end-step select-none
+  ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
+
 : ed-load ( name length -- )
   2dup file-stamp dup -1 = if
     to ed-stamp  0 to ed-length
@@ -11,11 +17,7 @@
     2dup 0 count-char if free-file true abort" that is not a text file" then
     2dup ed-text swap move  dup to ed-length  free-file  r> to ed-stamp
   then
-  ed-name place-text
-  false to ed-changed  0 ed-status c!
-  \ These were about the old text.
-  forget-changes end-step select-none
-  ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
+  ed-name place-text  new-text-loaded ;
 
 \ If the text is still right, it stays, and with it what undo can take back.
 : ed-open ( name length -- )

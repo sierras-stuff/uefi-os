@@ -27,7 +27,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC, PCI; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `assembler/`,
-  `see/`, `files/`, `ui/`, `editor/`. Split a file when it has several topics, not because it is long.
+  `see/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   `core.asm`; load order: core, assembler, see, files, ui, gui, editor.
@@ -48,7 +48,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
 - Commands always run in the first task. The desktop is drawn by a task of its own, and
-  gives it words to run (`job` in `gui.fs`).
+  gives it words to run (`job` in `gui/apps.fs`).
 - The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file or folder after core
   has its own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across

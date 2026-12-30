@@ -1,22 +1,20 @@
 \ The commands of the editor, and those that turn the computer off, because they have
 \ to know about unsaved changes.
 
-: show-editor ( -- )
-  ed-name c@ if ['] editor-window show-window  ed-text to focus then ;
+: show-editor ( -- ) ['] editor-window show-window  ed-text to focus ;
 ' show-editor to other-window
+' show-editor ' execute s" Editor" register
 
-\ Without a name, returns to the file that is in the editor.
+\ Without a name, returns to what is in the editor.
 : edit ( "name" -- )
-  file-name dup if ed-open else
-    2drop ed-name c@ 0= abort" which file? type edit and its name"
-  then
+  file-name dup if ed-open else 2drop then
   ['] forth-window in-desktop @ if drop else open-window then
   show-editor
   in-desktop @ 0= if enter-desktop then ;
 
 : discard ( -- ) \ goes back to what is in the file
-  alone ed-name c@ 0= abort" there is nothing in the editor"
-  false to ed-changed ed-name count ed-load ;
+  alone false to ed-changed
+  ed-name c@ if ed-name count ed-load else 0 to ed-length new-text-loaded then ;
 
 : edit-as ( "name" -- ) \ continues with the same text under another name
   alone file-name check-name check-writable
@@ -36,7 +34,9 @@
   program-changed? if
     ."   what you defined at the prompt (use save, or new to drop it)" cr
   then
-  ed-changed if ."   the text in the editor, " ed-name count type cr then
+  ed-changed if ."   the text in the editor, "
+    ed-name c@ if ed-name count type else ." which has no name" then cr
+  then
   ." Repeat the command to lose this and go on." cr
   false ;
 
