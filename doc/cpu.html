@@ -108,6 +108,7 @@ points to.</li>
 <a href="source/src/cpu/processors.c.html#shared_word"><code>shared_word</code></a> and wakes those that have nothing else to do. They run it once, without stacks for Forth, so it has to be in machine code. The word itself divides the work,
 and has to return at once when a processor comes too late for it. The system <a href="display.html#strips">draws the screen</a> in this way. Work from <code>run-on</code> comes
 first when a processor is done with its part, so the two do not get in each other's way.</p>
+<p>The rest of their time is for <a href="processes.html#schedule">processes</a>, such as the windows of the editor.</p>
 <p><a href="words.html#stop-processor"><code>stop-processor</code></a> starts the processor again from the beginning, whatever it was doing. It cannot hold a lock, as there are none.</p>
 
 <h2>Recovering from mistakes</h2>

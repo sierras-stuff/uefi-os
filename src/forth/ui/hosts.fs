@@ -1,0 +1,167 @@
+\ Windows of processes. A host is what the kernel knows about such a window. All hosts start at the
+\ beginning of a frame, each in its process, so other processors can draw them at the same time.
+\ Each makes a picture, and SHOW-HOST adds that to the canvas when it is the turn of the window.
+\
+\ The desktop does not wait long for a window that takes its time. It shows the last picture and
+\ goes on, and the window gets what it has missed once it is done.
+
+structure
+  cell: host-app                         \ which window it is, or 0 if this place is free
+  cell: host-word                        \ draws the window, in the process
+  cell: host-process
+  cell: host-owned                       \ whether the process ends with the window
+  cell: host-shown                       \ whether the last frame had the window
+  cell: host-started                     \ whether it is drawing
+  cell: host-late                        \ whether a frame had to go on without it
+  cell: host-since                       \ when it began to draw
+  cell: host-error                       \ what it has thrown, until SHOW-HOST throws it
+  cell: host-top                         \ TOP-SO-FAR, CLOSED and CURRENT-WINDOW after it was drawn
+  cell: host-closed
+  cell: host-window
+  cell: host-pressed                     \ What the mouse has done there since it began to draw
+  cell: host-released
+  cell: host-wheel
+  cell: host-picture                     \ the last one, in memory of PICTURE-BYTES
+  cell: host-length
+  changeable-count cells bytes: host-given       \ what it got, to see what it has changed
+  cell: host-key
+end-structure host-size
+24 constant max-hosts                    \ for all windows and all editors
+max-hosts host-size table: nth-host
+
+12 constant patience-ms                  \ how long a frame waits, counted from its beginning
+1000 constant alarm-ms                   \ when the user should know about it
+
+: find-host { app -- host | 0 }
+  max-hosts 0 do i nth-host host-app @ app = if i nth-host exit then loop 0 ;
+: host-alive? ( host -- flag ) host-process @ process-exists? ;
+: host-done?  ( host -- flag ) host-process @ process-finished @ ;
+: unresponsive? { host -- flag }
+  host host-started @ host host-late @ and  uptime host host-since @ - alarm-ms > and ;
+
+: drop-host { host -- } \ keeps the process
+  host host-picture @ ?dup if picture-bytes 4096 / free-pages then
+  host host-size erase ;
+: end-host { host | process -- }
+  host host-process @ to process  host drop-host
+  process process-exists? if process end-process then ;
+: new-host { app word process | host -- host }
+  0 find-host to host  host 0= abort" there are too many windows"
+  process give-picture
+  picture-bytes 4096 / pages dup 0= abort" there is not enough memory" host host-picture !
+  app host host-app !  word host host-word !  process host host-process !
+  host host host-window !  host ;        \ until it says which one it is
+
+\ ---- Beginning to draw
+
+: start-host { host | process -- }
+  host host-process @ to process
+  process process-state @ if exit then   \ It has other work, and keeps its last picture.
+  process share-values
+  changeable-count 0 do i shared-value @ host host-given i cells + ! loop
+  ui-key host host-key !
+  0 ['] top-so-far >body process send-value
+  mouse-pressed host host-pressed @ or ['] mouse-pressed >body process send-value
+  mouse-released host host-released @ or ['] mouse-released >body process send-value
+  wheel host host-wheel @ + ['] wheel >body process send-value
+  0 host host-pressed !  0 host host-released !  0 host host-wheel !
+  uptime host host-since !  false host host-late !  true host host-started !
+  host host-word @ 1 0 ['] draw-picture-of process start-in-process ;
+
+\ ---- Taking the results. A window that was late must not undo what has happened since. So a value
+\ only changes if it is still the one that the window got.
+
+: take-values { host process | before after -- }
+  changeable-count 0 do
+    i shared-value process get-value to after
+    host host-given i cells + @ to before
+    after before <>  i shared-value @ before = and if after i shared-value ! then
+  loop
+  ['] top-so-far >body process get-value host host-top !
+  ['] closed >body process get-value host host-closed !
+  ['] current-window >body process get-value host host-window !
+  host host-late @ 0=  ui-key host host-key @ = and if
+    ['] ui-key >body process get-value to ui-key
+  then ;
+: take-picture { host process | start length -- }
+  picture-ends process get-value to length  process get-value to start  start negate +to length
+  0 host host-length !
+  length 0 picture-bytes 1+ within 0= abort" a window has made no valid picture"
+  start host host-picture @ length process copy-from-process
+  host host-picture @ length valid-picture? 0= abort" a window has made no valid picture"
+  length host host-length ! ;
+: take-results { host | process -- }
+  host host-process @ to process
+  process finish-process  host process take-values  host process take-picture ;
+: collect-host { host -- }
+  false host host-started !
+  host ['] take-results catch dup if nip then host host-error ! ;
+
+\ ---- The frames of the desktop
+
+: note-missed { host -- } \ what the mouse has done while the window was drawing
+  press-window host host-window @ = if
+    mouse-pressed if true host host-pressed ! then
+    mouse-released if true host host-released ! then
+  then
+  top-window host host-window @ = if wheel host host-wheel +! then ;
+: begin-host { host -- }
+  host host-shown @ 0= if exit then      \ The window may be gone.
+  false host host-shown !
+  host host-alive? 0= if exit then
+  host host-started @ if
+    host host-done? 0= if host note-missed exit then
+    host collect-host
+  then
+  host host-error @ 0= if host start-host then ;
+: begin-hosts ( -- )
+  max-hosts 0 do i nth-host dup host-app @ if begin-host else drop then loop  schedule ;
+
+\ Whether one that was late is done. Then it is time for another frame.
+: host-waits? ( -- flag )
+  max-hosts 0 do
+    i nth-host dup host-app @ if
+      dup host-late @ over host-started @ and if
+        dup host-alive? if dup host-done? if drop true unloop exit then then
+      then
+    then drop
+  loop false ;
+\ Between frames, the desktop keeps all processes going.
+: run-processes ( -- )
+  alone  processor-count 1 = if schedule-here else schedule then
+  host-waits? if frames-due 1 max to frames-due then ;
+
+: draw-notice { | width -- } \ over the title, with an x that works
+  rw to width  edge-colour rx ry width title-height box
+  s" does not respond" width 40 - char-size / 0 max min  title-text-colour rx 8 + ry 8 + draw-text
+  rx to origin-x  ry title-height + to origin-y
+  s" x" width 28 - -28 24 24 button if true to closed then ;
+: draw-late { host -- } \ The kernel has to find out itself whether the mouse is there.
+  host host-picture @ host host-length @ picture-rect rect!
+  mouse-x mouse-y inside? if host host-window @ to top-so-far then
+  host unresponsive? if
+    host host-length @ 0= if window-colour rect box  edge-colour rect frame then  draw-notice
+  then ;
+
+: await-host { host -- }
+  begin
+    host host-done? 0=  uptime host host-since @ - patience-ms < and
+  while schedule-here repeat ;
+: show-host { host | late -- }
+  host host-alive? 0= abort" the process of this window has ended"
+  true host host-shown !
+  \ BEGIN-HOSTS does not know about a window that is new.
+  host host-started @ host host-error @ or 0= if host start-host then
+  host host-started @ if
+    host host-late @ to late
+    late 0= if host await-host then
+    host host-done? if
+      host collect-host  late if frames-due 1 max to frames-due then    \ for what it has missed
+    else true to late then
+    late host host-late !
+  then
+  host host-error @ ?dup if 0 host host-error !  throw then
+  host host-window @ to current-window
+  host host-picture @ host host-length @ add-picture
+  late if host draw-late else host host-top @ ?dup if to top-so-far then then
+  host host-closed @ if false host host-closed !  true to closed then ;

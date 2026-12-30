@@ -72,7 +72,9 @@ variable clicks  variable fancy  variable amount
     amount @ 100 20 120 380 progress
   then ;
 
-: draw-demo draw-controls draw-picture ;
+: draw-demo
+  draw-controls draw-picture
+  press-window controls = if controls to current-window then ;    \ so that the desktop raises both
 : ui-demo ['] draw-demo run-ui ;
 
 export origin-x origin-y frame line ui-key close-ui run-ui label button

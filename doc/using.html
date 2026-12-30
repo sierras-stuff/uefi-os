@@ -263,10 +263,15 @@ clicked.</p>
 See <a href="words.html#items%3A"><code>items:</code></a>.</p>
 <p>To start it from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
 <pre>' counter window-app Counter         a word that draws a window
+' counter process-app Counter 2      the same, in a process of its own
 ' ui-demo command-app Demo           a word that does something else
 drop-app Counter                     takes it off the menu</pre>
 <p><a href="words.html#save"><code>save</code></a> keeps these lines with the program. If a file called <code>startup</code> loads the program, the
 application is always there.</p>
+<p>With <a href="words.html#process-app"><code>process-app</code></a>, the window is drawn in a <a href="processes.html">process</a>, so <a href="#processors">other processors</a> can do it. A window that takes long, or never
+ends, then does not hold up the others. When one does not respond for a second, its title says so, and the x still closes it. The variables that the word uses are copies from the moment when the window opened.
+At the prompt, <code>count</code> does not change, and closing the window discards the new value. A window that needs files or has to share variables with commands should use <code>window-app</code>.</p>
+<p><a href="words.html#open-app"><code>open-app</code></a> opens such a window without the menu.</p>
 <p><a href="words.html#open-window"><code>open-window</code></a> shows it on the desktop at once, and <code>run-ui</code> on
 the whole screen until Esc is pressed. <a href="words.html#ui-demo"><code>ui-demo</code></a> is a larger example. See
 <a href="desktop.html">Desktop and

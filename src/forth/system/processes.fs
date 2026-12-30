@@ -110,6 +110,9 @@ create service-code runs-in-kernel ,
     service-code  i nth-service service-word @ >code  8  3 pick copy-to-process
   loop ;
 
+\ From then on, the process runs the word itself.
+: no-service ( xt process -- ) >r >code dup 8 r> copy-to-process ;
+
 \ Runs a word there that takes and returns the given numbers of numbers. What it throws is
 \ thrown here. Until it ends, no other task gets a turn.
 : in-process ( i*x in out xt process -- j*x ) alone dup wait-for-process (in-process) ;
@@ -186,7 +189,7 @@ false value asked-name
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
-export process in-process start-in-process safely service service-by borrow lend answer mail
-export from-process keep-text to-caller caller
+export process in-process start-in-process safely service service-by no-service borrow lend answer mail
+export from-process keep-text to-caller caller process-signal
 export processes stop-signal close-signal on-signal ask-user send-signal
 export asking asked asked-name asked-question asked-choices

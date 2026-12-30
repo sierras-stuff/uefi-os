@@ -71,6 +71,13 @@
   ask-all-again
   begin next-to-ask ?dup while stop-signal swap ask-process 0= if false exit then repeat true ;
 
+\ A window with a process closes.
+: close-app-job ( -- )
+  closing-app own-host ?dup if
+    close-signal swap host-process @ ask-process if closing-app close-window then
+  then ;
+' close-app-job to close-app-word
+
 \ The program that was entered at the prompt belongs to no process.
 
 : save-choices ( -- text length ) s" Save|Don't save|Cancel" ;

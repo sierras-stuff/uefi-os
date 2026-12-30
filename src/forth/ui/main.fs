@@ -13,3 +13,4 @@ include ui/fields.fs
 include ui/windows.fs
 include ui/menus.fs
 include ui/process.fs
+include ui/hosts.fs

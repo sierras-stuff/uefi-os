@@ -19,6 +19,7 @@
 
 200 constant max-line
 max-line field: command
+command to command-field
 16 constant history-size
 create history history-size max-line cell+ * allot
 0 value history-count                    \ lines entered so far
@@ -116,4 +117,4 @@ window: forth-frame
 
 ' show-forth to show-forth-word
 ' show-forth ' execute s" Forth" register
-' ui-demo ' start-command s" Widgets" register
+' draw-demo ' open-app s" Widgets" register

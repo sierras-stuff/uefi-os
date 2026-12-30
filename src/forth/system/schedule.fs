@@ -97,5 +97,5 @@
 : end-process ( process -- )
   alone dup process-exists? if dup stop-run then  (end-process) ;
 
-export process-next process-ready process-state process-finished schedule schedule-here
+export process-exists? process-next process-ready process-state process-finished schedule schedule-here
 export wait-for-process finish-process end-process

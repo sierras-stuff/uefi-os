@@ -212,12 +212,15 @@ code (paint-rows)
 end-code
 
 \ Starts a command with the pixel in eax, the place in r8 and r9, and the length of a text in ecx.
-\ Returns its address in rdi. When the list is full, this processor draws all of it.
+\ Returns its address in rdi. When the list is full, this processor draws all of it. In a process,
+\ which has no canvas, the rest is lost.
 code (new-command)
   mov rdx, area
   mov rdi, [rdx + list-end]
   cmp rdi, [rdx + list-limit]
   jb .room
+  cmp qword [rdx + canvas-pixels], 0
+  je .room
   push rax
   push rcx
   push r8
@@ -243,14 +246,17 @@ code (new-command)
   mov [rdi + command-y], r9d
   ret
 end-code
-\ Adds the command in rdi to the list. It has rcx bytes after the first parts.
+\ Adds the command in rdi to the list, if that is not full. It has rcx bytes after the first parts.
 code (add-command)
+  mov rdx, area
+  cmp rdi, [rdx + list-limit]
+  jae .full
   add rcx, 31                            ; with those parts, up to the next cell
   and rcx, -8
   mov [rdi + command-size], ecx
   add rdi, rcx
-  mov rdx, area
   mov [rdx + list-end], rdi
+.full:
   ret
 end-code
 
@@ -388,13 +394,14 @@ end-code first-only
 
 \ ---- The canvas
 
+\ The longest text goes from one side to the other.
+screen-width 16 / 64 + constant longest-command
 : canvas? ( -- flag ) canvas-in-use @ 0<> ;
 : make-list ( -- )
   list-bytes 4096 / pages { start }
   start 0= abort" there is no memory for a canvas"
   start area list-start !  start area list-end !
-  \ The longest text goes from one side to the other.
-  start list-bytes + screen-width 16 / - 64 - area list-limit ! ;
+  start list-bytes + longest-command - area list-limit ! ;
 : make-canvas { | bytes start -- }
   screen-width screen-height * 4 * 4095 + -4096 and to bytes
   area list-start @ 0= if make-list then
@@ -539,6 +546,54 @@ end-code
   ['] draw-strips ask-for-help  draw-strips  wait-for-rows
   area list-start @ area list-end ! ;
 
+\ ---- Pictures. A process can have a list of its own, which it fills without the kernel. That is the
+\ picture of its window. The kernel copies it, checks it, and adds it to the list of the canvas.
+
+$10000 constant picture-bytes            \ at most
+: begin-picture ( address -- ) \ in the process. The address has as many bytes
+  dup area list-start !  dup area list-end !
+  picture-bytes + longest-command 2* - area list-limit !
+  0 area canvas-pixels !  true canvas-in-use ! ;
+: picture-ends ( -- address address ) area list-start area list-end ;    \ where these two are
+: clear-picture ( -- ) area list-start @ area list-end ! ;
+
+\ Texts may be anywhere, as (GLYPHS) checks each pixel. (FILL) relies on BOX for that. The numbers
+\ have no sign here, so negative ones are too large.
+: valid-command? { command left | size length -- flag }
+  left command-bytes < if false exit then
+  command command-size l@ to size  command command-length l@ to length
+  size command-bytes <  size left > or  size 7 and or if false exit then
+  length if length command-width size > 0= exit then     \ the text and what is before it
+  command command-x l@ command command-width l@ + screen-width > 0=
+  command command-y l@ command command-height l@ + screen-height > 0= and ;
+: valid-picture? { address length | at -- flag }
+  begin at length < while
+    address at + length at - valid-command? 0= if false exit then
+    address at + command-size l@ +to at
+  repeat true ;
+
+\ The rectangle of a picture is that of the first box in it.
+: picture-rect ( address length -- x y width height )
+  0= if drop 200 200 480 120 exit then
+  { first }
+  first command-length l@ if 0 0 0 0 exit then
+  first command-x l@  first command-y l@  first command-width l@  first command-height l@ ;
+
+code paint-list ( -- ) \ draws what is in the list now
+  xor r13d, r13d
+  mov rdx, area
+  mov r14, [rdx + area-height]
+  call (paint-rows)
+  mov rdx, area
+  mov rax, [rdx + list-start]
+  mov [rdx + list-end], rax
+  ret
+end-code first-only
+: add-picture ( address length -- ) \ one that is valid
+  alone { address length }
+  area list-end @ length + area list-limit @ > if paint-list then
+  address area list-end @ length move  length area list-end +! ;
+
 \ ---- The mouse pointer. It is on the canvas only while that is copied to the screen.
 
 12 constant pointer-width
@@ -602,3 +657,4 @@ pointer-pixels 4 * buffer: under-pointer         \ what the pointer covers
 
 run-directly
 export box draw-text pixel canvas? canvas show
+export picture-bytes begin-picture clear-picture picture-ends picture-rect valid-picture? add-picture

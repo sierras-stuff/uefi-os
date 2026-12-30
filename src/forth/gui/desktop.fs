@@ -1,15 +1,11 @@
 \ The desktop itself: what a frame consists of, and the task that draws it.
 
-\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
-\ Ctrl-C stops that all the same.
-false value copies
-
 false value desktop-works                \ whether it was drawn since it started
 : draw-desktop ( -- )
   bar-height to top-edge
   menu-open ui-key key-escape = and if 0 to menu-open  0 to ui-key then
   false to copies  0 to app-index  -1 to raised
-  hold-windows
+  false to hold-keys  hold-windows  begin-hosts
   begin app-index app-count < while app-index run-app repeat
   raise-app  draw-dialog  draw-menu-bar  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;
 ' draw-desktop to desktop-word
@@ -23,7 +19,7 @@ false value desktop-works                \ whether it was drawn since it started
 : desktop-loop ( -- )
   forth                                  \ so that any other list can be forgotten
   begin in-desktop @ while
-    keep-running desktop-word ui-frame
+    keep-running run-processes desktop-word ui-frame
   repeat ;
 : desktop-main ( -- ) ['] desktop-loop catch drop  0 to desktop-task ;
 
@@ -89,5 +85,5 @@ true value starting
 \ Leaves the desktop for a text prompt on the whole screen.
 : console ( -- ) false in-desktop ! close-ui ;
 
-export open-window window-app command-app drop-app
+export open-window window-app command-app process-app drop-app
 export gui console run-desktop start-desktop

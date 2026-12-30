@@ -1,0 +1,147 @@
+\ Applications in processes of their own: several at once, slow ones, those that hang or fail, and
+\ what they may draw. Mouse and keys are put into the values that the desktop would set.
+new
+look-inside system-words internals driver-words internals
+true canvas
+: in-app ( address xt -- n ) find-host host-process @ get-value ;
+: frame-of ( xt -- ) \ draws a frame with only this window, as the desktop does
+  >r  top-so-far to top-window  0 to top-so-far  begin-hosts  r> find-host show-host
+  false to mouse-pressed  false to mouse-released  0 to wheel ;
+: mouse-to ( x y -- ) to mouse-y to mouse-x ;
+: press ( -- ) true to mouse-down  true to mouse-pressed
+  mouse-x to press-x  mouse-y to press-y  top-so-far to press-window ;
+: release ( -- ) false to mouse-down  true to mouse-released ;
+
+\ The variables that an application changes are those of its process. It is drawn from a picture, and
+\ the window under the mouse is known to the kernel.
+100 100 300 200 window: first-frame
+variable presses
+: first-app s" First" first-frame window  s" Add" 20 20 100 40 button if 1 presses +! then ;
+' first-app new-app
+150 180 mouse-to
+' first-app frame-of
+T{ ' first-app find-host host-length @ 0> top-so-far first-frame = current-window first-frame = -> true true true }T
+press ' first-app frame-of  release ' first-app frame-of
+T{ presses @ presses ' first-app in-app -> 0 1 }T
+\ Dragging changes values of the kernel, and the place of the window in the process.
+110 110 mouse-to ' first-app frame-of press ' first-app frame-of
+T{ dragged first-frame = drag-x drag-y -> true 10 10 }T
+160 130 mouse-to ' first-app frame-of release ' first-app frame-of
+T{ dragged first-frame window-x @ first-frame ' first-app in-app -> 0 100 150 }T
+
+\ One that takes long does not hold up the frame. It keeps its picture and its place under the mouse,
+\ and afterwards gets the click that came meanwhile.
+500 100 300 200 window: slow-frame
+variable slow-presses  variable slow-frames
+: slow-app s" Slow" slow-frame window  s" Add" 20 20 100 40 button if 1 slow-presses +! then
+  1 slow-frames +!  slow-frames @ 2 = if uptime begin uptime over - 150 > until drop then ;
+' slow-app new-app
+550 180 mouse-to
+' slow-app frame-of
+: slow-host ( -- host ) ['] slow-app find-host ;
+uptime ' slow-app frame-of uptime swap - 100 < .
+\ expect: uptime ' slow-app frame-of uptime swap - 100 < . -1  ok
+T{ slow-host host-late @ slow-host host-done? slow-host unresponsive? -> true false false }T
+T{ slow-host host-length @ 0> top-so-far slow-frame = -> true true }T
+press ' slow-app frame-of release ' slow-app frame-of
+T{ slow-host host-pressed @ slow-host host-released @ -> true true }T
+: until-done ( -- ) begin slow-host host-done? 0= while run-processes 1 ms repeat ;
+0 to frames-due until-done run-processes
+T{ frames-due -> 1 }T
+' slow-app frame-of
+T{ slow-host host-late @ slow-presses ' slow-app in-app -> 0 1 }T
+
+\ What a late window returns must not undo a change that came later.
+: sets-focus 77 to focus  slow-frames @ if uptime begin uptime over - 60 > until drop then 1 slow-frames +! ;
+0 to focus ' sets-focus new-app
+' sets-focus frame-of
+T{ focus -> 77 }T
+0 to focus  ' sets-focus frame-of  55 to focus
+' sets-focus find-host host-process @ wait-for-process ' sets-focus find-host collect-host
+T{ focus -> 55 }T
+0 to focus
+
+\ One that hangs is reported after a second. The x that the kernel draws closes it, and its process
+\ ends, also in the middle of a loop.
+100 400 300 200 window: hung-frame
+variable hung-frames
+: hung-app s" Hung" hung-frame window  1 hung-frames +!  hung-frames @ 1 > if begin again then ;
+' hung-app new-app
+: hung-host ( -- host ) ['] hung-app find-host ;
+380 416 mouse-to  ' hung-app frame-of ' hung-app frame-of
+T{ hung-host unresponsive? -> false }T
+1050 ms ' hung-app frame-of ' hung-app frame-of
+T{ hung-host unresponsive? closed -> true false }T
+press ' hung-app frame-of  release ' hung-app frame-of
+T{ closed ' hung-app may-close? -> true true }T
+false to closed
+hung-host host-process @ ' hung-app end-own process-exists? .
+\ expect: hung-host host-process @ ' hung-app end-own process-exists? . 0  ok
+
+\ An error in the process is one of the window.
+: fails-app 1 0 / ;
+' fails-app new-app
+' fails-app frame-of
+\ expect: error: divide error
+' fails-app end-own
+
+\ Pictures: too much is left out, and nothing can be drawn outside of the screen.
+: endless-app 20000 0 do $ffffff 10 10 10 10 box s" text" $ffffff 0 0 draw-text loop ;
+' endless-app new-app ' endless-app frame-of
+T{ ' endless-app find-host host-length @ dup 60000 > swap picture-bytes <= -> true true }T
+' endless-app end-own
+create pad 64 allot
+: try-picture ( x y width height -- flag )
+  pad 28 + l! pad 24 + l! pad 16 + l! pad 12 + l!  32 pad l!  0 pad 8 + l!  pad 32 valid-picture? ;
+T{ 0 0 screen-width screen-height try-picture  1 0 screen-width 1 try-picture -> true false }T
+T{ 0 1 1 screen-height try-picture  -1 0 1 1 try-picture  0 0 1 -1 try-picture -> false false false }T
+: try-size ( size length bytes -- flag ) >r pad 8 + l! pad l! pad r> valid-picture? ;
+0 0 10 10 try-picture drop                \ leaves a box there that is right
+T{ 32 8 32 try-size  32 9 32 try-size  40 9 32 try-size  0 0 32 try-size  33 1 40 try-size -> true false false false false }T
+T{ 32 8 40 try-size  -8 8 32 try-size  32 -1 32 try-size  pad 0 valid-picture? -> false false false true }T
+: wrong-app $ffffff 10 10 10 10 box  5000 picture-ends drop @ 24 + l! ;
+' wrong-app new-app
+' wrong-app frame-of
+\ expect: error: a window has made no valid picture
+' wrong-app end-own
+T{ ' first-app end-own ' slow-app end-own ' sets-focus end-own first-process @ -> 0 }T
+\ An application that wants signals can refuse to be closed.
+variable agrees
+: told ( signal -- flag ) close-signal = agrees @ and ;
+: polite-app ['] told on-signal ;
+: set-agrees ( n -- ) ['] agrees execute ['] polite-app find-host host-process @ send-value ;
+' polite-app open-app  0 to raise-word  ' polite-app frame-of
+T{ ' polite-app may-close? closing-app ' polite-app = job @ ' close-app-job = -> false true true }T
+0 job !  close-app-job
+T{ ' polite-app opened? -> true }T
+1 set-agrees close-app-job
+T{ ' polite-app opened? ' polite-app own-host -> false 0 }T
+T{ first-process @ -> 0 }T
+false canvas
+
+\ On the desktop, all start together. One that is ended elsewhere only loses its window.
+gui
+look-inside system-words internals
+: ticks 1 presses +! ;
+: ticks2 1 presses +! ;
+' ticks open-app ' ticks2 open-app ' first-app open-app
+300 ms
+T{ ' ticks opened? ' ticks2 opened? presses ' ticks in-app 1 > presses ' ticks2 in-app 1 > -> true true true true }T
+' ticks2 find-host host-process @ end-process
+\ expect: error: the process of this window has ended
+\ expect: That window has been closed.
+300 ms
+T{ ' ticks opened? ' ticks2 opened? -> true false }T
+\ While one hangs, commands and the other windows go on.
+' hung-app open-app
+300 ms
+T{ presses ' ticks in-app 300 ms presses ' ticks in-app < -> true }T
+
+\ Leaving the desktop and coming back changes nothing about the windows.
+console
+gui
+300 ms
+T{ ' ticks opened? ' hung-app opened? -> true true }T
+console
+' ticks close-window ' hung-app close-window ' first-app close-window
+T{ ' ticks own-host ' hung-app own-host ' first-app own-host -> 0 0 0 }T

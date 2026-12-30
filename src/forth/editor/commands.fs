@@ -25,10 +25,6 @@
     if i nth-editor exit then
   loop 0 ;
 
-: end-editor ( editor -- )
-  alone dup editor-process dup @ dup if end-process else drop then  0 swap !
-  current-editor = if 0 next-text to current-editor then ;
-
 \ Opens a file in an editor of its own, unless one has it already.
 : open-in ( name length editor -- )
   >r r@ ed-mail 2 0 ['] ed-open r> in-editor ;

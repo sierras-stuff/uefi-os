@@ -1,13 +1,13 @@
 \ An interface in a process. The words of this folder keep their state in values, of which a
-\ process has a copy, so most work there as they are. What has to be the same on both sides is
-\ copied before and after the process draws a window. The kernel only compares and adds these
-\ numbers, so wrong ones are harmless.
+\ process has a copy, so they work there as they are. What has to be the same on both sides is
+\ copied to the process before it draws a window, and some of it back afterwards. The kernel only
+\ compares and adds these numbers, so wrong ones are harmless.
 
 : both ( "name" -- ) ' >body , ;
-10 constant returned-values              \ the first ones, which a window can change
+6 constant changeable-count              \ the first ones, which a window can change
 create shared-values
-  both top-so-far  both ui-key  both focus  both closed  both current-window  both dragged
-  both drag-x  both drag-y  both press-x  both press-y
+  both focus  both dragged  both drag-x  both drag-y  both press-x  both press-y
+  both ui-key  both top-so-far  both closed  both current-window
   both mouse-x  both mouse-y  both mouse-down  both mouse-pressed
   both mouse-released  both wheel  both top-window  both press-window  both top-edge
   both origin-x  both origin-y
@@ -15,27 +15,33 @@ create shared-values
   both edge-colour  both field-colour  both button-colour  both hover-colour
   both pressed-colour  both accent-colour  both selection-colour
 here shared-values - 8 / constant shared-count
+: shared-value ( n -- address ) cells shared-values + @ ;
 
 : share-values ( process -- )
-  shared-count 0 ?do
-    shared-values i cells + @ dup 8 3 pick copy-to-process
-  loop drop ;
-: take-values ( process -- )
-  returned-values 0 ?do
-    shared-values i cells + @ dup 8 3 pick copy-from-process
-  loop drop ;
+  shared-count 0 ?do i shared-value dup 8 3 pick copy-to-process loop drop ;
+\ One value of the process, by the address that it has in both
+variable passing
+: send-value ( n address process -- )
+  { address process }  passing !  passing address 8 process copy-to-process ;
+: get-value ( address process -- n )
+  { address process }  address passing 8 process copy-from-process  passing @ ;
 
-\ Runs a word in a process that draws a window.
-: draw-in-process ( xt process -- )
-  >r  r@ share-values
-  0 0 rot r@ ['] in-process catch  r> take-values  throw ;
+\ Drawing in a process. The machine code of BOX and DRAW-TEXT works there on a picture of its own.
+\ In a process that has none, they are services and draw on the canvas or the screen.
 
-\ What reaches the screen, the keys and the clipboard
+: new-picture ( -- ) picture-bytes 4096 / pages dup 0= abort" there is not enough memory" begin-picture ;
+: give-picture { process -- } \ to one that is going to draw a window
+  ['] box process no-service  ['] draw-text process no-service
+  0 0 ['] new-picture process in-process ;
+: draw-picture-of ( xt -- ) clear-picture execute ;
 
 5 0 service box
 : draw-text-for ( text length colour x y -- )
   >r >r >r borrow r> r> r> draw-text ;
 5 0 ' draw-text-for service-by draw-text
+
+\ What reaches the keys and the clipboard
+
 0 1 service key?
 0 1 service key
 1 0 service pass-key

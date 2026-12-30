@@ -42,7 +42,7 @@ max-applications application-size table: application
 \ SAVE has to keep the line with this, although it defines nothing.
 : part-of-program ( -- ) 1 definition-changes +! ;
 
-\ A window is only shown. A command runs in the first task like one that was typed,
+\ A window is only shown, and can have a process of its own. A command runs in the first task like one that was typed,
 \ so it can take its time, print, and use the whole screen with RUN-UI.
 0 value started                          \ the command that runs
 : run-started ( -- )
@@ -53,6 +53,7 @@ max-applications application-size table: application
   to started ['] run-started job ! ;
 
 : window-app  ( xt "title" -- ) ['] show-window rest-of-line register part-of-program ;
+: process-app ( xt "title" -- ) ['] open-app rest-of-line register part-of-program ;
 : command-app ( xt "title" -- ) ['] start-command rest-of-line register part-of-program ;
 : unregister ( title length -- )
   alone find-application dup 0<

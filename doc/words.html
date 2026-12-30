@@ -245,6 +245,7 @@
 <tr id="end-process"><td><a href="source/src/forth/system/schedule.fs.html#end-process"><code>end-process</code></a></td><td><code>process --</code></td><td>End it, even if it runs, and free its memory</td></tr>
 <tr id="service"><td><a href="source/src/forth/system/processes.fs.html#service"><code>service</code></a></td><td><code>in out "name" --</code></td><td>For processes made from now on, the kernel runs this word when they use it. Only for words that take no addresses</td></tr>
 <tr id="service-by"><td><a href="source/src/forth/system/processes.fs.html#service-by"><code>service-by</code></a></td><td><code>in out xt "name" --</code></td><td>The same, but the kernel runs another word with the same numbers</td></tr>
+<tr id="no-service"><td><a href="source/src/forth/system/processes.fs.html#no-service"><code>no-service</code></a></td><td><code>xt process --</code></td><td>From now on, this process runs the word itself</td></tr>
 <tr id="borrow"><td><a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a></td><td><code>address length -- text length</code></td><td>In a service: copy a text from the process. The copy is gone after the service</td></tr>
 <tr id="lend"><td><a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a></td><td><code>text length -- address length</code></td><td>In a service: give the process a copy, in memory that it has to free with <code>free-file</code></td></tr>
 <tr id="answer"><td><a href="source/src/forth/system/processes.fs.html#answer"><code>answer</code></a></td><td><code>text length -- address length</code></td><td>In a service: the same for a short text, which stays until the next one</td></tr>
@@ -382,7 +383,9 @@
 <tr id="gui"><td><a href="source/src/forth/gui/desktop.fs.html#gui"><code>gui</code></a></td><td><code>--</code></td><td>Go to the desktop</td></tr>
 <tr id="console"><td><a href="source/src/forth/gui/desktop.fs.html#console"><code>console</code></a></td><td><code>--</code></td><td>Go to a text prompt on the whole screen</td></tr>
 <tr id="open-window"><td><a href="source/src/forth/gui/apps.fs.html#open-window"><code>open-window</code></a></td><td><code>xt --</code></td><td>Add a window that this word draws</td></tr>
+<tr id="open-app"><td><a href="source/src/forth/gui/apps.fs.html#open-app"><code>open-app</code></a></td><td><code>xt --</code></td><td>Show a window that a word draws in a process of its own. The process ends when the window closes</td></tr>
 <tr id="window-app"><td><a href="source/src/forth/gui/menu.fs.html#window-app"><code>window-app</code></a></td><td><code>xt "title" --</code></td><td>Put a word that draws a window on the menu. The title is the rest of the line</td></tr>
+<tr id="process-app"><td><a href="source/src/forth/gui/menu.fs.html#process-app"><code>process-app</code></a></td><td><code>xt "title" --</code></td><td>The same, but the window gets a process of its own, which other processors can run</td></tr>
 <tr id="command-app"><td><a href="source/src/forth/gui/menu.fs.html#command-app"><code>command-app</code></a></td><td><code>xt "title" --</code></td><td>The same for a word that runs as a command</td></tr>
 <tr id="drop-app"><td><a href="source/src/forth/gui/menu.fs.html#drop-app"><code>drop-app</code></a></td><td><code>"title" --</code></td><td>Take it off the menu</td></tr>
 <tr id="run-ui"><td><a href="source/src/forth/ui/interface.fs.html#run-ui"><code>run-ui</code></a></td><td><code>xt --</code></td><td>Run an interface on the whole screen</td></tr>

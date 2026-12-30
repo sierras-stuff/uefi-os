@@ -125,9 +125,10 @@ false value closed                       \ the x of a window was clicked
 \ times a second for interfaces that change by themselves. Esc closes it, except
 \ for the desktop.
 0 value desktop-word
+false value hold-keys                    \ The desktop has a window that is not ready for them.
 : read-input ( -- )
   alone
-  key? if key else 0 then to ui-key
+  key? hold-keys ui-word desktop-word = and 0= and if key else 0 then to ui-key
   read-mouse ui-key or if 2 to frames-due then
   uptime last-frame - 100 >= if frames-due 1 max to frames-due then
   ui-key key-escape = ui-word desktop-word <> and if close-ui then ;

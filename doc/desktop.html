@@ -69,9 +69,27 @@ bottom to the top. <a href="words.html#open-window"><code>open-window</code></a>
 the stack is removed.
 <a href="source/src/forth/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top, after all have been drawn.
 <a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
+<h3 id="hosts">Windows on other processors</h3>
+<p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> makes one for a word and ends it with the window. The windows of the editor work in the same
+way. The Forth window, the file explorer and the page viewer need the dictionary, files or the network, so the task of the desktop draws them itself.</p>
+<p>What the kernel knows about such a window is a <em>host</em> (<a href="source/src/forth/ui/hosts.fs.html"><code>src/forth/ui/hosts.fs</code></a>). A frame goes like this:</p>
+<ol>
+<li><a href="source/src/forth/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> gives them processors, so several are drawn at the same time.</li>
+<li>In a process, <code>box</code> and <code>draw-text</code> do not call the kernel. They fill a list of their own, the <a href="display.html#pictures">picture</a> of the window.</li>
+<li>The desktop goes through its windows from the bottom to the top. For one with a host, <a href="source/src/forth/ui/hosts.fs.html#show-host"><code>show-host</code></a> waits until it is drawn and adds the picture to the canvas.</li>
+</ol>
+<p>The widgets work in a process as they are, but on copies of their variables. <a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a> copies those that both sides need, such as the mouse and the typed key, before
+the window is drawn (<a href="source/src/forth/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards <a href="source/src/forth/ui/hosts.fs.html#take-values"><code>take-values</code></a> copies back those that the window has changed.</p>
+<p>A frame waits at most 12 milliseconds. After that, the window is late: the desktop shows its last picture and goes on without it. The kernel notes what the mouse does there meanwhile
+(<a href="source/src/forth/ui/hosts.fs.html#note-missed"><code>note-missed</code></a>), and keeps the typed keys if the window is on top (<a href="source/src/forth/gui/apps.fs.html#check-top"><code>check-top</code></a>). As soon as the window is done, it is drawn again with all of that.
+What it returns late must not undo newer changes, so a value is only taken if nothing else has changed it since.</p>
+<p>After a second, the title says that the window does not respond (<a href="source/src/forth/ui/hosts.fs.html#draw-notice"><code>draw-notice</code></a>). Its x is then drawn by the kernel and ends the process. Ctrl-C does the same if the window is on top and no command runs.</p>
+<p>When the x of a window is clicked and its process gets <a href="processes.html#signals">signals</a>, the first task sends it <code>close-signal</code>, and the window stays until it has agreed
+(<a href="source/src/forth/gui/apps.fs.html#may-close%3F"><code>may-close?</code></a>).</p>
 <h3>The menu bar</h3>
 <p><a href="source/src/forth/gui/menu.fs.html"><code>src/forth/gui/menu.fs</code></a> has a list of <a href="source/src/forth/gui/menu.fs.html#applications"><code>applications</code></a>. Each is a word, a name, and a second word that starts the first
 (<a href="source/src/forth/gui/menu.fs.html#register"><code>register</code></a>). <a href="words.html#window-app"><code>window-app</code></a> registers a word that draws a window, which is only shown.
+<a href="words.html#process-app"><code>process-app</code></a> does the same for one with a process of its own.
 <a href="words.html#command-app"><code>command-app</code></a> is for a word that does something. That has to run in the first task
 (<a href="source/src/forth/gui/menu.fs.html#start-command"><code>start-command</code></a>), so it cannot start while a command runs.</p>
 <p><a href="source/src/forth/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> comes after all windows and acts like one that is always on top, so the windows below do not react to
@@ -137,9 +155,7 @@ current-editor ed-fetch                       copies that text to the kernel
 <p>As all processes are copies, the same variable has the same address in each. But the desktop tells windows and fields apart by their addresses. So
 <a href="source/src/forth/editor/text.fs.html#editor-frame"><code>editor-frame</code></a> and <a href="source/src/forth/editor/text.fs.html#find-field"><code>find-field</code></a> are in the data of the editor, which is somewhere else for each.</p>
 <p><a href="source/src/forth/editor/commands.fs.html#open-text"><code>open-text</code></a> asks every process for the name of its file, to find out whether one has it already. <a href="source/src/forth/editor/process.fs.html#current-editor"><code>current-editor</code></a> is the one that was used last.</p>
-<p>In every frame, <a href="source/src/forth/editor/window.fs.html#draw-window"><code>draw-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The widgets work in a process as they are, but on copies of their variables. So
-<a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a> copies those that both sides need, such as the mouse and the typed key, before the window is drawn
-(<a href="source/src/forth/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards it copies back the few that a window can change (<a href="source/src/forth/ui/process.fs.html#take-values"><code>take-values</code></a>). Drawing itself is a service.</p>
+<p>In every frame, <a href="source/src/forth/editor/window.fs.html#draw-window"><code>draw-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The window has a <a href="#hosts">host</a>, so this can happen on another processor.</p>
 <p>To try out words of the editor at the prompt, enter <code>editor-words internals</code> and then <a href="source/src/forth/editor/commands.fs.html#ed-here"><code>ed-here</code></a>. They then run in the kernel, with variables that can be looked at, and there is only one text. <a href="source/src/forth/editor/commands.fs.html#ed-apart"><code>ed-apart</code></a> ends that.
 Most tests do this.</p>
 <h3>Undo</h3>
@@ -157,7 +173,7 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 any text field. The editor reaches it with two services, <code>clip!</code> and
 <a href="source/src/forth/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
-<a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
+<a href="source/src/forth/gui/apps.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Finding and replacing</h3>
 <p><a href="source/src/forth/editor/search.fs.html"><code>src/forth/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.

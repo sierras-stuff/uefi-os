@@ -514,15 +514,15 @@ delete kept2
 close-all
 true canvas  no-window
 s" left" open-text current-editor constant left  s" right" open-text current-editor constant right
-: frame-reversed ( key -- ) to ui-key right execute left execute 0 to ui-key no-window ;
+: frame-reversed ( key -- ) to ui-key begin-hosts right execute left execute 0 to ui-key no-window ;
 left text-focus to focus  char l frame-reversed
-right text-focus to focus  char r to ui-key left execute right execute 0 to ui-key
+right text-focus to focus  char r to ui-key begin-hosts left execute right execute 0 to ui-key
 T{ current-editor right = s" r" there? left to current-editor s" l" there? -> true true true }T
 
 \ Dragging moves only one window, by as much as the mouse. The process has the place.
 : left-x ( -- x )
   left text-focus window-x 8 left process-of from-process over @ -rot free-file ;
-: mouse-frame ( -- ) left text-focus dup to top-window to press-window  left execute right execute ;
+: mouse-frame ( -- ) left text-focus dup to top-window to press-window  begin-hosts left execute right execute ;
 left-x
 left text-focus window-x @ 100 + dup to mouse-x to press-x
 left text-focus window-y @ 10 + dup to mouse-y to press-y
