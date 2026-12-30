@@ -87,6 +87,9 @@ extern char *program;
 extern cell program_length, program_finished;
 void add_to_program(const char *text, cell length);
 
+/* Allocates pages that Forth cannot do without. */
+void *require_pages(cell count);
+
 /* Goes back to plain text output on the screen. */
 void leave_graphics(void);
 
@@ -130,6 +133,27 @@ void forget_unfinished_definition(void);
 /* The text being interpreted */
 extern const char *source;
 extern cell source_length, source_position;
+
+/* For going back to it after reading something else. These are inline because
+ * CATCH may have no stack left to call them. */
+struct source_text {
+    const char *text;
+    cell length, position;
+};
+
+static inline __attribute__((always_inline)) struct source_text
+source_save(void)
+{
+    return (struct source_text){ source, source_length, source_position };
+}
+
+static inline __attribute__((always_inline)) void
+source_restore(struct source_text saved)
+{
+    source = saved.text;
+    source_length = saved.length;
+    source_position = saved.position;
+}
 
 extern cell base;
 

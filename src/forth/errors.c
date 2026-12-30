@@ -11,8 +11,7 @@ struct catcher {
     void *context[5];           /* for __builtin_setjmp */
     cell *sp, *rp;
     cell **ip;
-    const char *source;
-    cell source_length, source_position;
+    struct source_text source;
     ucell definition_changes;
 };
 static struct catcher *catcher;
@@ -45,21 +44,38 @@ static void begin_error(void)
     kprintf("\n");
 }
 
-_Noreturn void fail(const char *message)
-{
-    begin_error();
-    kprintf("error: %s\n", message);
-    throw(THROW_ERROR);
-}
-
-_Noreturn void fail_name(const char *name, cell length,
-                                const char *message)
+/* Reports "error: name message", or without a name if its length is 0. */
+static _Noreturn void report(const char *name, cell name_length,
+                             const char *message, cell length)
 {
     begin_error();
     kprintf("error: ");
-    print(name, length);
-    kprintf(" %s\n", message);
+    if (name_length) {
+        print(name, name_length);
+        kprintf(" ");
+    }
+    print(message, length);
+    kprintf("\n");
     throw(THROW_ERROR);
+}
+
+static cell text_length(const char *text)
+{
+    cell length = 0;
+
+    while (text[length])
+        length++;
+    return length;
+}
+
+_Noreturn void fail(const char *message)
+{
+    report(NULL, 0, message, text_length(message));
+}
+
+_Noreturn void fail_name(const char *name, cell length, const char *message)
+{
+    report(name, length, message, text_length(message));
 }
 
 void check_interrupted(void)
@@ -105,13 +121,8 @@ _Noreturn void on_fault(const struct fault *fault)
 WORD(w_error)
 {
     cell length = pop();
-    const char *message = (const char *)pop();
 
-    begin_error();
-    kprintf("error: ");
-    print(message, length);
-    kprintf("\n");
-    throw(THROW_ERROR);
+    report(NULL, 0, (const char *)pop(), length);
 }
 
 /* ERROR-ABOUT ( name length message length -- ) */
@@ -120,15 +131,8 @@ WORD(w_error_about)
     cell length = pop();
     const char *message = (const char *)pop();
     cell name_length = pop();
-    const char *name = (const char *)pop();
 
-    begin_error();
-    kprintf("error: ");
-    print(name, name_length);
-    kprintf(" ");
-    print(message, length);
-    kprintf("\n");
-    throw(THROW_ERROR);
+    report((const char *)pop(), name_length, message, length);
 }
 
 /* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
@@ -136,9 +140,8 @@ WORD(w_catch)
 {
     struct word *w = (struct word *)pop();
     struct catcher new = {
-        .previous = catcher, .sp = sp, .rp = rp, .ip = ip, .source = source,
-        .source_length = source_length, .source_position = source_position,
-        .definition_changes = definition_changes,
+        .previous = catcher, .sp = sp, .rp = rp, .ip = ip,
+        .source = source_save(), .definition_changes = definition_changes,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
@@ -147,15 +150,17 @@ WORD(w_catch)
         catcher = catcher->previous;
         push(0);
     } else {
-        /* throw() got us here. Only memory is sure to have survived. */
-        sp = catcher->sp;
-        rp = catcher->rp;
-        ip = catcher->ip;
-        source = catcher->source;
-        source_length = catcher->source_length;
-        source_position = catcher->source_position;
-        definition_changes = catcher->definition_changes;
-        catcher = catcher->previous;
+        /* throw() got us here. Only memory is sure to have survived. After a
+         * stack overflow there may be no room for a call here. Taking ourselves
+         * off the list first means that another fault gets to the next CATCH,
+         * not back to this one forever. */
+        struct catcher *self = catcher;
+        catcher = self->previous;
+        sp = self->sp;
+        rp = self->rp;
+        ip = self->ip;
+        definition_changes = self->definition_changes;
+        source_restore(self->source);
         push(thrown);
     }
 }

@@ -41,15 +41,11 @@ static void open_code_area(bool open)
 
 void dictionary_init(void)
 {
-    dictionary = pages_alloc(DICTIONARY_PAGES);
-    if (!dictionary)
-        panic("forth: out of memory");
+    dictionary = require_pages(DICTIONARY_PAGES);
     dictionary_end = dictionary + DICTIONARY_PAGES * PAGE_SIZE;
     here = dictionary;
 
-    code_area = code_here = pages_alloc(CODE_PAGES);
-    if (!code_area)
-        panic("forth: out of memory");
+    code_area = code_here = require_pages(CODE_PAGES);
     open_code_area(false);
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
                            &input_interrupted);
@@ -141,16 +137,31 @@ WORD(w_words)
     }
 }
 
-WORD(w_colon)
+/* Reads a name and starts a word, which stays hidden until it is finished. */
+static void begin_definition(const void *code)
 {
     if (defining)
         fail("already in a definition; end it with ;");
     here_before = here;
     latest_before = latest;
-    create_parsed(run_definition);
-    latest->flags |= HIDDEN;
     defining = true;
+    create_parsed(code);
+    latest->flags |= HIDDEN;
     compiling = true;
+}
+
+static void end_definition(cell length)
+{
+    latest->code_length = length;
+    latest->flags &= ~HIDDEN;
+    defining = false;
+    compiling = false;
+    assembler = NULL;
+}
+
+WORD(w_colon)
+{
+    begin_definition(run_definition);
     sp_before = sp;
 }
 
@@ -161,27 +172,15 @@ WORD(w_semicolon)
     if (sp != sp_before)
         fail("unfinished IF, DO, BEGIN or similar in this definition");
     comma((cell)&word_exit);
-    latest->code_length = here - (uint8_t *)latest->body;
-    latest->flags &= ~HIDDEN;
-    defining = false;
-    compiling = false;
+    end_definition(here - (uint8_t *)latest->body);
 }
 
 /* START-CODE ( xt "name" -- ) begins a word in machine code. Until FINISH-CODE,
  * the given word gets to read the source. */
 WORD(w_start_code)
 {
-    if (defining)
-        fail("already in a definition; end it with ;");
-
-    struct word *w = (struct word *)pop();
-    here_before = here;
-    latest_before = latest;
-    defining = true;
-    create_parsed(run_user);
-    latest->flags |= HIDDEN;
-    compiling = true;
-    assembler = w;
+    begin_definition(run_user);
+    assembler = (struct word *)pop();
 }
 
 /* FINISH-CODE ( address length -- ) */
@@ -205,12 +204,8 @@ WORD(w_finish_code)
     memcpy(code_here + length, trap, sizeof(trap));
     open_code_area(false);
 
-    latest->code_length = length;
     latest->flags |= IS_CODE;
     code_here += length + sizeof(trap);
     code_here += -(ucell)code_here % CODE_ALIGNMENT;
-    latest->flags &= ~HIDDEN;
-    defining = false;
-    compiling = false;
-    assembler = NULL;
+    end_definition(length);
 }

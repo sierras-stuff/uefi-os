@@ -77,16 +77,11 @@ static void interpret(void)
 
 static void evaluate(const char *text, cell length)
 {
-    const char *old_source = source;
-    cell old_length = source_length, old_position = source_position;
+    struct source_text before = source_save();
 
-    source = text;
-    source_length = length;
-    source_position = 0;
+    source_restore((struct source_text){ text, length, 0 });
     interpret();
-    source = old_source;
-    source_length = old_length;
-    source_position = old_position;
+    source_restore(before);
 }
 
 WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
@@ -165,12 +160,19 @@ _Noreturn void restart(void)
     prompt();
 }
 
-static cell *new_stack(void)
+void *require_pages(cell count)
 {
-    uint8_t *pages = pages_alloc(STACK_PAGES + 2);
+    void *pages = pages_alloc(count);
 
     if (!pages)
         panic("forth: out of memory");
+    return pages;
+}
+
+static cell *new_stack(void)
+{
+    uint8_t *pages = require_pages(STACK_PAGES + 2);
+
     unmap_page(pages);
     unmap_page(pages + (STACK_PAGES + 1) * PAGE_SIZE);
     return (cell *)(pages + PAGE_SIZE);
@@ -189,9 +191,7 @@ void forth_start(const struct boot_info *info)
 
     dictionary_init();
 
-    program = pages_alloc(PROGRAM_PAGES);
-    if (!program)
-        panic("forth: out of memory");
+    program = require_pages(PROGRAM_PAGES);
 
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
