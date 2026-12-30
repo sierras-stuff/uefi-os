@@ -1,10 +1,22 @@
 #ifndef CONSOLE_H
 #define CONSOLE_H
 
+#include <stdbool.h>
+
 #include "boot.h"
 
 /* Text output, sent to both the screen and the first serial port. */
 void console_init(const struct framebuffer *fb);
+
+void console_put(char c);
+
+/* Removes the last character. */
+void console_erase(void);
+
+void console_clear(void);
+
+/* Shows or hides a block at the current position. Hide it before printing. */
+void console_show_cursor(bool visible);
 
 /* Supports %c %s %d %u %x %p %%, the l modifier, and zero or space padding
  * to a width (such as %016lx). */

@@ -60,8 +60,11 @@ are active, `memory_reclaim` gives that memory to the allocator.
 ticks every millisecond. Drivers call `irq_connect` to receive a device's
 interrupts, and `map_device` to reach its registers.
 
+Characters typed on the keyboard (`src/keyboard.c`) and received on the serial
+port (`src/serial.c`) go into one queue (`src/input.c`).
+
 ## Current limits
 
-- There is no keyboard input yet.
+- Only PS/2 keyboards work, with a US layout. There is no USB support.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

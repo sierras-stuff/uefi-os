@@ -3,8 +3,11 @@
 #include "boot.h"
 #include "console.h"
 #include "cpu.h"
+#include "input.h"
+#include "keyboard.h"
 #include "memory.h"
 #include "paging.h"
+#include "serial.h"
 
 /* A quick check that the page allocator works on this machine. */
 static void test_pages(void)
@@ -52,10 +55,25 @@ void kernel_main(const struct boot_info *info)
 
     acpi_init(info->acpi);
     apic_init();
+    keyboard_init();
+    serial_start_input();
     interrupts_on();
     sleep_ms(20);               /* Hangs here if the timer does not work. */
     kprintf("timer: running\n");
 
-    kprintf("\nReady. Nothing left to do, halting.\n");
-    cpu_halt();
+    kprintf("\nReady. Type something.\n");
+    for (;;) {
+        console_show_cursor(true);
+        char c = input_get();
+        console_show_cursor(false);
+
+        if (c == CONTROL_C) {
+            input_interrupted = false;
+            kprintf("^C\n");
+        } else if (c == '\b') {
+            console_erase();
+        } else {
+            console_put(c);
+        }
+    }
 }

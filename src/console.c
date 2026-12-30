@@ -4,9 +4,9 @@
 #include "console.h"
 #include "cpu.h"
 #include "font.h"
+#include "serial.h"
 
 enum {
-    COM1 = 0x3f8,
     SCALE = 2,
     CELL = 8 * SCALE,       /* Glyphs are square. */
     LINE_HEIGHT = CELL + 4,
@@ -24,23 +24,17 @@ static uint32_t columns, rows, column, row;
  * framebuffer, which is very slow on real hardware. */
 static char cells[MAX_ROWS][MAX_COLUMNS];
 
-static void serial_init(void)
+static void draw_cell(uint32_t r, uint32_t c, bool inverted)
 {
-    outb(COM1 + 1, 0x00);   /* no interrupts */
-    outb(COM1 + 3, 0x80);   /* select the baud rate divisor */
-    outb(COM1 + 0, 1);      /* 115200 baud */
-    outb(COM1 + 1, 0);
-    outb(COM1 + 3, 0x03);   /* 8 data bits, no parity, 1 stop bit */
-    outb(COM1 + 2, 0xc7);   /* enable and clear the FIFOs */
-    outb(COM1 + 4, 0x03);   /* DTR and RTS */
-}
+    const uint8_t *glyph = font_glyph(cells[r][c]);
 
-static void serial_put(char c)
-{
-    /* Give up eventually rather than hang on a stuck port. */
-    for (int i = 0; i < 100000 && !(inb(COM1 + 5) & 0x20); i++)
-        ;
-    outb(COM1, c);
+    for (uint32_t y = 0; y < CELL; y++) {
+        volatile uint32_t *line =
+            fb.pixels + (uint64_t)(r * LINE_HEIGHT + y) * fb.stride + c * CELL;
+        for (uint32_t x = 0; x < CELL; x++)
+            line[x] = (glyph[y / SCALE] >> (x / SCALE) & 1) != inverted
+                          ? FOREGROUND : BACKGROUND;
+    }
 }
 
 static void set_cell(uint32_t r, uint32_t c, char ch)
@@ -48,15 +42,7 @@ static void set_cell(uint32_t r, uint32_t c, char ch)
     if (cells[r][c] == ch)
         return;
     cells[r][c] = ch;
-
-    const uint8_t *glyph = font_glyph(ch);
-    for (uint32_t y = 0; y < CELL; y++) {
-        volatile uint32_t *line =
-            fb.pixels + (uint64_t)(r * LINE_HEIGHT + y) * fb.stride + c * CELL;
-        for (uint32_t x = 0; x < CELL; x++)
-            line[x] = glyph[y / SCALE] >> (x / SCALE) & 1 ? FOREGROUND
-                                                          : BACKGROUND;
-    }
+    draw_cell(r, c, false);
 }
 
 static void newline(void)
@@ -83,12 +69,42 @@ static void screen_put(char c)
     set_cell(row, column++, c);
 }
 
-static void put(char c)
+void console_put(char c)
 {
     if (c == '\n')
         serial_put('\r');
     serial_put(c);
     screen_put(c);
+}
+
+void console_erase(void)
+{
+    serial_put('\b');
+    serial_put(' ');
+    serial_put('\b');
+
+    if (column > 0)
+        column--;
+    else if (row > 0) {
+        row--;
+        column = columns - 1;
+    }
+    if (rows && columns)
+        set_cell(row, column, ' ');
+}
+
+void console_clear(void)
+{
+    for (uint32_t r = 0; r < rows; r++)
+        for (uint32_t c = 0; c < columns; c++)
+            set_cell(r, c, ' ');
+    row = column = 0;
+}
+
+void console_show_cursor(bool visible)
+{
+    if (rows && column < columns)
+        draw_cell(row, column, visible);
 }
 
 void console_init(const struct framebuffer *framebuffer)
@@ -122,13 +138,13 @@ static void put_number(uint64_t value, bool negative, unsigned base,
     } while (value);
 
     if (negative && pad == '0')
-        put('-');
+        console_put('-');
     for (int i = n + negative; i < width; i++)
-        put(pad);
+        console_put(pad);
     if (negative && pad != '0')
-        put('-');
+        console_put('-');
     while (n)
-        put(digits[--n]);
+        console_put(digits[--n]);
 }
 
 void kprintf(const char *f, ...)
@@ -138,7 +154,7 @@ void kprintf(const char *f, ...)
 
     for (; *f; f++) {
         if (*f != '%') {
-            put(*f);
+            console_put(*f);
             continue;
         }
         f++;
@@ -160,11 +176,11 @@ void kprintf(const char *f, ...)
 
         switch (*f) {
         case 'c':
-            put(va_arg(args, int));
+            console_put(va_arg(args, int));
             break;
         case 's':
             for (const char *s = va_arg(args, const char *); *s; s++)
-                put(*s);
+                console_put(*s);
             break;
         case 'd': {
             int64_t v = is_long ? va_arg(args, int64_t) : va_arg(args, int);
@@ -180,18 +196,18 @@ void kprintf(const char *f, ...)
             break;
         }
         case 'p':
-            put('0');
-            put('x');
+            console_put('0');
+            console_put('x');
             put_number((uint64_t)va_arg(args, void *), false, 16, 0, ' ');
             break;
         case '%':
-            put('%');
+            console_put('%');
             break;
         case '\0':
             goto done;
         default:
-            put('%');
-            put(*f);
+            console_put('%');
+            console_put(*f);
         }
     }
 done:
