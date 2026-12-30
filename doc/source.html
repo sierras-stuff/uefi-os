@@ -80,7 +80,6 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/memory/string.c.html"><code>src/kernel/memory/string.c</code></a></td><td><code>memcpy</code> and similar</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a>, <a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a></td><td>Serial port: starting it, and output</td></tr>
 <tr><td><a href="source/src/kernel/drivers/main.fs.html"><code>src/kernel/drivers/main.fs</code></a></td><td>The drivers: their wordlist and their files</td></tr>
-<tr><td><a href="source/src/kernel/drivers/clock.fs.html"><code>src/kernel/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
 <tr><td><a href="source/src/kernel/drivers/interrupts.fs.html"><code>src/kernel/drivers/interrupts.fs</code></a></td><td>Words that run when a device interrupts</td></tr>
 <tr><td><a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a></td><td>Finding and starting the other processors, and giving them work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
@@ -205,6 +204,8 @@ similar widgets</td></tr>
 <h3 id="files-user">Processes</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
+<tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
 <tr><td><a href="source/src/user/editor/main.fs.html"><code>src/user/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/editor/text.fs.html"><code>src/user/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/src/user/editor/changes.fs.html"><code>src/user/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>

@@ -83,6 +83,15 @@ cr ." waiting" cr 7 ask-echo
 \ until: stopped
 echo stop-server
 T{ 10 ask-echo -> 110 }T
+\ It is never for a server, although most of the time goes into looking whether that can go on.
+: only-schedule begin schedule again ;
+echo server-process @ constant same-one
+cr ." looking" cr only-schedule
+\ until: looking
+\ wait: 0.2
+\ press: ctrl-c
+\ until: stopped
+T{ echo server-process @ same-one = same-one alive? -> true true }T
 : ends cr s" ends" type cr ;
 server: short-lived ends
 here 0 1 short-lived ask-server

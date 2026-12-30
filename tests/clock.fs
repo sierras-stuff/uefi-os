@@ -1,7 +1,7 @@
 \ The clock of the computer, and the application that shows it with hands.
 new
 look-inside system-words internals driver-words internals clock-words internals
-first-process @ constant before
+first-process @ value before
 
 \ All parts are in their range, and the time goes on.
 : good-time? { seconds minutes hours day month year -- flag }
@@ -10,10 +10,31 @@ first-process @ constant before
 T{ time&date good-time? -> true }T
 : seconds-of ( -- n ) time&date 2drop 2drop 60 * + ;
 T{ seconds-of 1100 ms seconds-of swap - 3600 mod 1 3 within -> true }T
-\ A process gets it from the kernel.
+\ Its driver is a server in user mode, which a process can ask as well.
 0 6 ' time&date process dup constant other in-process good-time? .
 \ expect: 0 6 ' time&date process dup constant other in-process good-time? . -1  ok
 other end-process
+
+\ If the driver fails, a file gets the first date that a disk can store. Afterwards, it is started again.
+: broken-clock 44 throw ;
+clock-driver server-main @ constant right-main
+' broken-clock clock-driver server-main !  clock-driver stop-server
+note-time
+\ expect: error: the server has ended
+T{ write-date write-time -> $21 0 }T
+\ Ctrl-C while it waits for the driver also stops what wanted to write.
+: hanging-clock begin again ;
+' hanging-clock clock-driver server-main !  clock-driver stop-server
+cr ." asking" cr note-time ." went on" cr
+\ until: asking
+\ wait: 0.3
+\ press: ctrl-c
+\ until: stopped
+T{ write-date write-time only-servers -> $21 0 0 }T
+clock-driver stop-server
+right-main clock-driver server-main !
+T{ note-time write-date $21 = time&date good-time? -> false true }T
+first-process @ to before
 
 \ Angles start at the top and go to the right.
 T{ 100 0 across 100 3600 across 100 10800 across 100 21600 across 100 32400 across -> 0 50 100 0 -100 }T

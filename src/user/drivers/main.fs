@@ -1,0 +1,5 @@
+\ Drivers in user mode. Each is a server (kernel/system/servers.fs), and adds its words to those of the
+\ drivers in the kernel. They start here, so that nothing has to wait for them later.
+
+default-words system-words internals driver-words internals
+include user/drivers/clock.fs

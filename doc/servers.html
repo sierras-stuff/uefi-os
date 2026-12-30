@@ -78,7 +78,8 @@ The kernel waits 5 seconds for an answer at most, because the desktop would stan
 </pre>
 <p>That is all it takes for <code>ms</code> to work in a process without using a processor. The condition is in one place, and nobody has to wake the process up. Such a service must not
 have changed anything before it says <code>not-yet</code>, as it will run again from the beginning. A try takes a few microseconds.</p>
-<p>If the word was started with <code>in-process</code>, the kernel waits in <code>handle-call</code>, and runs other processes meanwhile.</p>
+<p>If the word was started with <code>in-process</code>, the kernel waits in <code>handle-call</code>. There, and while a word of the kernel waits for an answer, only servers go on
+(<a href="source/src/kernel/system/schedule.fs.html#help-servers"><code>help-servers</code></a>). The kernel may be in the middle of something, such as writing a file, which a service for another process could disturb.</p>
 
 <h2 id="devices">Devices</h2>
 <p>In user mode, the processor refuses all ports and all memory of devices. Lines after <code>server:</code> say what this server may use:</p>
@@ -102,6 +103,12 @@ would interrupt the computer without end before the process can run. The kernel 
 </pre>
 <p>Processes only go on while some word calls <code>schedule</code>. At the text prompt, nothing does. For servers with an interrupt, <a href="words.html#watch-server"><code>watch-server</code></a> starts a
 task that does it when an interrupt or a message has come (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts it as well.</p>
+
+<h2 id="clock">The clock</h2>
+<p><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a> is a driver in user mode. The clock that runs while the computer is off has two ports, and nobody else can use them. Its server starts with the system, and answers each
+message with the time, as one number. <a href="words.html#time%26date"><code>time&amp;date</code></a> asks it and takes the number apart. The <a href="files.html">files</a> use that for their dates, and
+so does the clock on the desktop, which is a process, too. A question takes about 13 microseconds.</p>
+<p>If the driver fails, there is an error message, and a file that is being written gets the date 1980-01-01, the first that a FAT disk can store.</p>
 
 <h2 id="shared">Shared memory</h2>
 <p>A message is too small for a picture or a part of a disk. <a href="words.html#share-pages"><code>share-pages</code></a> allocates memory that the server and whoever calls it can both use, at the

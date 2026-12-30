@@ -27,7 +27,7 @@
 \ folder. -1 if there is no such file.
 : file-stamp   ( name length -- n )
   alone fat-path find-file if item 32 checksum else -1 then ;
-: write-file   ( text length name length -- ) alone check-writable fat-path fat-write ;
+: write-file   ( text length name length -- ) alone note-time check-writable fat-path fat-write ;
 : delete-file  ( name length -- ) alone check-writable fat-path fat-delete ;
 
 0 value copy-text  0 value copy-bytes

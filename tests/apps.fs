@@ -2,6 +2,7 @@
 \ what they may draw. Mouse and keys are put into the values that the desktop would set.
 new
 look-inside system-words internals driver-words internals
+first-process @ constant before
 true canvas
 : in-app ( address xt -- n ) find-host host-process @ get-value ;
 : frame-of ( xt -- ) \ draws a frame with only this window, as the desktop does
@@ -106,7 +107,7 @@ T{ 32 8 40 try-size  -8 8 32 try-size  32 -1 32 try-size  pad 0 valid-picture? -
 ' wrong-app frame-of
 \ expect: error: a window has made no valid picture
 ' wrong-app end-own
-T{ ' first-app end-own ' slow-app end-own ' sets-focus end-own first-process @ -> 0 }T
+T{ ' first-app end-own ' slow-app end-own ' sets-focus end-own first-process @ before = -> true }T
 \ An application that wants signals can refuse to be closed.
 variable agrees
 : told ( signal -- flag ) close-signal = agrees @ and ;
@@ -118,7 +119,7 @@ T{ ' polite-app may-close? closing-app ' polite-app = job @ ' close-app-job = ->
 T{ ' polite-app opened? -> true }T
 1 set-agrees close-app-job
 T{ ' polite-app opened? ' polite-app own-host -> false 0 }T
-T{ first-process @ -> 0 }T
+T{ first-process @ before = -> true }T
 false canvas
 
 \ On the desktop, all start together. One that is ended elsewhere only loses its window.

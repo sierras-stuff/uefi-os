@@ -83,7 +83,7 @@ messages max-messages message-bytes * erase
     uptime end > if
       message message-to @ process-server @ stop-server  message free-message
       true abort" the server does not answer"
-    then help-processes
+    then help-servers
   repeat ;
 : await-answer ( message -- text length code )
   dup ['] await catch ?dup if nip swap forget-message throw then read-answer ;

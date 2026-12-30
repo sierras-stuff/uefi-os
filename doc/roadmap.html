@@ -53,7 +53,12 @@ is encrypted, only for trusted networks.</li>
 windows of processes</a>.
 Whole tasks on them would need locks for the dictionary, memory and drivers. A smaller step is a word that divides a loop between all processors.</p>
 
-<h2>3. Real computers</h2>
+<h2>3. More drivers in user mode</h2>
+<p>The <a href="servers.html#clock">clock</a> is the first. The keyboard, the mouse and the serial port need an interrupt and ports, which a server can have. Their characters have to
+arrive while the kernel is busy, and Ctrl-C has to work even if a driver hangs, so a part of them has to stay. The network with its protocols is the largest part of the kernel that
+could move. Its card writes to memory on its own, so that needs memory at addresses that the driver knows, and it still would have to be trusted.</p>
+
+<h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
 <li><strong>A faster screen.</strong> <a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
@@ -64,7 +69,7 @@ cannot <a href="boot.html#files">start from there</a>.</li>
 the devices themselves.</li>
 </ul>
 
-<h2>4. More for the editor</h2>
+<h2>5. More for the editor</h2>
 <p>Copying from the output in the Forth window.</p>
 </main>
 </body>

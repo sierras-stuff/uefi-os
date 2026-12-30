@@ -26,11 +26,16 @@
 : process-exists? ( process -- flag )
   first-process @ begin dup while 2dup = if 2drop true exit then process-next @ repeat nip ;
 
+\ While the kernel waits for a server, it may be in the middle of something, such as writing a file. A
+\ service that another process calls could disturb that, so then only servers go on.
+false value only-servers
+: may-go-on? ( process -- flag ) only-servers if process-server @ 0<> else drop true then ;
+
 \ The first process in a state. Of those that could go on, it is the one that has waited longest.
 : find-state { state | process found -- process | 0 }
   first-process @ to process
   begin process while
-    process process-state @ state = if
+    process process-state @ state =  process may-go-on? and if
       found 0= if process to found then
       process process-since @ found process-since @ < if process to found then
     then process process-next @ to process
@@ -38,9 +43,10 @@
 
 \ ---- On the first processor, after a process has stopped
 
-\ A process whose service is not done yet has to wait. The next ATTEND tries the same again.
+\ A process whose service is not done yet has to wait. The next ATTEND tries the same again. Ctrl-C is for
+\ the task that waits, so it has to come after this, or it would end the process instead.
 : attend ( process -- )
-  { process }
+  undisturbed { process }
   state-held process process-state !
   process ['] (attend-process) catch     \ ended? 0, or an item and the error
   dup if nip process end-run exit then drop
@@ -49,7 +55,7 @@
   uptime process process-since !  state-ready process process-state ! ;
 : attend-waiting ( -- )
   first-process @ begin dup while
-    dup process-state @ state-waiting = if dup attend then
+    dup process-state @ state-waiting =  over may-go-on? and if dup attend then
   process-next @ repeat drop ;
 
 \ ---- Giving processors to those that could go on
@@ -86,8 +92,11 @@
   alone schedule  state-ready find-state ?dup if run-here then ;
 : nothing-runs? ( -- flag ) \ whether only an interrupt can change something for the processes
   state-ready find-state  state-running find-state or  state-stopped find-state or 0= ;
-\ For a loop that waits for a process
+\ For loops that wait for a process, or for a server
 : help-processes ( -- ) schedule-here  nothing-runs? if wait-turn then  check-stop ;
+: schedule-servers ( -- nothing-runs? ) \ Ctrl-C must not leave ONLY-SERVERS set.
+  undisturbed only-servers  true to only-servers  schedule-here nothing-runs?  swap to only-servers ;
+: help-servers ( -- ) schedule-servers if wait-turn then  check-stop ;
 
 \ ---- Waiting for a process, and ending it
 
@@ -117,6 +126,6 @@
     dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-server help-processes process-exists? process-next process-ready process-state
+export process-server help-processes help-servers process-exists? process-next process-ready process-state
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

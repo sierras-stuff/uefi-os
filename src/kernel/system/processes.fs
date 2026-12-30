@@ -97,9 +97,9 @@ $4000000 constant max-borrow
 \ Carrying out a service, which can itself run another process. A service that cannot do its work yet
 \ says NOT-YET. The numbers are then still on the stack of the process, and the same is tried again
 \ until it works. So such a service must not have changed anything before that. For IN-PROCESS, the
-\ kernel waits here, and other processes go on. A process that was started waits on its own.
+\ kernel waits here, and servers go on. A process that was started waits on its own.
 
--100 constant not-yet-code
+-100 constant not-yet-code                \ errors.c has it, too
 : not-yet ( -- ) not-yet-code throw ;
 : carry-out { word | does -- }
   word find-service to does
@@ -115,7 +115,7 @@ $4000000 constant max-borrow
   false process process-not-yet !        \ also after an error
   begin process word try-service 0= while
     process process-started @ if true process process-not-yet ! exit then
-    help-processes
+    help-servers
   repeat ;
 ' handle-call call-handler !
 
@@ -202,6 +202,7 @@ false value asked-name
   alone cr first-process @ begin dup while
     ." $" dup base @ swap hex 0 u.r base !
     dup process-state @ state-running = if ."  runs on processor " dup process-processor @ 0 .r then
+    dup process-server @ ?dup if ."  is a server: " @ .word then
     dup process-signal @ ?dup if ." : " .word then cr
     process-next @
   repeat drop ;

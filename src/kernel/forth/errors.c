@@ -21,6 +21,17 @@ struct catcher {
 static cell thrown;
 
 enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
+enum { THROW_NOT_YET = -100 };  /* A service will be tried again (processes.fs). */
+
+/* Ctrl-C has reached its goal if the command of the first task ends. An error elsewhere does not do
+ * that, nor one that is caught where Ctrl-C has to wait anyway. */
+static bool answers_interrupt(cell code)
+{
+    if (code == THROW_INTERRUPTED)
+        return true;
+    return task == &main_task && code != THROW_NOT_YET &&
+           !(task->catcher && task->catcher->undisturbed);
+}
 
 /* Returns to the innermost CATCH. If there is none, the first task goes back to
  * the prompt, and any other one ends. */
@@ -31,8 +42,7 @@ _Noreturn void throw(cell code)
     forget_unfinished_definition(task);
     if (task == &main_task)     /* Others do not add to the program. */
         program_length = program_finished;
-    /* An error elsewhere does not answer a Ctrl-C for the first task. */
-    if (task == &main_task || code == THROW_INTERRUPTED)
+    if (answers_interrupt(code))
         input_interrupted = stop_running = false;
     cpu_set_fault_handler(on_fault);
 

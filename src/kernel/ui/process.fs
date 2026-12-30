@@ -41,9 +41,8 @@ variable passing
   >r >r >r borrow r> r> r> draw-text ;
 5 0 ' draw-text-for service-by draw-text
 
-\ What reaches the clock, the keys and the clipboard
+\ What reaches the keys and the clipboard
 
-0 6 service time&date
 0 1 service key?
 0 1 service key
 1 0 service pass-key

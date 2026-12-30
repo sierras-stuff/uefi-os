@@ -68,8 +68,8 @@ interrupts every millisecond, and <a href="source/src/kernel/platform/apic.c.htm
 use the count, and <a href="source/src/kernel/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks. The words <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a> use the count, too.</p>
 
 <h2 id="clock">The time of day</h2>
-<p>A second clock runs while the computer is off. <a href="source/src/kernel/drivers/clock.fs.html"><code>src/kernel/drivers/clock.fs</code></a> reads it through two ports, one part of the time at a time. The clock can move on between two of them, so
-<a href="words.html#time&amp;date"><code>time&amp;date</code></a> reads all parts until two readings are the same. It gives the local time if the computer keeps that. <code>make run</code> sets the clock of QEMU to the local time.</p>
+<p>A second clock runs while the computer is off. <a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a>, a <a href="servers.html#clock">driver in user mode</a>, reads it through two ports, one part of the time at a time. The clock can move on between two of them, so
+the driver reads all parts until two readings are the same. It gives the local time if the computer keeps that. <code>make run</code> sets the clock of QEMU to the local time.</p>
 
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.

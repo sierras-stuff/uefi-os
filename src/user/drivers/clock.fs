@@ -11,8 +11,18 @@ create clock-parts 9 c, 8 c, 7 c, 4 c, 2 c, 0 c,         \ year, month, day, hou
   begin 10 clock-register $80 and 0= until               \ while it does not change
   0  6 0 do 64 *  clock-parts i + c@ clock-number  or loop ;
 \ It can still change between two of the parts, so this reads it until nothing has.
+: steady-clock ( -- n ) read-clock begin read-clock 2dup <> while nip repeat drop ;
+
+\ The answer is the number, whatever the message says.
+: clock-reply ( text length code -- text length time ) drop steady-clock ;
+: run-clock ['] clock-reply serve-messages ;
+server: clock-driver run-clock
+  $70 2 uses-ports
+clock-driver start-server
+
+\ For everybody
 : time&date ( -- seconds minutes hours day month year )
-  alone read-clock begin read-clock 2dup <> while nip repeat drop
+  0 0 0 clock-driver ask-server nip nip
   5 0 do dup 63 and swap 6 rshift loop  2000 + ;
 
-export time&date
+export clock-driver time&date

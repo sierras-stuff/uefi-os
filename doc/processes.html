@@ -116,6 +116,7 @@ goes to user mode, and at the first interrupt or exception it notes the reason, 
 the dictionary and the drivers need no locks.</p>
 <p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> sends an interrupt to the one that has run longest, once that is 10 milliseconds. This works for loops in machine code as well.
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
+<p>Ctrl-C has no effect until <code>attend</code> is done. It is for the command that runs, and would otherwise end the process.</p>
 <p>Nothing happens to the processes while no word calls <code>schedule</code>. The desktop calls it all the time, and so does every word that waits for a process. <a href="servers.html">Servers</a> can have a task for it. Work from
 <a href="words.html#run-on"><code>run-on</code></a> comes first: it interrupts a process that has the processor (<a href="source/src/kernel/drivers/processors.fs.html#vacate"><code>vacate</code></a>), and that one goes on elsewhere.</p>
 <p>What a processor needs during an interrupt has to be in the page tables of the process that it runs. That is why

@@ -191,11 +191,18 @@ create not-allowed
   time&date { seconds minutes hours day month year }
   hours 11 lshift  minutes 5 lshift or  seconds 2/ or
   year 1980 - 9 lshift  month 5 lshift or  day or ;
+\ A driver has to be asked for it, which can fail or be stopped, so this comes before any change. Without
+\ a clock, it is the first day that a disk can store.
+-28 constant ctrl-c-code                 \ see errors.c
+0 value write-time  0 value write-date
+: note-time ( -- )
+  ['] fat-time catch  dup ctrl-c-code = if throw then
+  if 0 $21 then to write-date to write-time ;
 
 : set-contents { cluster bytes -- } \ of ITEM, in memory
   bytes item-bytes l!
   cluster item-cluster-low w!  cluster 16 rshift item-cluster-high w!
-  fat-time dup item-used-date w!  item-date w!  item-time w! ;
+  write-date item-used-date w!  write-date item-date w!  write-time item-time w! ;
 
 \ The operations. Replacing a file needs room for both versions.
 
