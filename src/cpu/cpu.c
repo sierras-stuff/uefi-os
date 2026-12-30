@@ -1,6 +1,6 @@
-#include "apic.h"
-#include "console.h"
-#include "cpu.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "platform/apic.h"
 
 enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
 enum {

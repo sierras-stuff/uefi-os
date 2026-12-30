@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "boot.h"
+#include "boot/boot.h"
 
 /* Drawing in pixels. Colours are 0xrrggbb. Whatever falls outside the screen is
  * left out. */

@@ -2,11 +2,11 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "console.h"
-#include "cpu.h"
-#include "font.h"
-#include "serial.h"
-#include "transcript.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "display/font.h"
+#include "display/transcript.h"
+#include "drivers/serial.h"
 
 enum {
     SCALE = 2,

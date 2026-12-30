@@ -1,5 +1,5 @@
-#include "cpu.h"
-#include "pci.h"
+#include "cpu/cpu.h"
+#include "platform/pci.h"
 
 enum { ADDRESS = 0xcf8, DATA = 0xcfc };
 

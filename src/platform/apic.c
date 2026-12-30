@@ -4,11 +4,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "acpi.h"
-#include "apic.h"
-#include "console.h"
-#include "cpu.h"
-#include "paging.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "memory/paging.h"
+#include "platform/acpi.h"
+#include "platform/apic.h"
 
 #define MSR_APIC_BASE    0x1b
 #define APIC_BASE_X2APIC (1u << 10)

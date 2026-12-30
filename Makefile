@@ -19,10 +19,12 @@ B := build
 CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
           -ffreestanding -fpie -fvisibility=hidden -mno-red-zone \
           -mgeneral-regs-only -fno-stack-protector -fcf-protection=none \
-          -fno-asynchronous-unwind-tables -fwrapv -MMD -MP
+          -fno-asynchronous-unwind-tables -fwrapv -MMD -MP -Isrc
 
-OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*.c)) \
-        $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*.asm))
+# Every .c and .asm file in a folder of src/ is part of the kernel. Includes
+# are written from src/, as in "memory/paging.h".
+OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*/*.c)) \
+        $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*/*.asm))
 
 QEMUFLAGS := -machine q35 -m 1G -net none -no-reboot \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
@@ -58,13 +60,15 @@ $(B)/kernel.elf: $(OBJS) linker.ld
 	$(LD) -pie --no-dynamic-linker -nostdlib -z noexecstack \
 	    -z max-page-size=4096 --no-undefined -T linker.ld -o $@ $(OBJS)
 
-$(B)/%.o: src/%.c Makefile | $(B)
+$(B)/%.o: src/%.c Makefile
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(B)/%.asm.o: src/%.asm Makefile | $(B)
+$(B)/%.asm.o: src/%.asm Makefile
+	@mkdir -p $(@D)
 	$(NASM) -f elf64 -g -o $@ $<
 
-$(B)/core.asm.o: src/core.fs src/files.fs src/ui.fs src/gui.fs src/editor.fs
+$(B)/forth/core.asm.o: $(wildcard src/forth/*.fs)
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

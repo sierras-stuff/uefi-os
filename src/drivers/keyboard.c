@@ -1,8 +1,8 @@
 /* PS/2 keyboard with a US layout. */
 #include <stdbool.h>
 
-#include "input.h"
-#include "keyboard.h"
+#include "drivers/input.h"
+#include "drivers/keyboard.h"
 
 enum {
     KEY_ENTER = 0x1c,

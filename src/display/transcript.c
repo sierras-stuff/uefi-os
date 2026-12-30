@@ -1,4 +1,4 @@
-#include "transcript.h"
+#include "display/transcript.h"
 
 struct line {
     uint32_t length;

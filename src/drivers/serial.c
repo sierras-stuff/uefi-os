@@ -1,9 +1,9 @@
 #include <stdbool.h>
 
-#include "apic.h"
-#include "cpu.h"
-#include "input.h"
-#include "serial.h"
+#include "cpu/cpu.h"
+#include "drivers/input.h"
+#include "drivers/serial.h"
+#include "platform/apic.h"
 
 enum { COM1 = 0x3f8, COM1_IRQ = 4 };
 

@@ -3,12 +3,12 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "apic.h"
-#include "console.h"
-#include "disk.h"
-#include "memory.h"
-#include "paging.h"
-#include "pci.h"
+#include "display/console.h"
+#include "drivers/disk.h"
+#include "memory/memory.h"
+#include "memory/paging.h"
+#include "platform/apic.h"
+#include "platform/pci.h"
 
 #define AHCI_CLASS 0x010601
 enum { AHCI_AREA = 5, AHCI_SIZE = 0x1100 };

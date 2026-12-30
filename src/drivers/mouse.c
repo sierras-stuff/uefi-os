@@ -3,8 +3,8 @@
  * wheel add a fourth byte for it. */
 #include <stdbool.h>
 
-#include "cpu.h"
-#include "mouse.h"
+#include "cpu/cpu.h"
+#include "drivers/mouse.h"
 
 enum {
     BUTTONS = 0x07,

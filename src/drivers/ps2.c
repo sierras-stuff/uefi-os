@@ -1,11 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "apic.h"
-#include "cpu.h"
-#include "keyboard.h"
-#include "mouse.h"
-#include "ps2.h"
+#include "cpu/cpu.h"
+#include "drivers/keyboard.h"
+#include "drivers/mouse.h"
+#include "drivers/ps2.h"
+#include "platform/apic.h"
 
 enum { DATA = 0x60, STATUS = 0x64, COMMAND = 0x64 };
 enum { KEYBOARD_IRQ = 1, MOUSE_IRQ = 12 };

@@ -3,11 +3,11 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "acpi.h"
-#include "apic.h"
-#include "console.h"
-#include "cpu.h"
-#include "paging.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "memory/paging.h"
+#include "platform/acpi.h"
+#include "platform/apic.h"
 
 struct root_pointer {
     char signature[8];

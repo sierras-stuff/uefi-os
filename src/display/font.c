@@ -1,5 +1,5 @@
 /* 8x8 glyphs for printable ASCII, after the public domain font8x8_basic. */
-#include "font.h"
+#include "display/font.h"
 
 static const uint8_t glyphs[95][8] = {
     { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, /* space */

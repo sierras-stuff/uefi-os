@@ -5,9 +5,9 @@
  * firmware's page tables and ours map memory at its physical address. */
 #include <stdbool.h>
 
-#include "console.h"
-#include "efi.h"
-#include "memory.h"
+#include "boot/efi.h"
+#include "display/console.h"
+#include "memory/memory.h"
 
 /* Never hand out the first MiB. It contains page 0, whose address is NULL, and
  * starting other CPU cores later will need memory down there. */

@@ -1,9 +1,9 @@
 #include <stddef.h>
 
-#include "font.h"
-#include "graphics.h"
-#include "memory.h"
-#include "mouse.h"
+#include "display/font.h"
+#include "display/graphics.h"
+#include "drivers/mouse.h"
+#include "memory/memory.h"
 
 static struct framebuffer screen;
 static uint32_t *canvas;        /* screen.width pixels per row */

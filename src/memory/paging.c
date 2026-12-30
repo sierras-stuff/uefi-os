@@ -1,10 +1,10 @@
 #include <stdbool.h>
 
-#include "console.h"
-#include "cpu.h"
-#include "efi.h"
-#include "memory.h"
-#include "paging.h"
+#include "boot/efi.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "memory/memory.h"
+#include "memory/paging.h"
 
 #define LARGE_PAGE_SIZE (2ul << 20)
 

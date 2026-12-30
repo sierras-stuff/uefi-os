@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#include "boot.h"
+#include "boot/boot.h"
 
 /* Text output, sent to both the screen and the first serial port. */
 void console_init(const struct framebuffer *fb);

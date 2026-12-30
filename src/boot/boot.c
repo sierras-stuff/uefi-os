@@ -3,8 +3,8 @@
 #include <elf.h>
 #include <string.h>
 
-#include "boot.h"
-#include "efi.h"
+#include "boot/boot.h"
+#include "boot/efi.h"
 
 /* linker.ld */
 #define LINKER_SYMBOL extern __attribute__((visibility("hidden")))

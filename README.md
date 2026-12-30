@@ -59,7 +59,7 @@ A file called `startup` runs by itself when the OS starts. To protect your work,
 
 Lines that only change something, such as `5 count !`, are not saved, so put them
 in a definition if a program needs them. `read-file` and `write-file` in
-`src/files.fs` let programs use files for anything else.
+`src/forth/files.fs` let programs use files for anything else.
 
 `make run` keeps the files in `disk.img`, which it creates when it is missing.
 `make clean` does not delete it. To use another image, run
@@ -99,9 +99,9 @@ These words reach the system itself:
 | `disk-read`, `disk-write ( address bytes sector -- )`, `disk-size ( -- sectors )` | The disk, below the level of files. Overwriting sectors 0 to 16 loses all files |
 | `shutdown`, `reboot` | Turn off or restart the computer. If something is not saved, you have to repeat the command |
 
-The core is `src/forth.c`. The rest of the language, including `if` and `do`,
-is written in Forth in `src/core.fs`, which runs at every start. Words you add
-there become part of the OS.
+The core is `src/forth/forth.c`. The rest of the language, including `if` and
+`do`, is written in Forth in `src/forth/core.fs`, which runs at every start.
+Words you add there become part of the OS.
 
 ## Graphics
 
@@ -110,8 +110,8 @@ earlier lines, the wheel, the scroll bar and Page Up and Page
 Down scroll, and Esc returns to the text prompt.
 An error in a window closes that window and nothing else.
 
-Type `ui-demo` for an example of what the words in `src/ui.fs` can do. If the
-mouse does not move the pointer, click in the QEMU window first; Ctrl-Alt-G
+Type `ui-demo` for an example of what the words in `src/forth/ui.fs` can do. If
+the mouse does not move the pointer, click in the QEMU window first; Ctrl-Alt-G
 releases the mouse again.
 
 An interface is a word that draws everything, which `run-ui` calls whenever
@@ -161,20 +161,38 @@ The drawing words take screen coordinates; inside a window, add `origin-x` and
 `origin-y`. They draw straight to the screen, except in `run-ui` or after
 `true canvas`, when `show` makes the result visible.
 
+## Source layout
+
+| Folder | Contents |
+|---|---|
+| `src/boot/` | The UEFI loader, and `kernel_main`, which starts everything else |
+| `src/cpu/` | Segments, exceptions and interrupt entry, port access |
+| `src/platform/` | How the computer is put together: ACPI, interrupt controllers and timer, PCI |
+| `src/memory/` | Page allocator, page tables, `memcpy` and similar |
+| `src/drivers/` | Disk, keyboard, mouse, serial port, and the input queue |
+| `src/display/` | Text console, font, drawing, and the record of printed text |
+| `src/forth/` | The Forth interpreter, and what is written in Forth: files, widgets, desktop, editor |
+| `tests/` | What `make test` types into the OS |
+| `tools/` | Scripts for creating the disk and running the tests |
+
+The build picks up new `.c` and `.asm` files in these folders by itself. A new
+`.fs` file also has to be listed in `src/forth/core.asm`. Includes start from
+`src/`, as in `#include "memory/paging.h"`.
+
 ## How it boots
 
 The loader and the kernel are one EFI program.
 
-1. The firmware loads `BOOTX64.EFI` and calls `efi_main` in `src/boot.c`.
+1. The firmware loads `BOOTX64.EFI` and calls `efi_main` in `src/boot/boot.c`.
 2. `efi_main` fixes up its own pointers for the address it was loaded at, finds
    the framebuffer, fetches the memory map, and exits boot services. From here
    on the firmware no longer runs anything for us.
-3. `enter_kernel` in `src/entry.asm` switches to our own stack and calls
-   `kernel_main` in `src/kernel.c`.
+3. `enter_kernel` in `src/cpu/entry.asm` switches to our own stack and calls
+   `kernel_main` in `src/boot/kernel.c`.
 4. The kernel starts the console, installs its own segment and interrupt tables
-   (`src/cpu.c`), sets up the page allocator (`src/memory.c`), and
-   switches to its own page tables (`src/paging.c`).
-5. It starts the timer and input drivers, and then Forth (`src/forth.c`).
+   (`src/cpu/cpu.c`), sets up the page allocator (`src/memory/memory.c`), and
+   switches to its own page tables (`src/memory/paging.c`).
+5. It starts the timer and input drivers, and then Forth (`src/forth/forth.c`).
 
 GNU ld is not used to write EFI files directly. The build links a
 position-independent ELF file laid out by `linker.ld`, and `objcopy` converts
@@ -196,23 +214,24 @@ are active, `memory_reclaim` gives that memory to the allocator.
 
 ## Interrupts
 
-`src/acpi.c` finds the tables in which the firmware describes the hardware.
-`src/apic.c` uses them to set up the interrupt controllers and a timer that
-ticks every millisecond. Drivers call `irq_connect` to receive a device's
-interrupts, and `map_device` to reach its registers.
+`src/platform/acpi.c` finds the tables in which the firmware describes the
+hardware. `src/platform/apic.c` uses them to set up the interrupt controllers
+and a timer that ticks every millisecond. Drivers call `irq_connect` to receive
+a device's interrupts, and `map_device` to reach its registers.
 
-Characters typed on the keyboard (`src/keyboard.c`) and received on the serial
-port (`src/serial.c`) go into one queue (`src/input.c`). `src/ps2.c` serves both
-the keyboard and the mouse.
+Characters typed on the keyboard (`src/drivers/keyboard.c`) and received on the
+serial port (`src/drivers/serial.c`) go into one queue (`src/drivers/input.c`).
+`src/drivers/ps2.c` serves both the keyboard and the mouse.
 
 ## Disk
 
-`src/disk.c` drives SATA disks through an AHCI controller, which `src/pci.c`
-finds. It only uses a disk that starts with the signature that
-`tools/make-disk.sh` writes, so other disks in a computer are safe. The file
-system is in `src/files.fs`: a directory of up to 128 files, each in consecutive
-sectors and with a checksum. Saving writes the new version next to the old one
-and then switches over, so a crash in between does not lose the file.
+`src/drivers/disk.c` drives SATA disks through an AHCI controller, which
+`src/platform/pci.c` finds. It only uses a disk that starts with the signature
+that `tools/make-disk.sh` writes, so other disks in a computer are safe. The
+file system is in `src/forth/files.fs`: a directory of up to 128 files, each in
+consecutive sectors and with a checksum. Saving writes the new version next to
+the old one and then switches over, so a crash in between does not lose the
+file.
 
 ## Current limits
 

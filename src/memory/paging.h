@@ -1,7 +1,7 @@
 #ifndef PAGING_H
 #define PAGING_H
 
-#include "boot.h"
+#include "boot/boot.h"
 
 /* Replaces the firmware's page tables with our own. Needs the page allocator.
  *

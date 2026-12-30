@@ -11,18 +11,18 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "acpi.h"
-#include "apic.h"
-#include "console.h"
-#include "cpu.h"
-#include "disk.h"
-#include "forth.h"
-#include "graphics.h"
-#include "input.h"
-#include "memory.h"
-#include "mouse.h"
-#include "paging.h"
-#include "transcript.h"
+#include "cpu/cpu.h"
+#include "display/console.h"
+#include "display/graphics.h"
+#include "display/transcript.h"
+#include "drivers/disk.h"
+#include "drivers/input.h"
+#include "drivers/mouse.h"
+#include "forth/forth.h"
+#include "memory/memory.h"
+#include "memory/paging.h"
+#include "platform/acpi.h"
+#include "platform/apic.h"
 
 typedef int64_t cell;
 typedef uint64_t ucell;

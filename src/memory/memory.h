@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "boot.h"
+#include "boot/boot.h"
 
 #define PAGE_SIZE 4096ul
 

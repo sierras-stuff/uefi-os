@@ -1,6 +1,6 @@
-#include "cpu.h"
-#include "input.h"
-#include "serial.h"
+#include "cpu/cpu.h"
+#include "drivers/input.h"
+#include "drivers/serial.h"
 
 enum { QUEUE_SIZE = 256 };      /* A power of two. */
 
