@@ -35,7 +35,8 @@ disk.</p>
 
 <h2>Finding the hardware</h2>
 <p><strong>ACPI</strong> is a set of tables in which the firmware describes the computer.
-<a href="source/src/platform/acpi.c.html#acpi_find_table"><code>acpi_find_table</code></a> in <a href="source/src/platform/acpi.c.html"><code>src/platform/acpi.c</code></a> finds one by its four letters. The layouts are in
+<a href="source/src/platform/acpi.c.html#acpi_find_table"><code>acpi_find_table</code></a> in <a href="source/src/platform/acpi.c.html"><code>src/platform/acpi.c</code></a> finds one by its four letters, after
+<a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a> has mapped them all. The layouts are in
 <a href="source/src/platform/acpi.h.html"><code>src/platform/acpi.h</code></a>.</p>
 <p><strong>PCI</strong> devices are found by asking every possible slot. <a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> in
 <a href="source/src/platform/pci.c.html"><code>src/platform/pci.c</code></a> looks for a kind of device and returns the address of its registers

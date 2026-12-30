@@ -35,6 +35,19 @@ static const void *map_table(uint64_t address)
     return map_device(address, header->length);
 }
 
+static size_t table_count(void)
+{
+    return (root->header.length - sizeof(root->header)) / 8;
+}
+
+/* Returns a table, or NULL if it does not have this signature. */
+static const struct acpi_header *table_if(size_t i, const char *signature)
+{
+    const struct acpi_header *table = (const void *)root->tables[i];
+
+    return table && !memcmp(table->signature, signature, 4) ? table : NULL;
+}
+
 void acpi_init(const void *root_pointer)
 {
     if (!root_pointer)
@@ -43,22 +56,19 @@ void acpi_init(const void *root_pointer)
     const struct root_pointer *pointer =
         map_device((uint64_t)root_pointer, sizeof(*pointer));
     root = map_table(pointer->table);
-}
-
-static size_t table_count(void)
-{
-    return (root->header.length - sizeof(root->header)) / 8;
+    for (size_t i = 0; i < table_count(); i++)
+        if (root->tables[i])
+            map_table(root->tables[i]);
 }
 
 const void *acpi_find_table(const char *signature)
 {
     for (size_t i = 0; i < table_count(); i++) {
-        const struct acpi_header *table = map_table(root->tables[i]);
-        if (!memcmp(table->signature, signature, 4))
+        const struct acpi_header *table = table_if(i, signature);
+        if (table)
             return table;
     }
-    kprintf("ACPI table %s: ", signature);
-    panic("not found");
+    return NULL;
 }
 
 /* Reads a small number in AML, the bytecode of ACPI. Returns what follows it, or
@@ -107,9 +117,11 @@ void acpi_power_off(void)
     enum { ACPI_ENABLED = 1 << 0, CODE_SHIFT = 10, CODE_MASK = 7 << 10,
            SLEEP = 1 << 13 };
     const struct acpi_fadt *fadt = acpi_find_table("FACP");
-    uint64_t dsdt = fadt->dsdt;
     uint8_t codes[2];
 
+    if (!fadt)
+        return;
+    uint64_t dsdt = fadt->dsdt;
     if (fadt->header.length >= offsetof(struct acpi_fadt, dsdt_64) + 8 &&
         fadt->dsdt_64)
         dsdt = fadt->dsdt_64;
@@ -119,8 +131,8 @@ void acpi_power_off(void)
     /* It is nearly always in the main table, but may be in a secondary one. */
     bool found = find_off_codes(map_table(dsdt), codes);
     for (size_t i = 0; !found && i < table_count(); i++) {
-        const struct acpi_header *table = map_table(root->tables[i]);
-        if (!memcmp(table->signature, "SSDT", 4))
+        const struct acpi_header *table = table_if(i, "SSDT");
+        if (table)
             found = find_off_codes(table, codes);
     }
     if (!found)

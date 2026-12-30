@@ -66,6 +66,18 @@ struct madt_entry {
 static volatile uint32_t *lapic;    /* NULL when in x2APIC mode. */
 static volatile uint64_t milliseconds;
 
+/* Finds an ACPI table that the kernel cannot do without. */
+static const void *require_table(const char *signature)
+{
+    const void *table = acpi_find_table(signature);
+
+    if (!table) {
+        kprintf("ACPI table %s: ", signature);
+        panic("not found");
+    }
+    return table;
+}
+
 /* In x2APIC mode, which some firmware turns on, the registers are MSRs. */
 static uint32_t lapic_read(unsigned reg)
 {
@@ -107,7 +119,7 @@ void sleep_ms(uint64_t duration)
  * read, so measure it against the ACPI timer, whose speed is fixed. */
 static uint32_t lapic_ticks_per_ms(void)
 {
-    const struct acpi_fadt *fadt = acpi_find_table("FACP");
+    const struct acpi_fadt *fadt = require_table("FACP");
     uint16_t port = fadt->timer_port;
     uint32_t start, elapsed;
 
@@ -178,7 +190,7 @@ static const struct madt_entry *next_entry(const struct madt *madt,
 
 void irq_connect(unsigned irq, void (*handler)(void))
 {
-    const struct madt *madt = acpi_find_table("APIC");
+    const struct madt *madt = require_table("APIC");
     const struct madt_entry *e = NULL;
     uint32_t input = irq;
     uint32_t route = VECTOR_IRQ + irq;

@@ -33,9 +33,10 @@ _Static_assert(__builtin_offsetof(struct acpi_fadt, timer_port) == 76,
 _Static_assert(__builtin_offsetof(struct acpi_fadt, dsdt_64) == 140,
                "layout");
 
+/* Makes the tables accessible. Call before the functions below. */
 void acpi_init(const void *root_pointer);
 
-/* Finds a table by its four-letter signature. Panics if it is missing. */
+/* Finds a table by its four-letter signature. Returns NULL if it is missing. */
 const void *acpi_find_table(const char *signature);
 
 /* Turns the computer off. Returns only if that is not possible. */
