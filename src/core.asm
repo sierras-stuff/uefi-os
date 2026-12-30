@@ -1,9 +1,10 @@
-; The part of the Forth system that is written in Forth.
+; The parts of the Forth system that are written in Forth.
 section .rodata
 global core_start:data hidden
 global core_end:data hidden
 core_start:
     incbin "src/core.fs"
+    incbin "src/ui.fs"
 core_end:
 
 section .note.GNU-stack progbits noalloc noexec nowrite

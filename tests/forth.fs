@@ -26,7 +26,7 @@ T{ 1 63 lshift 1 64 lshift -1 63 rshift -8 2/ -> $-8000000000000000 0 1 -4 }T
 T{ 12 10 and 12 10 or 12 10 xor 0 invert -> 8 14 6 -1 }T
 T{ 1 2 < 2 1 < 1 2 > -1 1 u< 3 3 = 3 3 <> -> true false false false true false }T
 T{ 5 1 10 within 10 1 10 within 1 1 10 within -> true false true }T
-T{ $ff %101 #12 -$1 'A' -> 255 5 12 -1 65 }T
+T{ $ff %101 #12 $-1 'A' -> 255 5 12 -1 65 }T
 T{ hex ff decimal -> 255 }T
 
 \ Control structures
@@ -91,6 +91,31 @@ T{ $ff0000 5 6 pixel screen 6 screen-stride * 5 + 4 * + l@ -> $ff0000 }T
 T{ $ff0000 900 700 pixel page screen 700 screen-stride * 900 + 4 * + l@ $ff0000 = -> false }T
 T{ 1 -1 0 pixel 1 0 screen-height pixel -> }T
 
+\ Graphics. "at" reads a pixel of the screen.
+: at screen-stride * + 4 * screen + l@ ;
+T{ -1234 n>text swap c@ -> 5 45 }T
+T{ $123456 -10 -10 20 20 box 9 9 at 10 9 at $123456 = -> $123456 false }T
+T{ $123456 100 500 110 505 line 100 500 at 110 505 at 104 502 at -> $123456 $123456 $123456 }T
+T{ $123456 100 520 100 520 line 100 520 at 101 520 at $123456 = -> $123456 false }T
+T{ $abcdef 300 500 20 10 frame 300 500 at 319 509 at 310 505 at $abcdef = -> $abcdef $abcdef false }T
+true canvas
+T{ $654321 900 700 pixel 900 700 at $654321 = show 900 700 at -> false $654321 }T
+\ Pretend that the mouse was pressed at one place and is now at another.
+: mouse! to mouse-y to mouse-x to press-y to press-x ;
+: click mouse! true to mouse-released s" b" 100 100 50 30 button false to mouse-released ;
+T{ 110 110 120 120 click 10 10 120 120 click 110 110 10 10 click -> true false false }T
+variable setting
+: toggle 105 105 105 105 mouse! true to mouse-released s" c" setting 100 100 checkbox false to mouse-released setting @ ;
+T{ toggle toggle -> true false }T
+: slide 110 110 rot 110 mouse! true to mouse-down setting 100 100 100 101 slider false to mouse-down setting @ ;
+T{ 150 slide 0 slide 999 slide -> 50 0 100 }T
+100 100 200 100 window: w
+: press-title 150 110 150 110 mouse! true to mouse-down true to mouse-pressed w drag-window false to mouse-pressed ;
+: drag-to to mouse-y to mouse-x w drag-window false to mouse-down w drag-window ;
+T{ press-title 170 140 drag-to w @ w cell+ @ -> 120 130 }T
+T{ 500 500 drag-to w @ -> 120 }T
+false canvas page
+
 \ Mistakes must be reported and must leave a working prompt.
 drop
 \ expect: error: stack underflow
@@ -125,7 +150,10 @@ $200000 5000000 allot allot
 \ expect: error: those pages are not allocated
 99 base ! 1 .
 \ expect: error: BASE must be from 2 to 36; it is now 10
+true canvas nonsense4
+\ expect: error: nonsense4 is not defined
 ] nonsense3
+\ expect: error: nonsense3 is not defined
 T{ 20 factorial -> 2432902008176640000 }T
 T{ depth start @ - state @ -> 0 0 }T
 

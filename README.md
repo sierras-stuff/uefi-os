@@ -52,13 +52,59 @@ These words reach the system itself:
 | `port-c@ ( port -- byte )`, `port-c! ( byte port -- )` | Device ports |
 | `map-device ( address size -- address )` | Make device registers accessible |
 | `screen screen-width screen-height screen-stride` | The framebuffer, 32 bits per pixel |
-| `pixel ( colour x y -- )`, `box`, `page` | Draw, and clear the screen |
 | `uptime ( -- ms )`, `ms ( n -- )` | Time since boot, and waiting |
 | `reboot` | Restart the computer |
 
 The core is `src/forth.c`. The rest of the language, including `if` and `do`,
 is written in Forth in `src/core.fs`, which runs at every start. Words you add
 there become part of the OS.
+
+## Graphics
+
+Type `ui-demo` for an example of what the words in `src/ui.fs` can do. If the
+mouse does not move the pointer, click in the QEMU window first; Ctrl-Alt-G
+releases the mouse again.
+
+An interface is a word that draws everything, which `run-ui` calls whenever
+something changes. `button` draws a button and returns whether it was just
+clicked:
+
+```
+variable count
+300 200 400 200 window: main
+: counter
+  s" Counter" main window
+  count @ n>text 20 20 label
+  s" Add" 20 60 120 40 button if 1 count +! then ;
+' counter run-ui
+```
+
+Close it with Esc or the x in its title.
+
+| Widgets | |
+|---|---|
+| `window: ( x y width height "name" -- )` | Create a window |
+| `window ( text length window -- )` | Draw it; what follows is placed inside it |
+| `label ( text length x y -- )` | Text |
+| `button ( text length x y width height -- clicked? )` | |
+| `checkbox ( text length variable x y -- )` | Switches a variable on and off |
+| `slider ( variable max x y width -- )` | Sets a variable from 0 to max |
+| `progress ( n max x y width -- )` | A bar |
+| `ui-key`, `close-ui` | The key just typed, or 0; and closing from a program |
+
+| Drawing | |
+|---|---|
+| `pixel ( colour x y -- )` | |
+| `line ( colour x1 y1 x2 y2 -- )` | |
+| `box`, `frame ( colour x y width height -- )` | Filled, and only the outline |
+| `draw-text ( text length colour x y -- )` | Characters are 16 pixels square |
+| `n>text ( n -- text length )` | A number as text, until the next `n>text` |
+| `mouse ( -- x y buttons )` | |
+| `page` | Clear the screen |
+
+The drawing words take screen coordinates; inside a window, add `origin-x` and
+`origin-y`. They draw straight to the screen, except in `run-ui` or after
+`true canvas`, when `show` makes the result visible.
 
 ## How it boots
 
@@ -101,13 +147,16 @@ ticks every millisecond. Drivers call `irq_connect` to receive a device's
 interrupts, and `map_device` to reach its registers.
 
 Characters typed on the keyboard (`src/keyboard.c`) and received on the serial
-port (`src/serial.c`) go into one queue (`src/input.c`).
+port (`src/serial.c`) go into one queue (`src/input.c`). `src/ps2.c` serves both
+the keyboard and the mouse.
 
 ## Current limits
 
 - Programs you type are lost at shutdown: there is no disk or file support.
 - Forth has full access to the machine. Reading or writing the wrong address can
   still crash the kernel, if that address is one the kernel uses.
-- Only PS/2 keyboards work, with a US layout. There is no USB support.
+- Only PS/2 keyboards, with a US layout, and PS/2 mice work. There is no USB
+  support.
+- Windows do not know about each other: a click where two overlap reaches both.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

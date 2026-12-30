@@ -48,6 +48,9 @@ sed -n 's/^\\ expect: //p' "$tests" | while IFS= read -r expected; do
     tr -d '\r' <"$log" | grep -qxF -- "$expected" ||
         { echo "missing: $expected"; exit 1; }
 done || fail "an expected line did not appear"
+# An error that nobody expected may have skipped the rest of a test.
+[ "$(grep -c '^error: ' "$log")" = "$(grep -c '^\\ expect: error: ' "$tests")" ] ||
+    fail "there were unexpected errors: $(grep '^error: ' "$log")"
 wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
 
 echo "PASS: $(tr -d '\r' <"$log" | grep '^[0-9]* tests passed')," \
