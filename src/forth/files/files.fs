@@ -24,9 +24,9 @@
 \ Changes when the contents of the file do. -1 if there is no such file.
 : file-stamp   ( name length -- n )
   alone fat-path if fat-stamp else our-stamp then ;
-: write-file   ( text length name length -- ) 
+: write-file   ( text length name length -- )
   alone check-writable fat-path if fat-write else our-write then ;
-: delete-file  ( name length -- ) 
+: delete-file  ( name length -- )
   alone check-writable fat-path if fat-delete else our-delete then ;
 
 0 value copy-text  0 value copy-bytes
@@ -67,7 +67,7 @@
     1- 2dup + c@ dup [char] / = swap [char] : = or if nip 1+ exit then
   repeat nip ;
 : without-folder ( path length -- name length )
-  2dup name-start tuck - >r + r> ;
+  2dup name-start /string ;
 
 \ Commands
 
@@ -97,9 +97,8 @@ create new-path max-path 1+ allot
 : in-folder ( path length folder length -- path length path length )
   dup max-path > abort" that name is too long"  new-path place-text
   2dup without-folder  dup new-path c@ + max-path > abort" that name is too long"
-  dup >r new-path count + swap move  r> new-path c@ + new-path c!
-  new-path count ;
+  new-path append-text  new-path count ;
 : folder-name? ( text length -- flag ) \ ends like a folder, or is empty
-  dup 0= if 2drop true exit then  + 1- c@ dup [char] : = swap [char] / = or ;
+  dup 0= if 2drop true exit then  last-char dup [char] : = swap [char] / = or ;
 : copy ( "from" "to" -- )
   file-name file-name 2dup folder-name? if in-folder then copy-file ;

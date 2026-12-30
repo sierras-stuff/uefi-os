@@ -1,8 +1,12 @@
-\ Text fields, and the clipboard, which they share with the editor. "size field: name" creates one. It consists of three cells, the
-\ size, the length of the text and the position of the cursor, and the text.
+\ Text fields, and the clipboard, which they share with the editor.
+\
+\ "size field: name" creates a field. It consists of three cells, the size, the length of
+\ the text and the position of the cursor, and the text.
 
 0 value focus                            \ the field that gets what is typed
 0 value field                            \ the one the words below work on
+\ Whether a key was typed that is for this field. Esc is left for RUN-UI.
+: key-for? ( field -- flag ) focus =  ui-key 0<> and  ui-key key-escape <> and ;
 
 : field: ( size "name" -- ) create dup , 0 , 0 , allot align ;
 
@@ -52,7 +56,7 @@ clip-size 4096 / pages constant clipboard
 
 : paste-in-field ( -- ) \ as one line
   clip-length 0 ?do
-    clipboard i + c@ dup 32 127 within 0= if drop bl then insert-char
+    clipboard i + c@ dup printable? 0= if drop bl then insert-char
   loop ;
 
 : edit-field ( key -- )
@@ -66,7 +70,7 @@ clip-size 4096 / pages constant clipboard
     key-end    of field-length @ field-cursor ! endof
     key-clear  of field clear-field endof
     key-paste  of paste-in-field endof
-    dup 32 127 within if dup insert-char then
+    dup printable? if dup insert-char then
   endcase ;
 
 : field-columns ( -- n ) rw char-size - char-size / ;
@@ -78,22 +82,21 @@ clip-size 4096 / pages constant clipboard
   mouse-x rx - 8 - char-size / 0 max field-scroll +
   field-length @ min field-cursor ! ;
 
-\ Returns true when Enter is pressed in it. Esc is left for RUN-UI.
+\ Returns true when Enter is pressed in it.
 : text-field ( field x y width -- entered? )
   32 place to field
   focus 0= if field to focus then
   mouse-pressed hover? and if click-field then
-  field-colour rect box
-  field focus = if accent-colour else edge-colour then rect frame
+  field-colour rect box  field focus = edge-of rect frame
   false
-  field focus = ui-key 27 <> and if
+  field key-for? if
     ui-key key-enter = if drop true else ui-key edit-field then
     0 to ui-key
   then
   field-start field-scroll +
   field-length @ field-scroll - field-columns min
   text-colour rx 8 + ry 8 + draw-text
-  field focus = uptime 500 / 1 and 0= and if
+  field focus = blink? and if
     accent-colour
     field-cursor @ field-scroll - char-size * rx + 7 + ry 5 + 2 22 box
   then ;

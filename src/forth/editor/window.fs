@@ -2,7 +2,8 @@
 
 false value ed-run-next                  \ run the text after drawing
 
-180 200 ed-columns char-size * 56 + ed-rows 20 * 126 + window: editor-frame
+ed-rows line-height * constant ed-height
+180 200 ed-columns text-width 56 + ed-height 126 + window: editor-frame
 
 \ Keys
 
@@ -57,7 +58,7 @@ false value ed-run-next                  \ run the text after drawing
     key-paste of ed-paste endof
     key-undo  of ed-undo endof
     key-redo  of ed-redo endof
-    dup 32 127 within if typing-step new-step  dup ed-type then
+    dup printable? if typing-step new-step  dup ed-type then
   endcase
   set-goal ;
 
@@ -74,7 +75,7 @@ false value ed-run-next                  \ run the text after drawing
 \ The mouse
 
 : to-mouse ( -- ) \ moves the cursor
-  mouse-y ry - 20 / ed-top @ + 0 max ed-lines 1- min
+  mouse-y ry - line-height / ed-top @ + 0 max ed-lines 1- min
   mouse-x rx - 8 + char-size / ed-left + 0 max
   cursor-to set-goal ;
 : click-text ( -- )
@@ -88,67 +89,60 @@ false value ed-run-next                  \ run the text after drawing
 create ed-title 60 allot
 : title-text ( -- text length )
   ed-name c@ if ed-name count 47 min else s" new file" then ed-title place-text
-  ed-changed if
-    s"  (changed)" ed-title count + swap move  ed-title c@ 10 + ed-title c!
-  then ed-title count ;
+  ed-changed if s"  (changed)" ed-title append-text then  ed-title count ;
 
 \ The columns that are selected, with one more for the end of the line
 0 value first-shown                      \ position of column 0
 : shown-column ( position -- column ) first-shown - 0 max ed-columns min ;
 : draw-selection ( position row -- )
-  20 * origin-y + 12 + >r
+  line-height * origin-y + 12 + >r
   dup ed-left + to first-shown
   dup line-end 1+ selection              \ position end selection-start selection-end
   rot min -rot max                       \ to from
   shown-column swap shown-column         \ columns
   2dup < if
-    over - char-size *  swap char-size * origin-x + 16 +
-    selection-colour swap r@ 3 pick 20 box drop
+    over - text-width  swap text-width origin-x + 16 +
+    selection-colour swap r@ 3 pick line-height box drop
   else 2drop then r> drop ;
 
 : draw-line ( position row -- )
   >r dup ed-left + swap line-end over - 0 max ed-columns min
-  swap ed-at swap  16 r> 20 * 14 + label ;
+  swap ed-at swap  16 r> line-height * 14 + label ;
 
 : draw-text-area ( -- )
-  16 12 ed-columns char-size * ed-rows 20 * place
+  16 12 ed-columns text-width ed-height place
   mouse-pressed hover? and if click-text else
     held? focus ed-text = and if drag-text then
   then
-  field-colour rx 6 - ry 2 - rw 12 + rh 4 + box
-  focus ed-text = if accent-colour else edge-colour then
-  rx 6 - ry 2 - rw 12 + rh 4 + frame
+  focus ed-text = pane
   ed-top @ line-at
   ed-rows 0 do
     i ed-top @ + ed-lines < if
       dup i draw-selection  dup i draw-line  next-line
     then
-  loop drop
-  focus ed-text = uptime 500 / 1 and 0= and
-  cursor-line ed-top @ - 0 ed-rows within and
-  cursor-column ed-left - 0 ed-columns 1+ within and if
-    accent-colour
-    cursor-column ed-left - char-size * origin-x + 15 +
-    cursor-line ed-top @ - 20 * origin-y + 12 +  2 20 box
-  then ;
+  loop drop ;
+: draw-cursor ( -- )
+  cursor-line ed-top @ -  cursor-column ed-left -      \ row column, if it is visible
+  over 0 ed-rows within  over 0 ed-columns 1+ within and
+  focus ed-text = and blink? and if
+    accent-colour swap text-width origin-x + 15 +
+    rot line-height * origin-y + 12 +  2 line-height box
+  else 2drop then ;
 
 : editor-window ( -- )
   title-text editor-frame window
   focus ed-text = if true to copies then
-  focus ed-text = ui-key 0<> and ui-key 27 <> and if
+  ed-text key-for? if
     ed-running? if pass-typed then
     ui-key ?dup if ed-key then
     0 to ui-key
   then
-  current-window top-window = if wheel ?dup if 3 * scroll-text then then
-  ed-top ed-lines ed-rows ed-columns char-size * 28 + 10
-  ed-rows 20 * 4 + scrollbar
-  draw-text-area
-  ed-rows 20 *
-  s" Save" 10 3 pick 22 + 100 32 button if ed-save then
-  s" Run" 120 3 pick 22 + 100 32 button if true to ed-run-next then
-  s" Line" 250 3 pick 30 + label
-  cursor-line 1+ n>text 330 3 pick 30 + label
-  ed-status count 12 3 pick 64 + label
-  drop
+  wheel-here ?dup if 3 * scroll-text then
+  ed-top ed-lines ed-rows ed-columns text-width 28 + 10 ed-height 4 + scrollbar
+  draw-text-area draw-cursor
+  s" Save" 10 ed-height 22 + 100 32 button if ed-save then
+  s" Run" 120 ed-height 22 + 100 32 button if true to ed-run-next then
+  s" Line" 250 ed-height 30 + label
+  cursor-line 1+ n>text 330 ed-height 30 + label
+  ed-status count 12 ed-height 64 + label
   ed-run-next if false to ed-run-next ed-run then ;

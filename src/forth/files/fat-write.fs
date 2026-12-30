@@ -45,13 +45,15 @@ $fffffff constant chain-end              \ its lower bits mean the same in all f
 
 \ FAT32 disks have a note of how many clusters are free. We do not keep it up, so it has to
 \ say that this is unknown.
-create one-sector 512 allot
+sector-bytes buffer: one-sector
+: read-one  ( sector -- ) one-sector sector-bytes rot volume-drive @ drive-read ;
+: write-one ( sector -- ) one-sector sector-bytes rot volume-drive @ drive-write ;
 : forget-free-count ( -- )
   info-sector @ 0= if exit then
-  one-sector 512 info-sector @ volume-drive @ drive-read
+  info-sector @ read-one
   one-sector 484 + l@ $61417272 <>  one-sector 488 + l@ $ffffffff = or if exit then
   one-sector 488 + 8 $ff fill
-  one-sector 512 info-sector @ volume-drive @ drive-write ;
+  info-sector @ write-one ;
 
 \ Writing entries of the folder that is in memory
 
@@ -59,14 +61,15 @@ create one-sector 512 allot
   folder-cluster if
     folder-cluster over cluster-bytes @ / 0 ?do next-cluster loop cluster-sector
     swap cluster-bytes @ mod
-  else root-start @ swap then 512 / + ;
+  else root-start @ swap then sector-bytes / + ;
 \ The entries of one file can lie in two sectors. The last one has the end of the folder
 \ or the short name, without which the pieces of a long name mean nothing. If it goes
 \ first, the file is there or not at any time, though perhaps under its short name.
 : save-entries ( address bytes -- )
-  over + 1- folder-text - 512 /  swap folder-text - 512 /
+  over + 1- folder-text - sector-bytes /  swap folder-text - sector-bytes /
   begin 2dup >= while                    \ last first
-    over 512 * dup folder-text + 512 rot folder-sector volume-drive @ drive-write commit
+    over sector-bytes *                  \ offset in the folder
+    dup folder-text + sector-bytes rot folder-sector volume-drive @ drive-write commit
     swap 1- swap
   repeat 2drop ;
 
@@ -87,10 +90,8 @@ false value past-end
   folder-cluster 0= folder-bytes cluster-bytes @ + max-folder-bytes > or
   abort" the folder is full"
   1 need-clusters take-cluster           \ new
-  one-sector 512 erase
-  cluster-bytes @ 512 / 0 ?do
-    one-sector 512 2 pick cluster-sector i + volume-drive @ drive-write
-  loop commit
+  one-sector sector-bytes erase
+  cluster-sectors 0 ?do dup cluster-sector i + write-one loop commit
   folder-cluster begin dup next-cluster dup cluster? while nip repeat drop
   link-cluster commit
   folder-cluster load-folder ;
@@ -105,12 +106,11 @@ create new-short 11 allot
 0 value base-length                      \ of the first part
 false value short-differs                \ from the real name
 : short-char ( char -- char )
-  dup [char] a [char] z 1+ within if 32 - then
-  dup s" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$%'-_@~`!(){}^#&" rot scan nip 0=
+  capital dup s" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$%'-_@~`!(){}^#&" rot scan nip 0=
   if drop [char] _  true to short-differs then ;
 : put-short ( text length place end -- ) \ leaves out what does not fit
   to short-end to short-place
-  over + swap ?do
+  bounds ?do
     i c@ dup bl = over [char] . = or  short-place short-end = or if
       drop true to short-differs
     else
@@ -139,21 +139,22 @@ false value short-differs                \ from the real name
   new-short 11 bl fill  false to short-differs
   2dup last-dot >r                       \ name length
   over r@ 0 8 put-short  short-place to base-length
-  r> 1+ 2dup > if tuck - >r + r> 8 11 put-short else drop 2drop then
+  r> 1+ 2dup > if /string 8 11 put-short else drop 2drop then
   base-length 0= if true to short-differs then
   short-differs 0= if short-taken? 0= if exit then  true to short-differs then
   0 begin 1+ dup number-short short-taken? 0= until drop ;
 
 : long-needed? ( name length -- flag )
   short-differs if 2drop true exit then
-  over + swap ?do i c@ [char] a [char] z 1+ within if true unloop exit then loop false ;
-create not-allowed  char " c, char * c, char : c, char < c, char > c, char ? c, char \ c, char | c,
+  bounds ?do i c@ lower-case? if true unloop exit then loop false ;
+create not-allowed
+  char " c, char * c, char : c, char < c, char > c, char ? c, char \ c, char | c,
 : check-fat-name ( name length -- name length )
   dup 0= abort" a file needs a name"
-  2dup + 1- c@ dup bl = swap [char] . = or
+  2dup last-char dup bl = swap [char] . = or
   abort" a name on a FAT disk cannot end in a dot or a blank"
-  2dup over + swap ?do
-    i c@ dup bl < over 126 > or  swap not-allowed 8 rot scan nip 0<> or
+  2dup bounds ?do
+    i c@ dup printable? 0=  swap not-allowed 8 rot scan nip 0<> or
     abort" that name has characters that a FAT disk does not allow"
   loop ;
 
@@ -201,7 +202,7 @@ create not-allowed  char " c, char * c, char : c, char < c, char > c, char ? c, 
 : open-parent ( path length -- name length )
   2dup last-part >r
   over r@ open-folder 0= abort" there is no folder of that name"
-  r@ - swap r> + swap ;
+  r> /string ;
 : check-item ( -- )
   item-folder? abort" that is a folder"
   item-kind 1 and abort" that file is protected against changes" ;

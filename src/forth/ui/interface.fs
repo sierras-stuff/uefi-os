@@ -26,6 +26,7 @@ $b8d0e8 value selection-colour
 
 16 constant char-size
 : text-width ( length -- pixels ) char-size * ;
+20 constant line-height                  \ of texts with several lines
 
 \ The rectangle that drawing and mouse words work on, in screen coordinates
 
@@ -46,18 +47,16 @@ $b8d0e8 value selection-colour
   dup rx ry 1 rh box
   rx rw + 1- ry 1 rh box ;
 
-variable line-x  variable line-y
+0 value line-x  0 value line-y           \ where it starts
+0 value line-dx  0 value line-dy         \ how far it goes
+0 value line-steps
 : line    ( colour x1 y1 x2 y2 -- )
-  alone 2swap line-y ! line-x !
-  line-y @ - swap line-x @ - swap        \ colour dx dy
-  2dup abs swap abs max                  \ colour dx dy steps
-  1 max
-  dup 1+ 0 do                            \ colour dx dy steps
-    3 pick
-    3 pick i * 2 pick / line-x @ +
-    3 pick i * 3 pick / line-y @ +
-    pixel
-  loop 2drop 2drop ;
+  alone 2swap to line-y to line-x
+  line-y - to line-dy  line-x - to line-dx
+  line-dx abs line-dy abs max 1 max to line-steps
+  line-steps 1+ 0 do
+    dup  line-dx i * line-steps / line-x +  line-dy i * line-steps / line-y +  pixel
+  loop drop ;
 
 \ Windows can overlap, and only the one on top may react to the mouse. Which one
 \ that is follows from the previous frame: the last to be drawn there. 0 stands
@@ -105,11 +104,15 @@ false value mouse-released               \ came up since the last frame
 : held?    ( -- flag ) mouse-down grabbed? and ;
 : clicked? ( -- flag ) mouse-released grabbed? and hover? and ;
 
+\ How far the wheel was turned, if that is meant for the window being drawn
+: wheel-here ( -- n ) current-window top-window = if wheel else 0 then ;
+
 \ Running an interface. UI-KEY is the key typed since the last frame, or 0.
 
 false value ui-running
 0 value ui-word
 0 value ui-key
+27 constant key-escape
 0 value frames-due
 0 value last-frame
 
@@ -136,7 +139,7 @@ false value closed                       \ the x of a window was clicked
   key? if key else 0 then to ui-key
   read-mouse ui-key or if 2 to frames-due then
   uptime last-frame - 100 >= if frames-due 1 max to frames-due then
-  ui-key 27 = ui-word desktop-word <> and if close-ui then ;
+  ui-key key-escape = ui-word desktop-word <> and if close-ui then ;
 \ Does nothing while another task has the screen.
 : ui-step ( xt -- drawn? )
   alone

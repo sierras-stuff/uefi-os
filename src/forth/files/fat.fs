@@ -35,10 +35,11 @@ false value volumes-known
 14 volume-cell: volume-name              \ up to 11 characters
 
 : volume! ( n -- ) volume-size * volumes + to volume ;
+: cluster-sectors ( -- n ) cluster-bytes @ sector-bytes / ;
 
 \ The first sector of a volume
 
-create first-sector 512 allot
+sector-bytes buffer: first-sector
 : first-c ( offset -- n ) first-sector + c@ ;
 : first-w ( offset -- n ) first-sector + w@ ;
 : first-l ( offset -- n ) first-sector + l@ ;
@@ -47,7 +48,7 @@ create first-sector 512 allot
 
 : describes-fat? ( -- flag )
   510 first-w $aa55 =
-  11 first-w 512 = and                   \ bytes in a sector
+  11 first-w sector-bytes = and                   \ bytes in a sector
   13 first-c dup 0<> swap dup 1- and 0= and and   \ sectors in a cluster: 1, 2, 4...
   14 first-w 0<> and                     \ sectors before the table
   16 first-c 1 3 within and              \ copies of the table
@@ -55,14 +56,14 @@ create first-sector 512 allot
 
 \ A label is a better name than a number, unless another volume has the same.
 : label-taken? ( text length -- flag )
-  false volume-count 0 ?do
-    2 pick 2 pick i volume-size * volumes + 14 cells + count text= or
-  loop nip nip ;
+  volume >r
+  false volume-count 0 ?do i volume! 2 pick 2 pick volume-name count text= or loop
+  r> to volume nip nip ;
 : name-volume ( -- )
   0 volume-name c!
   fat-bits @ 32 = if 66 else 38 then first-c $29 <> if exit then
   first-sector fat-bits @ 32 = if 71 else 43 then +
-  11 begin dup if 2dup + 1- c@ bl = else false then while 1- repeat
+  11 -trailing
   2dup s" NO NAME" text= >r 2dup label-taken? r> or over 2 < or
   if 2drop else volume-name place-text then ;
 
@@ -75,7 +76,7 @@ create first-sector 512 allot
   root-start @ root-bytes @ sectors + data-start !
   total-sectors volume-sectors !
   total-sectors + data-start @ - 13 first-c /        \ drive clusters
-  13 first-c 512 * cluster-bytes !
+  13 first-c sector-bytes * cluster-bytes !
   dup 4085 < if 12 else dup 65525 < if 16 else 32 then then fat-bits !
   \ There cannot be more clusters than the table has entries.
   2 + fat-sectors 4096 * fat-bits @ / min cluster-limit !
@@ -90,7 +91,7 @@ create first-sector 512 allot
   name-volume  1 +to volume-count ;
 
 : try-volume ( drive sector -- flag )
-  2dup first-sector 512 2swap swap drive-read
+  2dup first-sector sector-bytes 2swap swap drive-read
   describes-fat? dup if >r add-volume r> else nip nip then ;
 
 \ The partition table is at the end of the first sector of a disk.
@@ -128,10 +129,10 @@ false value window-changed
   loop  false to window-changed ;
 
 : fat-place ( offset -- address ) \ in memory, where it stays until the next one
-  window-size /mod  window-size 512 / * fat-start @ +
+  window-size /mod  window-size sector-bytes / * fat-start @ +
   dup window-sector = volume-drive @ window-drive = and if drop else
     save-window  -1 to window-sector     \ in case this fails
-    fat-start @ fat-length @ + over - 512 * window-size min to window-bytes
+    fat-start @ fat-length @ + over - sector-bytes * window-size min to window-bytes
     fat-window window-bytes 2 pick volume-drive @ drive-read
     to window-sector  volume-drive @ to window-drive
   then fat-window + ;
@@ -147,7 +148,7 @@ false value window-changed
     swap 4 * 4 fat-number $fffffff and swap
   endcase ;
 : cluster-sector ( cluster -- sector )
-  2 - cluster-bytes @ 512 / * data-start @ + ;
+  2 - cluster-sectors * data-start @ + ;
 
 \ Clusters that follow each other on the disk are read together.
 0 value chain-to  0 value chain-bytes  0 value run-start  0 value run-end
@@ -180,7 +181,7 @@ false value window-changed
   folder-text if folder-text folder-bytes free-file then  0 to folder-text ;
 : get-folder-memory ( bytes -- )
   drop-folder  dup to folder-bytes
-  file-pages pages dup 0= abort" there is not enough memory" to folder-text ;
+  file-memory to folder-text ;
 
 \ The length of a folder is not written anywhere. A damaged chain can be a circle.
 : chain-size ( cluster -- bytes )
@@ -219,6 +220,7 @@ create item-short 13 allot
 
 create piece-places                      \ of the characters in an entry
   1 c, 3 c, 5 c, 7 c, 9 c, 14 c, 16 c, 18 c, 20 c, 22 c, 24 c, 28 c, 30 c,
+: visible ( char -- char ) dup printable? 0= if drop [char] ? then ; \ the font has only ASCII
 0 value piece-sum
 : add-piece ( -- )
   item c@ $40 and if
@@ -232,25 +234,22 @@ create piece-places                      \ of the characters in an entry
     dup i + 255 < if
       piece-places i + c@ item + w@      \ place character
       dup 0= if over i + item-name c@ min item-name c! then
-      dup 32 127 within 0= if drop [char] ? then     \ the font has only ASCII
-      over i + 1+ item-name + c!
+      visible over i + 1+ item-name + c!
     then
   loop drop ;
 : short-sum ( -- n )
   0 11 0 do dup 1 and 7 lshift swap 1 rshift or item i + c@ + $ff and loop ;
 
-: add-char ( char -- ) item-short count + c!  item-short c@ 1+ item-short c! ;
-: add-part ( offset length lower? -- ) \ without the blanks at the end
-  >r begin dup if 2dup + 1- item + c@ bl = else false then while 1- repeat r>
-  -rot over + swap ?do
-    item i + c@
-    dup 32 127 within 0= if drop [char] ? then
-    over if dup [char] A [char] Z 1+ within if 32 + then then add-char
+: add-part ( text length lower? -- ) \ without the blanks at the end
+  -rot -trailing bounds ?do
+    i c@ visible
+    over if dup [char] A [char] Z 1+ within if 32 + then then
+    item-short append-char
   loop drop ;
 : make-names ( -- )
   0 item-short c!
-  0 8 item 12 + c@ 8 and add-part
-  item 8 + c@ bl <> if [char] . add-char  8 3 item 12 + c@ 16 and add-part then
+  item 8 item 12 + c@ 8 and add-part
+  item 8 + c@ bl <> if [char] . item-short append-char  item 8 + 3 item 12 + c@ 16 and add-part then
   next-piece 0= short-sum piece-sum = and if first-piece to item-start else
     item-short count item-name place-text  item to item-start
   then ;
@@ -280,7 +279,7 @@ create piece-places                      \ of the characters in an entry
 : split-path ( path length -- rest length first length )
   2dup [char] / scan                     \ path length rest length
   rot over - >r rot >r
-  dup if 1- swap 1+ swap then r> r> ;
+  dup if 1 /string then r> r> ;
 : open-folder ( path length -- flag ) \ loads it, if there is one
   0 load-folder
   begin dup while
@@ -294,7 +293,7 @@ create piece-places                      \ of the characters in an entry
 : find-file ( path length -- flag )
   2dup last-part >r
   over r@ open-folder if
-    r@ - swap r@ + swap find-item if item-folder? 0= else false then
+    r@ /string find-item if item-folder? 0= else false then
   else 2drop false then r> drop ;
 
 : fat-exists? ( path length -- flag ) find-file ;
@@ -302,7 +301,7 @@ create piece-places                      \ of the characters in an entry
   find-file if item 32 checksum else -1 then ;
 : fat-read    ( path length -- text length )
   find-file 0= abort" there is no file of that name"
-  item-size dup file-pages pages dup 0= abort" there is not enough memory" swap
+  item-size dup file-memory swap
   2dup item-cluster ['] read-chain catch ?dup if
     >r 2drop drop free-file r> throw
   then ;
@@ -324,5 +323,5 @@ create piece-places                      \ of the characters in an entry
   dup 0= if 2drop false exit then
   find-volumes drop-changes
   3 pick 3 pick 2 pick - volume-named if
-    2swap 2drop 1- swap 1+ swap true
+    2swap 2drop 1 /string true
   else 2drop false then ;

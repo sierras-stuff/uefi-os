@@ -16,6 +16,14 @@
   text-colour centred
   clicked? ;
 
+\ The edge of what gets the typed keys is brighter, and its cursor blinks.
+: edge-of ( focused? -- colour ) if accent-colour else edge-colour then ;
+: blink?  ( -- flag ) uptime 500 / 1 and 0= ;
+\ The background of a text or list with several lines, a little larger than the rectangle
+: pane ( focused? -- )
+  field-colour rx 6 - ry 2 - rw 12 + rh 4 + box
+  edge-of rx 6 - ry 2 - rw 12 + rh 4 + frame ;
+
 \ Clicking it switches the variable between true and false.
 : checkbox ( text length variable x y -- )
   3 pick text-width 32 + 24 place

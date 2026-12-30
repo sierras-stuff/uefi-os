@@ -123,6 +123,9 @@
 <tr id="true"><td><a href="source/src/forth/core.fs.html#true"><code>true</code></a></td><td><code>-- -1</code></td><td></td></tr>
 <tr id="false"><td><a href="source/src/forth/core.fs.html#false"><code>false</code></a></td><td><code>-- 0</code></td><td></td></tr>
 <tr id="text="><td><a href="source/src/forth/words/source.asm.html#text%3D"><code>text=</code></a></td><td><code>text length text length -- flag</code></td><td>Compares texts. Upper and lower case are the same</td></tr>
+<tr id="printable?"><td><a href="source/src/forth/core.fs.html#printable%3F"><code>printable?</code></a></td><td><code>char -- flag</code></td><td>Whether the font has it. That is ASCII</td></tr>
+<tr id="lower-case?"><td><a href="source/src/forth/core.fs.html#lower-case%3F"><code>lower-case?</code></a></td><td><code>char -- flag</code></td><td>Whether it is one of a to z</td></tr>
+<tr id="capital"><td><a href="source/src/forth/core.fs.html#capital"><code>capital</code></a></td><td><code>char -- char</code></td><td>Turns a to z into A to Z</td></tr>
 </table>
 <h2 id="memory-words">Memory</h2>
 <table class="words">
@@ -145,6 +148,7 @@
 <tr id="cell+"><td><a href="source/src/forth/core.fs.html#cell%2B"><code>cell+</code></a></td><td><code>address -- address</code></td><td>Add the size of a cell</td></tr>
 <tr id="chars"><td><a href="source/src/forth/core.fs.html#chars"><code>chars</code></a></td><td><code>n -- bytes</code></td><td>Does nothing: a character has 1 byte</td></tr>
 <tr id="char+"><td><a href="source/src/forth/core.fs.html#char%2B"><code>char+</code></a></td><td><code>address -- address</code></td><td>Add 1</td></tr>
+<tr id="bounds"><td><a href="source/src/forth/core.fs.html#bounds"><code>bounds</code></a></td><td><code>address length -- end address</code></td><td>For <code>do</code>, to go through some memory</td></tr>
 <tr id="count"><td><a href="source/src/forth/core.fs.html#count"><code>count</code></a></td><td><code>address -- text length</code></td><td>For a text that starts with its length in one byte</td></tr>
 <tr id="place-text"><td><a href="source/src/forth/core.fs.html#place-text"><code>place-text</code></a></td><td><code>text length address --</code></td><td>Stores such a text</td></tr>
 <tr id="pages"><td><a href="source/src/forth/words/hardware.asm.html#pages"><code>pages</code></a></td><td><code>n -- address</code></td><td>Allocate pages of 4 KiB. The address is 0 if there are none</td></tr>
@@ -164,6 +168,7 @@
 <tr id="create"><td><a href="source/src/forth/words/dictionary.asm.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
 <tr id="does&gt;"><td><a href="source/src/forth/words/compiling.asm.html#does%3E"><code>does&gt;</code></a></td><td><code>--</code></td><td>In a definition: words made with <code>create</code> run what follows, with their address on the stack</td></tr>
 <tr id="buffer:"><td><a href="source/src/forth/core.fs.html#buffer%3A"><code>buffer:</code></a></td><td><code>size "name" --</code></td><td>Create a word for an area of memory</td></tr>
+<tr id="offset:"><td><a href="source/src/forth/core.fs.html#offset%3A"><code>offset:</code></a></td><td><code>n &quot;name&quot; --</code></td><td>Make a word that adds n, for a part of a structure</td></tr>
 <tr id="here"><td><a href="source/src/forth/words/dictionary.asm.html#here"><code>here</code></a></td><td><code>-- address</code></td><td>Where the next data goes</td></tr>
 <tr id="allot"><td><a href="source/src/forth/words/dictionary.asm.html#allot"><code>allot</code></a></td><td><code>n --</code></td><td>Reserve n bytes there</td></tr>
 <tr id=","><td><a href="source/src/forth/words/dictionary.asm.html#%2C"><code>,</code></a></td><td><code>n --</code></td><td>Store a cell there</td></tr>
@@ -254,6 +259,11 @@
 <tr id="base"><td><a href="source/src/forth/words/source.asm.html#base"><code>base</code></a></td><td><code>-- address</code></td><td>The base for numbers, a variable</td></tr>
 <tr id="scan"><td><a href="source/src/forth/words/source.asm.html#scan"><code>scan</code></a></td><td><code>text length char -- text length</code></td><td>The rest of a text from a character on</td></tr>
 <tr id="count-char"><td><a href="source/src/forth/words/source.asm.html#count-char"><code>count-char</code></a></td><td><code>text length char -- n</code></td><td>How often it occurs</td></tr>
+<tr id="last-char"><td><a href="source/src/forth/core.fs.html#last-char"><code>last-char</code></a></td><td><code>text length -- char</code></td><td></td></tr>
+<tr id="/string"><td><a href="source/src/forth/core.fs.html#%2Fstring"><code>/string</code></a></td><td><code>text length n -- text length</code></td><td>Leave out the first n characters</td></tr>
+<tr id="-trailing"><td><a href="source/src/forth/core.fs.html#-trailing"><code>-trailing</code></a></td><td><code>text length -- text length</code></td><td>Leave out the blanks at the end</td></tr>
+<tr id="append-text"><td><a href="source/src/forth/core.fs.html#append-text"><code>append-text</code></a></td><td><code>text length address --</code></td><td>Make a text longer that has its length in front, as for <code>count</code></td></tr>
+<tr id="append-char"><td><a href="source/src/forth/core.fs.html#append-char"><code>append-char</code></a></td><td><code>char address --</code></td><td>The same with one character</td></tr>
 <tr id="key"><td><a href="source/src/forth/words/output.asm.html#key"><code>key</code></a></td><td><code>-- char</code></td><td>Wait for a key</td></tr>
 <tr id="key?"><td><a href="source/src/forth/words/output.asm.html#key%3F"><code>key?</code></a></td><td><code>-- flag</code></td><td>Whether one is waiting</td></tr>
 <tr id="accept"><td><a href="source/src/forth/words/output.asm.html#accept"><code>accept</code></a></td><td><code>address size -- length</code></td><td>Read a line</td></tr>

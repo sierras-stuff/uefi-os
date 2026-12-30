@@ -10,18 +10,20 @@
 
 wordlist file-words
 
+512 constant sector-bytes
 128 constant max-files
 64 constant entry-size
 47 constant max-name
 17 constant first-data-sector
-create directory max-files entry-size * allot
+max-files entry-size * constant directory-bytes
+directory-bytes buffer: directory
 
 : entry        ( n -- entry ) entry-size * directory + ;
 : entry-name   ( entry -- text length ) count ;
-: entry-start  ( entry -- address ) 48 + ;
-: entry-bytes  ( entry -- address ) 52 + ;
-: entry-check  ( entry -- address ) 56 + ;
-: sectors      ( bytes -- n ) 511 + 512 / ;
+48 offset: entry-start
+52 offset: entry-bytes
+56 offset: entry-check
+: sectors      ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
 : entry-end    ( entry -- sector )
   dup entry-start l@ swap entry-bytes l@ sectors + ;
 
@@ -29,14 +31,15 @@ create directory max-files entry-size * allot
 \ leave wrong information in memory.
 : read-directory ( -- )
   disk-size 0= abort" there is no disk"
-  directory max-files entry-size * 1 disk-read ;
+  directory directory-bytes 1 disk-read ;
 
 0 value disk-changes                     \ to notice that there were some
 \ Writes only the sector that contains the entry. A disk writes a sector either
 \ completely or not at all, so losing power cannot damage the directory.
 : write-entry ( entry -- )
   1 +to disk-changes
-  directory - 512 /  dup 512 * directory +  512 rot 1+ disk-write ;
+  directory - sector-bytes /             \ which sector of the directory
+  dup sector-bytes * directory +  sector-bytes rot 1+ disk-write ;
 
 : check-our-name ( name length -- name length )
   dup 1 max-name 1+ within 0= abort" a file needs a name of 1 to 47 characters" ;
@@ -95,16 +98,16 @@ variable place-start  variable place-size
   find-entry dup if entry-check l@ else drop -1 then ;
 
 : file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
-
+: file-memory ( bytes -- address )
+  file-pages pages dup 0= abort" there is not enough memory" ;
 : free-file ( text length -- ) file-pages free-pages ;
 
 : our-read ( name length -- text length )
   existing dup entry-bytes l@                  \ entry bytes
-  dup file-pages pages dup 0= abort" there is not enough memory"
-  swap                                         \ entry text bytes
+  dup file-memory swap                         \ entry text bytes
   2dup 4 pick entry-start l@ disk-read
   2dup checksum 3 pick entry-check l@ <> if
-    file-pages free-pages true abort" the file is damaged"
+    free-file true abort" the file is damaged"
   then rot drop ;
 
 : our-delete ( name length -- )

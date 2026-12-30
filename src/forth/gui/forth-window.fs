@@ -40,10 +40,11 @@ create history history-size max-line cell+ * allot
 \ The interpreter window
 
 20 constant visible-lines
+visible-lines line-height * constant lines-height
 variable scrolled                        \ lines scrolled back from the newest
 variable lines-above                     \ the same, as the scroll bar counts
 
-90 110 transcript-width char-size * 56 + visible-lines 20 * 104 +
+90 110 transcript-width text-width 56 + lines-height 104 +
 window: forth-frame
 
 : max-scroll ( -- n ) transcript-lines visible-lines - 0 max ;
@@ -52,13 +53,13 @@ window: forth-frame
 : draw-scrollbar ( -- )
   max-scroll scrolled @ - lines-above !
   lines-above transcript-lines visible-lines
-  transcript-width char-size * 24 + 12 visible-lines 20 * scrollbar
+  transcript-width text-width 24 + 12 lines-height scrollbar
   max-scroll lines-above @ - scrolled ! ;
 
 : draw-transcript ( -- )
   visible-lines 0 do
     i scrolled @ + transcript
-    16 visible-lines i - 1- 20 * 12 + label
+    16 visible-lines i - 1- line-height * 12 + label
   loop ;
 
 : clear-stack ( ... -- ) begin depth while drop repeat ;
@@ -88,7 +89,7 @@ window: forth-frame
 
 : forth-window ( -- )
   s" Forth" forth-frame window
-  current-window top-window = if wheel -3 * scroll-back then
+  wheel-here -3 * scroll-back
   draw-scrollbar draw-transcript
   \ Without a focus, a key could get past those that were typed before it.
   focus 0= if command to focus then
@@ -97,7 +98,7 @@ window: forth-frame
       pass-typed  ui-key if ui-key command-key 0 to ui-key then
     then
     s" Running. It gets what you type. Ctrl-C stops it."
-    24 visible-lines 20 * 32 + label
+    24 lines-height 32 + label
   else
     false begin                          \ until Enter, or there are no more
       dup 0= focus command = and if next-typed else 0 then ?dup
@@ -107,7 +108,7 @@ window: forth-frame
       then
     repeat
     \ The keys are gone, so this only draws the field and handles the mouse.
-    command 16 visible-lines 20 * 24 + transcript-width char-size * 24 + text-field
+    command 16 lines-height 24 + transcript-width text-width 24 + text-field
     or if enter-command then
   then ;
 

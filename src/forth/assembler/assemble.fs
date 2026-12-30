@@ -15,7 +15,7 @@ variable ins-name  variable ins-length
     nip nip ['] write-set-if exit then then
   s" cmov" starts-with if 4 condition-after if
     nip nip ['] write-move-if exit then then
-  2dup + 1- c@ [char] : = if s" is not a label; labels start with a dot"
+  2dup last-char [char] : = if s" is not a label; labels start with a dot"
   else s" is not an instruction" then error-about ;
 
 : write-instruction ( name length -- )
@@ -30,7 +30,7 @@ variable ins-name  variable ins-length
     label-words max-labels cells erase  code-buffer max-code erase
     true exit then
   over c@ [char] . = if
-    2dup + 1- c@ [char] : <> if s" needs a colon, if it is a label" error-about then
+    2dup last-char [char] : <> if s" needs a colon, if it is a label" error-about then
     1- define-label
   else write-instruction then false ;
 

@@ -57,7 +57,7 @@ create code-map max-code 32 + allot
   dup kernel-name if out drop else out-hex then ;
 
 : nth-name ( n text length -- text length ) \ of names separated by one space
-  rot 0 ?do 2dup bl scan 2swap 2drop 1- swap 1+ swap loop
+  rot 0 ?do 2dup bl scan 2swap 2drop 1 /string loop
   2dup bl scan nip - ;
 
 0 value rex  0 value wide?  false value bad

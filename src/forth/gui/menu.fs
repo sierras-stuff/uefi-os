@@ -5,12 +5,15 @@
 
 24 constant max-applications
 24 constant max-title
-6 cells constant application-size
+48 constant application-size
+ 0 offset: entry-word
+ 8 offset: entry-starter
+16 offset: entry-title
 create applications max-applications application-size * allot
 0 value application-count
 
 : application ( n -- address ) application-size * applications + ;
-: application-title ( n -- text length ) application 2 cells + count ;
+: application-title ( n -- text length ) application entry-title count ;
 : find-application  ( title length -- n | -1 )
   application-count 0 ?do
     2dup i application-title text= if 2drop i unloop exit then
@@ -18,7 +21,7 @@ create applications max-applications application-size * allot
 
 \ Fills in an entry of a menu.
 : fill-entry ( xt starter title length entry -- )
-  >r  r@ 2 cells + place-text  r@ cell+ !  r> ! ;
+  >r  r@ entry-title place-text  r@ entry-starter !  r> entry-word ! ;
 
 \ One with the same name is replaced, so that a program can be loaded again.
 : register ( xt starter title length -- )
@@ -33,8 +36,8 @@ create applications max-applications application-size * allot
 \ The rest of the line, without blanks around it
 : rest-of-line ( -- text length )
   10 parse
-  begin dup if over c@ bl <= else false then while 1- swap 1+ swap repeat
-  begin dup if 2dup + 1- c@ bl <= else false then while 1- repeat ;
+  begin dup if over c@ bl <= else false then while 1 /string repeat
+  begin dup if 2dup last-char bl <= else false then while 1- repeat ;
 \ SAVE has to keep the line with this, although it defines nothing.
 : part-of-program ( -- ) 1 definition-changes +! ;
 
@@ -93,12 +96,12 @@ max-title 2 + text-width constant menu-width
 
 \ Letting go of the mouse chooses, so both clicking twice and dragging work.
 : start-entry ( entry -- )
-  0 to menu-open  dup @ swap cell+ @ catch if drop then ;
+  0 to menu-open  dup entry-word @ swap entry-starter @ catch if drop then ;
 : menu-row ( n -- )
   menu-x over row-height * bar-height + menu-width row-height place
   application-size * menu-open +
   hover? if hover-colour else field-colour then rect box
-  dup 2 cells + count text-colour rx char-size + ry 4 + draw-text
+  dup entry-title count text-colour rx char-size + ry 4 + draw-text
   mouse-released hover? and if start-entry else drop then ;
 : draw-menu ( -- )
   menu-x bar-height menu-width menu-count row-height * place on-top

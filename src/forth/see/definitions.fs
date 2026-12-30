@@ -29,6 +29,7 @@ create see-buffer max-see allot
 
 \ ---- Words. See struct word in internal.h.
 
+16 offset: >does                         \ what is after DOES>, or the length of the body
 : word-name  ( xt -- text length ) dup 24 + @ swap 32 + l@ ;
 : word-flags ( xt -- flags ) 36 + l@ ;
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
@@ -242,7 +243,7 @@ false value new-line-due
   else s" s" out-quoted then next-item ;
 
 : constant-of ( address -- xt | 0 ) \ if it is where a constant is kept
-  40 - dup word-exists? if
+  0 >body - dup word-exists? if
     dup word-kind kind-constant = 0= if drop 0 then
   else drop 0 then ;
 : show-literal ( item -- item )
@@ -321,7 +322,7 @@ false value new-line-due
   begins-at 0 ?do s" begin" out-opening loop
   false to new-line-due s" ;" out-token ;
 
-: body-end ( xt -- address ) dup 40 + swap 16 + @ + ;
+: body-end ( xt -- address ) dup >body swap >does @ + ;
 : definition-text ( xt -- )
   dup to seen  dup >body to items-start  dup body-end to items-end
   0 to asked-end
@@ -341,7 +342,7 @@ false value new-line-due
 : out-hex ( n -- ) base @ >r hex n>text s" 0x" out out r> base ! ;
 : see-does ( xt -- )
   0 to seen clear-text
-  dup 16 + @ dup maker                               \ xt code maker
+  dup >does @ dup maker                               \ xt code maker
   s" \ " out 2 pick word-name out s"  was made with " out dup word-name out
   s" . Its data is at " out 2 pick >body out-hex s" . It runs:" out
   body-end to items-end to items-start  0 to asked-end

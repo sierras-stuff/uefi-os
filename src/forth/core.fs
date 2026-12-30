@@ -73,6 +73,25 @@
 : place-text ( text length address -- ) \ for COUNT to get back
   2dup c! 1+ swap move ;
 : buffer: ( size "name" -- ) create allot align ;
+\ A word that adds n. These are for the parts of a structure: "8 offset: list-end".
+: offset: ( n "name" -- ) create , does> @ + ;
+
+\ Characters and texts
+
+: printable?  ( char -- flag ) bl 127 within ;
+: lower-case? ( char -- flag ) [char] a [char] z 1+ within ;
+: capital     ( char -- char ) dup lower-case? if 32 - then ;
+
+: bounds    ( address length -- end address ) over + swap ;     \ for DO
+: last-char ( text length -- char ) + 1- c@ ;
+: /string   ( text length n -- text length ) tuck - >r + r> ;   \ without the first n
+: -trailing ( text length -- text length ) \ without the blanks at the end
+  begin dup if 2dup last-char bl = else false then while 1- repeat ;
+
+\ These make a text longer that has its length in front, like PLACE-TEXT.
+: append-text ( text length address -- )
+  dup >r count + swap  dup r@ c@ + r> c!  move ;
+: append-char ( char address -- ) dup >r count + c!  r@ c@ 1+ r> c! ;
 
 : value   constant ;
 : to      ( n "name" -- )
@@ -92,10 +111,10 @@
 
 : dump ( address length -- )
   base @ >r hex
-  over + swap ?do
+  bounds ?do
     cr i 0 u.r ." : "
     16 0 do i j + c@ dup 16 < if ." 0" then 0 u.r space loop
-    16 0 do i j + c@ dup bl 127 within 0= if drop [char] . then emit loop
+    16 0 do i j + c@ dup printable? 0= if drop [char] . then emit loop
   16 +loop
   r> base ! ;
 

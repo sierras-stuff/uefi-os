@@ -22,7 +22,7 @@ variable ed-top                          \ first visible line
 0 value ed-left                          \ first visible column
 
 : say ( text length -- )
-  64 min dup ed-status c!  ed-status 1+ swap move ;
+  64 min ed-status place-text ;
 : say-error ( -- ) last-error say ;
 
 \ Positions in the text

@@ -15,18 +15,19 @@ false value ed-changed                   \ differs from the file
 \ Like the clipboard, these have pages of their own. All of the text can be replaced
 \ in one step, which is two changes, and more must fit.
 16384 constant max-changes
+32 constant change-size
 4 ed-size * constant max-changed-text
-max-changes 4 cells * 4096 / pages constant changes
+max-changes change-size * 4096 / pages constant changes
 max-changed-text 4096 / pages constant changed-text
 
 0 value changes-done                     \ those that undo can take back
 0 value changes-made                     \ the same, and those that redo can repeat
 
-: change         ( n -- change ) 4 cells * changes + ;
-: change-place   ( change -- address ) ;
-: change-length  ( change -- address ) cell+ ;
-: change-start   ( change -- address ) 2 cells + ;
-: change-joined  ( change -- address ) 3 cells + ;
+: change ( n -- change ) change-size * changes + ;
+ 0 offset: change-place
+ 8 offset: change-length
+16 offset: change-start
+24 offset: change-joined
 
 : changed-text-end ( -- n )
   changes-done if
@@ -44,7 +45,7 @@ max-changed-text 4096 / pages constant changed-text
   dup changes-done = if drop forget-changes exit then
   dup change change-start @              \ n characters
   changed-text over + changed-text changed-text-end 3 pick - move
-  over change changes changes-done 4 pick - 4 cells * move
+  over change changes changes-done 4 pick - change-size * move
   swap negate +to changes-done
   changes-done 0 ?do dup negate i change change-start +! loop drop ;
 

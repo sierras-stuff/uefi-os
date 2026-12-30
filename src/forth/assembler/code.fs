@@ -20,20 +20,23 @@ wordlist asm-words
 \ ---- Lists of names, each with a value. The assembler does not put its names
 \ in the dictionary. A node has a link, the value and the counted name.
 
+ 8 offset: node-value
+16 offset: node-name
+
 : add-name ( value name length list -- )
   align here >r  dup @ ,  r> swap !
   rot ,  here over 1+ allot place-text  align ;
 
 : find-name ( name length list -- value true | false )
   @ begin dup while
-    >r 2dup r@ 2 cells + count text= if 2drop r> cell+ @ true exit then
+    >r 2dup r@ node-name count text= if 2drop r> node-value @ true exit then
     r> @
   repeat nip nip ;
 
 \ Registers have their size in bytes in bits 8 and up, and their number below.
 variable registers  0 registers !
 : registers: ( first-value count "names" -- )
-  over + swap do i parse-name registers add-name loop ;
+  bounds do i parse-name registers add-name loop ;
 
 $800 16 registers: rax rcx rdx rbx rsp rbp rsi rdi r8 r9 r10 r11 r12 r13 r14 r15
 $400 16 registers: eax ecx edx ebx esp ebp esi edi r8d r9d r10d r11d r12d r13d r14d r15d
@@ -82,7 +85,6 @@ create label-words max-labels cells allot     \ see WORD-LABEL
 variable label-count
 : label-name ( n -- address ) 32 * label-names + ;
 : label-position ( n -- address ) cells label-positions + ;
-
 : label-word ( n -- address ) cells label-words + ;
 
 : new-label ( -- n )
@@ -91,12 +93,12 @@ variable label-count
   0 over label-name c!  -1 over label-position !  0 over label-word ! ;
 
 : label-char? ( char -- flag )
-  dup [char] a [char] z 1+ within  over [char] A [char] Z 1+ within or
+  dup capital [char] A [char] Z 1+ within
   over [char] 0 [char] 9 1+ within or  over [char] _ = or  swap [char] . = or ;
 : label-name? ( name length -- flag )
   dup 2 < if 2drop false exit then
   over c@ [char] . <> if 2drop false exit then
-  over + swap do i c@ label-char? 0= if false unloop exit then loop true ;
+  bounds do i c@ label-char? 0= if false unloop exit then loop true ;
 
 : find-label ( name length -- n ) \ adds it if it is new
   dup 31 > abort" a label can have up to 31 characters"
@@ -138,8 +140,14 @@ variable label-count
 \ that has to wait until END-CODE.
 variable rip-at  variable rip-label  variable rip-target
 512 constant max-fixups
-create fixups max-fixups 4 * cells allot      \ field, end, label, offset
+32 constant fixup-size
+create fixups max-fixups fixup-size * allot
 variable fixup-count
+: fixup ( n -- fixup ) fixup-size * fixups + ;
+ 0 offset: fixup-field                        \ these two are places in the code
+ 8 offset: fixup-end
+16 offset: fixup-label
+24 offset: fixup-offset
 
 : rip-field ( label | -1  offset | address -- )
   rip-target ! rip-label !  code-length @ rip-at !  0 4 asm-number, ;
@@ -152,9 +160,9 @@ variable fixup-count
     rip-target @ code-origin - code-length @ - rip-at @ fill-field
   else
     fixup-count @ max-fixups = abort" there are too many uses of labels"
-    fixup-count @ 4 * cells fixups +
-    rip-at @ over !  code-length @ over cell+ !
-    rip-label @ over 2 cells + !  rip-target @ swap 3 cells + !
+    fixup-count @ fixup
+    rip-at @ over fixup-field !  code-length @ over fixup-end !
+    rip-label @ over fixup-label !  rip-target @ swap fixup-offset !
     1 fixup-count +!
   then -1 rip-at ! ;
 : resolve-labels ( -- )
@@ -163,7 +171,7 @@ variable fixup-count
       i label-name count s" is not defined" error-about then
   loop
   fixup-count @ 0 ?do
-    i 4 * cells fixups +
-    dup 2 cells + @ label-position @  over 3 cells + @ +  over cell+ @ -
-    swap @ fill-field
+    i fixup
+    dup fixup-label @ label-position @  over fixup-offset @ +  over fixup-end @ -
+    swap fixup-field @ fill-field
   loop ;

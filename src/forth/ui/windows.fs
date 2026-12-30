@@ -4,11 +4,16 @@
 32 constant title-height
 0 value dragged  0 value drag-x  0 value drag-y
 
+\ These four cells are all that a window consists of.
+ 0 offset: window-x
+ 8 offset: window-y
+16 offset: window-width
+24 offset: window-height
 : window: ( x y width height "name" -- )
   create 2swap swap , , swap , , ;
 
 : window-rect ( window -- )
-  dup @ swap cell+ dup @ swap cell+ dup @ swap cell+ @ rect! ;
+  >r  r@ window-x @  r@ window-y @  r@ window-width @  r> window-height @  rect! ;
 
 : drag-window ( window -- )
   dup window-rect title-height to rh
@@ -17,10 +22,10 @@
   then
   mouse-down 0= if 0 to dragged then
   dup dragged = if
-    mouse-x drag-x - over !  mouse-y drag-y - over cell+ !
+    mouse-x drag-x - over window-x !  mouse-y drag-y - over window-y !
   then
   \ Its title must not be behind the menu bar.
-  cell+ dup @ top-edge max swap ! ;
+  window-y dup @ top-edge max swap ! ;
 
 \ Draws a window and moves the origin to below its title.
 : window ( title length window -- )
