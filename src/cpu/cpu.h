@@ -74,14 +74,14 @@ enum {
     VECTOR_PROTECTION = 13,     /* also for what only the kernel may do */
     VECTOR_PAGE_FAULT = 14,
     VECTOR_TIMER = 32,
-    VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. */
+    VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. input.fs has 37. */
     VECTOR_SPURIOUS = 47,
     VECTOR_CALL = 48,           /* User mode calls the kernel: int 48 */
     VECTOR_COUNT = 49,
 };
 
 /* Handlers run with interrupts off. */
-void cpu_set_interrupt_handler(unsigned vector, void (*handler)(void));
+void cpu_set_interrupt_handler(unsigned vector, void (*handler)(unsigned vector));
 
 static inline void interrupts_on(void)
 {

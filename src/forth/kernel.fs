@@ -63,7 +63,7 @@
 \
 \     1 procedure: allot allot
 \     2 function: map-device map_device
-\     0 test: typed? input_ready
+\     2 test: (pages-in-use?) pages_in_use
 
 : procedure:    ( inputs "name" "function" -- ) [kernel'] run_procedure (create) kernel' , , ;
 : function:     ( inputs "name" "function" -- ) [kernel'] run_function (create) kernel' , , ;

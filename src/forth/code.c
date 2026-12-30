@@ -28,24 +28,11 @@ _Static_assert(CODE_PAGES == CODE_BLOCKS * CODE_BLOCK_PAGES, "layout");
 
 uint8_t *code_area;
 static struct wordlist *block_owner[CODE_BLOCKS];
-static bool code_area_open;     /* Writable, so nothing in it can run. */
-
-static void open_code_area(bool open)
-{
-    set_executable(code_area, CODE_PAGES, !open);
-    code_area_open = open;
-}
-
-void close_code_area(void)
-{
-    if (code_area_open)
-        open_code_area(false);
-}
 
 void code_init(void)
 {
     code_area = require_pages(CODE_PAGES);
-    open_code_area(false);
+    set_executable(code_area, CODE_PAGES, true);
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
                            &stop_running);
 }
@@ -101,24 +88,31 @@ WORD(w_start_code)
 /* FINISH-CODE ( address length -- ) */
 WORD(w_finish_code)
 {
+    static uint8_t copy[LONGEST_CODE];
     struct wordlist *list = task->current_list;
     cell length = pop();
     const void *code = (const void *)pop();
 
     if (!task->assembler)
         fail("there is no code to end");
-    /* As an unsigned number, a negative length is too long as well. */
-    ucell room = list->code_end - list->code_here;
-    if ((ucell)length > room - CODE_EXTRA)
+    /* As an unsigned number, a negative length is too long as well. START-CODE made sure that
+     * there is room for the longest code. */
+    if ((ucell)length > LONGEST_CODE)
         fail("there is no room for more machine code");
 
     uint8_t *to = list->code_here;
     comma((cell)to);
-    open_code_area(true);
-    memcpy(to, code, length);
+    /* Nothing in the area can run while it is writable, and that includes the words that run in
+     * interrupts. The address of the code may be wrong, and the system recovers from that only
+     * while interrupts are on. So this copies twice. */
+    memcpy(copy, code, length);
+    interrupts_off();
+    set_executable(code_area, CODE_PAGES, false);
+    memcpy(to, copy, length);
     /* This catches code that does not return. */
     memcpy(to + length, trap, sizeof(trap));
-    open_code_area(false);
+    set_executable(code_area, CODE_PAGES, true);
+    interrupts_on();
 
     to += length + sizeof(trap);
     list->code_here = to + -(ucell)to % CODE_ALIGNMENT;

@@ -9,7 +9,6 @@
  * at a time can add to a wordlist. */
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "drivers/input.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
@@ -48,6 +47,9 @@ bool turn_owed;
 
 volatile bool stop_running;
 
+volatile bool input_interrupted;
+volatile cell input_takes_control_c;
+
 /* Ctrl-C is for the first task, which has the prompt. Another one is stopped only
  * if it does not let the first one run, as with a loop in machine code. */
 static void every_millisecond(void)
@@ -83,9 +85,45 @@ static void make_forth_stacks(struct task *t, uint8_t *pages)
     t->rp = t->return_base = t->return_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
 }
 
+/* Words that run in interrupts need stacks, but are not a task that gets turns: they borrow
+ * the turn of the one that they interrupt. That one can be anywhere, also in machine code that
+ * uses the registers of Forth for something else. */
+static struct task interrupt_task = { .base = 10, .next = &interrupt_task };
+struct word *interrupt_word;
+
+static void run_interrupt_word(unsigned vector)
+{
+    struct task *interrupted = task;
+    bool old_attention = attention, old_owed = turn_owed, old_stop = stop_running;
+
+    /* These are about the interrupted task. Without them, nothing gets in between, as
+     * interrupts are off. */
+    attention = turn_owed = stop_running = false;
+    task = &interrupt_task;
+    push(vector - VECTOR_IRQ);
+    execute(interrupt_word);
+    task = interrupted;
+    attention = old_attention;
+    turn_owed = old_owed;
+    stop_running = old_stop;
+}
+
+cell connect_interrupt(cell irq)
+{
+    cpu_set_interrupt_handler(VECTOR_IRQ + irq, run_interrupt_word);
+    return VECTOR_IRQ + irq;
+}
+
+bool in_interrupt(void)
+{
+    return task == &interrupt_task;
+}
+
 void tasks_init(void)
 {
     make_forth_stacks(&main_task, require_pages(BOTH_STACKS_PAGES));
+    make_forth_stacks(&interrupt_task, require_pages(BOTH_STACKS_PAGES));
+    interrupt_task.alone = interrupt_task.undisturbed = 1;
     timer_connect(every_millisecond);
 }
 

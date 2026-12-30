@@ -135,7 +135,7 @@ interpreter's registers and calls it</td></tr>
 number of items it takes, its name, and that of the function:</p>
 <pre>1 procedure: emit console_put           \ no result
 2 function: map-device map_device       \ a number
-0 test: typed? input_ready              \ true or false</pre>
+2 test: (pages-in-use?) pages_in_use    \ true or false</pre>
 <p>Functions that work with the stacks themselves, such as that of <code>catch</code>, are made into words with <a href="words.html#c-word:"><code>c-word:</code></a>.
 <a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a> has these words, and those that are needed to read the disk. <a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a> has the others.
 <a href="words.html#kernel'"><code>kernel'</code></a> finds the function in a list of names, to which <a href="source/src/forth/words/macros.asm.html#EXTERN"><code>EXTERN</code></a> in assembly adds

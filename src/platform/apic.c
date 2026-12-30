@@ -1,6 +1,5 @@
-/* Interrupt controllers. Each CPU core has a local APIC, which delivers
- * interrupts to it and contains a timer. I/O APICs collect the interrupts of
- * devices and send them to a local APIC. */
+/* The local APIC. Each CPU core has one, which delivers interrupts to it and contains a
+ * timer. drivers/interrupts.fs has the I/O APICs, which send it those of devices. */
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -32,36 +31,7 @@ enum {
 #define LAPIC_TIMER_PERIODIC (1u << 17)
 #define LAPIC_DIVIDE_BY_16   3
 
-/* I/O APIC registers */
-enum { IOAPIC_VERSION = 1, IOAPIC_ROUTES = 0x10 };
-#define IOAPIC_ACTIVE_LOW (1u << 13)
-#define IOAPIC_LEVEL      (1u << 15)
-
 #define ACPI_TIMER_HZ 3579545
-
-/* ACPI table that lists the interrupt controllers */
-struct madt {
-    struct acpi_header header;
-    uint32_t lapic_address, flags;
-    uint8_t entries[];
-} __attribute__((packed));
-
-enum { MADT_IOAPIC = 1, MADT_OVERRIDE = 2 };
-
-struct madt_entry {
-    uint8_t type, length;
-    union {
-        struct {
-            uint8_t id, reserved;
-            uint32_t address, first_input;
-        } __attribute__((packed)) ioapic;
-        struct {
-            uint8_t bus, irq;
-            uint32_t input;
-            uint16_t flags;
-        } __attribute__((packed)) override;
-    };
-} __attribute__((packed));
 
 static volatile uint32_t *lapic;    /* NULL when in x2APIC mode. */
 static volatile uint64_t milliseconds;
@@ -98,8 +68,9 @@ void apic_end_interrupt(void)
     lapic_write(LAPIC_END_INTERRUPT, 0);
 }
 
-static void timer_interrupt(void)
+static void timer_interrupt(unsigned vector)
 {
+    (void)vector;
     milliseconds++;
     if (timer_handler)
         timer_handler();
@@ -172,65 +143,9 @@ void apic_init(void)
     timer_start();
 }
 
-static uint32_t ioapic_read(volatile uint32_t *ioapic, uint32_t reg)
+uint64_t apic_id(void)
 {
-    ioapic[0] = reg;
-    return ioapic[4];
-}
+    uint32_t id = lapic_read(LAPIC_ID);
 
-static void ioapic_write(volatile uint32_t *ioapic, uint32_t reg,
-                         uint32_t value)
-{
-    ioapic[0] = reg;
-    ioapic[4] = value;
-}
-
-static const struct madt_entry *next_entry(const struct madt *madt,
-                                           const struct madt_entry *entry)
-{
-    const uint8_t *next = entry ? (const uint8_t *)entry + entry->length
-                                : madt->entries;
-
-    if (next + 2 > (const uint8_t *)madt + madt->header.length || !next[1])
-        return NULL;
-    return (const struct madt_entry *)next;
-}
-
-void irq_connect(unsigned irq, void (*handler)(void))
-{
-    const struct madt *madt = require_table("APIC");
-    const struct madt_entry *e = NULL;
-    uint32_t input = irq;
-    uint32_t route = VECTOR_IRQ + irq;
-
-    /* Most ISA interrupts use the input of the same number, and are active
-     * high and edge triggered. The table lists the exceptions. */
-    while ((e = next_entry(madt, e))) {
-        if (e->type == MADT_OVERRIDE && e->override.irq == irq) {
-            input = e->override.input;
-            if ((e->override.flags & 3) == 3)
-                route |= IOAPIC_ACTIVE_LOW;
-            if ((e->override.flags >> 2 & 3) == 3)
-                route |= IOAPIC_LEVEL;
-        }
-    }
-
-    uint32_t cpu = lapic_read(LAPIC_ID);
-    if (lapic)
-        cpu >>= 24;
-    cpu_set_interrupt_handler(VECTOR_IRQ + irq, handler);
-
-    while ((e = next_entry(madt, e))) {
-        if (e->type != MADT_IOAPIC || input < e->ioapic.first_input)
-            continue;
-
-        volatile uint32_t *ioapic = map_device(e->ioapic.address, 32);
-        uint32_t n = input - e->ioapic.first_input;
-        if (n > (ioapic_read(ioapic, IOAPIC_VERSION) >> 16 & 0xff))
-            continue;
-        ioapic_write(ioapic, IOAPIC_ROUTES + 2 * n + 1, cpu << 24);
-        ioapic_write(ioapic, IOAPIC_ROUTES + 2 * n, route);
-        return;
-    }
-    panic("no interrupt controller handles a device");
+    return lapic ? id >> 24 : id;
 }

@@ -55,7 +55,7 @@ void leave_user_mode(void);
 #define ENTRY_DATA extern __attribute__((visibility("hidden")))
 ENTRY_DATA uint64_t kernel_tables, user_tables, kernel_sp;
 
-static void (*handlers[VECTOR_COUNT])(void);
+static void (*handlers[VECTOR_COUNT])(unsigned vector);
 static void (*fault_handler)(const struct fault *);
 static const uint8_t *current_guard = stack_guard;
 static struct {
@@ -134,7 +134,7 @@ void cpu_init(void)
     idt_init();
 }
 
-void cpu_set_interrupt_handler(unsigned vector, void (*handler)(void))
+void cpu_set_interrupt_handler(unsigned vector, void (*handler)(unsigned vector))
 {
     handlers[vector] = handler;
 }
@@ -283,7 +283,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
     }
     if (f->vector >= VECTOR_TIMER) {
         if (handlers[f->vector])
-            handlers[f->vector]();
+            handlers[f->vector](f->vector);
         if (f->vector != VECTOR_SPURIOUS)
             apic_end_interrupt();
         if (!from_user_mode(f))

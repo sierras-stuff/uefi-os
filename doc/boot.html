@@ -75,13 +75,13 @@ right after it shows that they reach the kernel and return</td></tr>
 tables</td></tr>
 <tr><td><a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a></td><td>The firmware's memory is free too. <a href="source/src/boot/kernel.c.html#test_pages"><code>test_pages</code></a> then tries out the allocator</td></tr>
 <tr><td><a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a>, <a href="source/src/platform/apic.c.html#apic_init"><code>apic_init</code></a></td><td>Interrupts and the timer</td></tr>
-<tr><td><a href="source/src/drivers/mouse.c.html#mouse_init"><code>mouse_init</code></a>, <a href="source/src/drivers/ps2.c.html#ps2_init"><code>ps2_init</code></a>, <a href="source/src/drivers/serial.c.html#serial_start_input"><code>serial_start_input</code></a></td><td>Input</td></tr>
 <tr><td><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a></td><td>Forth. This never returns</td></tr>
 </table>
 
 <h2>Starting Forth</h2>
 <p><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
-interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). If the words for it have been loaded, it finally runs the file <code>startup</code>, if there is one, with
+interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). Among them are
+the <a href="devices.html">drivers</a> for input, so keys work once these are loaded. If the words for it have been loaded, it finally runs the file <code>startup</code>, if there is one, with
 <a href="source/src/forth/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
 
 <h2 id="files">Where the Forth files are</h2>

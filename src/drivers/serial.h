@@ -1,16 +1,13 @@
 #ifndef SERIAL_H
 #define SERIAL_H
 
-/* Driver for the first serial port. Does nothing if there is none. */
+#include <stdbool.h>
+
+/* The first serial port, to which all text output goes. drivers/serial.fs receives from it. */
 void serial_init(void);
+extern bool serial_present;
 
-/* Starts passing received characters to input_put. */
-void serial_start_input(void);
-
+/* Does nothing if there is no port. */
 void serial_put(char c);
-
-/* Passes on waiting characters, for as long as there is room for them. Call
- * with interrupts off. */
-void serial_receive(void);
 
 #endif

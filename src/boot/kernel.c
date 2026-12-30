@@ -1,9 +1,6 @@
 #include "boot/boot.h"
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "drivers/mouse.h"
-#include "drivers/ps2.h"
-#include "drivers/serial.h"
 #include "forth/forth.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
@@ -56,9 +53,6 @@ void kernel_main(const struct boot_info *info)
 
     acpi_init(info->acpi);
     apic_init();
-    mouse_init(info->fb.width, info->fb.height);
-    ps2_init();
-    serial_start_input();
     interrupts_on();
     sleep_ms(20);               /* Hangs here if the timer does not work. */
     kprintf("timer: running\n");

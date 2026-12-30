@@ -36,7 +36,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 ## Layout
 
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
-  ACPI, APIC; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
+  ACPI, APIC; `src/memory`; `src/drivers` output to the serial port; `src/display` console and font; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
   `drivers/`, `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
@@ -89,6 +89,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   variables begin with `alone`.
 - Commands always run in the first task. The desktop is drawn by a task of its own, and
   gives it words to run (`job` in `gui/apps.fs`).
+- A driver connects a word to an interrupt with `connect-irq` (`drivers/interrupts.fs`). It must be short and must not wait,
+  change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
 - Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
   frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.
 - TCP: only the network task sends (`serve`). Words about the connection in `tcp` need `alone`, and set it first.

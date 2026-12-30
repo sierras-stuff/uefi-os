@@ -7,7 +7,6 @@
  *
  * It is not a task. A task of the kernel runs a word in it, and waits until that is done. */
 #include "cpu/cpu.h"
-#include "drivers/input.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
 #include "memory/paging.h"

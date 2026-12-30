@@ -45,15 +45,22 @@ disk.</p>
 <p><strong>PCI</strong> devices are found by asking every possible slot, in <a href="source/src/forth/system/pci.fs.html"><code>src/forth/system/pci.fs</code></a>.
 <a href="source/src/forth/system/pci.fs.html#next-device"><code>next-device</code></a> goes from one to the next, <a href="source/src/forth/system/pci.fs.html#find-device"><code>find-device</code></a> looks for a kind of device, and
 <a href="source/src/forth/system/pci.fs.html#device-area"><code>device-area</code></a> returns the address of its registers.</p>
-<p>Drivers that nothing needs before Forth runs are written in Forth, like this one and those at the end of this page.
+<p>Most drivers are written in Forth, like this one. In C are only those that have to work without Forth: the timer, and output to
+the serial port, where the kernel reports problems.
 They reach the hardware with <a href="words.html#port-c%40"><code>port-c@</code></a> and similar words, and with
 <a href="words.html#map-device"><code>map-device</code></a>.</p>
 
-<h2>Interrupt controllers and the timer</h2>
-<p><a href="source/src/platform/apic.c.html"><code>src/platform/apic.c</code></a> sets up two kinds of controllers. The I/O APICs collect the interrupts of devices,
-and the local APIC delivers them to the processor. A driver only needs <a href="source/src/platform/apic.c.html#irq_connect"><code>irq_connect</code></a> from
-<a href="source/src/platform/apic.h.html"><code>src/platform/apic.h</code></a>.</p>
-<p>The local APIC also has a timer, but its speed is not documented anywhere the kernel can read.
+<h2 id="interrupts">Interrupts</h2>
+<p>There are two kinds of interrupt controllers. The I/O APICs collect the interrupts of devices, and the local APIC delivers
+them to the processor. <a href="source/src/platform/apic.c.html"><code>src/platform/apic.c</code></a> (<a href="source/src/platform/apic.h.html"><code>src/platform/apic.h</code></a>) sets up the local one.
+<a href="source/src/forth/drivers/interrupts.fs.html"><code>src/forth/drivers/interrupts.fs</code></a> finds the others in an ACPI table. A driver only needs <a href="source/src/forth/drivers/interrupts.fs.html#connect-irq"><code>connect-irq</code></a>, which takes a word and the number of
+the interrupt. The word then runs whenever the device needs something.</p>
+<p>Such a word can start at any moment, also in the middle of machine code that uses the registers of Forth for something else.
+So <a href="source/src/forth/task.c.html#run_interrupt_word"><code>run_interrupt_word</code></a> gives it stacks of its own. Interrupts are off until it is done, which means that it must be short and
+must not wait. An error in it stops the kernel, as the interrupted word cannot go on.</p>
+
+<h2>The timer</h2>
+<p>The local APIC has a timer, but its speed is not documented anywhere the kernel can read.
 <a href="source/src/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> measures it for 10 ms against the ACPI timer, whose speed is fixed. After that it
 interrupts every millisecond, and <a href="source/src/platform/apic.c.html#timer_interrupt"><code>timer_interrupt</code></a> counts. <a href="source/src/platform/apic.c.html#uptime_ms"><code>uptime_ms</code></a> and <a href="source/src/platform/apic.c.html#sleep_ms"><code>sleep_ms</code></a>
 use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks. The words <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a> use the count, too.</p>
@@ -61,28 +68,29 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
 That is also how the <a href="tests.html">tests</a> type.</p>
-<p><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
-Which task reads them is decided by the <a href="forth.html#tasks">tasks</a>
+<p><a href="source/src/forth/drivers/input.fs.html"><code>src/forth/drivers/input.fs</code></a> has the queue. Drivers add to it with <a href="source/src/forth/drivers/input.fs.html#add-typed"><code>add-typed</code></a>, in interrupts.
+Which task reads the characters is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/forth/system/keys.fs.html#key%3F"><code>key?</code></a>), and
-<a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C sets
-<a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no
+<a href="words.html#take-typed"><code>take-typed</code></a> returns the next one. Ctrl-C sets
+<a href="source/src/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no
 program reads the queue. The editor needs it as a key for copying, and sets
-<a href="source/src/drivers/input.c.html#input_takes_control_c"><code>input_takes_control_c</code></a>. Ctrl-C then goes in
+<a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>. Ctrl-C then goes in
 the queue. If it is still there half a second later, the next one interrupts again
-(<a href="source/src/drivers/input.c.html#control_c_is_character"><code>control_c_is_character</code></a>).</p>
-<p><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
-(<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</p>
-<p><a href="source/src/drivers/keyboard.c.html"><code>src/drivers/keyboard.c</code></a> turns the codes of keys into characters (<a href="source/src/drivers/keyboard.h.html"><code>src/drivers/keyboard.h</code></a>).
-Keys such as the arrows become control characters, listed in <a href="source/src/drivers/keyboard.c.html#EDITING_KEY_COUNT"><code>editing_keys</code></a>. Most are the
+(<a href="source/src/forth/drivers/input.fs.html#ctrl-c-is-character%3F"><code>ctrl-c-is-character?</code></a>).</p>
+<p><a href="source/src/forth/drivers/ps2.fs.html"><code>src/forth/drivers/ps2.fs</code></a> serves the controller that keyboard and mouse share.
+<a href="source/src/forth/drivers/ps2.fs.html#receive-ps2"><code>receive-ps2</code></a> passes each byte to the right one.</p>
+<p><a href="source/src/forth/drivers/keyboard.fs.html"><code>src/forth/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/forth/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
+Keys such as the arrows become control characters, listed in <a href="source/src/forth/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
 ones that Unix command lines use, and they also work over the serial port. With Shift, 128 is added
-(<a href="source/src/drivers/input.h.html#SHIFTED"><code>SHIFTED</code></a>), so that the editor can select. The serial port drops such codes, because there they would be parts of
+(<a href="source/src/forth/drivers/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port drops such codes, because there they would be parts of
 characters that are not ASCII.</p>
-<p><a href="source/src/drivers/mouse.c.html"><code>src/drivers/mouse.c</code></a> puts together messages of three bytes, or four if there is a wheel
-(<a href="source/src/drivers/mouse.h.html"><code>src/drivers/mouse.h</code></a>).
-<a href="source/src/drivers/ps2.c.html#enable_wheel"><code>enable_wheel</code></a> sends the sequence after which a mouse
-reports that it has one.</p>
-<p><a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> drives the first serial port (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>). If the queue is full,
-it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> has made room.</p>
+<p><a href="source/src/forth/drivers/mouse.fs.html"><code>src/forth/drivers/mouse.fs</code></a> puts together messages of three bytes, or four if there is a wheel (<a href="source/src/forth/drivers/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
+<a href="source/src/forth/drivers/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence after which a mouse
+reports that it has one. The position and the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong
+together.</p>
+<p><a href="source/src/forth/drivers/serial.fs.html"><code>src/forth/drivers/serial.fs</code></a> receives from the first serial port. If the queue is full,
+it leaves characters in the port until <a href="words.html#take-typed"><code>take-typed</code></a> has made room.
+<a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>) starts the port and sends to it.</p>
 
 <h2>The disk</h2>
 <p><a href="source/src/forth/system/sata.fs.html"><code>src/forth/system/sata.fs</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and

@@ -87,7 +87,6 @@ struct word *find(const char *name, cell length)
 
 void forget_unfinished_definition(struct task *t)
 {
-    close_code_area();
     if (t->defining) {
         t->current_list->latest = t->latest_before;
         t->current_list->here = t->here_before;

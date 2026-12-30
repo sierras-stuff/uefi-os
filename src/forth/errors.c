@@ -3,7 +3,6 @@
 
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "drivers/input.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
 
@@ -26,6 +25,8 @@ enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
  * the prompt, and any other one ends. */
 _Noreturn void throw(cell code)
 {
+    if (in_interrupt())         /* What it interrupted cannot go on. */
+        panic("a word for interrupts caused an error");
     forget_unfinished_definition(task);
     if (task == &main_task)     /* Others do not add to the program. */
         program_length = program_finished;

@@ -70,8 +70,8 @@ see bl
 \ Words for functions of the kernel, and variables of the task
 see emit
 \ expect: 1 procedure: emit console_put
-see typed?
-\ expect: 0 test: typed? input_ready
+2 test: see-taken? pages_in_use  see see-taken?
+\ expect: 2 test: see-taken? pages_in_use
 see state
 \ expect: 64 kernel' task part-of: state
 

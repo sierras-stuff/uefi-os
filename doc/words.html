@@ -324,8 +324,8 @@
 <tr id="key-task"><td><a href="source/src/forth/system/functions.fs.html#key-task"><code>key-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that <code>key</code> and <code>accept</code> work for. Others wait. Normally the first task</td></tr>
 <tr id="pass-key"><td><a href="source/src/forth/system/keys.fs.html#pass-key"><code>pass-key</code></a></td><td><code>char --</code></td><td>For a task with an interface: give a key to <code>key-task</code></td></tr>
 <tr id="passed-key"><td><a href="source/src/forth/system/keys.fs.html#passed-key"><code>passed-key</code></a></td><td><code>-- char, or 0</code></td><td>Take back one that was not read</td></tr>
-<tr id="typed?"><td><a href="source/src/forth/system/functions.fs.html#typed%3F"><code>typed?</code></a></td><td><code>-- flag</code></td><td>Whether there is a typed character that no task has taken. <code>key?</code> also looks whether it is for this task</td></tr>
-<tr id="take-typed"><td><a href="source/src/forth/system/functions.fs.html#take-typed"><code>take-typed</code></a></td><td><code>-- char</code></td><td>Take it, if there is one</td></tr>
+<tr id="typed?"><td><a href="source/src/forth/drivers/input.fs.html#typed%3F"><code>typed?</code></a></td><td><code>-- flag</code></td><td>Whether there is a typed character that no task has taken. <code>key?</code> also looks whether it is for this task</td></tr>
+<tr id="take-typed"><td><a href="source/src/forth/drivers/input.fs.html#take-typed"><code>take-typed</code></a></td><td><code>-- char</code></td><td>Take it, if there is one</td></tr>
 <tr id="show-cursor"><td><a href="source/src/forth/system/functions.fs.html#show-cursor"><code>show-cursor</code></a></td><td><code>flag --</code></td><td>Show or hide the block at the text prompt</td></tr>
 <tr id="erase-char"><td><a href="source/src/forth/system/functions.fs.html#erase-char"><code>erase-char</code></a></td><td><code>--</code></td><td>Remove the last character from the screen</td></tr>
 </table>
@@ -423,8 +423,8 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="canvas"><td><a href="source/src/forth/drivers/graphics.fs.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
 <tr id="canvas?"><td><a href="source/src/forth/drivers/graphics.fs.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
 <tr id="show"><td><a href="source/src/forth/drivers/graphics.fs.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
-<tr id="mouse"><td><a href="source/src/forth/system/functions.fs.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
-<tr id="mouse-wheel"><td><a href="source/src/forth/system/functions.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
+<tr id="mouse"><td><a href="source/src/forth/drivers/mouse.fs.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
+<tr id="mouse-wheel"><td><a href="source/src/forth/drivers/mouse.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
 <tr id="screen"><td><a href="source/src/forth/system/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
 <tr id="screen-width"><td><a href="source/src/forth/system/functions.fs.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
 <tr id="screen-height"><td><a href="source/src/forth/system/functions.fs.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>

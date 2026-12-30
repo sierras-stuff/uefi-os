@@ -12,7 +12,6 @@
  * in the kernel, from core.fs on, which then loads all others from the disk. */
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "drivers/input.h"
 #include "forth/forth.h"
 #include "forth/internal.h"
 #include "memory/memory.h"

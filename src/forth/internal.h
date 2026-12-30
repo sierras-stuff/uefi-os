@@ -262,9 +262,6 @@ extern uint8_t *code_area;                  /* All machine code of the user is h
 /* Gives back the blocks for machine code that have no word of the list. */
 void free_code_blocks(const struct wordlist *list);
 
-/* For after an error: if it happened while code was copied, no code could run. */
-void close_code_area(void);
-
 /* ---- wordlists.c */
 
 extern struct wordlist root_list;
@@ -296,6 +293,22 @@ void attend(void);
  * right after that. If it waited for the next millisecond instead, a task that
  * uses ALONE most of the time might never let them run. */
 extern bool turn_owed;
+
+/* Set when Ctrl-C is typed (see drivers/input.fs). The code that acts on it clears it. */
+extern volatile bool input_interrupted;
+
+/* While this is not 0, Ctrl-C is a character like others, so that the editor can
+ * copy with it. It still interrupts if no task reads it. */
+extern volatile cell input_takes_control_c;
+
+/* The word that runs when a device interrupts. It takes the number of the IRQ. It is in
+ * drivers/interrupts.fs. */
+extern struct word *interrupt_word;
+
+/* Makes that word run for an IRQ, from 0 to 13. Returns the vector that the interrupt
+ * controller has to send. */
+cell connect_interrupt(cell irq);
+bool in_interrupt(void);
 
 /* Set while the running task has to stop because of Ctrl-C */
 extern volatile bool stop_running;

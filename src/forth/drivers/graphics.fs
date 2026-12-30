@@ -3,9 +3,6 @@
 \ BOX and DRAW-TEXT draw straight to the screen, or to a canvas in memory that SHOW copies there,
 \ which avoids flicker. They are machine code, because they handle every pixel.
 
-system-words
-new-wordlist driver-words
-
 \ What the machine code needs to know. The first two groups of three have the same parts.
 structure
   cell: area-pixels                      \ of the screen
@@ -28,8 +25,8 @@ kernel' font_glyphs constant glyphs             \ 8 bytes for each character, se
 \ ---- Drawing
 
 \ The start of the words below, which call this. It expects a colour in eax, and returns the pixel
-\ for it there. It also returns the first pixel to draw to in rdi, the bytes of a row in rsi, and the
-\ width and height in rcx and rdx.
+\ for it there. It also returns the first pixel to draw to in rdi, the bytes of a row in rsi, and
+\ the width and height in rcx and rdx.
 code (target)
   mov ecx, red-first
   test ecx, ecx
@@ -122,8 +119,8 @@ code box ( colour x y width height -- )
 end-code
 : pixel ( colour x y -- ) 1 1 box ;
 
-\ Each pixel of a character becomes two by two on the screen, so 16 rows of pixels go through all of the
-\ text. Bit 0 of a glyph's row is on the left.
+\ Each pixel of a character becomes two by two on the screen, so 16 rows of pixels go through all of
+\ the text. Bit 0 of a glyph's row is on the left.
 code draw-text ( text length colour x y -- )
   dpop r9
   dpop r8

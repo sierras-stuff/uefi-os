@@ -53,6 +53,7 @@ The <strong>TSS</strong> has the addresses of the stacks for interrupts.</p>
 vector. <a href="source/src/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> adds all registers, which together with what the CPU pushed form a
 <a href="source/src/cpu/cpu.h.html#struct-interrupt_frame"><code>struct interrupt_frame</code></a>. Then it calls <a href="source/src/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>. Whatever that changes in the
 frame ends up in the registers when the interrupt returns.</p>
+<p>For a device, it runs <a href="source/src/forth/task.c.html#run_interrupt_word"><code>run_interrupt_word</code></a>, because the <a href="devices.html#interrupts">drivers</a> are written in Forth.</p>
 
 <h2>Stacks for interrupts</h2>
 <p>Interrupts do not use the kernel stack, because a program may have nearly filled it. There are three
@@ -74,7 +75,7 @@ stack.</li>
 therefore halts the kernel with a report of all registers, instead of repeating forever.</p>
 
 <h2>Ctrl-C</h2>
-<p>Ctrl-C sets <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
+<p>Ctrl-C sets <a href="source/src/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
 sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. (The editor can also <a href="desktop.html">copy</a> with it.) The Forth interpreter checks between
 words. Machine code written by the user does not check anything, so it is handled by
 <a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each

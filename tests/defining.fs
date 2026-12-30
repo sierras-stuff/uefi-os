@@ -130,8 +130,9 @@ T{ 1 2 depth -> 1 2 start @ 2 + }T
 \ Words for functions of the kernel. A result comes back as a number or a flag, and what C
 \ takes as a bool has to be 0 or 1.
 2 function: number-of-table acpi_find_table
-0 test: typed-now? input_ready
-T{ s" APIC" drop 0 number-of-table 0<>  typed-now? dup 0<> = -> true true }T
+2 test: taken-pages? pages_in_use
+T{ s" APIC" drop 0 number-of-table 0<> -> true }T
+T{ 2 pages dup 2 taken-pages?  over 2 free-pages  swap 2 taken-pages? -> true false }T
 T{ 5 >bool 0 >bool true >bool -> 1 0 1 }T
 T{ kernel' map_device  : of-map-device [kernel'] map_device ; of-map-device = -> true }T
 kernel' no_such_name

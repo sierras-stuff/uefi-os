@@ -19,7 +19,7 @@ from test_network import Network
 TESTS = Path(__file__).resolve().parent.parent / "tests"
 # From the basic words to those that need them, so that the first failure is the
 # one to look at. The last one restarts the OS and removes the assembler.
-ORDER = """stack control defining errors system assembler machine-code graphics
+ORDER = """stack control defining errors system assembler machine-code graphics drivers
     widgets desktop menu files fat fat-write programs editor explorer see wordlists
     forget tasks switching task-words processes stop network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},

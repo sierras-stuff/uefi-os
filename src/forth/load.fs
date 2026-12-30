@@ -19,6 +19,12 @@ include system/code-words.fs
 include system/show-words.fs
 include system/tasks.fs
 
+include drivers/interrupts.fs
+include drivers/input.fs
+include drivers/serial.fs
+include drivers/keyboard.fs
+include drivers/mouse.fs
+include drivers/ps2.fs
 include drivers/graphics.fs
 
 system-words
