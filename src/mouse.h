@@ -13,6 +13,12 @@ void mouse_init(uint32_t width, uint32_t height);
 
 struct mouse mouse_state(void);
 
+/* How far the wheel turned since the last call. Towards the user is positive. */
+int32_t mouse_wheel(void);
+
+/* Call if the mouse has a wheel, which makes its messages a byte longer. */
+void mouse_has_wheel(void);
+
 /* Called by the PS/2 driver, with interrupts off. */
 void mouse_receive(uint8_t byte);
 

@@ -129,6 +129,8 @@ variable setting
 T{ toggle toggle -> true false }T
 : slide 110 110 rot 110 mouse! true to mouse-down setting 100 100 100 101 slider false to mouse-down setting @ ;
 T{ 150 slide 0 slide 999 slide -> 50 0 100 }T
+: scroll 110 110 rot 110 swap mouse! true to mouse-down setting 100 20 100 100 200 scrollbar false to mouse-down setting @ ;
+T{ 200 scroll 0 scroll 999 scroll -> 40 0 80 }T
 100 100 200 100 window: w
 : press-title 150 110 150 110 mouse! true to mouse-down true to mouse-pressed w drag-window false to mouse-pressed ;
 : drag-to to mouse-y to mouse-x w drag-window false to mouse-down w drag-window ;

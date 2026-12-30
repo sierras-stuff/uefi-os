@@ -813,6 +813,7 @@ WORD(w_transcript)
     push((cell)text);
     push(length);
 }
+WORD(w_transcript_lines) { push(transcript_count()); }
 WORD(w_transcript_width) { push(TRANSCRIPT_COLUMNS); }
 
 /* Graphics */
@@ -841,6 +842,8 @@ WORD(w_mouse)
     push(m.y);
     push(m.buttons);
 }
+
+WORD(w_mouse_wheel) { push(mouse_wheel()); }
 
 /* Hardware */
 WORD(w_ms)
@@ -1028,9 +1031,11 @@ static struct word primitives[] = {
 
     P("n>text", w_number_to_text),
     P("capture", w_capture), P("transcript", w_transcript),
+    P("transcript-lines", w_transcript_lines),
     P("transcript-width", w_transcript_width),
     P("canvas?", w_canvas_question), P("box", w_box), P("draw-text", w_draw_text), P("canvas", w_canvas),
     P("show", w_show), P("mouse", w_mouse),
+    P("mouse-wheel", w_mouse_wheel),
 
     P("ms", w_ms), P("uptime", w_uptime),
     P("port-c@", w_port_c_fetch), P("port-c!", w_port_c_store),

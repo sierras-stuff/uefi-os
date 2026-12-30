@@ -1,5 +1,6 @@
 /* PS/2 mouse. It sends three bytes whenever it moves or a button changes:
- * flags and buttons, horizontal movement, and vertical movement. */
+ * flags and buttons, horizontal movement, and vertical movement. Mice with a
+ * wheel add a fourth byte for it. */
 #include <stdbool.h>
 
 #include "cpu.h"
@@ -15,8 +16,9 @@ enum {
 
 static struct mouse state;
 static int32_t max_x, max_y;
-static uint8_t packet[3];
-static unsigned received;
+static int32_t wheel;
+static uint8_t packet[4];
+static unsigned received, packet_size = 3;
 
 void mouse_init(uint32_t width, uint32_t height)
 {
@@ -34,6 +36,20 @@ struct mouse mouse_state(void)
     return copy;
 }
 
+int32_t mouse_wheel(void)
+{
+    interrupts_off();
+    int32_t turned = wheel;
+    wheel = 0;
+    interrupts_on();
+    return turned;
+}
+
+void mouse_has_wheel(void)
+{
+    packet_size = 4;
+}
+
 static int32_t clamp(int32_t value, int32_t max)
 {
     return value < 0 ? 0 : value > max ? max : value;
@@ -45,11 +61,13 @@ void mouse_receive(uint8_t byte)
     if (received == 0 && !(byte & FIRST_BYTE))
         return;
     packet[received++] = byte;
-    if (received < 3)
+    if (received < packet_size)
         return;
     received = 0;
 
     state.buttons = packet[0] & BUTTONS;
+    if (packet_size == 4)
+        wheel += (int8_t)packet[3];
     if (packet[0] & TOO_FAR)
         return;
     int32_t dx = packet[1] - (packet[0] & X_NEGATIVE ? 256 : 0);

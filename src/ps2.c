@@ -34,7 +34,15 @@ enum {
 };
 
 /* Device commands. A device answers each with ACKNOWLEDGED. */
-enum { START_REPORTING = 0xf4, USE_DEFAULTS = 0xf6, ACKNOWLEDGED = 0xfa };
+enum {
+    GET_TYPE = 0xf2,
+    SET_SAMPLE_RATE = 0xf3,
+    START_REPORTING = 0xf4,
+    USE_DEFAULTS = 0xf6,
+    ACKNOWLEDGED = 0xfa,
+};
+
+enum { TYPE_WHEEL_MOUSE = 3 };
 
 /* Both devices share one data port, so either interrupt handles both. */
 static void ps2_interrupt(void)
@@ -72,6 +80,19 @@ static bool command_mouse(uint8_t command)
     return receive() == ACKNOWLEDGED;
 }
 
+/* A mouse with a wheel acts as if it had none until it gets this sequence of
+ * sample rates. Then it reports a different type. */
+static void enable_wheel(void)
+{
+    static const uint8_t rates[] = { 200, 100, 80 };
+
+    for (int i = 0; i < 3; i++)
+        if (!command_mouse(SET_SAMPLE_RATE) || !command_mouse(rates[i]))
+            return;
+    if (command_mouse(GET_TYPE) && receive() == TYPE_WHEEL_MOUSE)
+        mouse_has_wheel();
+}
+
 void ps2_init(void)
 {
     if (inb(STATUS) == 0xff)
@@ -91,7 +112,11 @@ void ps2_init(void)
     send(DATA, settings);
 
     send(COMMAND, MOUSE_ON);
-    bool mouse = command_mouse(USE_DEFAULTS) && command_mouse(START_REPORTING);
+    bool mouse = command_mouse(USE_DEFAULTS);
+    if (mouse) {
+        enable_wheel();
+        mouse = command_mouse(START_REPORTING);
+    }
 
     send(COMMAND, KEYBOARD_ON);
     send(DATA, START_REPORTING);

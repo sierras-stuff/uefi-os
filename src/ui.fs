@@ -69,8 +69,10 @@ variable line-x  variable line-y
 false value mouse-down                   \ held down now
 false value mouse-pressed                \ went down since the last frame
 false value mouse-released               \ came up since the last frame
+0 value wheel                            \ turned since then; down is positive
 
 : read-mouse ( -- changed? )
+  mouse-wheel to wheel
   mouse 1 and 0<>
   dup mouse-down 0= and to mouse-pressed
   dup 0= mouse-down and to mouse-released
@@ -80,7 +82,7 @@ false value mouse-released               \ came up since the last frame
   mouse-pressed if
     mouse-x to press-x  mouse-y to press-y  top-window to press-window
   then
-  r> mouse-pressed or mouse-released or ;
+  r> mouse-pressed or mouse-released or wheel or ;
 
 \ Questions about the current rectangle
 
@@ -165,6 +167,22 @@ false value closed                       \ the x of a window was clicked
   edge-colour rx ry 10 + rw 4 box
   swap @ over min 0 max swap rw 12 - swap */
   accent-colour swap rx + ry 12 24 box ;
+
+\ A vertical scroll bar for a list of which only some lines are visible. The
+\ variable is the number of lines above the visible ones.
+0 value bar-thumb                        \ height of the part that moves
+0 value bar-range                        \ highest value of the variable
+: scrollbar ( variable lines visible x y height -- )
+  16 swap place
+  2dup swap over max rh -rot */ 20 max rh min to bar-thumb
+  - 0 max to bar-range
+  held? if
+    mouse-y ry - bar-thumb 2/ - 0 max
+    bar-range rh bar-thumb - 1 max */ bar-range min over !
+  then
+  field-colour rect box  edge-colour rect frame
+  @ 0 max bar-range min  rh bar-thumb - bar-range 1 max */ ry +
+  accent-colour swap rx 2 + swap 12 bar-thumb box ;
 
 \ Shows how far n is on the way to max.
 : progress ( n max x y width -- )

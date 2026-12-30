@@ -52,3 +52,8 @@ const char *transcript_line(uint64_t age, uint32_t *length)
     *length = line->length;
     return line->text;
 }
+
+uint64_t transcript_count(void)
+{
+    return newest < TRANSCRIPT_LINES ? newest + 1 : TRANSCRIPT_LINES;
+}

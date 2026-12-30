@@ -15,4 +15,7 @@ void transcript_clear(void);
  * exist are empty. */
 const char *transcript_line(uint64_t age, uint32_t *length);
 
+/* The number of lines kept, including the one being written. */
+uint64_t transcript_count(void);
+
 #endif

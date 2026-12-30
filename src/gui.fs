@@ -73,14 +73,24 @@ create history history-size max-line cell+ * allot
 \ The interpreter window
 
 20 constant visible-lines
-0 value scrolled                         \ lines scrolled back
+variable scrolled                        \ lines scrolled back from the newest
+variable lines-above                     \ the same, as the scroll bar counts
 
-90 110 transcript-width char-size * 32 + visible-lines 20 * 104 +
+90 110 transcript-width char-size * 56 + visible-lines 20 * 104 +
 window: forth-frame
+
+: max-scroll ( -- n ) transcript-lines visible-lines - 0 max ;
+: scroll-back ( n -- ) scrolled @ + 0 max max-scroll min scrolled ! ;
+
+: draw-scrollbar ( -- )
+  max-scroll scrolled @ - lines-above !
+  lines-above transcript-lines visible-lines
+  transcript-width char-size * 24 + 12 visible-lines 20 * scrollbar
+  max-scroll lines-above @ - scrolled ! ;
 
 : draw-transcript ( -- )
   visible-lines 0 do
-    i scrolled + transcript
+    i scrolled @ + transcript
     16 visible-lines i - 1- 20 * 12 + label
   loop ;
 
@@ -98,7 +108,7 @@ window: forth-frame
   2 to frames-due ;
 
 : enter-command ( -- )
-  0 to scrolled
+  0 scrolled !
   command field-text remember
   command clear-field
   history-count 1- history-line run-line ;
@@ -107,15 +117,16 @@ window: forth-frame
   case
     key-up        of history-at 1- recall endof
     key-down      of history-at 1+ recall endof
-    key-page-up   of scrolled 10 + 480 min to scrolled endof
-    key-page-down of scrolled 10 - 0 max to scrolled endof
+    key-page-up   of 10 scroll-back endof
+    key-page-down of -10 scroll-back endof
   endcase ;
 
 : forth-window ( -- )
   s" Forth" forth-frame window
-  draw-transcript
+  current-window top-window = if wheel -3 * scroll-back then
+  draw-scrollbar draw-transcript
   focus command = if ui-key command-key then
-  command 16 visible-lines 20 * 24 + transcript-width char-size * text-field
+  command 16 visible-lines 20 * 24 + transcript-width char-size * 24 + text-field
   if enter-command then
   \ What the user leaves on the stack is meant to stay there.
   depth to app-depth ;

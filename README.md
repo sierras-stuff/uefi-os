@@ -62,7 +62,8 @@ there become part of the OS.
 ## Graphics
 
 Type `gui` for a desktop with the same Forth in a window. Up and Down recall
-earlier lines, Page Up and Page Down scroll, and Esc returns to the text prompt.
+earlier lines, the wheel, the scroll bar and Page Up and Page
+Down scroll, and Esc returns to the text prompt.
 An error in a window closes that window and nothing else.
 
 Type `ui-demo` for an example of what the words in `src/ui.fs` can do. If the
@@ -98,6 +99,7 @@ characters long; definitions can span several.
 | `field: ( size "name" -- )` | Create a text field |
 | `text-field ( field x y width -- entered? )` | Draw and edit it; true when Enter is pressed |
 | `field-text ( field -- text length )`, `clear-field` | What was typed |
+| `scrollbar ( variable lines visible x y height -- )` | For lists; sets the number of lines above the visible ones |
 | `progress ( n max x y width -- )` | A bar |
 | `ui-key`, `close-ui` | The key just typed, or 0; and closing from a program |
 
