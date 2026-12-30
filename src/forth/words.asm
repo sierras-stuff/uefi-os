@@ -45,6 +45,9 @@ TASK_COMPILING  equ 64
 TASK_LIST       equ 72
 TASK_ERROR_PLACE equ 80
 TASK_CHANGES    equ 88
+TASK_ALONE      equ 96
+TASK_LEAVES     equ 104
+TASK_LOADING    equ 112
 
 ; Offsets in struct framebuffer, boot.h
 FB_WIDTH        equ 8
@@ -76,17 +79,17 @@ __?SECT?__
 section .text
 
 ; State of the interpreter, see internal.h
-EXTERN task, display
+EXTERN task, main_task, display
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in the C files of this folder
-EXTERN check_interrupted, fail, throw, allot, align_here, comma
+EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
 EXTERN enter_wordlist, next_wordlist, word_exists
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
-EXTERN print, print_number, read_key, read_line, add_to_program
+EXTERN print, print_number, add_to_program
 
 ; Functions elsewhere in the kernel
-EXTERN input_interrupted, input_ready
+EXTERN input_ready
 EXTERN console_put, console_clear, console_capture
 EXTERN transcript_line, transcript_count
 EXTERN graphics_box, graphics_text, graphics_use_canvas
@@ -213,8 +216,9 @@ execute:
     call [rdi + WORD_CODE]
     jmp .check
 .next:
-    cmp byte [input_interrupted], 0
-    jne .interrupted
+    cmp byte [attention], 0
+    jne .attend
+.go:
     mov rdi, [rbx]
     add rbx, 8
     call [rdi + WORD_CODE]
@@ -233,9 +237,13 @@ execute:
     pop rbp
     pop rbx
     ret
-.interrupted:
-    call check_interrupted      ; normally does not return
-    jmp .check
+.attend:
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
+    call attend                 ; can take a while, or throw an error
+    jmp .go
 
 ; What the kinds of word do. C compares with these addresses.
 
@@ -746,7 +754,40 @@ CWORD "start-task", w_start_task
 CWORD "pause", w_pause
 CWORD "stop-task", w_stop_task
 CWORD "tasks", w_tasks
+CWORD "task-exists?", w_task_exists
 VALUE "this-task", this_task, task
+ADDRESS "first-task", first_task, main_task
+
+; Prevents switching until the definition that it is at the start of ends. For
+; that, it puts the address of ALONE_ENDS below everything that the definition
+; will put on the return stack, so EXIT gets there first.
+INNER "alone", alone, COMPILE_ONLY
+    mov rax, [task]
+    inc qword [rax + TASK_ALONE]
+    lea rax, [alone_ends]
+    rpush rax
+    ret
+END_CODE
+
+INNER "(alone-ends)", alone_ends, COMPILE_ONLY
+    mov rax, [task]
+    dec qword [rax + TASK_ALONE]
+    jnz .done
+    mov al, [turn_owed]
+    or [attention], al
+.done:
+    ret
+END_CODE
+
+[section .data]
+align 8
+alone_ends:
+    dq word_alone_ends, word_exit
+__?SECT?__
+
+; Variables that each task has for itself
+TASK_ADDRESS "leaves", leaves, TASK_LEAVES
+TASK_ADDRESS "loading", loading, TASK_LOADING
 
 ; ---- Compiling
 
@@ -877,9 +918,11 @@ END_CODE
 
 %macro SET_FLAG 3               ; name, label, flag
 CODE %1, %2
-    mov rax, [task]
-    mov rax, [rax + TASK_LIST]
-    mov rax, [rax + WORDLIST_LATEST]
+    mov r13, [task]
+    mov r13, [r13 + TASK_LIST]
+    mov rdi, r13
+    ccall claim_wordlist
+    mov rax, [r13 + WORDLIST_LATEST]
     or dword [rax + WORD_FLAGS], %3
     mov rax, [task]
     inc qword [rax + TASK_CHANGES]
@@ -1279,12 +1322,7 @@ CWORD "throw", w_throw
 
 ; ---- Input and output
 
-CODE "key", key
-    ccall read_key
-    movsx rax, al
-    dpush rax
-    ret
-END_CODE
+CWORD "key", w_key
 
 CODE "key?", key_question
     ccall input_ready
@@ -1293,13 +1331,7 @@ CODE "key?", key_question
     ret
 END_CODE
 
-CODE "accept", accept           ; address size -- length
-    dpop rsi
-    mov rdi, [rbp]
-    ccall read_line
-    mov [rbp], rax
-    ret
-END_CODE
+CWORD "accept", w_accept
 
 %macro print_char 1
     mov edi, %1
@@ -1477,23 +1509,7 @@ END_CODE
 
 ; ---- Hardware
 
-CODE "ms", ms
-    dpop r14
-    ccall uptime_ms
-    mov r13, rax
-.wait:
-    ccall uptime_ms
-    sub rax, r13
-    cmp rax, r14
-    jge .done
-    sti
-    hlt
-    ccall check_interrupted
-    jmp .wait
-.done:
-    ret
-END_CODE
-
+CWORD "ms", w_ms
 RESULT "uptime", uptime, uptime_ms
 
 CODE "port-c@", port_c_fetch

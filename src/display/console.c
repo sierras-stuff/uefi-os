@@ -22,6 +22,7 @@ enum {
 static struct framebuffer fb;
 static uint32_t columns, rows, column, row;
 static bool capturing = true;   /* The graphical desktop comes first. */
+static bool cursor_visible;
 
 /* What is on screen. Scrolling compares against this instead of reading the
  * framebuffer, which is very slow on real hardware. */
@@ -72,15 +73,27 @@ static void screen_put(char c)
     set_cell(row, column++, c);
 }
 
+static void draw_cursor(bool visible)
+{
+    if (!capturing && rows && column < columns)
+        draw_cell(row, column, visible);
+}
+
 void console_put(char c)
 {
     if (c == '\n')
         serial_put('\r');
     serial_put(c);
-    if (capturing)
+    if (capturing) {
         transcript_put(c);
-    else
-        screen_put(c);
+        return;
+    }
+    /* A task can print while another one waits for input. */
+    if (cursor_visible)
+        draw_cursor(false);
+    screen_put(c);
+    if (cursor_visible)
+        draw_cursor(true);
 }
 
 void console_capture(bool on)
@@ -134,8 +147,8 @@ void console_clear(void)
 
 void console_show_cursor(bool visible)
 {
-    if (!capturing && rows && column < columns)
-        draw_cell(row, column, visible);
+    cursor_visible = visible;
+    draw_cursor(visible);
 }
 
 void console_init(const struct framebuffer *framebuffer)

@@ -14,6 +14,7 @@ struct catcher {
     struct source_text source;
     struct wordlist *wordlist;
     ucell definition_changes;
+    cell alone;
 };
 static cell thrown;
 
@@ -26,7 +27,9 @@ _Noreturn void throw(cell code)
     forget_unfinished_definition(task);
     if (task == &main_task)     /* Others do not add to the program. */
         program_length = program_finished;
-    input_interrupted = false;
+    /* An error elsewhere does not answer a Ctrl-C for the first task. */
+    if (task == &main_task || code == THROW_INTERRUPTED)
+        input_interrupted = stop_running = false;
     cpu_set_fault_handler(on_fault);
 
     if (!task->catcher) {
@@ -85,7 +88,7 @@ _Noreturn void fail_name(const char *name, cell length, const char *message)
 
 void check_interrupted(void)
 {
-    if (input_interrupted) {
+    if (stop_running || (input_interrupted && task == &main_task)) {
         begin_error();
         kprintf("stopped\n");
         throw(THROW_INTERRUPTED);
@@ -159,7 +162,7 @@ WORD(w_catch)
         .previous = task->catcher,
         .sp = task->sp, .rp = task->rp, .ip = task->ip,
         .source = task->source, .wordlist = task->current_list,
-        .definition_changes = task->definition_changes,
+        .definition_changes = task->definition_changes, .alone = task->alone,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
@@ -178,6 +181,9 @@ WORD(w_catch)
         task->rp = self->rp;
         task->ip = self->ip;
         task->definition_changes = self->definition_changes;
+        task->alone = self->alone;
+        if (!task->alone && turn_owed)
+            attention = true;
         task->source = self->source;
         task->current_list = self->wordlist;
         push(thrown);

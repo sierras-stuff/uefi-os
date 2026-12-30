@@ -36,7 +36,7 @@ $3c6e9c value accent-colour
 : place   ( x y width height -- ) rect!  origin-x +to rx  origin-y +to ry ;
 
 : frame   ( colour x y width height -- ) \ an outline
-  rect!
+  alone rect!
   dup rx ry rw 1 box
   dup rx ry rh + 1- rw 1 box
   dup rx ry 1 rh box
@@ -44,7 +44,7 @@ $3c6e9c value accent-colour
 
 variable line-x  variable line-y
 : line    ( colour x1 y1 x2 y2 -- )
-  2swap line-y ! line-x !
+  alone 2swap line-y ! line-x !
   line-y @ - swap line-x @ - swap        \ colour dx dy
   2dup abs swap abs max                  \ colour dx dy steps
   1 max
@@ -111,7 +111,10 @@ false value ui-running
 : close-ui ( -- ) false to ui-running ;
 false value closed                       \ the x of a window was clicked
 
+\ Other tasks get no turn in the middle of a frame. That includes commands that
+\ the frame runs.
 : draw-ui ( -- )
+  alone
   0 to origin-x 0 to origin-y
   0 to current-window  top-so-far to top-window  0 to top-so-far
   desktop-colour 0 0 screen-width screen-height box
@@ -123,17 +126,26 @@ false value closed                       \ the x of a window was clicked
 \ times a second for interfaces that change by themselves. Esc closes it, except
 \ for the desktop.
 0 value desktop-word
-: ui-frame ( -- )
+: read-input ( -- )
+  alone
   key? if key else 0 then to ui-key
   read-mouse ui-key or if 2 to frames-due then
   uptime last-frame - 100 >= if frames-due 1 max to frames-due then
-  ui-key 27 = ui-word desktop-word <> and if close-ui then
+  ui-key 27 = ui-word desktop-word <> and if close-ui then ;
+: ui-frame ( -- )
+  read-input
   frames-due if
     -1 +to frames-due uptime to last-frame draw-ui
   else 1 ms then ;
 
+\ There is only one screen, and one set of these variables.
+: only-first-task ( -- )
+  this-task first-task <>
+  abort" only the first task can do this; use open-window" ;
+
 \ A program inside an interface can call this again, so put everything back.
 : run-ui ( xt -- )
+  only-first-task
   definition-changes @ >r  canvas? >r ui-running >r ui-word >r
   to ui-word
   true canvas true to ui-running false to mouse-down 1 to frames-due
@@ -228,7 +240,7 @@ false value closed                       \ the x of a window was clicked
 : field-text   ( field -- text length ) dup 3 cells + swap cell+ @ ;
 : clear-field  ( field -- ) cell+ 0 over ! 0 swap cell+ ! ;
 : set-field    ( text length field -- )
-  to field  field @ min
+  alone to field  field @ min
   dup field-length ! dup field-cursor !  field-start swap move ;
 
 : insert-char ( char -- )

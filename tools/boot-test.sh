@@ -40,6 +40,18 @@ type_tests() {
     printf '\003'
     printf 'cr ." and again"\n'
     wait_for '^and again' || return
+    # A task that lets no other one run is stopped as well.
+    printf ': hog alone begin again ;\n'"' hog start-task drop pause"'\n'
+    sleep 0.5
+    printf '\003'
+    printf 'cr ." the hog has gone"\n'
+    wait_for '^the hog has gone' || return
+    # From here on, a busy task is in the background. It must survive Ctrl-C.
+    printf "' spin start-task constant spinner\n spin\n"
+    sleep 0.5
+    printf '\003'
+    printf 'cr spinner task-exists? . ." is the background task"\n'
+    wait_for '^-1 is the background task' || return
     # Ctrl-C in the desktop does not end it.
     printf 'gui\n'
     printf 'cr ." the desktop answers"\n'
@@ -88,6 +100,8 @@ run() {
 
     wait_for '^starts with the desktop:-1' || fail "it did not start the desktop"
     wait_for '^and again' || fail "Ctrl-C did not stop machine code"
+    wait_for '^the hog has gone' || fail "Ctrl-C did not stop a greedy task"
+    wait_for '^-1 is the background task' || fail "Ctrl-C hit the wrong task"
     wait_for '^the desktop answers' || fail "the desktop did not answer"
     wait_for '^the desktop is still there:-1' || fail "Ctrl-C ended the desktop"
 

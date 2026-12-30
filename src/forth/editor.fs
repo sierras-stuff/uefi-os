@@ -82,7 +82,7 @@ false value ed-run-next                  \ run the text after drawing
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 
 : ed-open ( name length -- )
-  check-name
+  alone check-name
   2dup ed-name count text= if
     ed-changed if 2drop exit then
   else
@@ -119,9 +119,9 @@ false value ed-run-next                  \ run the text after drawing
 : ed-run ( -- )
   state @ if s" first finish the definition in the Forth window" say exit then
   ." running " ed-name count type cr
-  loading >r true to loading
+  loading @ >r true loading !
   ['] ed-evaluate catch-ui
-  r> to loading
+  r> loading !
   if show-error say-error else
     0 transcript nip if cr then s" finished" say
   then 2 to frames-due ;
@@ -232,11 +232,11 @@ create ed-title max-name 20 + allot
   in-desktop @ 0= if enter-desktop then ;
 
 : discard ( -- ) \ goes back to what is in the file
-  ed-name c@ 0= abort" there is nothing in the editor"
+  alone ed-name c@ 0= abort" there is nothing in the editor"
   false to ed-changed ed-name count ed-load ;
 
 : edit-as ( "name" -- ) \ continues with the same text under another name
-  parse-name check-name
+  alone parse-name check-name
   2dup file-exists? abort" that file exists already"
   ed-name place-text  -1 to ed-stamp  ed-touch ;
 

@@ -50,7 +50,7 @@ and the local APIC delivers them to the processor. A driver only needs <a href="
 <p>The local APIC also has a timer, but its speed is not documented anywhere the kernel can read.
 <a href="source/src/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> measures it for 10 ms against the ACPI timer, whose speed is fixed. After that it
 interrupts every millisecond, and <a href="source/src/platform/apic.c.html#timer_interrupt"><code>timer_interrupt</code></a> counts. <a href="source/src/platform/apic.c.html#uptime_ms"><code>uptime_ms</code></a> and <a href="source/src/platform/apic.c.html#sleep_ms"><code>sleep_ms</code></a>
-use the count, as do <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a>.</p>
+use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks. The words <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a> use the count, too.</p>
 
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.

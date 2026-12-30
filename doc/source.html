@@ -103,7 +103,7 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <p><a href="source/tools/boot-test.sh.html"><code>tools/boot-test.sh</code></a> boots the OS and types <a href="source/tests/forth.fs.html"><code>tests/forth.fs</code></a> into the serial port. A line such as
 <code>T{ 2 3 + -&gt; 5 }T</code> compares results. The script also looks for output that a comment announces with
 <code>\ expect:</code>, and fails on any error message that is not announced. Then it checks that Ctrl-C stops endless
-loops, and starts the OS a second time to see whether saved files are still there.</p>
+loops, but not a task in the background, and starts the OS a second time to see whether saved files are still there.</p>
 
 <h2>Keeping these pages right</h2>
 <p>The pages in <code>doc/</code> are written by hand. They link to code by the name of a definition, not by line number:</p>

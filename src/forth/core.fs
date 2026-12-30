@@ -17,9 +17,7 @@
 : [']     ' postpone literal ; immediate compile-only
 
 \ Counted loops. The LEAVEs of a loop form a linked list through their unfilled
-\ target cells, starting at the variable LEAVES.
-
-variable leaves
+\ target cells, starting at the variable LEAVES, which each task has for itself.
 
 : end-loop ( outer-leaves -- )
   begin leaves @ ?dup while dup @ leaves ! here swap ! repeat

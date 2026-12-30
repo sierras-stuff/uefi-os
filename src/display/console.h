@@ -23,7 +23,7 @@ void console_erase(void);
 
 void console_clear(void);
 
-/* Shows or hides a block at the current position. Hide it before printing. */
+/* Shows or hides a block at the current position. */
 void console_show_cursor(bool visible);
 
 /* Supports %c %s %d %u %x %p %%, the l modifier, and zero or space padding

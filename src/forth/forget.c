@@ -321,21 +321,19 @@ static void detach(struct wordlist *list)
 /* FORGET ( "name" -- ) */
 WORD(w_forget)
 {
-    struct word *entry = parse_word();
-
     check_not_defining();
+    /* Taking words out of lists could change the one before an unfinished one. */
+    wait_for_definitions(false);
+
+    struct word *entry = parse_word();
     if (entry->code != run_wordlist)
         fail_name(entry->name, entry->length, "is not a wordlist");
     struct wordlist *branch = (struct wordlist *)entry->body[0];
     if (is_inside(task->current_list, branch))
         fail_name(entry->name, entry->length, "is in use; leave it first");
-    for (const struct task *t = task->next; t != task; t = t->next) {
+    for (const struct task *t = task->next; t != task; t = t->next)
         if (is_inside(t->current_list, branch))
             fail_name(entry->name, entry->length, "is in use by another task");
-        /* Taking words out of lists could change the one before it. */
-        if (t->defining)
-            fail("another task is defining a word");
-    }
 
     unlink_word(entry);
     entry->previous = NULL;     /* It still is in memory that is searched. */

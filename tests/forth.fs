@@ -686,33 +686,32 @@ T{ busy-code -> 4 }T
 inside
 \ expect: error: inside is not defined
 
-\ Tasks take turns when they ask for it. Each has its own stacks and state.
+\ Tasks have their own stacks and state. A switch can happen between any two words,
+\ so these tests wait for what a task does, and do not count turns.
 create turns 20 allot  variable turn#
-: turn ( char -- ) turns turn# @ + c! 1 turn# +! ;
+: turn ( char -- ) alone turns turn# @ + c! 1 turn# +! ;
 : turns? ( text length -- flag ) turns turn# @ text= 0 turn# ! ;
+: finish ( task -- ) begin dup task-exists? while pause repeat drop ;
 : pinger 3 0 do 'a' turn pause loop ;
-: ponger 3 0 do 'b' turn pause loop ;
-' pinger start-task drop ' pinger start-task drop  \ This only warms up the page tables.
-: rounds 0 do pause loop ; 9 rounds 0 turn# !
+' pinger start-task ' pinger start-task finish finish  \ This only warms up the page tables.
+0 turn# !
 \ Free what the tests above have left, so that it does not happen later.
 wordlist empty end-wordlist forget empty
 pages-free constant pages-without
-T{ ' pinger start-task ' ponger start-task = pages-free pages-without < -> false true }T
-T{ 5 6 9 rounds s" ababab" turns? pages-free pages-without = -> 5 6 true true }T
+T{ ' pinger start-task ' pinger start-task 2dup = pages-free pages-without < 2swap finish finish -> false true }T
+T{ s" aaaaaa" turns? pages-free pages-without = -> true true }T
 variable seen
 : own-state depth base @ state @ source nip 16 base ! 1 2 3 pause 2drop drop base @ + + + + seen ! ;
-' own-state start-task drop
-T{ 7 8 pause base @ pause seen @ -> 7 8 10 26 }T
+T{ 7 8 ' own-state start-task finish base @ seen @ -> 7 8 10 26 }T
 \ CATCH in one task does not end another, nor get its errors.
 : thrower 5 throw ;
 : slow-thrower pause 6 throw ;
 : catcher ['] slow-thrower catch seen ! ;
-: catch-both ['] catcher start-task drop pause ['] thrower catch 4 rounds seen @ ;
+: catch-both ['] catcher start-task ['] thrower catch swap finish seen @ ;
 T{ catch-both -> 5 6 }T
 \ An error ends only the task that it happens in. The rest of the line goes on.
 : missing-item drop ;
-: run-all start-task drop 4 rounds ;
-: ending ( xt -- n ) run-all pages-free pages-without = ;
+: ending ( xt -- flag ) start-task finish pages-free pages-without = ;
 T{ ' missing-item ending -> true }T
 \ expect: error: stack underflow
 \ expect: the task has ended
@@ -728,57 +727,109 @@ T{ ' fills-kernel ending -> true }T
 T{ ' thrower ending -> true }T
 \ expect: error: nothing caught 5
 \ A task keeps running when the first one makes a mistake.
-' pinger start-task drop pause nonsense9
+' pinger start-task constant survivor nonsense9
 \ expect: error: nonsense9 is not defined
-T{ 5 rounds s" aaa" turns? -> true }T
+T{ survivor finish s" aaa" turns? -> true }T
 \ Machine code can pause, too.
 code pausing call pause call pause ret end-code
 : after-code pausing 'c' turn ;
-' after-code start-task drop
-T{ pause pause turn# @ pause s" c" turns? -> 0 true }T
+T{ ' after-code start-task finish s" c" turns? -> true }T
 \ Stopping tasks
 : endless-task begin pause again ;
-T{ ' endless-task start-task dup pause stop-task 3 rounds pages-free pages-without = nip -> true }T
+T{ ' endless-task start-task dup pause stop-task task-exists? pages-free pages-without = -> false true }T
 : stops-itself this-task stop-task 'x' turn ;
 T{ ' stops-itself ending turn# @ -> true 0 }T
-: stop-main [ this-task ] literal stop-task ; stop-main
+T{ this-task first-task = 0 task-exists? -> true false }T
+first-task stop-task
 \ expect: error: the first task cannot be stopped
 5 stop-task
 \ expect: error: there is no such task
-' endless-task start-task constant spinner pause
-tasks
-spinner stop-task
-\ Each task can work in a wordlist of its own, and define words there.
-: half-word s" wordlist apart : half 4 " evaluate pause s" ; : whole half ; export whole" evaluate pause ;
-' half-word start-task drop pause
-T{ : between 3 ; between -> 3 }T
+\ Tasks switch by themselves, between words and while waiting.
+variable beats
+: beating begin 1 beats +! again ;
+' beating start-task constant beater
+: sees-beat beats @ begin beats @ over <> until drop ;
+T{ sees-beat -> }T
+T{ beats @ 5 ms beats @ = -> false }T
+\ ALONE prevents that, until the definition ends in whatever way.
+: spend uptime 20 + begin uptime over > until drop ;
+: quiet alone beats @ spend beats @ = ;
+T{ quiet sees-beat -> true }T
+: nested alone beats @ quiet drop spend beats @ = ;
+T{ nested sees-beat -> true }T
+: quiet-waiting alone beats @ pause 5 ms beats @ = ;
+T{ quiet-waiting sees-beat -> true }T
+: leaves-early alone true if exit then ;
+T{ leaves-early sees-beat -> }T
+: fails-alone alone 7 throw ;
+T{ ' fails-alone catch sees-beat -> 7 }T
+fails-alone
+\ expect: error: nothing caught 7
+T{ sees-beat -> }T
+see fails-alone
+\ expect: : fails-alone alone 7 throw ;
+\ The desktop belongs to the first task.
+T{ ' ui-demo start-task finish -> }T
+\ expect: error: only the first task can do this; use open-window
+\ Files work while another task runs, and in several tasks at once.
+: writes s" from a task" s" task-file" write-file ;
+T{ ' writes start-task ' writes start-task finish finish s" task-file" read-file 2dup s" from a task" text= -rot free-file -> true }T
+delete task-file
+beater stop-task
+\ A task that is nearly always in ALONE still lets others run in between.
+: hogs alone spend ;
+: hogs-and-throws alone spend 1 throw ;
+: greedy begin hogs ['] hogs-and-throws catch drop again ;
+: ten-turns 10 0 do pause loop ;
+' greedy start-task constant glutton
+T{ uptime ten-turns uptime swap - 3000 < -> true }T
+glutton stop-task
+\ Each task can define words in a wordlist of its own. One list is not for two.
+variable stage  variable go
+: until-stage begin dup stage @ = until drop ;
+wordlist apart end-wordlist
+: half-word s" : half 4 5 0 do leave " evaluate 1 stage ! begin go @ until s" loop ; : whole half ;" evaluate ;
+apart ' half-word start-task forth constant worker
+1 until-stage
 apart create in-the-way
-\ expect: error: another task is defining a word in this wordlist
+\ expect: error: another task is adding words to this wordlist
+wordlist other-list end-wordlist
+\ FORGET waits for definitions to end, unless it cannot.
+: forgets-alone alone s" forget other-list" evaluate ; forgets-alone
+\ expect: error: another task is defining a word
+: between 5 0 do leave [ true go ! worker finish ] loop 3 ;
+T{ between apart whole forth -> 3 4 }T
+apart : more 5 ; end-wordlist
+: intruder s" create intruding" evaluate ;
+T{ ' intruder start-task finish -> }T
+\ expect: error: another task is adding words to this wordlist
+: sneaks s" public whole" evaluate ;
+T{ apart ' sneaks start-task forth finish -> }T
+\ expect: error: another task is adding words to this wordlist
+T{ apart ' endless-task start-task forth constant dweller -> }T
 forget apart
 \ expect: error: apart is in use by another task
-wordlist other-list end-wordlist
-forget other-list
-\ expect: error: another task is defining a word
-pause
-T{ whole pause -> 4 }T
-half
-\ expect: error: half is not defined
-forget other-list
+dweller stop-task
+: slow-word s" : slow 1 " evaluate 3 stage ! spend s" ;" evaluate ;
+T{ apart ' slow-word start-task forth 3 until-stage s" forget other-list" evaluate apart slow forth swap finish -> 1 }T
 forget apart
 \ A task that is stopped in a definition leaves nothing of it.
-: half-word2 s" : partial 4 " evaluate pause ;
-T{ here ' half-word2 start-task pause stop-task here = -> true }T
-partial
+wordlist unfinished end-wordlist
+: half-word2 s" : partial 4 " evaluate 2 stage ! begin pause again ;
+T{ unfinished here ' half-word2 start-task 2 until-stage stop-task here = forth -> true }T
+unfinished partial
 \ expect: error: partial is not defined
+forget unfinished
 \ Words that a task still needs are not freed.
 wordlist needed
 : helper 'n' turn ;
-: needs-helper pause helper pause helper ;
+: needs-helper begin go @ until helper ;
 end-wordlist
-needed ' needs-helper forth start-task drop pause
+false go !
+needed ' needs-helper forth start-task constant worker2 pause
 T{ pages-free forget needed pages-free swap - 200 > -> true }T
 overwrite
-T{ 3 rounds s" nn" turns? -> true }T
+T{ true go ! worker2 finish s" n" turns? -> true }T
 wordlist empty end-wordlist forget empty
 T{ pages-free pages-without = -> true }T
 

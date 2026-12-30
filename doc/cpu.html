@@ -71,9 +71,11 @@ stack.</li>
 therefore halts the kernel with a report of all registers, instead of repeating forever.</p>
 
 <h2>Ctrl-C</h2>
-<p>The Forth interpreter checks <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a> between words. Machine code that you wrote
+<p>Ctrl-C sets <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
+sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. The Forth interpreter checks between
+words. Machine code that you wrote
 does not check anything, so for that there is <a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each interrupt,
-<a href="source/src/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was your code and Ctrl-C was typed, it diverts to the same
+<a href="source/src/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was your code and it has to stop, it diverts to the same
 <code>on_fault</code>. Since the timer interrupts every millisecond, this works at once, unless the code has
 turned interrupts off.</p>
 

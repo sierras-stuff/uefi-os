@@ -34,26 +34,20 @@
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
 <h2>1. A desktop that keeps running</h2>
-<p>Today the desktop waits while a command runs, and shows its output only at the end. Then
-output would appear as it is printed, windows could be moved meanwhile, and a command that waits
-for a key would show its question.</p>
-<p>For this, a command has to run as a <a href="forth.html#tasks">task</a> of its own. Tasks exist, but they only switch
-when one of them uses <a href="words.html#pause"><code>pause</code></a>. Each can have a wordlist of its own, and a program that ends can be
-removed with all its words.</p>
+<p><a href="forth.html#tasks">Tasks</a> already run next to the desktop. But a command that you enter in the Forth window is still a
+part of the frame that is being drawn. So the desktop waits for it, together with all tasks, and shows its output only
+at the end. If the command ran in a task, output would appear as it is printed, windows could be moved meanwhile,
+and a command that waits for a key would show its question.</p>
 <ul>
-<li><strong>When to switch.</strong> Only between two words of a definition, where
-<a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> already looks for Ctrl-C, and while <a href="words.html#key"><code>key</code></a> or <a href="words.html#ms"><code>ms</code></a>
-waits. Then a task is never interrupted in the middle of a built-in word, and the drivers need no
-locks.</li>
-<li><strong>What is hard.</strong> Deciding which task gets the keys and Ctrl-C, which now stops the one
-that happens to run. Words in Forth that share variables, such as those of the desktop and of the files, would
-have to finish what they do before another task gets its turn.</li>
+<li><strong>Keys.</strong> The one who gets a key is now the first to look. The desktop has to receive all of them, and
+pass on those for a command that waits.</li>
+<li><strong>The first task is special.</strong> Its lines are the program, its errors lead back to the prompt, only it
+can run an interface, and Ctrl-C is for it. Some of that has to move to the task that runs commands.</li>
 <li><strong>What stays.</strong> A loop in machine code would still stop the desktop, until Ctrl-C.</li>
 </ul>
 <p>Steps that can each be tested:</p>
 <ol>
-<li>Switch by itself between words, and while waiting.</li>
-<li>Decide for each key and for Ctrl-C which task it is for.</li>
+<li>Decide for each key which task it is for.</li>
 <li>Run the commands of the Forth window in a task.</li>
 </ol>
 

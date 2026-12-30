@@ -1,14 +1,19 @@
 /* Tasks: several words that run in turns.
  *
- * A task only stops for another one when it asks for that with PAUSE, so nothing
- * here needs locks. Each has stacks of its own. What they share is mainly the
- * dictionary, where dictionary.c and forget.c refuse what would disturb the
- * unfinished definition of another task. */
+ * Every millisecond it is the turn of the next one, but only between two words of
+ * a definition. So a word in assembly or C is never interrupted by another task,
+ * and needs no locks. Words in Forth that share variables begin with ALONE, which
+ * prevents switching until they are done.
+ *
+ * Each task has stacks of its own. In the dictionary, which they share, only one
+ * at a time can add to a wordlist. */
 #include "cpu/cpu.h"
 #include "display/console.h"
+#include "drivers/input.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
+#include "platform/apic.h"
 
 enum {
     KERNEL_STACK_PAGES = 16,
@@ -17,6 +22,7 @@ enum {
     BOTH_STACKS_PAGES = 2 * (STACK_PAGES + 2),
     TASK_PAGES = 1 + KERNEL_STACK_PAGES + 2 + BOTH_STACKS_PAGES,
     SAVED_REGISTERS = 6,        /* by switch_stack */
+    PATIENCE_MS = 500,
 };
 
 /* entry.asm */
@@ -33,6 +39,27 @@ struct task *task = &main_task;
 /* This one has ended, but was still using its stack then. The next task frees
  * it. */
 static struct task *ended;
+
+volatile bool attention;
+
+bool turn_owed;
+
+volatile bool stop_running;
+
+/* Ctrl-C is for the first task, which has the prompt. Another one is stopped only
+ * if it does not let the first one run, as with a loop in machine code. */
+static void every_millisecond(void)
+{
+    static unsigned ignored;    /* for how long */
+
+    attention = true;
+    if (!input_interrupted || task == &main_task)
+        ignored = 0;
+    else
+        ignored++;
+    stop_running = input_interrupted &&
+                   (task == &main_task || ignored > PATIENCE_MS);
+}
 
 /* Sets up a stack at the start of some pages, and moves past it. */
 static uint8_t *make_stack(uint8_t **pages, cell size)
@@ -56,6 +83,7 @@ static void make_forth_stacks(struct task *t, uint8_t *pages)
 void tasks_init(void)
 {
     make_forth_stacks(&main_task, require_pages(BOTH_STACKS_PAGES));
+    timer_connect(every_millisecond);
 }
 
 static void free_task(struct task *t)
@@ -80,9 +108,51 @@ static void switch_to(struct task *next)
     if (next == old)
         return;
     task = next;
+    stop_running = turn_owed = false;   /* They were about the other one. */
     cpu_set_stack_guard(next->stack_guard);
     switch_stack(&old->kernel_sp, next->kernel_sp);
     free_ended();
+}
+
+/* The first task comes before all others if it has to react to Ctrl-C. */
+static struct task *next_task(void)
+{
+    return input_interrupted ? &main_task : task->next;
+}
+
+void attend(void)
+{
+    attention = false;
+    check_interrupted();
+    if (task->alone)
+        turn_owed = true;
+    else
+        switch_to(next_task());
+}
+
+void wait_turn(void)
+{
+    static unsigned turns;      /* in a row in which all of them waited */
+    unsigned count = 1;
+    bool all_wait = true;
+
+    if (task->alone || task->next == task) {
+        wait_for_interrupt();
+        return;
+    }
+    for (struct task *t = task->next; t != task; t = t->next) {
+        count++;
+        all_wait = all_wait && t->waiting;
+    }
+    /* Once all have looked in vain, only an interrupt can change something. */
+    turns = all_wait ? turns + 1 : 0;
+    if (turns >= count) {
+        turns = 0;
+        wait_for_interrupt();
+    }
+    task->waiting = true;
+    switch_to(next_task());
+    task->waiting = false;
 }
 
 static void take_out(struct task *t)
@@ -92,6 +162,9 @@ static void take_out(struct task *t)
     while (before->next != t)
         before = before->next;
     before->next = t->next;
+    for (struct wordlist *l = NULL; (l = next_wordlist(l));)
+        if (l->writer == t)
+            l->writer = NULL;
 }
 
 _Noreturn void end_task(void)
@@ -146,10 +219,40 @@ WORD(w_start_task)
     push((cell)t);
 }
 
-/* PAUSE ( -- ) gives each other task a turn. */
+/* PAUSE ( -- ) gives the others their turn now. */
 WORD(w_pause)
 {
-    switch_to(task->next);
+    if (!task->alone)
+        switch_to(next_task());
+}
+
+/* MS ( n -- ) */
+WORD(w_ms)
+{
+    cell duration = pop();
+    uint64_t start = uptime_ms();
+
+    while ((cell)(uptime_ms() - start) < duration) {
+        wait_turn();
+        check_interrupted();
+    }
+}
+
+static bool task_exists(const struct task *t)
+{
+    const struct task *other = task;
+
+    do
+        if (other == t)
+            return true;
+    while ((other = other->next) != task);
+    return false;
+}
+
+/* TASK-EXISTS? ( task -- flag ) */
+WORD(w_task_exists)
+{
+    push(-(cell)task_exists((struct task *)pop()));
 }
 
 /* STOP-TASK ( task -- ) */
@@ -162,14 +265,11 @@ WORD(w_stop_task)
     if (t == task)
         end_task();
     /* The address may be an old one, so look for it before using it. */
-    for (struct task *other = task->next; other != task; other = other->next)
-        if (other == t) {
-            forget_unfinished_definition(t);
-            take_out(t);
-            free_task(t);
-            return;
-        }
-    fail("there is no such task");
+    if (!task_exists(t))
+        fail("there is no such task");
+    forget_unfinished_definition(t);
+    take_out(t);
+    free_task(t);
 }
 
 /* TASKS ( -- ) shows them, in the order of their turns. */

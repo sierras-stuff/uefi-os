@@ -86,6 +86,8 @@ WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
 
 void add_to_program(const char *text, cell length)
 {
+    if (task != &main_task)
+        return;
     /* As an unsigned number, a negative length is too long as well. */
     if ((ucell)length > PROGRAM_PAGES * PAGE_SIZE - program_length)
         fail("the program is too long to be saved");
@@ -96,6 +98,11 @@ void add_to_program(const char *text, cell length)
 /* Runs a line from a prompt, and adds it to the program if it belongs there. */
 static void interpret_line(const char *line, cell length)
 {
+    if (task != &main_task) {   /* The program is what the user enters. */
+        evaluate(line, length);
+        return;
+    }
+
     ucell changes_before = task->definition_changes;
     bool was_compiling = task->compiling;
 
@@ -153,6 +160,7 @@ _Noreturn void restart(void)
     task->sp = task->stack_base;
     task->rp = task->return_base;
     task->ip = NULL;
+    task->alone = 0;
     /* The program does not have the failed line. */
     if (task->line_wordlist)
         task->current_list = task->line_wordlist;

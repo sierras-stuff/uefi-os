@@ -23,13 +23,13 @@ create apps max-apps cells allot
   false app-count 0 ?do over i app @ = or loop nip ;
 
 : open-window ( xt -- )
-  dup opened? if drop exit then
+  alone dup opened? if drop exit then
   app-count max-apps = if drop ." There are too many windows." cr exit then
   add-app ;
 
 \ Opens a window, or brings it to the top. That has to wait until all of them
 \ have been drawn.
-: show-window ( xt -- ) dup open-window to raise-word ;
+: show-window ( xt -- ) alone dup open-window to raise-word ;
 
 \ A window that causes an error is closed. Anything it leaves on the stack is
 \ removed, or the stack would soon be full.
@@ -180,6 +180,7 @@ window: forth-frame
 true value starting
 : enter-desktop ( -- )
   starting if exit then
+  only-first-task
   screen 0= abort" there is no screen"
   true in-desktop !  true to desktop-works  run-desktop ;
 

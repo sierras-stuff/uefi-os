@@ -13,6 +13,9 @@ void irq_connect(unsigned irq, void (*handler)(void));
 /* Tells the controller that the current interrupt has been dealt with. */
 void apic_end_interrupt(void);
 
+/* Calls `handler` every millisecond, with interrupts off. */
+void timer_connect(void (*handler)(void));
+
 /* Milliseconds since the timer started. */
 uint64_t uptime_ms(void);
 

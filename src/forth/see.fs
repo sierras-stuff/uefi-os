@@ -735,7 +735,7 @@ create code-map max-code 32 + allot
   0 to seen  0 to items-start  0 to items-end  0 to at
   0 to code-start  0 to code-end  0 to code-full-end ;
 
-: see ( "name" -- ) ' see-word clear-addresses cr see-text type cr ;
+: see ( "name" -- ) alone ' see-word clear-addresses cr see-text type cr ;
 
 public see-text see-word see
 forth

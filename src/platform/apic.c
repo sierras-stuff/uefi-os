@@ -65,6 +65,7 @@ struct madt_entry {
 
 static volatile uint32_t *lapic;    /* NULL when in x2APIC mode. */
 static volatile uint64_t milliseconds;
+static void (*timer_handler)(void);
 
 /* Finds an ACPI table that the kernel cannot do without. */
 static const void *require_table(const char *signature)
@@ -100,6 +101,13 @@ void apic_end_interrupt(void)
 static void timer_interrupt(void)
 {
     milliseconds++;
+    if (timer_handler)
+        timer_handler();
+}
+
+void timer_connect(void (*handler)(void))
+{
+    timer_handler = handler;
 }
 
 uint64_t uptime_ms(void)

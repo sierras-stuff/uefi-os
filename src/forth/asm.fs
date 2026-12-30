@@ -692,7 +692,7 @@ variable ins-name  variable ins-length
 
 \ Runs whenever there is source text while a definition is open.
 : assemble ( -- )
-  begin skip-blanks peek dup while
+  alone begin skip-blanks peek dup while
     case
       10 of 1 >in +! endof
       [char] ; of 10 parse 2drop endof
@@ -703,7 +703,7 @@ variable ins-name  variable ins-length
   repeat drop ;
 
 : code ( "name" -- )
-  0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at !
-  ['] assemble start-code ;
+  ['] assemble start-code                \ waits if another task is doing this
+  0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at ! ;
 
 public code

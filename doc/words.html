@@ -189,11 +189,14 @@
 <p><a href="using.html#tasks">Using the OS</a> shows an example, and <a href="forth.html#tasks">Forth</a> explains how they work.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="start-task"><td><a href="source/src/forth/words.asm.html#start-task"><code>start-task</code></a></td><td><code>xt -- task</code></td><td>Make a task that runs a word and then ends. It starts at the next <code>pause</code></td></tr>
-<tr id="pause"><td><a href="source/src/forth/words.asm.html#pause"><code>pause</code></a></td><td><code>--</code></td><td>Give each other task a turn</td></tr>
+<tr id="start-task"><td><a href="source/src/forth/words.asm.html#start-task"><code>start-task</code></a></td><td><code>xt -- task</code></td><td>Make a task that runs a word and then ends</td></tr>
+<tr id="pause"><td><a href="source/src/forth/words.asm.html#pause"><code>pause</code></a></td><td><code>--</code></td><td>Give the others their turn now. This also happens by itself, every millisecond and while a task waits</td></tr>
+<tr id="alone"><td><a href="source/src/forth/words.asm.html#alone"><code>alone</code></a></td><td><code>--</code></td><td>At the start of a definition: no other task runs until it ends</td></tr>
 <tr id="stop-task"><td><a href="source/src/forth/words.asm.html#stop-task"><code>stop-task</code></a></td><td><code>task --</code></td><td>End a task, which can be the one that is running, but not the first</td></tr>
 <tr id="tasks"><td><a href="source/src/forth/words.asm.html#tasks"><code>tasks</code></a></td><td><code>--</code></td><td>Show all tasks</td></tr>
 <tr id="this-task"><td><a href="source/src/forth/words.asm.html#this-task"><code>this-task</code></a></td><td><code>-- task</code></td><td>The one that is running</td></tr>
+<tr id="first-task"><td><a href="source/src/forth/words.asm.html#first-task"><code>first-task</code></a></td><td><code>-- task</code></td><td>The one with the prompt or the desktop</td></tr>
+<tr id="task-exists?"><td><a href="source/src/forth/words.asm.html#task-exists%3F"><code>task-exists?</code></a></td><td><code>task -- flag</code></td><td>Whether it has not ended yet</td></tr>
 </table>
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>
@@ -386,7 +389,8 @@
 <tr id="parse-name"><td><a href="source/src/forth/words.asm.html#parse-name"><code>parse-name</code></a></td><td><code>-- text length</code></td><td>Read the next word</td></tr>
 <tr id="branch"><td><a href="source/src/forth/words.asm.html#branch"><code>branch</code></a></td><td><code>--</code></td><td>Jump to the address in the next cell</td></tr>
 <tr id="0branch"><td><a href="source/src/forth/words.asm.html#0branch"><code>0branch</code></a></td><td><code>flag --</code></td><td>The same if the flag is 0</td></tr>
-<tr id="leaves"><td><a href="source/src/forth/core.fs.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop</td></tr>
+<tr id="leaves"><td><a href="source/src/forth/words.asm.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop. Each task has its own</td></tr>
+<tr id="loading"><td><a href="source/src/forth/words.asm.html#loading"><code>loading</code></a></td><td><code>-- address</code></td><td>A variable that is true while a file is loaded. Each task has its own</td></tr>
 <tr id="end-loop"><td><a href="source/src/forth/core.fs.html#end-loop"><code>end-loop</code></a></td><td><code>... --</code></td><td>Used by <code>loop</code> and <code>+loop</code></td></tr>
 <tr id="start-code"><td><a href="source/src/forth/words.asm.html#start-code"><code>start-code</code></a></td><td><code>xt "name" --</code></td><td>Start a word in machine code. The xt reads the source</td></tr>
 <tr id="finish-code"><td><a href="source/src/forth/words.asm.html#finish-code"><code>finish-code</code></a></td><td><code>address length --</code></td><td>End it with this code</td></tr>

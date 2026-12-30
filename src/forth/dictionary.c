@@ -38,20 +38,24 @@ static void open_code_area(bool open)
     code_area_open = open;
 }
 
-/* A definition has to stay in one piece, and if it fails, the list goes back to
- * what it was before. So meanwhile no other task can change the list. */
-static void check_not_defined_in(const struct wordlist *list)
+/* A list belongs to the task that has added to it, until that enters another one
+ * or ends. Otherwise the numbers of CREATE TABLE 1 , 2 , could end up between
+ * those of another task. */
+void claim_wordlist(struct wordlist *list)
 {
+    if (list->writer == task)
+        return;
     for (const struct task *t = task->next; t != task; t = t->next)
-        if (t->defining && t->current_list == list)
-            fail("another task is defining a word in this wordlist");
+        if (t == list->writer && t->current_list == list)
+            fail("another task is adding words to this wordlist");
+    list->writer = task;
 }
 
 void allot(cell size)
 {
     struct wordlist *list = task->current_list;
 
-    check_not_defined_in(list);
+    claim_wordlist(list);
     if (size > list->end - list->here)
         fail("dictionary full");
     if (size < list->start - list->here)
@@ -139,6 +143,24 @@ void check_not_defining(void)
 {
     if (task->defining)
         fail("already in a definition; end it with ;");
+}
+
+static bool others_define(bool only_code)
+{
+    for (const struct task *t = task->next; t != task; t = t->next)
+        if (only_code ? t->assembler != NULL : t->defining)
+            return true;
+    return false;
+}
+
+void wait_for_definitions(bool only_code)
+{
+    while (others_define(only_code)) {
+        if (task->alone)
+            fail("another task is defining a word");
+        wait_turn();
+        check_interrupted();
+    }
 }
 
 /* Reads a name and starts a word, which stays hidden until it is finished. */
@@ -230,10 +252,7 @@ void free_code_blocks(const struct wordlist *list)
 WORD(w_start_code)
 {
     check_not_defining();
-    /* The assembler has only one buffer. */
-    for (const struct task *t = task->next; t != task; t = t->next)
-        if (t->assembler)
-            fail("another task is using the assembler");
+    wait_for_definitions(true);     /* The assembler has only one buffer. */
     find_code_room();
     begin_definition(run_user);
     task->assembler = (struct word *)pop();
@@ -336,7 +355,7 @@ void dictionary_init(void)
     code_area = require_pages(CODE_PAGES);
     open_code_area(false);
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
-                           &input_interrupted);
+                           &stop_running);
 
     root_list.name = create_entry("forth", 5, &root_list);
 }
@@ -398,8 +417,8 @@ static void move_words(struct wordlist *to)
     const char *at = parse('\n', &length), *end = at + length;
 
     check_not_defining();
-    check_not_defined_in(task->current_list);
-    check_not_defined_in(to);
+    claim_wordlist(task->current_list);
+    claim_wordlist(to);
     for (;;) {
         while (at < end && (unsigned char)*at <= ' ')
             at++;

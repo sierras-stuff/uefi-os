@@ -69,6 +69,8 @@ the stack is removed.</li>
 <li><a href="source/src/forth/gui.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field. <a href="source/src/forth/gui.fs.html#run-line"><code>run-line</code></a> runs a line like the text prompt does, but
 keeps errors from reaching the desktop.</li>
 </ul>
+<p>Other <a href="forth.html#tasks">tasks</a> run only between two frames, while the desktop waits. What they print appears in the
+transcript.</p>
 <p>An error that does reach <a href="source/src/forth/gui.fs.html#run-desktop"><code>run-desktop</code></a>, or Ctrl-C, ends it, and the kernel starts it again
 (<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>). If the desktop cannot even be drawn once (<a href="source/src/forth/gui.fs.html#desktop-works"><code>desktop-works</code></a>), only the text prompt is left, so
 that a broken desktop does not make the computer useless.</p>

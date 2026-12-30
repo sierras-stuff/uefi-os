@@ -152,13 +152,28 @@ In any task but the first, <a href="source/src/forth/task.c.html#end_task"><code
 <p><a href="source/src/forth/task.c.html#w_start_task"><code>start-task</code></a> allocates a <a href="source/src/forth/internal.h.html#task"><code>struct task</code></a> together with two Forth stacks and a kernel
 stack, which C functions and machine code need. The first task is there from the start and has the prompt or the
 desktop. All tasks form a ring, in the order of their turns.</p>
-<p><a href="source/src/forth/task.c.html#w_pause"><code>pause</code></a> goes on with the next task in the ring. <a href="source/src/cpu/entry.asm.html#switch_stack"><code>switch_stack</code></a> saves the registers
-that C functions preserve on the old kernel stack, and takes those of the other task from the new one. So for each
-task, <code>pause</code> looks like a word that took some time. As nothing else switches, a task is never
-interrupted in the middle of something, and most of the system does not need to know about tasks.</p>
-<p>A definition is the exception, because a task can pause in the middle of one. Until it is finished, no other
-task can add words to that wordlist (<a href="source/src/forth/dictionary.c.html#check_not_defined_in"><code>check_not_defined_in</code></a>), <code>forget</code> anything, or use the
-assembler if that is in use.</p>
+<p>Every millisecond, the timer sets <a href="source/src/forth/task.c.html#attention"><code>attention</code></a>. <a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> looks at it between two words, and
+<a href="source/src/forth/task.c.html#attend"><code>attend</code></a> goes on with the next task in the ring. <a href="words.html#pause"><code>pause</code></a> does so at once. <a href="source/src/cpu/entry.asm.html#switch_stack"><code>switch_stack</code></a> saves the
+registers that C functions preserve on the old kernel stack, and takes those of the other task from the new one. So for
+each task, a switch looks like a word that took some time.</p>
+<p>A task that waits for a key or for time to pass calls <a href="source/src/forth/task.c.html#wait_turn"><code>wait_turn</code></a>. When all of them wait, that lets the
+processor sleep.</p>
+<h3>What tasks share</h3>
+<p>As a switch only happens between words, those in assembly and C need no locks. In Forth, anything can happen between
+two words. The words for files, windows and <code>see</code> use variables that exist once, so they begin with
+<a href="words.html#alone"><code>alone</code></a>. It counts up a number in the task, which prevents switching, and puts an address on the return stack.
+There, <code>exit</code> finds two words that count down again and return. <code>catch</code> restores the number, too. If the turn of the
+task was over meanwhile, the next one follows at once (<a href="source/src/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
+<p>A whole frame of the desktop is drawn like this, and with it run the commands of the Forth window. Only the first task
+can run an interface (<a href="source/src/forth/ui.fs.html#only-first-task"><code>only-first-task</code></a>).</p>
+<p>A wordlist belongs to the task that has added to it, until that enters another list or ends
+(<a href="source/src/forth/dictionary.c.html#claim_wordlist"><code>claim_wordlist</code></a>). Otherwise, data that two tasks put into the dictionary at the same time would be mixed. And
+<code>forget</code> waits while another task is in a definition, as does <code>code</code> while another one uses the
+assembler (<a href="source/src/forth/dictionary.c.html#wait_for_definitions"><code>wait_for_definitions</code></a>).</p>
+<h3>Ctrl-C</h3>
+<p><a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> decides whom it is for, and sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>. That is the first task, which
+gets the next turn. If the running one has not let go after half a second, it is stopped instead.</p>
+<h3>The end</h3>
 <p>A task that ends still needs its kernel stack to switch to the next one, so that one frees its memory
 (<a href="source/src/forth/task.c.html#free_ended"><code>free_ended</code></a>).</p>
 

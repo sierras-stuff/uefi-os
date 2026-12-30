@@ -26,7 +26,8 @@ create directory max-files entry-size * allot
   dup entry-start l@ swap entry-bytes l@ sectors + ;
 
 \ Every operation starts by reading the directory, so that a failed one cannot
-\ leave wrong information in memory.
+\ leave wrong information in memory. The words for everyone begin with ALONE, as
+\ other tasks use the same variables.
 : read-directory ( -- )
   disk-size 0= abort" there is no disk"
   directory max-files entry-size * 1 disk-read ;
@@ -70,6 +71,7 @@ variable place-start  variable place-size
 \ until the directory entry is replaced.
 0 value new-text  0 value new-bytes  0 value new-entry  0 value new-start
 : write-file ( text length name length -- )
+  alone
   check-name read-directory
   2dup find-entry ?dup 0= if free-entry then to new-entry
   2swap to new-bytes to new-text
@@ -88,18 +90,18 @@ variable place-start  variable place-size
   find-entry dup 0= abort" there is no file of that name" ;
 
 : file-exists? ( name length -- flag )
-  check-name read-directory find-entry 0<> ;
+  alone check-name read-directory find-entry 0<> ;
 
 \ Changes when the contents of the file do. -1 if there is no such file.
 : file-stamp ( name length -- n )
-  check-name read-directory
+  alone check-name read-directory
   find-entry dup if entry-check l@ else drop -1 then ;
 
 : file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
 
 \ Returns the contents in memory that FREE-FILE gives back.
 : read-file ( name length -- text length )
-  existing dup entry-bytes l@                  \ entry bytes
+  alone existing dup entry-bytes l@                  \ entry bytes
   dup file-pages pages dup 0= abort" there is not enough memory"
   swap                                         \ entry text bytes
   2dup 4 pick entry-start l@ disk-read
@@ -109,7 +111,7 @@ variable place-start  variable place-size
 : free-file ( text length -- ) file-pages free-pages ;
 
 : delete-file ( name length -- )
-  existing dup entry-size erase write-entry ;
+  alone existing dup entry-size erase write-entry ;
 
 \ Commands. PROGRAM-TEXT holds the lines entered so far that define something.
 
@@ -123,7 +125,7 @@ create current-file max-name 1+ allot    \ what the program was saved as
 : current? ( name length -- flag ) current-file count text= ;
 
 : files ( -- )
-  read-directory cr
+  alone read-directory cr
   max-files 0 do
     i entry c@ if
       i entry entry-bytes l@ 8 .r space i entry entry-name type cr
@@ -141,7 +143,7 @@ create current-file max-name 1+ allot    \ what the program was saved as
 
 \ Without a name, saves to the same file as before.
 : save ( "name" -- )
-  parse-name dup 0= if 2drop current-file count then check-name
+  alone parse-name dup 0= if 2drop current-file count then check-name
   program-text nip 0= abort" there is no program to save"
   2dup file-stamp dup -1 <> if
     >r 2dup current? 0=
@@ -159,18 +161,19 @@ create current-file max-name 1+ allot    \ what the program was saved as
 
 \ Files may load other files. Only the outermost becomes part of the program,
 \ because it contains the commands that load the others.
-false value loading
 : load-file ( name length -- )
   read-file 2dup >r >r
-  loading >r true to loading
+  loading @ >r true loading !
   ['] evaluate catch
-  r> to loading  r> r>                         \ code text length
-  2 pick 0= loading 0= and if 2dup add-to-program then
+  r> loading !  r> r>                         \ code text length
+  2 pick 0= loading @ 0= and if 2dup add-to-program then
   free-file throw ;
 
 false value all-saved                    \ before loading
 : load ( "name" -- )
-  parse-name check-name 2dup current!
+  parse-name check-name
+  this-task first-task <> if load-file exit then   \ not a part of the program
+  2dup current!
   program-changed? 0= to all-saved
   ['] load-file catch ?dup if 0 current-file c! throw then
   all-saved if program-text nip to saved-length then ;
@@ -179,7 +182,7 @@ false value all-saved                    \ before loading
 : run-startup ( -- )
   disk-size 0= if exit then
   s" startup" file-exists? 0= if exit then
-  true to loading s" startup" ['] load-file catch false to loading
+  true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;
 
 public write-file file-exists? read-file free-file delete-file files view

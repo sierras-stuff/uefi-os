@@ -52,6 +52,7 @@ struct wordlist {
     struct wordlist *parent, *first_child, *next_sibling;
     struct word *name;          /* The word that enters it */
     uint64_t freed[4];          /* A bit for each page that is not ours now */
+    struct task *writer;        /* The last to add to it, see claim_wordlist */
 };
 
 /* words.asm uses these. */
@@ -88,6 +89,8 @@ struct source_text {
     cell length, position;
 };
 
+enum { NUMBER_SIZE = 65 };      /* 64 digits in base 2, and a sign */
+
 /* Everything that belongs to one thread of work. What is not in here, such as the
  * dictionary, the program and the screen, is shared.
  *
@@ -103,6 +106,9 @@ struct task {
     struct wordlist *current_list;  /* New words go here. */
     const char *error_place;    /* Where in the source the last error was. */
     ucell definition_changes;   /* Counts what it changed in the dictionary. */
+    cell alone;                 /* Above 0, no other task gets a turn. */
+    cell leaves;                /* A variable of DO and LEAVE, see core.fs */
+    cell loading;               /* Whether a file is running, see files.fs */
 
     cell *stack_limit, *return_base, *return_limit;
     struct catcher *catcher;    /* The innermost CATCH, see errors.c */
@@ -115,7 +121,10 @@ struct task {
     uint8_t *here_before;
     cell *sp_before;
 
+    char number[NUMBER_SIZE];   /* The result of N>TEXT */
+
     struct word *word;          /* What it was started with */
+    bool waiting;               /* It only looks whether it can go on. */
     uint8_t *stack_guard, *stack_top;   /* The kernel stack */
     uint64_t *kernel_sp;        /* While it is not running */
     struct task *next;          /* They form a ring. */
@@ -134,6 +143,9 @@ _Static_assert(offsetof(struct task, compiling) == 64, "layout");
 _Static_assert(offsetof(struct task, current_list) == 72, "layout");
 _Static_assert(offsetof(struct task, error_place) == 80, "layout");
 _Static_assert(offsetof(struct task, definition_changes) == 88, "layout");
+_Static_assert(offsetof(struct task, alone) == 96, "layout");
+_Static_assert(offsetof(struct task, leaves) == 104, "layout");
+_Static_assert(offsetof(struct task, loading) == 112, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
@@ -174,7 +186,7 @@ _Noreturn void throw(cell code);
 /* These report an error, and throw. */
 _Noreturn void fail(const char *message);
 _Noreturn void fail_name(const char *name, cell length, const char *message);
-void check_interrupted(void);       /* Only if Ctrl-C was typed. */
+void check_interrupted(void);       /* Only if Ctrl-C was typed for this task. */
 
 /* Makes every CATCH that would go back to one list go back to another. */
 void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new);
@@ -195,6 +207,12 @@ extern struct wordlist root_list;
 enum { WORDLIST_PAGES = 256 };      /* Memory for each other list */
 
 void check_not_defining(void);
+
+/* Waits until no other task is in a definition, or in one of machine code. */
+void wait_for_definitions(bool only_code);
+
+/* Call before adding to a list. Only one task at a time can do that. */
+void claim_wordlist(struct wordlist *list);
 bool is_inside(const struct wordlist *list, const struct wordlist *branch);
 void unlink_word(const struct word *w);
 
@@ -215,6 +233,22 @@ void forget_unfinished_definition(struct task *t);
 void tasks_init(void);
 _Noreturn void end_task(void);  /* Ends the one that is running. */
 
+/* Lets others run while this task waits for something. Returns after a moment,
+ * so call it until that has happened. */
+void wait_turn(void);
+
+/* execute() looks at this between words, and then calls attend(). */
+extern volatile bool attention;
+void attend(void);
+
+/* Set if the turn of the running task was over during ALONE. The others get theirs
+ * right after that. If it waited for the next millisecond instead, a task that
+ * uses ALONE most of the time might never let them run. */
+extern bool turn_owed;
+
+/* Set while the running task has to stop because of Ctrl-C */
+extern volatile bool stop_running;
+
 /* ---- forget.c */
 
 /* Frees the forgotten words that nothing uses any more. */
@@ -231,7 +265,6 @@ struct word *parse_word(void);
 bool parse_number(const char *s, cell length, cell *value);
 void print(const char *text, cell length);
 void print_number(ucell value, bool negative, cell width);
-char read_key(void);
 cell read_line(char *line, cell size);
 
 #endif

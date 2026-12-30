@@ -128,7 +128,6 @@ bool parse_number(const char *s, cell length, cell *value)
 }
 
 /* Writes a number to the end of a buffer and returns where it starts. */
-enum { NUMBER_SIZE = 65 };      /* 64 digits in base 2, and a sign */
 static char *format_number(char *buffer, ucell value, bool negative)
 {
     char *at = buffer + NUMBER_SIZE;
@@ -161,12 +160,11 @@ void print_number(ucell value, bool negative, cell width)
 
 WORD(w_number_to_text)
 {
-    static char buffer[NUMBER_SIZE];
     cell a = pop();
-    char *start = format_number(buffer, a, a < 0);
+    char *start = format_number(task->number, a, a < 0);
 
     push((cell)start);
-    push(buffer + NUMBER_SIZE - start);
+    push(task->number + NUMBER_SIZE - start);
 }
 
 WORD(w_dot_s)
@@ -186,12 +184,25 @@ void print(const char *text, cell length)
         console_put(text[i]);
 }
 
-char read_key(void)
+/* Lets others run until there is something to read. Ctrl-C is only for the
+ * first task. */
+static void wait_for_input(void)
 {
-    char c = input_get();
+    while (task == &main_task ? !input_ready() && !input_interrupted
+                              : !input_ready() || input_interrupted) {
+        wait_turn();
+        if (task != &main_task)
+            check_interrupted();
+    }
+}
 
+/* KEY ( -- char ) */
+WORD(w_key)
+{
+    wait_for_input();
+    char c = input_get();
     check_interrupted();
-    return c;
+    push(c);
 }
 
 cell read_line(char *line, cell size)
@@ -200,6 +211,7 @@ cell read_line(char *line, cell size)
 
     for (;;) {
         console_show_cursor(true);
+        wait_for_input();
         char c = input_get();
         console_show_cursor(false);
         check_interrupted();
@@ -222,4 +234,12 @@ cell read_line(char *line, cell size)
             }
         }
     }
+}
+
+/* ACCEPT ( address size -- length ) */
+WORD(w_accept)
+{
+    cell size = pop();
+
+    push(read_line((char *)pop(), size));
 }
