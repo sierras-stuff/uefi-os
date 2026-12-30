@@ -152,9 +152,15 @@ end-code
 T{ 0 asm-prime 3 asm-prime 4 asm-prime -> 2 7 $34 }T
 code asm-table mov eax, [.data + 4]  dpush rax ret .data: dd 1, 0xabc end-code
 T{ asm-table -> $abc }T
+\ The built-in words are written the same way, so that code can call them.
+code asm-calls ( a b -- b*b+a ) call dup call *  call +  call dup  call . ret end-code
+T{ 2 5 asm-calls -> 27 }T
+T{ ' dup code-of 0> swap 0> -> true true }T
 \ Every register except the stack pointers may be changed.
-code asm-trash mov rbx, -1 mov r12, rbx mov r13, rbx mov r14, rbx mov r15, rbx mov rdi, rbx std ret end-code
+code asm-trash mov rbx, -1 mov r12, rbx mov rcx, rbx mov r13, rbx mov r14, rbx mov r15, rbx mov rdi, rbx std ret end-code
 T{ 1 asm-trash 2 -> 1 2 }T
+: asm-in-loop 3 0 do i asm-trash loop ;
+T{ asm-in-loop -> 0 1 2 }T
 T{ s" code asm-seven mov eax, 7 dpush rax ret end-code asm-seven" evaluate -> 7 }T
 T{ ' asm-square code-of nip ' asm-square code-of drop c@ -> 21 $48 }T
 \ Names of instructions mean the same as before in Forth.
@@ -175,8 +181,8 @@ code asm-bad frob rax
 \ expect: error: frob is not an instruction
 code asm-bad again: ret
 \ expect: error: again: is not a label; labels start with a dot
-code asm-bad mov rax, dup
-\ expect: error: dup cannot be used as an operand
+code asm-bad mov rax, space
+\ expect: error: space cannot be used as an operand
 code asm-bad mov rax,
 \ expect: error: an operand is missing
 code asm-bad add al, 256
@@ -193,7 +199,9 @@ code asm-bad ret rax
 \ expect: error: rax is not an instruction
 asm-bad
 \ expect: error: asm-bad is not defined
-' dup code-of
+code asm-bad call exit
+\ expect: error: exit cannot be used as an operand
+' space code-of
 \ expect: error: that word is not written in assembly
 \ Mistakes while it runs
 code asm-null xor eax, eax mov rax, [rax] ret end-code

@@ -107,7 +107,9 @@ end-code
 - End with `ret`, with `rsp` as it was. All other registers are free to use.
 - The names of constants and `value`s stand for their value at that moment, and
   those of variables for their address: `inc qword [count]`. `call` and `jmp`
-  accept labels and other words in assembly, but not words written in Forth.
+  accept labels and other words in assembly. Those include most built-in words:
+  `call dup` and `call .` work. Words written in Forth do not, and neither do
+  words that only work inside a definition, such as `i` and `>r`.
 - `db`, `dw`, `dd` and `dq` put data in the code. It is read-only. Get its
   address with `lea rax, [.name]`.
 - Several instructions can share a line. `;` and `\` start a comment.
@@ -136,9 +138,12 @@ These words reach the system itself:
 | `disk-read`, `disk-write ( address bytes sector -- )`, `disk-size ( -- sectors )` | The disk, below the level of files. Overwriting sectors 0 to 16 loses all files |
 | `shutdown`, `reboot` | Turn off or restart the computer. If something is not saved, you have to repeat the command |
 
-The core is `src/forth/forth.c`. The rest of the language, including `if` and
-`do`, is written in Forth in `src/forth/core.fs`, which runs at every start.
-Words you add there become part of the OS.
+The built-in words are assembly too, in `src/forth/words.asm`, together with the
+inner interpreter that runs definitions. `src/forth/forth.c` has the outer
+interpreter, which reads text, and a few words such as `:` and `catch`. The rest
+of the language, including `if` and `do`, is written in Forth in
+`src/forth/core.fs`, which runs at every start. Words you add there become part
+of the OS.
 
 ## Graphics
 

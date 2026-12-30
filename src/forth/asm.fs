@@ -667,8 +667,3 @@ variable ins-name  variable ins-length
 : code ( "name" -- )
   0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at !
   ['] assemble start-code ;
-
-\ The machine code of a word, for example for DUMP
-: code-of ( xt -- address length )
-  dup code? 0= abort" that word is not written in assembly"
-  >body dup @ swap cell+ @ ;

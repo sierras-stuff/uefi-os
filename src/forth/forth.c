@@ -1,31 +1,30 @@
 /* The Forth system: an indirect threaded interpreter.
  *
- * Every word has a struct word, whose `code` function carries it out. The body
- * of a word defined in Forth is a list of pointers to other words, which
- * execute() steps through. The address of a struct word is what Forth calls
- * an execution token.
+ * Every word has a struct word, whose `code` is the address of machine code that
+ * carries it out. The body of a word defined in Forth is a list of pointers to
+ * other words, which execute() steps through. The address of a struct word is
+ * what Forth calls an execution token.
+ *
+ * words.asm has execute() and nearly all of the built-in words. This file has
+ * the parts they share: the dictionary, reading source text, and errors. It also
+ * has the outer interpreter, and the few words that consist mostly of these. The
+ * rest of the language is in core.fs.
  *
  * Words and data that the user defines go in the dictionary, which only grows.
- * The rest of the language is in core.fs.
- *
- * Words defined in assembly run machine code from a separate area, because
- * memory is never both writable and executable. asm.fs is the assembler. */
+ * Machine code from the assembler, asm.fs, goes in a separate area, because
+ * memory is never both writable and executable. */
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "display/graphics.h"
-#include "display/transcript.h"
-#include "drivers/disk.h"
 #include "drivers/input.h"
-#include "drivers/mouse.h"
 #include "forth/forth.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
-#include "platform/acpi.h"
-#include "platform/apic.h"
 
 typedef int64_t cell;
 typedef uint64_t ucell;
@@ -34,17 +33,30 @@ enum {
     IMMEDIATE = 1,              /* Runs even while compiling. */
     COMPILE_ONLY = 2,           /* Makes no sense outside a definition. */
     HIDDEN = 4,                 /* Still being defined. */
+    IS_CODE = 8,                /* Other machine code can call it. */
 };
 
 struct word {
     struct word *previous;
-    void (*code)(struct word *self);
-    cell *does;                 /* The code after DOES>, if any. */
+    const void *code;
+    union {
+        cell *does;             /* The definition after DOES>, if any */
+        cell code_length;       /* If IS_CODE */
+        void (*function)(void); /* For a word in C */
+    };
     const char *name;
     uint32_t length;
     uint32_t flags;
     cell body[];
 };
+/* words.asm uses these. */
+_Static_assert(offsetof(struct word, code) == 8, "layout");
+_Static_assert(offsetof(struct word, does) == 16, "layout");
+_Static_assert(offsetof(struct word, flags) == 36, "layout");
+_Static_assert(offsetof(struct word, body) == 40, "layout");
+_Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
+_Static_assert(offsetof(struct framebuffer, height) == 12, "layout");
+_Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
 
 enum {
     STACK_PAGES = 4,
@@ -55,33 +67,62 @@ enum {
     LINE_SIZE = 256,
 };
 
-/* call.asm. Runs machine code with the given data stack, and returns what the
- * stack pointer is afterwards. */
-cell *call_code(const void *code, cell *sp);
+/* words.asm */
+void execute(struct word *w);
+bool same_text(const char *a, cell length_a, const char *b, cell length_b);
+extern const uint8_t run_definition[], run_constant[], run_created[],
+                     run_user[];
+extern struct word word_exit, word_literal_run, word_string_run;
+extern struct word *const last_built_in;
+
+/* Used by words.asm */
+_Noreturn void throw(cell code);
+_Noreturn void fail(const char *message);
+void print(const char *text, cell length);
+void check_interrupted(void);
+void allot(cell size);
+void align_here(void);
+void comma(cell value);
+struct word *find(const char *name, cell length);
+const char *parse(char delimiter, cell *length);
+const char *parse_name(cell *length);
+struct word *parse_word(void);
+bool parse_number(const char *s, cell length, cell *value);
+void print_number(ucell value, bool negative, cell width);
+char read_key(void);
+cell read_line(char *line, cell size);
+void add_to_program(const char *text, cell length);
+void create_parsed(const void *code);
 
 /* core.asm */
 extern const char core_start[], core_end[];
 
-static const struct framebuffer *display;
+/* What is not static here is used by words.asm. */
+const struct framebuffer *display;
 
-static struct word *latest;
-static uint8_t *dictionary, *dictionary_end, *here;
-static uint8_t *code_area, *code_here;      /* Machine code */
+struct word *latest;
+uint8_t *dictionary_end, *here;
+static uint8_t *dictionary;
+uint8_t *code_here;             /* in the area for machine code */
+static uint8_t *code_area;
 
 /* Both stacks grow down, between unmapped pages. Running off either end causes
  * a page fault, so that no word needs to check. */
-static cell *stack_limit, *stack_base, *sp;
-static cell *return_limit, *return_base, *rp;
+cell *stack_base;
+static cell *stack_limit, *return_limit, *return_base;
 
-static cell **ip;               /* The next cell to run in a definition. */
+/* NASM knows sp and ip as registers, so these have other names there. While
+ * words.asm runs, it has them in registers. */
+cell *sp __asm__("forth_sp"), *rp __asm__("forth_rp");
+cell **ip __asm__("forth_ip");  /* The next cell to run in a definition. */
 
-static cell compiling;          /* STATE */
-static cell base = 10;
+cell compiling;                 /* STATE */
+cell base = 10;
 static struct word *assembler;  /* If set, reads the source instead of us. */
 
 /* The text being interpreted */
-static const char *source;
-static cell source_length, source_position;
+const char *source;
+cell source_length, source_position;
 
 /* Between : and ; and what to go back to if the definition fails */
 static bool defining;
@@ -91,10 +132,10 @@ static cell *sp_before;
 
 /* The program: every line entered at a prompt that defined something. Lines of
  * a definition count only once it is finished. */
-static char *program;
-static cell program_length, program_finished;
-static ucell definition_changes;    /* Counts additions to the dictionary. */
-static bool line_is_in_program;     /* LOAD has already added it. */
+char *program;
+cell program_length, program_finished;
+ucell definition_changes;           /* Counts additions to the dictionary. */
+bool line_is_in_program;            /* LOAD has already added it. */
 
 /* ---- Stacks. The accesses are volatile so that each one really happens, and
  * can fault, before the stack pointer is used again. */
@@ -107,16 +148,6 @@ static inline void push(cell value)
 static inline cell pop(void)
 {
     return *(volatile cell *)sp++;
-}
-
-static inline void rpush(cell value)
-{
-    *(volatile cell *)--rp = value;
-}
-
-static inline cell rpop(void)
-{
-    return *(volatile cell *)rp++;
 }
 
 /* ---- Errors */
@@ -133,7 +164,7 @@ struct catcher {
 };
 static struct catcher *catcher;
 static cell thrown;
-static const char *error_place;     /* Where in the source it happened. */
+const char *error_place;            /* Where in the source it happened. */
 
 static _Noreturn void on_fault(const struct fault *fault);
 static _Noreturn void restart(void);
@@ -150,7 +181,7 @@ static void forget_unfinished_definition(void)
 }
 
 /* Returns to the innermost CATCH, or to the prompt if there is none. */
-static _Noreturn void throw(cell code)
+_Noreturn void throw(cell code)
 {
     forget_unfinished_definition();
     program_length = program_finished;
@@ -185,14 +216,14 @@ static void begin_error(void)
 
 enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
 
-static _Noreturn void fail(const char *message)
+_Noreturn void fail(const char *message)
 {
     begin_error();
     kprintf("error: %s\n", message);
     throw(THROW_ERROR);
 }
 
-static void print(const char *text, cell length)
+void print(const char *text, cell length)
 {
     for (cell i = 0; i < length; i++)
         console_put(text[i]);
@@ -208,7 +239,7 @@ static _Noreturn void fail_name(const char *name, cell length,
     throw(THROW_ERROR);
 }
 
-static void check_interrupted(void)
+void check_interrupted(void)
 {
     if (input_interrupted) {
         begin_error();
@@ -250,7 +281,7 @@ static _Noreturn void on_fault(const struct fault *fault)
 
 /* ---- Dictionary */
 
-static void allot(cell size)
+void allot(cell size)
 {
     if (size > dictionary_end - here)
         fail("dictionary full");
@@ -260,12 +291,12 @@ static void allot(cell size)
     definition_changes++;
 }
 
-static void align_here(void)
+void align_here(void)
 {
     allot(-(ucell)here % sizeof(cell));
 }
 
-static void comma(cell value)
+void comma(cell value)
 {
     cell *at = (cell *)here;
 
@@ -273,8 +304,7 @@ static void comma(cell value)
     *at = value;
 }
 
-static struct word *create(const char *name, cell length,
-                           void (*code)(struct word *))
+static struct word *create(const char *name, cell length, const void *code)
 {
     if (!length)
         fail("a name is missing");
@@ -286,7 +316,8 @@ static struct word *create(const char *name, cell length,
 
     struct word *w = (struct word *)here;
     allot(sizeof(*w));
-    *w = (struct word){ latest, code, NULL, copy, length, 0 };
+    *w = (struct word){ .previous = latest, .code = code, .name = copy,
+                        .length = length };
     latest = w;
     return w;
 }
@@ -296,18 +327,7 @@ static char lower(char c)
     return c >= 'A' && c <= 'Z' ? c + 32 : c;
 }
 
-static bool same_text(const char *a, cell length_a,
-                      const char *b, cell length_b)
-{
-    if (length_a != length_b)
-        return false;
-    for (cell i = 0; i < length_a; i++)
-        if (lower(a[i]) != lower(b[i]))
-            return false;
-    return true;
-}
-
-static struct word *find(const char *name, cell length)
+struct word *find(const char *name, cell length)
 {
     for (struct word *w = latest; w; w = w->previous)
         if (!(w->flags & HIDDEN) &&
@@ -324,7 +344,7 @@ static bool at_end(void)
 }
 
 /* Returns the text up to a delimiter, and moves past the delimiter. */
-static const char *parse(char delimiter, cell *length)
+const char *parse(char delimiter, cell *length)
 {
     const char *start = source + source_position;
 
@@ -344,7 +364,7 @@ static bool is_space(char c)
 }
 
 /* Returns the next word of the text. The length is 0 at the end. */
-static const char *parse_name(cell *length)
+const char *parse_name(cell *length)
 {
     while (!at_end() && is_space(source[source_position]))
         source_position++;
@@ -360,7 +380,7 @@ static const char *parse_name(cell *length)
     return start;
 }
 
-static struct word *parse_word(void)
+struct word *parse_word(void)
 {
     cell length;
     const char *name = parse_name(&length);
@@ -375,7 +395,7 @@ static struct word *parse_word(void)
 
 /* ---- Numbers */
 
-static bool parse_number(const char *s, cell length, cell *value)
+bool parse_number(const char *s, cell length, cell *value)
 {
     ucell radix = base, result = 0;
     bool negative = false;
@@ -432,7 +452,7 @@ static char *format_number(char *buffer, ucell value, bool negative)
     return at;
 }
 
-static void print_number(ucell value, bool negative, cell width)
+void print_number(ucell value, bool negative, cell width)
 {
     char buffer[NUMBER_SIZE];
     char *start = format_number(buffer, value, negative);
@@ -443,165 +463,17 @@ static void print_number(ucell value, bool negative, cell width)
     print(start, length);
 }
 
-/* ---- Inner interpreter: how the kinds of word run */
-
-static void run_definition(struct word *self)
-{
-    rpush((cell)ip);
-    ip = (cell **)self->body;
-}
-
-static void run_constant(struct word *self)
-{
-    push(self->body[0]);
-}
-
-static void run_created(struct word *self)
-{
-    push((cell)self->body);
-}
-
-static void run_does(struct word *self)
-{
-    push((cell)self->body);
-    rpush((cell)ip);
-    ip = (cell **)self->does;
-}
-
-/* The body has the address of the machine code, and its length. */
-static void run_code(struct word *self)
-{
-    sp = call_code((void *)self->body[0], sp);
-}
-
-/* Runs a word to completion. A definition saves the NULL in `ip` as its return
- * address, so `ip` becomes NULL again when it is done. */
-static void execute(struct word *w)
-{
-    cell **saved = ip;
-
-    ip = NULL;
-    w->code(w);
-    while (ip) {
-        check_interrupted();
-        w = (struct word *)*ip++;
-        w->code(w);
-    }
-    ip = saved;
-}
-
-/* ---- Words written in C. WORD(x) defines the function for a word; the table
- * further down gives it a name. */
-
-#define WORD(id) static void id(struct word *self __attribute__((unused)))
-#define BINARY(id, result) \
-    WORD(id) { cell b = pop(), a = pop(); push(result); }
-#define UNARY(id, result) WORD(id) { cell a = pop(); push(result); }
-
-/* Stack */
-WORD(w_dup)    { cell a = pop(); push(a); push(a); }
-WORD(w_drop)   { pop(); }
-WORD(w_swap)   { cell b = pop(), a = pop(); push(b); push(a); }
-WORD(w_over)   { cell b = pop(), a = pop(); push(a); push(b); push(a); }
-WORD(w_nip)    { cell b = pop(); pop(); push(b); }
-WORD(w_rot)    { cell c = pop(), b = pop(), a = pop();
-                 push(b); push(c); push(a); }
-WORD(w_minus_rot) { cell c = pop(), b = pop(), a = pop();
-                    push(c); push(a); push(b); }
-WORD(w_2dup)   { cell b = pop(), a = pop();
-                 push(a); push(b); push(a); push(b); }
-WORD(w_2drop)  { pop(); pop(); }
-WORD(w_question_dup) { cell a = pop(); push(a); if (a) push(a); }
-WORD(w_pick)   { ucell n = pop(); push(((volatile cell *)sp)[n]); }
-WORD(w_depth)  { push(stack_base - sp); }
-WORD(w_to_r)   { rpush(pop()); }
-WORD(w_r_from) { push(rpop()); }
-WORD(w_r_fetch) { cell a = rpop(); rpush(a); push(a); }
-
-/* Arithmetic. Division rounds towards zero. */
-BINARY(w_add, a + b)
-BINARY(w_subtract, a - b)
-BINARY(w_multiply, a * b)
-BINARY(w_divide, a / b)
-BINARY(w_mod, a % b)
-BINARY(w_u_divide, (ucell)a / (ucell)b)
-BINARY(w_u_mod, (ucell)a % (ucell)b)
-UNARY(w_negate, -a)
-BINARY(w_and, a & b)
-BINARY(w_or, a | b)
-BINARY(w_xor, a ^ b)
-UNARY(w_invert, ~a)
-BINARY(w_lshift, (ucell)b > 63 ? 0 : (cell)((ucell)a << b))
-BINARY(w_rshift, (ucell)b > 63 ? 0 : (cell)((ucell)a >> b))
-UNARY(w_2_slash, a >> 1)
-
-/* a * b / c with a 128-bit product. The CPU raises a divide error if the
- * quotient does not fit. */
-WORD(w_star_slash_mod)
-{
-    cell c = pop(), b = pop(), a = pop(), high;
-
-    __asm__ volatile("imulq %3; idivq %4"
-                     : "=a"(a), "=&d"(high) : "0"(a), "r"(b), "r"(c) : "cc");
-    push(high);
-    push(a);
-}
-
-/* Comparison. True is -1, so that the bitwise words also work on flags. */
-BINARY(w_equal, -(a == b))
-BINARY(w_not_equal, -(a != b))
-BINARY(w_less, -(a < b))
-BINARY(w_greater, -(a > b))
-BINARY(w_u_less, -((ucell)a < (ucell)b))
-BINARY(w_u_greater, -((ucell)a > (ucell)b))
-UNARY(w_zero_equal, -(a == 0))
-UNARY(w_zero_less, -(a < 0))
-
-/* Memory */
-#define FETCH(id, type) UNARY(id, *(volatile type *)a)
-#define STORE(id, type) \
-    WORD(id) { cell a = pop(), v = pop(); *(volatile type *)a = v; }
-FETCH(w_fetch, cell)
-FETCH(w_l_fetch, uint32_t)
-FETCH(w_w_fetch, uint16_t)
-FETCH(w_c_fetch, uint8_t)
-STORE(w_store, cell)
-STORE(w_l_store, uint32_t)
-STORE(w_w_store, uint16_t)
-STORE(w_c_store, uint8_t)
-WORD(w_plus_store) { cell a = pop(), n = pop(); *(volatile cell *)a += n; }
-WORD(w_move)
-{
-    cell n = pop(), to = pop(), from = pop();
-    if (n > 0)
-        memmove((void *)to, (void *)from, n);
-}
-WORD(w_fill)
-{
-    cell c = pop(), n = pop(), a = pop();
-    if (n > 0)
-        memset((void *)a, c, n);
-}
-
-/* Dictionary */
-WORD(w_here)   { push((cell)here); }
-WORD(w_allot)  { allot(pop()); }
-WORD(w_align)  { align_here(); }
-WORD(w_comma)  { comma(pop()); }
-WORD(w_c_comma) { cell c = pop(); uint8_t *at = here; allot(1); *at = c; }
-WORD(w_unused) { push(dictionary_end - here); }
-UNARY(w_to_body, (cell)((struct word *)a)->body)
-
-static void create_parsed(void (*code)(struct word *))
+void create_parsed(const void *code)
 {
     cell length;
     const char *name = parse_name(&length);
 
     create(name, length, code);
 }
-WORD(w_create)   { create_parsed(run_created); }
-WORD(w_variable) { create_parsed(run_created); comma(0); }
-WORD(w_constant) { cell v = pop(); create_parsed(run_constant); comma(v); }
+
+/* ---- Words written in C. They use push() and pop(). words.asm lists them. */
+
+#define WORD(id) void id(void); void id(void)
 
 WORD(w_words)
 {
@@ -613,29 +485,6 @@ WORD(w_words)
         print(w->name, w->length);
         console_put(' ');
     }
-}
-
-/* Compiling */
-static struct word *primitive(void (*code)(struct word *));
-
-static void compile(void (*code)(struct word *))
-{
-    comma((cell)primitive(code));
-}
-
-WORD(w_exit)   { ip = (cell **)rpop(); }
-WORD(w_literal_run) { push((cell)*ip++); }
-WORD(w_branch) { ip = (cell **)*ip; }
-WORD(w_zero_branch) { if (pop()) ip++; else ip = (cell **)*ip; }
-WORD(w_execute) { struct word *w = (struct word *)pop(); w->code(w); }
-WORD(w_compile_comma) { comma(pop()); }
-
-WORD(w_literal)
-{
-    cell value = pop();
-
-    compile(w_literal_run);
-    comma(value);
 }
 
 WORD(w_colon)
@@ -657,7 +506,7 @@ WORD(w_semicolon)
         fail("there is no definition to end");
     if (sp != sp_before)
         fail("unfinished IF, DO, BEGIN or similar in this definition");
-    compile(w_exit);
+    comma((cell)&word_exit);
     latest->flags &= ~HIDDEN;
     defining = false;
     compiling = false;
@@ -674,7 +523,7 @@ WORD(w_start_code)
     here_before = here;
     latest_before = latest;
     defining = true;
-    create_parsed(run_code);
+    create_parsed(run_user);
     latest->flags |= HIDDEN;
     compiling = true;
     assembler = w;
@@ -695,13 +544,13 @@ WORD(w_finish_code)
         fail("there is no room for more machine code");
 
     comma((cell)code_here);
-    comma(length);
-
     set_executable(code_area, CODE_PAGES, false);
     memcpy(code_here, code, length);
     memcpy(code_here + length, trap, sizeof(trap));
     set_executable(code_area, CODE_PAGES, true);
 
+    latest->code_length = length;
+    latest->flags |= IS_CODE;
     code_here += length + sizeof(trap);
     code_here += -(ucell)code_here % CODE_ALIGNMENT;
     latest->flags &= ~HIDDEN;
@@ -709,113 +558,15 @@ WORD(w_finish_code)
     compiling = false;
     assembler = NULL;
 }
-WORD(w_code_origin) { push((cell)code_here); }
-UNARY(w_is_code, -(cell)(((struct word *)a)->code == run_code))
 
-WORD(w_does_run)
-{
-    latest->code = run_does;
-    latest->does = (cell *)ip;
-    ip = (cell **)rpop();
-}
-WORD(w_does)      { compile(w_does_run); }
-WORD(w_immediate) { latest->flags |= IMMEDIATE;
-                    definition_changes++; }
-WORD(w_compile_only) { latest->flags |= COMPILE_ONLY;
-                       definition_changes++; }
-WORD(w_left_bracket)  { compiling = false; }
-WORD(w_right_bracket) { compiling = true; }
-WORD(w_recurse)   { comma((cell)latest); }
-WORD(w_tick)      { push((cell)parse_word()); }
-
-WORD(w_postpone)
-{
-    struct word *w = parse_word();
-
-    if (w->flags & IMMEDIATE) {
-        comma((cell)w);
-    } else {
-        compile(w_literal_run);
-        comma((cell)w);
-        compile(w_compile_comma);
-    }
-}
-
-/* Counted loops keep the limit and the index on the return stack. */
-WORD(w_do)
-{
-    cell index = pop(), limit = pop();
-
-    rpush(limit);
-    rpush(index);
-}
-WORD(w_question_do)
-{
-    cell index = pop(), limit = pop();
-
-    if (index == limit) {
-        ip = (cell **)*ip;
-    } else {
-        rpush(limit);
-        rpush(index);
-        ip++;
-    }
-}
-static void loop_step(cell step)
-{
-    cell index = rpop(), limit = rpop();
-    cell distance = index - limit;
-
-    /* Done when the index crosses from limit - 1 to limit or back. */
-    if (((distance ^ (distance + step)) & (distance ^ step)) < 0) {
-        ip++;
-    } else {
-        rpush(limit);
-        rpush(index + step);
-        ip = (cell **)*ip;
-    }
-}
-WORD(w_loop)      { loop_step(1); }
-WORD(w_plus_loop) { loop_step(pop()); }
-WORD(w_unloop)    { rpop(); rpop(); }
-WORD(w_i)         { push(((volatile cell *)rp)[0]); }
-WORD(w_j)         { push(((volatile cell *)rp)[2]); }
-
-/* Source text */
-WORD(w_backslash) { cell length; parse('\n', &length); }
-WORD(w_paren)     { cell length; parse(')', &length); }
-WORD(w_parse)
-{
-    cell length;
-    const char *text = parse(pop(), &length);
-
-    push((cell)text);
-    push(length);
-}
-WORD(w_char)
-{
-    cell length;
-    const char *name = parse_name(&length);
-
-    if (!length)
-        fail("a character is missing");
-    push(*name);
-}
-WORD(w_string_run)
-{
-    cell length = (cell)*ip++;
-
-    push((cell)ip);
-    push(length);
-    ip += (length + sizeof(cell) - 1) / sizeof(cell);
-}
+/* S" gives a text, or compiles code that will. */
 WORD(w_s_quote)
 {
     cell length;
     const char *text = parse('"', &length);
 
     if (compiling) {
-        compile(w_string_run);
+        comma((cell)&word_string_run);
         comma(length);
         char *copy = (char *)here;
         allot(length);
@@ -827,86 +578,9 @@ WORD(w_s_quote)
     }
 }
 
-WORD(w_parse_name)
-{
-    cell length;
-    const char *name = parse_name(&length);
+/* ---- Input and output */
 
-    push((cell)name);
-    push(length);
-}
-WORD(w_source) { push((cell)source); push(source_length); }
-
-/* TEXT>N ( text length -- n true | false ) */
-WORD(w_text_to_number)
-{
-    cell length = pop(), value;
-    bool valid = parse_number((const char *)pop(), length, &value);
-
-    if (valid)
-        push(value);
-    push(-(cell)valid);
-}
-
-/* WORD-VALUE ( name length -- n true | false ) gives the value of a constant,
- * the address of a variable, or the address of machine code. */
-WORD(w_word_value)
-{
-    cell length = pop();
-    const struct word *w = find((const char *)pop(), length);
-
-    if (w && (w->code == run_constant || w->code == run_code))
-        push(w->body[0]);
-    else if (w && w->code == run_created)
-        push((cell)w->body);
-    else
-        w = NULL;
-    push(-(cell)(w != NULL));
-}
-
-/* Compares two texts, taking upper and lower case as the same. */
-WORD(w_text_equal)
-{
-    cell length_b = pop();
-    const char *b = (const char *)pop();
-    cell length_a = pop();
-    const char *a = (const char *)pop();
-
-    push(-(cell)same_text(a, length_a, b, length_b));
-}
-
-/* SCAN ( text length char -- text length ) skips to the first such character. */
-WORD(w_scan)
-{
-    char c = pop();
-    cell length = pop();
-    const volatile char *text = (const volatile char *)pop();
-
-    while (length > 0 && *text != c)
-        text++, length--;
-    push((cell)text);
-    push(length);
-}
-WORD(w_count_char)
-{
-    char c = pop();
-    cell length = pop(), count = 0;
-    const volatile char *text = (const volatile char *)pop();
-
-    while (length-- > 0)
-        count += *text++ == c;
-    push(count);
-}
-
-/* Variables of the system */
-WORD(w_definition_changes) { push((cell)&definition_changes); }
-WORD(w_error_place) { push((cell)error_place); }
-WORD(w_state) { push((cell)&compiling); }
-WORD(w_base)  { push((cell)&base); }
-WORD(w_to_in) { push((cell)&source_position); }
-
-/* Input and output */
-static char read_key(void)
+char read_key(void)
 {
     char c = input_get();
 
@@ -914,7 +588,7 @@ static char read_key(void)
     return c;
 }
 
-static cell read_line(char *line, cell size)
+cell read_line(char *line, cell size)
 {
     cell length = 0;
 
@@ -944,20 +618,6 @@ static cell read_line(char *line, cell size)
     }
 }
 
-WORD(w_key)          { push(read_key()); }
-WORD(w_key_question) { push(-(cell)input_ready()); }
-WORD(w_accept)  { cell size = pop(); char *line = (char *)pop();
-                  push(read_line(line, size)); }
-WORD(w_emit)    { console_put(pop()); }
-WORD(w_type)    { cell length = pop(); print((const char *)pop(), length); }
-WORD(w_cr)      { console_put('\n'); }
-WORD(w_page)    { console_clear(); }
-WORD(w_dot)     { cell a = pop(); print_number(a, a < 0, 0);
-                  console_put(' '); }
-WORD(w_u_dot)   { print_number(pop(), false, 0); console_put(' '); }
-WORD(w_dot_r)   { cell width = pop(), a = pop();
-                  print_number(a, a < 0, width); }
-WORD(w_u_dot_r) { cell width = pop(); print_number(pop(), false, width); }
 WORD(w_dot_s)
 {
     kprintf("<%ld> ", (long)(stack_base - sp));
@@ -976,114 +636,6 @@ WORD(w_number_to_text)
     push((cell)start);
     push(buffer + NUMBER_SIZE - start);
 }
-
-WORD(w_capture) { console_capture(pop()); }
-WORD(w_transcript)
-{
-    uint32_t length;
-    const char *text = transcript_line(pop(), &length);
-
-    push((cell)text);
-    push(length);
-}
-WORD(w_transcript_lines) { push(transcript_count()); }
-WORD(w_transcript_width) { push(TRANSCRIPT_COLUMNS); }
-
-/* Graphics */
-WORD(w_box)
-{
-    cell height = pop(), width = pop(), y = pop(), x = pop();
-    graphics_box(pop(), x, y, width, height);
-}
-WORD(w_draw_text)
-{
-    cell y = pop(), x = pop(), colour = pop(), length = pop();
-    graphics_text((const char *)pop(), length, colour, x, y);
-}
-WORD(w_canvas)
-{
-    if (!graphics_use_canvas(pop()))
-        fail("there is no screen, or no memory for a canvas");
-}
-WORD(w_canvas_question) { push(-(cell)graphics_canvas_in_use()); }
-WORD(w_show) { graphics_show(); }
-WORD(w_mouse)
-{
-    struct mouse m = mouse_state();
-
-    push(m.x);
-    push(m.y);
-    push(m.buttons);
-}
-
-WORD(w_mouse_wheel) { push(mouse_wheel()); }
-
-/* Hardware */
-WORD(w_ms)
-{
-    cell duration = pop();
-
-    for (uint64_t start = uptime_ms();
-         (cell)(uptime_ms() - start) < duration;) {
-        wait_for_interrupt();
-        check_interrupted();
-    }
-}
-WORD(w_uptime)     { push(uptime_ms()); }
-UNARY(w_port_c_fetch, inb(a))
-WORD(w_port_c_store) { cell port = pop(); outb(port, pop()); }
-UNARY(w_pages, (cell)pages_alloc(a))
-WORD(w_free_pages)
-{
-    cell count = pop(), address = pop();
-
-    if (!pages_in_use((void *)address, count))
-        fail("those pages are not allocated");
-    pages_free((void *)address, count);
-}
-WORD(w_pages_free) { push(pages_available()); }
-WORD(w_map_device)
-{
-    cell size = pop(), address = pop();
-
-    push((cell)map_device(address, size));
-}
-WORD(w_screen)        { push((cell)display->pixels); }
-WORD(w_screen_width)  { push(display->width); }
-WORD(w_screen_height) { push(display->height); }
-WORD(w_screen_stride) { push(display->stride); }
-
-/* Disk. Sizes are in bytes, and the place on the disk is a sector number. */
-WORD(w_disk_size) { push(disk_sectors()); }
-WORD(w_disk_read)
-{
-    cell sector = pop(), size = pop();
-    if (!disk_read((void *)pop(), size, sector))
-        fail("cannot read from the disk");
-}
-WORD(w_disk_write)
-{
-    cell sector = pop(), size = pop();
-    if (!disk_write((const void *)pop(), size, sector))
-        fail("cannot write to the disk");
-}
-WORD(w_checksum)
-{
-    cell length = pop();
-    const volatile uint8_t *text = (const volatile uint8_t *)pop();
-    uint32_t hash = 2166136261u;        /* FNV-1a */
-
-    for (cell i = 0; i < length; i++)
-        hash = (hash ^ text[i]) * 16777619u;
-    push(hash);
-}
-
-WORD(w_shutdown)
-{
-    acpi_power_off();
-    fail("this computer cannot be turned off by software");
-}
-WORD(w_reboot)        { cpu_reset(); }
 
 /* ---- Outer interpreter */
 
@@ -1113,7 +665,7 @@ static void interpret(void)
                 execute(w);
         } else if (parse_number(name, length, &number)) {
             if (compiling) {
-                compile(w_literal_run);
+                comma((cell)&word_literal_run);
                 comma(number);
             } else {
                 push(number);
@@ -1140,7 +692,7 @@ static void evaluate(const char *text, cell length)
 
 WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
 
-static void add_to_program(const char *text, cell length)
+void add_to_program(const char *text, cell length)
 {
     if (length > PROGRAM_PAGES * (cell)PAGE_SIZE - program_length)
         fail("the program is too long to be saved");
@@ -1174,14 +726,6 @@ WORD(w_interpret_line)
     cell length = pop();
     interpret_line((const char *)pop(), length);
 }
-WORD(w_program_text)  { push((cell)program); push(program_finished); }
-WORD(w_clear_program) { program_length = program_finished = 0; }
-WORD(w_add_to_program)
-{
-    cell length = pop();
-    add_to_program((const char *)pop(), length);
-    line_is_in_program = true;
-}
 
 WORD(w_error)
 {
@@ -1194,6 +738,7 @@ WORD(w_error)
     kprintf("\n");
     throw(THROW_ERROR);
 }
+
 /* ERROR-ABOUT ( name length message length -- ) */
 WORD(w_error_about)
 {
@@ -1210,7 +755,6 @@ WORD(w_error_about)
     kprintf("\n");
     throw(THROW_ERROR);
 }
-WORD(w_abort)    { throw(THROW_ERROR); }
 
 /* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
 WORD(w_catch)
@@ -1253,103 +797,6 @@ WORD(w_throw)
         kprintf("error: nothing caught %ld\n", (long)code);
     }
     throw(code);
-}
-
-static struct word primitives[] = {
-#define ENTRY(text, function, attributes) \
-    { .name = text, .length = sizeof(text) - 1, .code = function, \
-      .flags = attributes }
-#define P(text, function) ENTRY(text, function, 0)
-#define C(text, function) ENTRY(text, function, COMPILE_ONLY)
-#define I(text, function) ENTRY(text, function, IMMEDIATE)
-#define IC(text, function) ENTRY(text, function, IMMEDIATE | COMPILE_ONLY)
-    P("dup", w_dup), P("drop", w_drop), P("swap", w_swap), P("over", w_over),
-    P("nip", w_nip), P("rot", w_rot), P("-rot", w_minus_rot),
-    P("2dup", w_2dup), P("2drop", w_2drop), P("?dup", w_question_dup),
-    P("pick", w_pick), P("depth", w_depth),
-    C(">r", w_to_r), C("r>", w_r_from), C("r@", w_r_fetch),
-
-    P("+", w_add), P("-", w_subtract), P("*", w_multiply), P("/", w_divide),
-    P("mod", w_mod), P("u/", w_u_divide), P("umod", w_u_mod),
-    P("*/mod", w_star_slash_mod), P("negate", w_negate),
-    P("and", w_and), P("or", w_or), P("xor", w_xor), P("invert", w_invert),
-    P("lshift", w_lshift), P("rshift", w_rshift), P("2/", w_2_slash),
-
-    P("=", w_equal), P("<>", w_not_equal), P("<", w_less), P(">", w_greater),
-    P("u<", w_u_less), P("u>", w_u_greater),
-    P("0=", w_zero_equal), P("0<", w_zero_less),
-
-    P("@", w_fetch), P("!", w_store), P("l@", w_l_fetch), P("l!", w_l_store),
-    P("w@", w_w_fetch), P("w!", w_w_store),
-    P("c@", w_c_fetch), P("c!", w_c_store),
-    P("+!", w_plus_store), P("move", w_move), P("fill", w_fill),
-
-    P("here", w_here), P("allot", w_allot), P("align", w_align),
-    P(",", w_comma), P("c,", w_c_comma), P("unused", w_unused),
-    P(">body", w_to_body), P("create", w_create), P("variable", w_variable),
-    P("constant", w_constant), P("words", w_words),
-
-    P(":", w_colon), IC(";", w_semicolon), C("exit", w_exit),
-    C("(literal)", w_literal_run), IC("literal", w_literal),
-    C("branch", w_branch), C("0branch", w_zero_branch),
-    P("execute", w_execute), P("compile,", w_compile_comma),
-    P("start-code", w_start_code), P("finish-code", w_finish_code),
-    P("code-origin", w_code_origin), P("code?", w_is_code),
-    IC("does>", w_does), C("(does>)", w_does_run),
-    P("immediate", w_immediate), P("compile-only", w_compile_only),
-    I("[", w_left_bracket), P("]", w_right_bracket),
-    IC("recurse", w_recurse), P("'", w_tick), IC("postpone", w_postpone),
-
-    C("(do)", w_do), C("(?do)", w_question_do), C("(loop)", w_loop),
-    C("(+loop)", w_plus_loop), C("unloop", w_unloop), C("i", w_i),
-    C("j", w_j),
-
-    I("\\", w_backslash), I("(", w_paren), P("parse", w_parse),
-    P("char", w_char), I("s\"", w_s_quote), C("(s\")", w_string_run),
-    P("state", w_state), P("base", w_base), P(">in", w_to_in),
-    P("parse-name", w_parse_name), P("text=", w_text_equal),
-    P("source", w_source), P("text>n", w_text_to_number),
-    P("word-value", w_word_value), P("error-about", w_error_about),
-    P("error", w_error), P("interpret-line", w_interpret_line),
-    P("program-text", w_program_text), P("clear-program", w_clear_program),
-    P("add-to-program", w_add_to_program),
-    P("evaluate", w_evaluate), P("abort", w_abort),
-    P("error-place", w_error_place),
-    P("definition-changes", w_definition_changes),
-    P("scan", w_scan), P("count-char", w_count_char),
-    P("catch", w_catch), P("throw", w_throw),
-
-    P("key", w_key), P("key?", w_key_question), P("accept", w_accept),
-    P("emit", w_emit), P("type", w_type), P("cr", w_cr), P("page", w_page),
-    P(".", w_dot), P("u.", w_u_dot), P(".r", w_dot_r), P("u.r", w_u_dot_r),
-    P(".s", w_dot_s),
-
-    P("n>text", w_number_to_text),
-    P("capture", w_capture), P("transcript", w_transcript),
-    P("transcript-lines", w_transcript_lines),
-    P("transcript-width", w_transcript_width),
-    P("canvas?", w_canvas_question), P("box", w_box), P("draw-text", w_draw_text), P("canvas", w_canvas),
-    P("show", w_show), P("mouse", w_mouse),
-    P("mouse-wheel", w_mouse_wheel),
-
-    P("ms", w_ms), P("uptime", w_uptime),
-    P("port-c@", w_port_c_fetch), P("port-c!", w_port_c_store),
-    P("pages", w_pages), P("free-pages", w_free_pages),
-    P("pages-free", w_pages_free), P("map-device", w_map_device),
-    P("screen", w_screen), P("screen-width", w_screen_width),
-    P("screen-height", w_screen_height), P("screen-stride", w_screen_stride),
-    P("disk-size", w_disk_size), P("disk-read", w_disk_read),
-    P("disk-write", w_disk_write), P("checksum", w_checksum),
-    C("(reboot)", w_reboot), C("(shutdown)", w_shutdown),
-};
-enum { PRIMITIVE_COUNT = sizeof(primitives) / sizeof(primitives[0]) };
-
-static struct word *primitive(void (*code)(struct word *))
-{
-    for (int i = 0; i < PRIMITIVE_COUNT; i++)
-        if (primitives[i].code == code)
-            return &primitives[i];
-    panic("forth: a word is missing from the table");
 }
 
 /* ---- Startup and the prompt */
@@ -1414,10 +861,7 @@ void forth_start(const struct boot_info *info)
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
                            &input_interrupted);
 
-    for (int i = 0; i < PRIMITIVE_COUNT; i++) {
-        primitives[i].previous = latest;
-        latest = &primitives[i];
-    }
+    latest = last_built_in;
 
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
