@@ -84,13 +84,13 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
 <tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, a full disk, and damage on the disk</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
-<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, saving, and warnings before something is lost</td></tr>
+<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, saving, and warnings before something is lost</td></tr>
 <tr><th>Tasks</th><th></th></tr>
 <tr><td><a href="source/tests/tasks.fs.html"><code>tasks</code></a></td><td>A state for each task, errors in one of them, and stopping</td></tr>
 <tr><td><a href="source/tests/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
 <tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
 <tr><th>The whole system</th><th></th></tr>
-<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs, and nothing else</td></tr>
+<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs and nothing else, and copies in the editor</td></tr>
 <tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on</td></tr>
 </table>
 
@@ -111,7 +111,7 @@ skips the rest of the line, and maybe a test in it.</p>
 <tr><td><code>\ expect some error</code></td><td>There is an error, but its text is not always the same</td></tr>
 <tr><td><code>\ until: </code>text</td><td>Types nothing more before this line has appeared</td></tr>
 <tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
-<tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code>, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
+<tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code> or another letter with Ctrl, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
 <tr><td><code>\ restart</code></td><td>Turns the OS off and starts it again with the same disk</td></tr>
 </table>
 

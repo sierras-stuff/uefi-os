@@ -20,7 +20,8 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 ORDER = """stack control defining errors system assembler machine-code graphics
     widgets desktop files programs editor see wordlists forget tasks switching
     task-words ctrl-c restart""".split()
-KEYS = {"ctrl-c": "\3", "escape": "\33", "backspace": "\b"}
+KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
+        "escape": "\33", "backspace": "\b"}
 
 SILENCE = 30            # seconds without any output, after which we give up
 FLOOD = 1_000_000       # bytes of output; more means that an error repeats itself

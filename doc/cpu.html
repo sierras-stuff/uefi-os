@@ -73,7 +73,7 @@ therefore halts the kernel with a report of all registers, instead of repeating 
 
 <h2>Ctrl-C</h2>
 <p>Ctrl-C sets <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
-sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. The Forth interpreter checks between
+sets <a href="source/src/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. (The editor can also <a href="desktop.html">copy</a> with it.) The Forth interpreter checks between
 words. Machine code that you wrote
 does not check anything, so for that there is <a href="source/src/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each interrupt,
 <a href="source/src/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was your code and it has to stop, it diverts to the same

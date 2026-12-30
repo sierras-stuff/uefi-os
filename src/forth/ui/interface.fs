@@ -5,7 +5,7 @@
 \ draws one and returns true if it was just clicked. See UI-DEMO at the end.
 \
 \ This file has frames, the mouse, and RUN-UI. The other files of this folder add
-\ widgets, text fields and windows.
+\ widgets, text fields with the clipboard, and windows.
 
 wordlist ui-words
 
@@ -22,6 +22,7 @@ $cfcfca value button-colour
 $dfe9f2 value hover-colour
 $9fb8cc value pressed-colour
 $3c6e9c value accent-colour
+$b8d0e8 value selection-colour
 
 16 constant char-size
 : text-width ( length -- pixels ) char-size * ;

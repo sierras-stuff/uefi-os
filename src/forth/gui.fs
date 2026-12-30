@@ -64,20 +64,25 @@ create apps max-apps cells allot
 : forth-button ( -- )
   s" Forth" 20 20 120 40 button if show-forth-word execute then ;
 
-false value desktop-works                \ whether it was drawn since it started
-: draw-desktop ( -- )
-  forth-closed? if forth-button then
-  0 to app-index  -1 to raised
-  begin app-index app-count < while app-index run-app repeat
-  raise-app  true to desktop-works ;
-
 \ Jobs. The desktop leaves a word here for the first task to run.
 
 variable job  0 job !
 \ Whether typed keys are for a command and not for the desktop
 : busy? ( -- flag ) job @ 0<>  key-task @ first-task <>  or ;
 
+\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
+\ Ctrl-C stops that all the same.
+false value copies
+
+false value desktop-works                \ whether it was drawn since it started
+: draw-desktop ( -- )
+  forth-closed? if forth-button then
+  false to copies  0 to app-index  -1 to raised
+  begin app-index app-count < while app-index run-app repeat
+  raise-app  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;
+
 \ Drawing a frame for each key would be slow, so these take all that there are.
+\ PASS-TYPED stops at Ctrl-W and leaves it in UI-KEY.
 23 constant key-switch                   \ Ctrl-W, which is never for a command
 : pass-typed ( -- )
   begin ui-key dup 0<> swap key-switch <> and while
@@ -156,7 +161,7 @@ window: forth-frame
 0 value other-window                     \ a word that shows it, or 0
 
 : command-key ( key -- )
-  case
+  unshifted case
     key-up        of history-at 1- recall endof
     key-down      of history-at 1+ recall endof
     key-page-up   of 10 scroll-back endof
@@ -172,7 +177,7 @@ window: forth-frame
   focus 0= if command to focus then
   busy? if
     focus command = if
-      ui-key key-switch = if key-switch command-key 0 to ui-key else pass-typed then
+      pass-typed  ui-key if ui-key command-key 0 to ui-key then
     then
     s" Running. It gets what you type. Ctrl-C stops it."
     24 visible-lines 20 * 32 + label
@@ -243,7 +248,7 @@ window: forth-frame
     job @ if run-job then
   repeat
   begin desktop-alive? while pause repeat
-  0 job !  no-window
+  0 takes-ctrl-c !  0 job !  no-window
   false capture false canvas page
   ." Type gui to return to the desktop." cr
   \ The commands have been added to the program already, and GUI defined nothing.

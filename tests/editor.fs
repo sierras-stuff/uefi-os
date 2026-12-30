@@ -18,12 +18,125 @@ T{ cursor-line cursor-column -> 1 3 }T
 key-up ed-key
 T{ cursor-line cursor-column -> 0 5 }T
 
+\ Keys with Shift select, in both directions. Left and Right without it go to that end
+\ of the selection, and other keys leave it from where the cursor is.
+\ In the texts below, | stands for the end of a line.
+: lines ( text length -- text length ) 2dup over + swap ?do i c@ [char] | = if 10 i c! then loop ;
+: text? ( text length -- flag ) ed-text ed-length text= ;
+: shift ( key -- ) key-shift + ed-key ;
+: selected ( -- text length ) selection over - swap ed-at swap ;
+key-home ed-key key-right shift key-right shift
+T{ s" : " selected text= selection -> true 0 2 }T
+key-right ed-key
+T{ selected? ed-cursor -> false 2 }T
+key-end shift key-left ed-key
+T{ selected? ed-cursor -> false 2 }T
+key-down shift
+T{ selection cursor-line -> 2 8 1 }T
+key-home shift
+T{ selection -> 2 6 }T
+key-up ed-key
+T{ selected? cursor-line -> false 0 }T
+
+\ Copying leaves the text alone, and pasting replaces what is selected. The clipboard
+\ keeps its text for the next time.
+key-home ed-key key-end shift key-copy ed-key
+T{ clipboard clip-length s" : two" text= s" : two|2 ;" lines text? -> true true }T
+key-right ed-key key-paste ed-key key-paste ed-key
+T{ s" : two: two: two|2 ;" lines text? ed-cursor -> true 15 }T
+key-undo ed-key key-undo ed-key
+key-home ed-key key-end shift key-cut ed-key
+T{ s" |2 ;" lines text? selected? ed-cursor -> true false 0 }T
+\ Shift-Delete cuts, too. Cutting nothing keeps the clipboard.
+key-cut ed-key key-delete shift key-paste ed-key
+T{ s" : two|2 ;" lines text? -> true }T
+\ Typing and deleting replace the selection, too.
+key-home shift s" ab" keys
+T{ s" ab|2 ;" lines text? -> true }T
+key-home shift key-backspace ed-key
+T{ s" |2 ;" lines text? -> true }T
+
+\ Undo takes back one step: all that was typed in a row, or a replaced selection with
+\ what replaced it. Redo repeats it.
+key-undo ed-key
+T{ s" ab|2 ;" lines text? ed-cursor -> true 2 }T
+key-undo ed-key
+T{ s" : two|2 ;" lines text? -> true }T
+key-redo ed-key
+T{ s" ab|2 ;" lines text? ed-cursor -> true 2 }T
+\ Moving the cursor starts a new step, and so does deleting after typing.
+s" cd" keys key-left ed-key s" x" keys key-backspace ed-key key-backspace ed-key
+T{ s" abd|2 ;" lines text? -> true }T
+key-undo ed-key
+T{ s" abcxd|2 ;" lines text? -> true }T
+key-undo ed-key
+T{ s" abcd|2 ;" lines text? -> true }T
+\ After a new change, there is nothing to redo.
+s" y" keys key-redo ed-key
+T{ ed-status count s" there is nothing to redo" text= changes-done changes-made = -> true true }T
+\ Back to the beginning
+: undo-all begin changes-done while key-undo ed-key repeat ;
+undo-all
+T{ ed-length ed-cursor -> 0 0 }T
+key-undo ed-key
+T{ ed-status count s" there is nothing to undo" text= -> true }T
+\ And forward to the end: all changes are still there.
+: redo-all begin changes-done changes-made < while key-redo ed-key repeat ;
+redo-all
+T{ s" abcyd|2 ;" lines text? -> true }T
+
+\ Random keys, then undo and redo of everything. The checksum of the text has to be the
+\ same as before.
+variable seed  1 seed !
+: random ( n -- 0..n-1 ) seed @ 1103515245 * 12345 + $7fffffff and dup seed ! 8 rshift swap mod ;
+create some-keys
+  key-left c, key-right c, key-up c, key-down c, key-home c, key-end c, key-enter c, key-backspace c,
+  key-delete c, key-cut c, key-copy c, key-paste c, key-undo c, key-redo c, char a c, char b c,
+  key-left key-shift + c, key-right key-shift + c, key-up key-shift + c, key-down key-shift + c,
+: sum ( -- n ) 0 ed-length 0 ?do 31 * ed-text i + c@ + loop ;
+: random-keys 0 ?do 20 random some-keys + c@ ed-key loop ;
+: there-and-back ( -- flag ) redo-all sum ed-length undo-all redo-all ed-length = swap sum = and ;
+3000 random-keys
+T{ there-and-back ed-length ed-size <= -> true true }T
+
+\ When the list of changes is full, the oldest are dropped and the rest still works.
+\ Each round makes two steps, so this fills it more than once.
+: fill-list 20000 0 do [char] a ed-type end-step key-backspace ed-key loop ;
+fill-list
+T{ changes-done max-changes <= changes-done max-changes 2/ >= there-and-back -> true true true }T
+\ The same with long pieces of text, which fill the space for the characters.
+: all 0 to ed-mark ed-length to ed-cursor ;
+: to-end ed-length to ed-cursor select-none ;
+: double to-end all key-copy ed-key to-end key-paste ed-key ;
+s" 12345678|" lines ed-text swap move 9 to ed-length forget-changes to-end
+: grow begin ed-length 2* ed-size <= while double repeat ; grow
+T{ ed-length -> 73728 }T
+all key-copy ed-key to-end
+: replace-all 12 0 do all key-paste ed-key loop ; replace-all
+T{ changes-done 2 > changed-text-end max-changed-text <= there-and-back -> true true true }T
+
+\ What does not fit is not pasted, and the selection stays.
+all key-copy ed-key to-end key-left shift key-paste ed-key
+T{ ed-status count s" the text is too long" text= ed-length ed-size <= selected? -> true true true }T
+to-end
+
+\ The Forth window pastes the same text, as one line.
+30 field: line
+s" one|two" lines clip!  line to field  key-paste edit-field
+T{ line field-text s" one two" text= -> true }T
+
+\ Opening another file forgets the changes, but opening the same one does not.
+s" : two|2 ;" lines ed-text swap move 9 to ed-length forget-changes to-end
+
 \ Another file cannot replace unsaved text. After saving, the text can be run.
 s" other" ed-open
 \ expect: error: the editor has unsaved changes; save or discard them
 ed-store
 T{ ed-changed s" notes" read-file 2dup + 1- c@ -rot free-file -> false 10 }T
 T{ ed-evaluate two -> 2 }T
+char x ed-key ed-store s" notes" ed-open
+T{ changes-done 0> -> true }T
+key-undo ed-key ed-store
 
 \ Neither the editor nor SAVE may overwrite what the other wrote.
 new

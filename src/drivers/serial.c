@@ -62,6 +62,9 @@ void serial_receive(void)
             c = '\n';
         else if (c == 0x7f)
             c = '\b';
+        /* Not ASCII. The keyboard uses these codes for keys with Shift. */
+        else if (c & SHIFTED)
+            continue;
         input_put(c);
     }
 }

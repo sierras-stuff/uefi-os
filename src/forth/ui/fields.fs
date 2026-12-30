@@ -1,4 +1,4 @@
-\ Text fields. "size field: name" creates one. It consists of three cells, the
+\ Text fields, and the clipboard, which they share with the editor. "size field: name" creates one. It consists of three cells, the
 \ size, the length of the text and the position of the cursor, and the text.
 
 0 value focus                            \ the field that gets what is typed
@@ -32,12 +32,31 @@
  1 constant key-home    5 constant key-end
  2 constant key-left    6 constant key-right
 16 constant key-up     14 constant key-down
-25 constant key-page-up  22 constant key-page-down
+20 constant key-page-up  12 constant key-page-down
  4 constant key-delete  8 constant key-backspace
 10 constant key-enter  21 constant key-clear    \ Ctrl-U
+ 3 constant key-copy   24 constant key-cut      \ Ctrl-C and Ctrl-X
+22 constant key-paste  26 constant key-undo     \ Ctrl-V and Ctrl-Z
+25 constant key-redo                            \ Ctrl-Y
+\ Added to the keys from Home to Delete if Shift is held
+128 constant key-shift
+: unshifted ( key -- key ) key-shift 1- and ;
+
+\ What was copied last. It has pages of its own, so that FORGET does not have to
+\ search it for addresses.
+131072 constant clip-size
+clip-size 4096 / pages constant clipboard
+0 value clip-length
+: clip! ( text length -- )
+  clip-size min dup to clip-length clipboard swap move ;
+
+: paste-in-field ( -- ) \ as one line
+  clip-length 0 ?do
+    clipboard i + c@ dup 32 127 within 0= if drop bl then insert-char
+  loop ;
 
 : edit-field ( key -- )
-  case
+  unshifted case
     key-backspace of
       field-cursor @ if -1 field-cursor +! delete-char then endof
     key-delete of delete-char endof
@@ -46,6 +65,7 @@
     key-home   of 0 field-cursor ! endof
     key-end    of field-length @ field-cursor ! endof
     key-clear  of field clear-field endof
+    key-paste  of paste-in-field endof
     dup 32 127 within if dup insert-char then
   endcase ;
 

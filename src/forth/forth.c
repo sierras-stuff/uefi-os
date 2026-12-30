@@ -14,6 +14,7 @@
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "display/graphics.h"
+#include "drivers/input.h"
 #include "forth/forth.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
@@ -162,6 +163,7 @@ _Noreturn void restart(void)
     task->ip = NULL;
     task->alone = 0;
     key_task = &main_task;
+    input_takes_control_c = false;  /* until the desktop says so again */
     if (ui_task == &main_task)
         ui_task = NULL;
     /* The program does not have the failed line. The desktop catches the errors of

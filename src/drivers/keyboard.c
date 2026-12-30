@@ -23,8 +23,9 @@ static const char shifted[] =
 static const char keypad[] = "789-456+1230.";
 enum { KEYPAD_FIRST = 0x47 };
 
-/* Keys that move or delete send the control characters that have long done the
- * same in Unix command lines, so those work over the serial port, too. */
+/* Keys that move or delete send control characters, so those work over the serial
+ * port, too. Most have long done the same in Unix command lines. Page Up and Page
+ * Down differ, because Ctrl-V and Ctrl-Y are needed to paste and to redo. */
 static const struct {
     uint8_t code;
     char character;
@@ -36,8 +37,8 @@ static const struct {
     { 0x48, CONTROL('P') },     /* Up */
     { 0x50, CONTROL('N') },     /* Down */
     { 0x53, CONTROL('D') },     /* Delete */
-    { 0x49, CONTROL('Y') },     /* Page Up */
-    { 0x51, CONTROL('V') },     /* Page Down */
+    { 0x49, CONTROL('T') },     /* Page Up */
+    { 0x51, CONTROL('L') },     /* Page Down */
 };
 enum { EDITING_KEY_COUNT = sizeof(editing_keys) / sizeof(editing_keys[0]) };
 
@@ -61,9 +62,11 @@ void keyboard_receive(uint8_t code)
     }
     /* Of the extended keys, two on the keypad produce ordinary characters. */
     if (is_extended && code != KEY_ENTER && code != KEY_SLASH) {
+        char shifted_bit = left_shift || right_shift ? SHIFTED : 0;
+
         for (unsigned i = 0; pressed && i < EDITING_KEY_COUNT; i++)
             if (editing_keys[i].code == code)
-                input_put(editing_keys[i].character);
+                input_put(editing_keys[i].character | shifted_bit);
         return;
     }
     if (code == KEY_LEFT_SHIFT)

@@ -60,7 +60,7 @@ and <a href="words.html#public"><code>public</code></a> moves these to <code>for
   file-words                files.fs
     ui-words                ui/
       gui-words             gui.fs
-        editor-words        editor.fs</pre>
+        editor-words        editor/</pre>
 <p>A list only grows, until <a href="source/src/forth/forget.c.html#w_forget"><code>forget</code></a> removes it with all lists inside it.</p>
 <p>Machine code is in one separate area, as it must not be writable. A list takes a block of 64 KiB of it
 when it first needs one (<a href="source/src/forth/code.c.html#find_code_room"><code>find_code_room</code></a>).</p>

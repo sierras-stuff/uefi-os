@@ -282,9 +282,9 @@
 <tr id="files"><td><a href="source/src/forth/files.fs.html#files"><code>files</code></a></td><td><code>--</code></td><td>List all files</td></tr>
 <tr id="view"><td><a href="source/src/forth/files.fs.html#view"><code>view</code></a></td><td><code>"name" --</code></td><td>Show a file</td></tr>
 <tr id="delete"><td><a href="source/src/forth/files.fs.html#delete"><code>delete</code></a></td><td><code>"name" --</code></td><td>Delete a file</td></tr>
-<tr id="edit"><td><a href="source/src/forth/editor.fs.html#edit"><code>edit</code></a></td><td><code>"name" --</code></td><td>Open a file in the editor</td></tr>
-<tr id="edit-as"><td><a href="source/src/forth/editor.fs.html#edit-as"><code>edit-as</code></a></td><td><code>"name" --</code></td><td>Continue under another name</td></tr>
-<tr id="discard"><td><a href="source/src/forth/editor.fs.html#discard"><code>discard</code></a></td><td><code>--</code></td><td>Drop the changes in the editor</td></tr>
+<tr id="edit"><td><a href="source/src/forth/editor/commands.fs.html#edit"><code>edit</code></a></td><td><code>"name" --</code></td><td>Open a file in the editor</td></tr>
+<tr id="edit-as"><td><a href="source/src/forth/editor/commands.fs.html#edit-as"><code>edit-as</code></a></td><td><code>"name" --</code></td><td>Continue under another name</td></tr>
+<tr id="discard"><td><a href="source/src/forth/editor/commands.fs.html#discard"><code>discard</code></a></td><td><code>--</code></td><td>Drop the changes in the editor</td></tr>
 <tr id="read-file"><td><a href="source/src/forth/files.fs.html#read-file"><code>read-file</code></a></td><td><code>name length -- text length</code></td><td>Read a file into new memory</td></tr>
 <tr id="free-file"><td><a href="source/src/forth/files.fs.html#free-file"><code>free-file</code></a></td><td><code>text length --</code></td><td>Give that memory back</td></tr>
 <tr id="write-file"><td><a href="source/src/forth/files.fs.html#write-file"><code>write-file</code></a></td><td><code>text length name length --</code></td><td>Create or replace a file</td></tr>
@@ -302,6 +302,7 @@
 <tr id="ui-demo"><td><a href="source/src/forth/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a></td><td><code>--</code></td><td>An example</td></tr>
 <tr id="in-desktop"><td><a href="source/src/forth/words/graphics.asm.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
 <tr id="ui-task"><td><a href="source/src/forth/words/tasks.asm.html#ui-task"><code>ui-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that draws an interface and gets the keys first, or 0</td></tr>
+<tr id="takes-ctrl-c"><td><a href="source/src/forth/words/tasks.asm.html#takes-ctrl-c"><code>takes-ctrl-c</code></a></td><td><code>-- address</code></td><td>A variable: whether Ctrl-C is a key like others. The desktop sets it in each frame</td></tr>
 </table>
 <h2 id="widgets-words">Widgets</h2>
 <table class="words">
@@ -347,8 +348,8 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="uptime"><td><a href="source/src/forth/words/hardware.asm.html#uptime"><code>uptime</code></a></td><td><code>-- ms</code></td><td>Time since the start</td></tr>
 <tr id="ms"><td><a href="source/src/forth/words/hardware.asm.html#ms"><code>ms</code></a></td><td><code>n --</code></td><td>Wait</td></tr>
-<tr id="shutdown"><td><a href="source/src/forth/editor.fs.html#shutdown"><code>shutdown</code></a></td><td><code>--</code></td><td>Turn the computer off</td></tr>
-<tr id="reboot"><td><a href="source/src/forth/editor.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it</td></tr>
+<tr id="shutdown"><td><a href="source/src/forth/editor/commands.fs.html#shutdown"><code>shutdown</code></a></td><td><code>--</code></td><td>Turn the computer off</td></tr>
+<tr id="reboot"><td><a href="source/src/forth/editor/commands.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it</td></tr>
 <tr id="port-c@"><td><a href="source/src/forth/words/hardware.asm.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>
 <tr id="port-c!"><td><a href="source/src/forth/words/hardware.asm.html#port-c%21"><code>port-c!</code></a></td><td><code>byte port --</code></td><td></td></tr>
 <tr id="map-device"><td><a href="source/src/forth/words/hardware.asm.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>

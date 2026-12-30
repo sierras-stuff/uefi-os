@@ -19,7 +19,11 @@ core_start:
     incbin "src/forth/ui/fields.fs"
     incbin "src/forth/ui/windows.fs"
     incbin "src/forth/gui.fs"
-    incbin "src/forth/editor.fs"
+    incbin "src/forth/editor/text.fs"
+    incbin "src/forth/editor/changes.fs"
+    incbin "src/forth/editor/files.fs"
+    incbin "src/forth/editor/window.fs"
+    incbin "src/forth/editor/commands.fs"
 core_end:
 
 section .note.GNU-stack progbits noalloc noexec nowrite

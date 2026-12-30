@@ -127,9 +127,18 @@ writes.</li>
 with <code>this-task key-task !</code> in the task.</li>
 </ul>
 
-<h2>Editing files</h2>
-<p><code>edit name</code> opens a file, or starts a new one. Ctrl-S saves it. Ctrl-R runs it, and
-after an error the cursor is where that happened. The editor keeps its text when you close its
+<h2 id="editing">Editing files</h2>
+<p><code>edit name</code> opens a file, or starts a new one.</p>
+<table>
+<tr><th>To</th><th>Press</th></tr>
+<tr><td>Save, run</td><td>Ctrl-S, Ctrl-R. After an error, the cursor is where that happened</td></tr>
+<tr><td>Select</td><td>Shift with the arrows, Home, End, Page Up or Page Down, or drag the mouse</td></tr>
+<tr><td>Copy, cut, paste</td><td>Ctrl-C, Ctrl-X, Ctrl-V</td></tr>
+<tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
+</table>
+<p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
+that instead of copying. Undo goes back to when the file was opened, also past saving, until you open another
+file or use <code>discard</code>. The editor keeps its text when you close its
 window. <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
 name. <code>edit</code> alone goes back to the file that is open. If the file changes elsewhere while you edit
 it, the editor does not overwrite it.</p>
@@ -167,7 +176,8 @@ end-code
 
 <h2>Limits</h2>
 <ul>
-<li>The editor holds one file of up to 128 KiB, and cannot select, copy or undo.</li>
+<li>The editor holds one file of up to 128 KiB, and cannot search. You cannot copy from
+the output in the Forth window.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
 format is our own.</li>
 <li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or

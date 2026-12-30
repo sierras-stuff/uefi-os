@@ -38,7 +38,8 @@ WORD(w_pass_key)
 /* PASSED-KEY ( -- char | 0 ) takes back one that nobody has read. */
 WORD(w_passed_key)
 {
-    push(passed_head != passed_tail ? passed[passed_tail++ % PASSED_SIZE] : 0);
+    push(passed_head != passed_tail
+             ? (uint8_t)passed[passed_tail++ % PASSED_SIZE] : 0);
 }
 
 /* Lets others run until there is a key, or until this task has to stop. If there
@@ -56,7 +57,7 @@ WORD(w_key)
 {
     wait_for_key();
     check_interrupted();
-    push(take_key());
+    push((uint8_t)take_key());
 }
 
 cell read_line(char *line, cell size)

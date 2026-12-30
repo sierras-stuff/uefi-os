@@ -90,16 +90,33 @@ only one job at a time.</li>
 After Ctrl-C while no command runs, the kernel calls <code>run-desktop</code> again (<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>).</p>
 
 <h2>The editor</h2>
-<p><a href="source/src/forth/editor.fs.html"><code>src/forth/editor.fs</code></a> is another window. The text is one block of memory, <a href="source/src/forth/editor.fs.html#ed-text"><code>ed-text</code></a>, with a length and a
-cursor. Inserting a character moves everything after it, which is fast enough for files of this size, and keeps
-everything else simple: lines are found by looking for line ends (<a href="source/src/forth/editor.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/forth/editor.fs.html#next-line"><code>next-line</code></a>).</p>
+<p>The folder <code>src/forth/editor/</code> has another window. In <a href="source/src/forth/editor/text.fs.html"><code>src/forth/editor/text.fs</code></a>, the text is one block of memory,
+<a href="source/src/forth/editor/text.fs.html#ed-text"><code>ed-text</code></a>, with a length and a cursor. Inserting a character moves everything after it, which is fast enough
+for files of this size, and keeps everything else simple: lines are found by looking for line ends
+(<a href="source/src/forth/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/forth/editor/text.fs.html#next-line"><code>next-line</code></a>). What is selected lies between the cursor and the place where
+selecting began (<a href="source/src/forth/editor/text.fs.html#selection"><code>selection</code></a>).</p>
+<h3>Undo</h3>
+<p>All changes go through two words in <a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a>: <a href="source/src/forth/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/forth/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They write down
+where the change was and which characters it was about (<a href="source/src/forth/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion is removing the
+same characters, and the other way round, so <a href="source/src/forth/editor/changes.fs.html#repeat-change"><code>repeat-change</code></a> can go through the list in both directions.</p>
+<p>Undoing single characters would be tedious, so several changes in a row form a step
+(<a href="source/src/forth/editor/changes.fs.html#new-step"><code>new-step</code></a>): what was typed in one line, or a selection that was deleted together with what
+replaced it. If the list is full, the older half is dropped (<a href="source/src/forth/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only
+<a href="source/src/forth/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without the list, and clears it.</p>
+<h3>Keys and copying</h3>
+<p>In <a href="source/src/forth/editor/window.fs.html"><code>src/forth/editor/window.fs</code></a>, <a href="source/src/forth/editor/window.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
+<a href="devices.html">Devices</a>), and <a href="source/src/forth/editor/window.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
+<a href="source/src/forth/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so you can paste into any text field.</p>
+<p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
+<a href="source/src/forth/gui.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
+<a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
+<h3>Files</h3>
 <ul>
-<li><a href="source/src/forth/editor.fs.html#ed-key"><code>ed-key</code></a> handles the keys.</li>
-<li><a href="source/src/forth/editor.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor.fs.html#ed-job"><code>ed-job</code></a>). The text cannot be changed until it ends. After an error, <a href="source/src/forth/editor.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
+<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The text cannot be changed until it ends. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using
 <a href="words.html#error-place"><code>error-place</code></a>.</li>
-<li><a href="source/src/forth/editor.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
+<li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
 </ul>
-<p>The file also has <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a>, because they have to know about unsaved changes in the editor.</p>
+<p><a href="source/src/forth/editor/commands.fs.html"><code>src/forth/editor/commands.fs</code></a> also has <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a>, because they have to know about unsaved changes in the editor.</p>
 </main>
 </body>
 </html>

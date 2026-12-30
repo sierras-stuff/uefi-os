@@ -9,6 +9,7 @@ VALUE "this-task", this_task, task
 ADDRESS "first-task", first_task, main_task
 ADDRESS "key-task", key_task, key_task
 ADDRESS "ui-task", ui_task, ui_task
+ADDRESS "takes-ctrl-c", takes_ctrl_c, input_takes_control_c
 
 ; Prevents switching until the definition that it is at the start of ends. For
 ; that, it puts the address of ALONE_ENDS below everything that the definition

@@ -77,4 +77,56 @@ cr ." it still draws" cr
 \ wait: 0.5
 T{ canvas? -> true }T
 spinner stop-task
+
+\ In the editor, Ctrl-C copies and does not disturb the prompt, so the 7 stays on its
+\ stack. The editor gets what is typed after EDIT, and Ctrl-W goes to the Forth window
+\ and back.
+look-inside
+7
+edit some-text
+\ wait: 0.5
+copied text
+\ press: ctrl-w
+\ wait: 0.5
+0 to ed-mark
+\ press: ctrl-w
+\ wait: 0.5
+\ press: ctrl-c
+\ wait: 0.5
+\ press: ctrl-w
+\ wait: 0.5
+T{ dup clip-length -> 7 12 }T
+discard
+
+\ While the text runs, Ctrl-C stops it.
+\ press: ctrl-w
+\ wait: 0.5
+spin
+\ press: ctrl-r
+\ until: running some-text
+\ wait: 0.5
+\ press: ctrl-c
+\ wait: 0.5
+\ press: ctrl-w
+\ wait: 0.5
+cr ." the text has stopped" cr
+\ until: the text has stopped
+discard
+
+\ A window that copies with Ctrl-C can hang, and then nobody reads the key. So the
+\ next Ctrl-C stops the window. It hangs only in its fifth frame, when it is known
+\ that it copies.
+variable frame-count  0 frame-count !
+: hanging
+  true to copies  1 frame-count +!
+  frame-count @ 5 > if begin again then ;
+' hanging open-window
+\ wait: 1.5
+\ press: ctrl-c
+\ wait: 1
+\ press: ctrl-c
+\ until: That window has been closed.
+cr ." the others go on" cr
+\ until: the others go on
+T{ ' hanging opened? -> false }T
 console
