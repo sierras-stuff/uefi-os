@@ -70,5 +70,3 @@
 
 public need-network use-address find-address text>address .address
 public open-udp close-udp send-udp receive-udp network ping host
-system-words public net-words
-forth

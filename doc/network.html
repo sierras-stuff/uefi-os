@@ -40,12 +40,33 @@ messages with UDP. There is no TCP yet, so it cannot open web pages. All of this
 <h2>Using it</h2>
 <pre>network                      shows our address and that of the gateway
 ping 10.0.2.2                asks a computer for an answer, four times
-host example.com             shows the address of a name</pre>
+host example.com             shows the address of a name
+dig example.com mx           shows what else a name server knows about it</pre>
 <p>Nothing is sent before a word needs the network. The first one that does starts the card, and asks for an address.
 After that, others can also ask us for an echo.</p>
 <p>With <code>make run</code>, QEMU stands between the OS and your network. The OS can reach other computers, but they cannot reach
 it. The computer that runs QEMU is 10.0.2.2, with everything that listens there. An echo from outside may not come
 back, because many systems do not let QEMU ask for one. <code>make run NETWORK=</code> starts without a network card.</p>
+
+<h2 id="dig">Asking a name server</h2>
+<pre>dig example.com              its addresses
+dig example.com mx           facts of another kind
+dig example.com @1.1.1.1     asks this server instead of the usual one
+dig 1.1.1.1                  the name that belongs to an address</pre>
+<table>
+<tr><th>Kind</th><th>What it shows</th></tr>
+<tr><td><code>A</code>, <code>AAAA</code></td><td>Addresses: the usual ones, and those of IPv6. The OS itself cannot use the latter</td></tr>
+<tr><td><code>CNAME</code></td><td>The name that this one only stands for</td></tr>
+<tr><td><code>MX</code></td><td>Who takes its mail. The lowest number comes first</td></tr>
+<tr><td><code>TXT</code></td><td>Texts, often to prove who owns the name</td></tr>
+<tr><td><code>NS</code>, <code>SOA</code></td><td>The name servers responsible for it, and how they work together</td></tr>
+<tr><td><code>SRV</code>, <code>CAA</code></td><td>Where a service is, and who may make certificates</td></tr>
+<tr><td><code>PTR</code></td><td>The name of an address</td></tr>
+<tr><td><code>ANY</code></td><td>Everything, but many servers refuse that</td></tr>
+</table>
+<p>Each line has the name, for how many seconds the fact may be kept, its kind and its content. Other kinds are shown as bytes. In
+texts, a control character appears as its code, such as <code>\027</code>, because it could change the screen.</p>
+<p>In <a href="source/src/forth/net/dns.fs.html"><code>src/forth/net/dns.fs</code></a>, <a href="source/src/forth/net/dns.fs.html#with-dns"><code>with-dns</code></a> lets one task ask at a time, since there is only room for one question.</p>
 
 <h2 id="messages">Messages from a program</h2>
 <p>A message goes to an address and a port, a number that tells which program there gets it. <a href="words.html#open-udp"><code>open-udp</code></a> returns a
@@ -77,6 +98,7 @@ s close-udp</pre>
 <tr><td><a href="source/src/forth/net/dhcp.fs.html"><code>src/forth/net/dhcp.fs</code></a></td><td>DHCP: gets an address from the network</td></tr>
 <tr><td><a href="source/src/forth/net/dns.fs.html"><code>src/forth/net/dns.fs</code></a></td><td>DNS: finds the address of a name</td></tr>
 <tr><td><a href="source/src/forth/net/network.fs.html"><code>src/forth/net/network.fs</code></a></td><td>The task that deals with what arrives, and the commands</td></tr>
+<tr><td><a href="source/src/forth/net/dig.fs.html"><code>src/forth/net/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
 </table>
 
 <h2>The card</h2>

@@ -23,6 +23,7 @@ core_start:
     incbin "src/forth/net/dhcp.fs"
     incbin "src/forth/net/dns.fs"
     incbin "src/forth/net/network.fs"
+    incbin "src/forth/net/dig.fs"
     incbin "src/forth/assembler/code.fs"
     incbin "src/forth/assembler/operands.fs"
     incbin "src/forth/assembler/instructions.fs"

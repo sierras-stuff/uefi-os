@@ -13,6 +13,19 @@ import threading
 GATEWAY, OS, SILENT = "10.9.0.1", "10.9.0.77", "10.9.0.99"
 OUR_MAC, EVERYBODY = bytes.fromhex("020000000001"), b"\xff" * 6
 NAMES = {"gate.test": GATEWAY, "silent.test": SILENT, "far.test": "192.0.2.5"}
+# The data for each kind of question about dig.test. In it, c00c is a reference to that name.
+RECORDS = {
+    2: [b"\2ns\xc0\x0c"],
+    5: [b"\5other\4test\0"],
+    6: [b"\2ns\xc0\x0c\5admin\xc0\x0c" + struct.pack("!5I", 2024, 3600, 600, 86400, 60)],
+    15: [b"\0\x0a\4mail\xc0\x0c", b"\0\x14\0"],
+    16: [b"\5hello\3a b", b"\4\33[2J"],                     # one that clears a screen
+    28: [bytes.fromhex(a) for a in ("20010db8000000000000000000000001", "00" * 15 + "01",
+                                    "00" * 16, "20010000000300040005000600070000")],
+    33: [b"\0\1\0\2\x13\xc4\3sip\xc0\x0c"],
+    257: [b"\0\5issueca.test"],
+    65: [b"\0\1\xff"],
+}
 ARP, IP, ICMP, UDP = 0x0806, 0x0800, 1, 17
 
 
@@ -150,9 +163,10 @@ class Network:
             parts.append(data[at + 1:at + 1 + data[at]].decode())
             at += 1 + data[at]
         name, question = ".".join(parts), data[12:at + 5]
+        wanted, = struct.unpack("!H", data[at + 1:at + 3])
 
-        def reply(facts, code=0, extra=b""):
-            start = data[:2] + struct.pack("!HHHHH", 0x8180 + code, 1, facts, 0, 0)
+        def reply(facts, code=0, extra=b"", others=0, more=0):
+            start = data[:2] + struct.pack("!HHHHH", 0x8180 + code, 1, facts, others, more)
             self.send(udp_packet(start + question + extra, 53, port))
 
         def fact(kind, content, owner=b"\xc0\x0c"):
@@ -160,7 +174,25 @@ class Network:
         self.asked += 1
         if name == "slow.test" and self.asked % 2:
             return                  # It has to ask again.
-        if name == "alias.test":    # another name first, then its address
+        if name == "dig.test" and wanted == 255:                 # all lists
+            room = b"\0" + struct.pack("!HHIH", 41, 1232, 0, 0)
+            reply(1, 0, fact(1, number(GATEWAY)) + fact(2, RECORDS[2][0])
+                  + room + fact(1, number(OS), b"\2ns\xc0\x0c"), 1, 2)
+        elif name == "dig.test" and wanted in RECORDS:
+            reply(len(RECORDS[wanted]), 0, b"".join(fact(wanted, r) for r in RECORDS[wanted]))
+        elif name == "strange.test":                            # not what was asked for
+            reply(1, 0, fact(65, RECORDS[65][0]))
+        elif name == "1.0.9.10.in-addr.arpa" and wanted == 12:
+            reply(1, 0, fact(12, b"\4gate\4test\0"))
+        elif name == "circle.test":                             # a name that contains itself
+            reply(1, 0, fact(5, b"\1a\xc0" + bytes([12 + len(question) + 12])))
+        elif name == "short.test":                              # less data than its text says
+            reply(1, 0, fact(16, b"\xc8only"))
+        elif name == "long.test":
+            reply(1, 0x200, fact(1, number(GATEWAY)))
+        elif name == "refused.test":
+            reply(0, 5)
+        elif name == "alias.test":    # another name first, then its address
             other = b"\4gate\xc0" + bytes([12 + len("alias") + 1])
             reply(2, 0, fact(5, other) + fact(1, number(GATEWAY), b"\4gate\4test\0"))
         elif name == "cut.test":    # says that there is more than there is

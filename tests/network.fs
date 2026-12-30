@@ -37,6 +37,79 @@ host two..dots
 : open-sockets 0 max-sockets 0 do i socket socket-port @ if 1+ then loop ;
 T{ open-sockets -> 0 }T
 
+\ DIG shows what a name server says. The kind can be in small letters, and comes after the name.
+dig gate.test
+\ expect: answer:
+\ expect:   gate.test.  60 s  A  10.9.0.1
+dig dig.test. ns
+\ expect:   dig.test.  60 s  NS  ns.dig.test.
+dig dig.test CNAME
+\ expect:   dig.test.  60 s  CNAME  other.test.
+dig dig.test soa
+\ expect:   dig.test.  60 s  SOA  ns.dig.test. admin.dig.test. 2024 3600 600 86400 60
+dig dig.test mx
+\ expect:   dig.test.  60 s  MX  10 mail.dig.test.
+\ expect:   dig.test.  60 s  MX  20 .
+dig dig.test srv
+\ expect:   dig.test.  60 s  SRV  1 2 5060 sip.dig.test.
+dig dig.test caa
+\ expect:   dig.test.  60 s  CAA  0 "issue" "ca.test"
+dig strange.test
+\ expect:   strange.test.  60 s  type 65  0001ff
+
+\ A text cannot do anything to the screen.
+dig dig.test txt
+\ expect:   dig.test.  60 s  TXT  "hello" "a b"
+\ expect:   dig.test.  60 s  TXT  "\027[2J"
+
+\ The longest row of zeros is left out, but not a single one.
+dig dig.test aaaa
+\ expect:   dig.test.  60 s  AAAA  2001:db8::1
+\ expect:   dig.test.  60 s  AAAA  ::1
+\ expect:   dig.test.  60 s  AAAA  ::
+\ expect:   dig.test.  60 s  AAAA  2001:0:3:4:5:6:7:0
+
+\ All three lists. The last one also has a fact that is only about the format.
+dig dig.test any
+\ expect: answer:
+\ expect: responsible for this name:
+\ expect: also:
+\ expect:   ns.dig.test.  60 s  A  10.9.0.77
+
+\ An address stands for the name that belongs to it. The server can come first or last, and
+\ what follows is the next command.
+dig 10.9.0.1
+\ expect:   1.0.9.10.in-addr.arpa.  60 s  PTR  gate.test.
+dig @10.9.0.1 gate.test 1 2 + cr .
+\ expect: 3  ok
+dig gate.test a @gate.test cr dns-server .address ." !" cr
+\ expect: 10.9.0.1!
+hex dig dig.test mx base @ decimal cr .
+\ expect: 16  ok
+
+\ When there is nothing, and when the answer is wrong
+dig missing.test
+\ expect: there is no such name
+dig nothing.test
+\ expect: nothing of this kind is known about that name
+dig refused.test
+\ expect: the name server refuses to answer
+dig long.test
+\ expect: There is more, but it does not fit in one message.
+dig circle.test
+\ expect: error: the name server sent something wrong
+dig short.test
+\ expect: error: the name server sent something wrong
+dig
+\ expect: error: say which computer: its name or address
+T{ open-sockets dns-user -> 0 0 }T
+
+\ Two tasks that ask at the same time get their own answers.
+variable right  0 right !
+: asker 20 0 do s" far.test" find-address $c0000205 = if 1 right +! then loop ;
+: ask-too 20 0 do s" gate.test" find-address gateway = if 1 right +! then loop ;
+T{ ' asker start-task ask-too finish right @ -> 40 }T
+
 \ Asking for an echo. What is for another network goes to the gateway.
 T{ gateway echo nip s" far.test" find-address echo nip -> true true }T
 T{ s" 10.9.0.99" find-address ' echo catch nip -> -1 }T

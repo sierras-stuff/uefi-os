@@ -26,6 +26,8 @@
 
 0 value dns-socket
 0 value dns-number
+0 value dns-server                       \ who is asked
+0 value dns-ms                           \ how long that took
 512 constant dns-room
 create dns-message dns-room allot
 0 value dns-place
@@ -37,16 +39,18 @@ create dns-message dns-room allot
   tuck dns-place 1+ swap move  1+ +to dns-place ;
 : put-name ( text length -- )
   dup 1 254 within 0= if bad-name then
-  begin
+  2dup s" ." text= if 1- then            \ the name above all others
+  begin dup while
     2dup [char] . scan                   \ text length rest length
     2over 2 pick - put-part
     2swap 2drop dup if 1 /string then
-  dup 0= until 2drop  0 dns-place c!  1 +to dns-place ;
-: make-question ( text length -- )
+  repeat 2drop  0 dns-place c!  1 +to dns-place ;
+: make-question ( text length kind -- )
+  -rot
   dns-message 12 erase  random $ffff and to dns-number
   dns-number dns-message net-w!  $0100 dns-message 2 + net-w!  1 dns-message 4 + net-w!
   dns-message 12 + to dns-place  put-name
-  $00010001 dns-place net-l!  4 +to dns-place ;        \ an address, on the internet
+  dns-place net-w!  1 dns-place 2 + net-w!  4 +to dns-place ;        \ on the internet
 
 : check-place ( address -- address )
   dup dns-end u> abort" the name server sent something wrong" ;
@@ -65,7 +69,7 @@ create dns-message dns-room allot
   loop drop 0 ;
 
 : our-answer? ( length address port -- flag )
-  53 =  swap name-server = and  swap 12 < 0= and
+  53 =  swap dns-server = and  swap 12 < 0= and
   dns-start net-w@ dns-number = and  dns-start 2 + net-w@ $8000 and 0<> and ;
 : await-answer ( ms -- flag )
   uptime + begin dup uptime - dup 0> while               \ end ms
@@ -74,19 +78,31 @@ create dns-message dns-room allot
       our-answer? nip if drop true exit then
     then
   repeat 2drop false ;
-: ask-name-server ( -- address )
+: ask-server ( -- ) \ sends the question until there is an answer
   3 0 do
-    dns-message dns-place over - name-server 53 dns-socket  name-server mac-for  send-message
-    2000 await-answer if
-      dns-start 3 + c@ 15 and
-      dup 3 = abort" there is no computer of that name"
-      abort" the name server has a problem"
-      find-fact dup 0= abort" that name has no address"
-      unloop exit
-    then
+    uptime
+    dns-message dns-place over - dns-server 53 dns-socket  dns-server mac-for  send-message
+    2000 await-answer  uptime rot - to dns-ms
+    if unloop exit then
   loop true abort" the name server does not answer" ;
+
+\ Runs a word that asks and reads the answer. Tasks do that one after the other, because the
+\ variables above are only for one question. A task that has ended does not count.
+0 value dns-user
+: claim-dns ( -- flag )
+  alone dns-user dup this-task = swap task-exists? 0= or
+  dup if this-task to dns-user then ;
+: with-socket ( xt -- ) 0 open-udp to dns-socket  catch  dns-socket close-udp  throw ;
+: with-dns ( xt -- )
+  ['] claim-dns 30000 wait-until 0= abort" another task waits for a name server"
+  ['] with-socket catch  0 to dns-user  throw ;
+
+: ask-address ( text length -- address )
+  name-server to dns-server  1 make-question  ask-server
+  dns-start 3 + c@ 15 and
+  dup 3 = abort" there is no computer of that name"
+  abort" the name server has a problem"
+  find-fact dup 0= abort" that name has no address" ;
 : look-up ( text length -- address )
   name-server 0= abort" there is no name server"
-  make-question
-  0 open-udp to dns-socket  ['] ask-name-server catch
-  dns-socket close-udp  throw ;
+  ['] ask-address with-dns ;
