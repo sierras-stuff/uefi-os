@@ -13,7 +13,11 @@
 #define AHCI_CLASS 0x010601
 enum { AHCI_AREA = 5, AHCI_SIZE = 0x1100 };
 
+/* At the start of our disk, and in the first sector of a FAT disk that
+ * tools/run-shared.py has made for us to change */
 static const char signature[] = "UEFIOSFS";
+static const char shared_signature[] = "UEFIOSRW";
+enum { SHARED_SIGNATURE_AT = 3 };       /* The format has room for a name there. */
 
 struct port {
     uint32_t command_list, command_list_high;
@@ -96,10 +100,11 @@ struct disk {
     volatile struct port *port;
     struct command_memory *memory;
     uint64_t sectors;
+    bool writable;
 };
 static struct disk disks[DISK_LIMIT];
 static unsigned count;                  /* how many there are */
-static const struct disk *ours;         /* The only one that we write to */
+static const struct disk *ours;
 static uint8_t *buffer;                 /* All data passes through here. */
 
 static bool wait_until_clear(volatile uint32_t *reg, uint32_t bits)
@@ -249,6 +254,9 @@ void disk_init(void)
         }
         if (!ours && !memcmp(buffer, signature, sizeof(signature) - 1))
             ours = disk;
+        disk->writable = disk == ours ||
+                         !memcmp(buffer + SHARED_SIGNATURE_AT, shared_signature,
+                                 sizeof(shared_signature) - 1);
         count++;
     }
 }
@@ -261,6 +269,17 @@ unsigned disk_count(void)
 uint64_t disk_sectors(unsigned number)
 {
     return number < count ? disks[number].sectors : 0;
+}
+
+bool disk_writable(unsigned number)
+{
+    return number < count && disks[number].writable;
+}
+
+void disk_allow_writing(unsigned number)
+{
+    if (number < count)
+        disks[number].writable = true;
 }
 
 uint64_t our_disk_sectors(void)
@@ -306,6 +325,18 @@ bool disk_read(void *to, uint64_t size, uint64_t sector, unsigned number)
            transfer(&disks[number], ATA_READ, to, size, sector);
 }
 
+bool disk_write(const void *from, uint64_t size, uint64_t sector, unsigned number)
+{
+    /* Writing does not change the data, so dropping the const is safe. */
+    return disk_writable(number) &&
+           transfer(&disks[number], ATA_WRITE, (uint8_t *)from, size, sector);
+}
+
+bool disk_flush(unsigned number)
+{
+    return number < count && run(&disks[number], ATA_FLUSH, 0, 0);
+}
+
 bool our_disk_read(void *to, uint64_t size, uint64_t sector)
 {
     return transfer(ours, ATA_READ, to, size, sector);
@@ -313,8 +344,6 @@ bool our_disk_read(void *to, uint64_t size, uint64_t sector)
 
 bool our_disk_write(const void *from, uint64_t size, uint64_t sector)
 {
-    /* Writing does not change the data, so dropping the const is safe. Disks
-     * keep writes in memory of their own until told otherwise. */
     return transfer(ours, ATA_WRITE, (uint8_t *)from, size, sector) &&
            run(ours, ATA_FLUSH, 0, 0);
 }

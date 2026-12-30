@@ -82,13 +82,14 @@ waits for it.</p>
 <ul>
 <li><a href="source/src/drivers/disk.c.html#disk_init"><code>disk_init</code></a> finds the disks at all ports. <a href="source/src/drivers/disk.c.html#try_disk"><code>try_disk</code></a> checks whether one works.</li>
 <li>Ours is the one that starts with the signature <code>UEFIOSFS</code>. <a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a>
-creates an image with it. All others can only be read: <a href="source/src/drivers/disk.c.html#our_disk_write"><code>our_disk_write</code></a> is the only
-function that writes, so the other disks in a computer are safe.</li>
+creates an image with it.</li>
+<li><a href="source/src/drivers/disk.c.html#disk_write"><code>disk_write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
+disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/drivers/disk.c.html#disk_allow_writing"><code>disk_allow_writing</code></a> was called for.</li>
 <li><a href="source/src/drivers/disk.c.html#run"><code>run</code></a> writes a command to memory, in the layout of <a href="source/src/drivers/disk.c.html#struct-command_memory"><code>struct command_memory</code></a>, and tells the
 controller to fetch it. All data passes through one <a href="source/src/drivers/disk.c.html#buffer"><code>buffer</code></a>, so callers can use any
 address. A controller that can only reach the first 4 GiB is not used if the buffer is above that.</li>
 <li><a href="source/src/drivers/disk.c.html#our_disk_write"><code>our_disk_write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
-of their own.</li>
+of their own. For other disks, <a href="source/src/drivers/disk.c.html#disk_flush"><code>disk_flush</code></a> does that when it is needed.</li>
 </ul>
 <p><a href="source/src/drivers/disk.h.html"><code>src/drivers/disk.h</code></a> works with sectors of 512 bytes. The <a href="files.html">files</a> are a layer
 above it.</p>

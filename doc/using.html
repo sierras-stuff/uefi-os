@@ -94,10 +94,19 @@ program needs them. How this works is in <a href="files.html">Files and the disk
 view shared:notes.txt
 load shared:games/snake.fs
 copy shared:notes.txt                copies it to your own disk
+copy notes.txt shared:               copies it from there
+edit shared:notes.txt                changes it where it is
+save shared:games/new.fs
+delete shared:notes.txt
 view "shared:my notes.txt"           a name with blanks needs quotes</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
-FAT disks can only be read, and QEMU does not notice files that you add while it runs. The folder can have up to
-500 MB. <code>make run SHARED=other</code> uses another one.</p>
+<code>make run SHARED=other</code> uses another folder.</p>
+<p>Your changes arrive in the folder when the OS ends, and files that you add there while it runs are not
+visible until the next start. The old versions of files that the OS has replaced or deleted go to
+<code>shared.old</code>, which you can delete. If a file has changed on both sides, you get both versions. More
+about this is in <a href="files.html#shared-folder">Files and the disk</a>.</p>
+<p>Other FAT disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
+restarts. Do not use it on a disk that another system has not shut down properly.</p>
 
 <h2 id="explorer">The file explorer</h2>
 <p>Choose Files in the menu. The window shows the files on your disk. Backspace or the button Up leads to the list of all
@@ -108,7 +117,9 @@ disks, and from there to the others.</p>
 <tr><td>Go to the folder above</td><td>Backspace or Up</td></tr>
 <tr><td>Load a program</td><td>Run. This types <code>load</code> and the name in the Forth window</td></tr>
 <tr><td>Copy a file from a FAT disk to your disk</td><td>Copy</td></tr>
-<tr><td>Delete a file on your disk</td><td>Delete, twice. It cannot be brought back</td></tr>
+<tr><td>Copy a file from your disk to a FAT disk</td><td>Copy. It goes to the folder that you looked at last on a disk that can be
+changed, or else to the first such disk. The window says where</td></tr>
+<tr><td>Delete a file</td><td>Delete, twice. It cannot be brought back</td></tr>
 </table>
 
 <h2 id="wordlists">Putting words away</h2>
@@ -209,7 +220,8 @@ end-code
 <li>The editor holds one file of up to 128 KiB, and cannot search. You cannot copy from
 the output in the Forth window.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
-format is our own. FAT disks can only be read.</li>
+format is our own. Copy them to <code>shared:</code>.</li>
+<li>Folders on FAT disks cannot be created or deleted.</li>
 <li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or
 NVMe.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port

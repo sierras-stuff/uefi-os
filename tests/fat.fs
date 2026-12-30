@@ -79,15 +79,7 @@ folder 3:circle
 view 2:kind.txt
 T{ pages-free pages-before @ = -> true }T
 
-\ Nothing can be written to these disks.
-s" x" s" 2:new.txt" write-file
-\ expect: error: FAT disks can only be read
-delete 2:kind.txt
-\ expect: error: FAT disks can only be read
-: something ;
-save 2:something
-\ expect: error: FAT disks can only be read
-new
+\ Sectors that a disk does not have, and disks that do not exist
 here 512 disk-size drives drive-read
 \ expect: error: cannot read from that disk
 here 512 0 drive-size 0 drive-read
@@ -107,11 +99,10 @@ load 2:forth.fs
 T{ more-from-fat -> 100 }T
 new
 
-\ The editor opens files from there, but they have to be saved elsewhere.
+\ The editor opens files from there, and can save them elsewhere.
 look-inside
 s" 2:forth.fs" ed-open
-char \ ed-key ed-store
-\ expect: error: FAT disks can only be read
+char \ ed-key
 edit-as fat-copy
 ed-store
 T{ s" fat-copy" file-exists? ed-changed -> true false }T

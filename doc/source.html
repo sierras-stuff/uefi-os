@@ -43,7 +43,7 @@ commands:</p>
 <tr><td><code>make run</code></td><td>Boots it in a QEMU window, with serial output in the terminal</td></tr>
 <tr><td><code>make test</code></td><td>Checks these pages, boots the OS without a window, and runs the <a href="tests.html">tests</a> in it</td></tr>
 <tr><td><code>make doc</code></td><td>Only checks these pages and makes the copy of the source</td></tr>
-<tr><td><code>make clean</code></td><td>Deletes everything that was built, but not <code>disk.img</code></td></tr>
+<tr><td><code>make clean</code></td><td>Deletes everything that was built, but not <code>disk.img</code>. Refuses if there are changes that have not come back to the shared folder</td></tr>
 </table>
 <p>If the firmware files are not in <code>/usr/share/qemu</code>, pass their paths:
 <code>make run OVMF_CODE=... OVMF_VARS=...</code>. <code>build/kernel.elf</code> has the debug symbols.</p>
@@ -111,6 +111,7 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <tr><td><a href="source/src/forth/see/see.fs.html"><code>src/forth/see/see.fs</code></a></td><td>Chooses between them</td></tr>
 <tr><td><a href="source/src/forth/files/our-disk.fs.html"><code>src/forth/files/our-disk.fs</code></a></td><td>Files on our own disk</td></tr>
 <tr><td><a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a></td><td>Reading FAT disks</td></tr>
+<tr><td><a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a></td><td>Changing them</td></tr>
 <tr><td><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a></td><td>Files on all disks, and their commands</td></tr>
 <tr><td><a href="source/src/forth/files/programs.fs.html"><code>src/forth/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
@@ -132,6 +133,9 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks what it prints</td></tr>
 <tr><td><a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a></td><td>Creates a disk image</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the FAT disks for the tests</td></tr>
+<tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Looks at them after the tests</td></tr>
+<tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
+<tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Puts the shared folder on a disk, and brings the changes back</td></tr>
 <tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
 </table>
 

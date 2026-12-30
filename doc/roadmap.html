@@ -34,18 +34,13 @@
 <h1>Roadmap</h1>
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
-<h2>1. Writing to FAT disks</h2>
-<p><a href="files.html">Reading</a> them works, so files can get in. To get them out, the OS has to write. That changes
-several places on the disk: the data, both copies of the table, and the folder. The order has to be such that losing
-power in between only wastes some space, and damages nothing.</p>
-
-<h2>2. Networking</h2>
+<h2>1. Networking</h2>
 <p><a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> finds only the first device of a kind, so a list of all devices comes
 first. Then a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, perhaps in Forth.
 TCP is much more work. It would be easier once there are tasks, because packets arrive at any
 time.</p>
 
-<h2>3. Real computers</h2>
+<h2>2. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
 <li><strong>A faster screen.</strong> <a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
@@ -55,7 +50,7 @@ Write-combining would let the processor send many pixels at once.</li>
 the devices themselves.</li>
 </ul>
 
-<h2>4. More for the editor</h2>
+<h2>3. More for the editor</h2>
 <p>Searching, more than one open file, and copying from the output in the Forth window. The variables of the
 <a href="desktop.html">editor</a> would have to become one set for each file.</p>
 </main>

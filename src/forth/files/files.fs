@@ -1,5 +1,5 @@
 \ Files on all disks. A name like "1:docs/first.txt" or "shared:first.txt" is on a FAT
-\ disk, and any other on ours. FAT disks can only be read.
+\ disk, and any other on ours.
 \
 \ These words are for everyone. They begin with ALONE, as other tasks use the same
 \ variables.
@@ -11,7 +11,10 @@
     dup max-path > abort" that name is too long"
   else check-our-name then ;
 : check-writable ( name length -- name length )
-  2dup fat-path nip nip abort" FAT disks can only be read" ;
+  2dup fat-path nip nip if
+    volume-drive @ drive-writable? 0= abort" that disk can only be read; see allow-writing"
+    fat-copies @ 0= abort" this kind of FAT disk can only be read"
+  then ;
 
 \ Returns the contents in memory that FREE-FILE gives back.
 : read-file    ( name length -- text length )
@@ -21,8 +24,10 @@
 \ Changes when the contents of the file do. -1 if there is no such file.
 : file-stamp   ( name length -- n )
   alone fat-path if fat-stamp else our-stamp then ;
-: write-file   ( text length name length -- ) alone check-writable our-write ;
-: delete-file  ( name length -- ) alone check-writable our-delete ;
+: write-file   ( text length name length -- ) 
+  alone check-writable fat-path if fat-write else our-write then ;
+: delete-file  ( name length -- ) 
+  alone check-writable fat-path if fat-delete else our-delete then ;
 
 0 value copy-text  0 value copy-bytes
 : copy-file ( from length to length -- )
@@ -77,9 +82,24 @@
   disk-size if disk-size 2/ 8 .r ."  KiB  your disk" cr then
   volume-count 0 ?do
     i volume!  volume-sectors @ 2/ 8 .r ."  KiB  " i 1+ 0 .r ." :"
-    volume-name c@ if ."  or " volume-name count type ." :" then cr
+    volume-name c@ if ."  or " volume-name count type ." :" then
+    volume-drive @ drive-writable? if ."  (can be changed)" then cr
   loop ;
 
-\ Without a second name, the copy has the same as the file.
+\ Lets us change a disk until the system restarts. It is not automatic, because a disk that
+\ we know nothing about can belong to another system.
+: allow-writing ( "name" -- )
+  alone file-name fat-path 0= abort" there is no disk of that name"
+  2drop volume-drive @ allow-drive ;
+
+\ Without a second name, or if that is only a folder, the copy has the same as the file.
+create new-path max-path 1+ allot
+: in-folder ( path length folder length -- path length path length )
+  dup max-path > abort" that name is too long"  new-path place-text
+  2dup without-folder  dup new-path c@ + max-path > abort" that name is too long"
+  dup >r new-path count + swap move  r> new-path c@ + new-path c!
+  new-path count ;
+: folder-name? ( text length -- flag ) \ ends like a folder, or is empty
+  dup 0= if 2drop true exit then  + 1- c@ dup [char] : = swap [char] / = or ;
 : copy ( "from" "to" -- )
-  file-name file-name dup 0= if 2drop 2dup without-folder then copy-file ;
+  file-name file-name 2dup folder-name? if in-folder then copy-file ;

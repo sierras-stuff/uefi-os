@@ -19,7 +19,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Update `doc/` in the same commit as the code. `make` finds broken links, source files
   no page mentions, and words of `src/forth/words/` and `core.fs` missing from `doc/words.html`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
-- `disk.img` holds the user's files. Never delete or overwrite it; tests use their own.
+- `disk.img` and `shared/` hold the user's files, and `shared.old/` old versions of them.
+  Never delete or overwrite these; tests use their own.
 - Comments and docs: short, plain English that says why.
 
 ## Layout

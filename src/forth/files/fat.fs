@@ -1,4 +1,5 @@
 \ Reading disks in the FAT format, which other computers use for USB sticks and the like.
+\ FAT-WRITE.FS changes them.
 \
 \ A disk has a volume at its start, or up to four that its partition table lists. A
 \ volume consists of a sector that describes it, the file allocation table, and the data
@@ -9,7 +10,7 @@
 \ The volumes. Each has these cells, and then its name.
 
 9 constant max-volumes                   \ so that one digit is enough
-12 cells constant volume-size
+16 cells constant volume-size
 create volumes max-volumes volume-size * allot
 0 value volume-count
 false value volumes-known
@@ -27,7 +28,11 @@ false value volumes-known
 7 volume-cell: cluster-bytes
 8 volume-cell: cluster-limit             \ above the last number of a cluster
 9 volume-cell: fat-bits
-10 volume-cell: volume-name              \ up to 11 characters
+10 volume-cell: fat-length               \ sectors of one copy of the table
+11 volume-cell: fat-copies               \ 0 if we do not know how to change them
+12 volume-cell: last-taken               \ the cluster that was taken last
+13 volume-cell: info-sector              \ has the number of free clusters, or 0
+14 volume-cell: volume-name              \ up to 11 characters
 
 : volume! ( n -- ) volume-size * volumes + to volume ;
 
@@ -51,7 +56,7 @@ create first-sector 512 allot
 \ A label is a better name than a number, unless another volume has the same.
 : label-taken? ( text length -- flag )
   false volume-count 0 ?do
-    2 pick 2 pick i volume-size * volumes + 10 cells + count text= or
+    2 pick 2 pick i volume-size * volumes + 14 cells + count text= or
   loop nip nip ;
 : name-volume ( -- )
   0 volume-name c!
@@ -75,6 +80,12 @@ create first-sector 512 allot
   \ There cannot be more clusters than the table has entries.
   2 + fat-sectors 4096 * fat-bits @ / min cluster-limit !
   volume-drive !  44 first-l root-cluster !
+  fat-sectors fat-length !  16 first-c fat-copies !  1 last-taken !  0 info-sector !
+  fat-bits @ 32 = if
+    40 first-w $80 and if 0 fat-copies ! then      \ the copies differ
+    48 first-w dup 1 14 first-w within
+    if fat-start @ 14 first-w - + info-sector ! else drop then
+  then
   cluster-limit @ 3 < if exit then
   name-volume  1 +to volume-count ;
 
@@ -97,20 +108,34 @@ create partitions 4 cells allot
   volumes-known if exit then  true to volumes-known
   drives 0 ?do i ['] find-volumes-on catch if drop then loop ;
 
-\ The file allocation table. A part of it stays in memory.
+\ The file allocation table. A part of it stays in memory, where FAT-WRITE.FS changes it.
+\ SAVE-WINDOW writes that to all copies of the table.
 
 4096 constant window-size
 create fat-window window-size allot
 -1 value window-sector  -1 value window-drive
+0 value window-bytes                     \ less at the end of the table
+false value window-changed
 
-: fat-byte ( offset -- n )
+\ If an error or Ctrl-C has stopped the last change, the rest of it must not go to the
+\ disk later. Every use of a disk begins with this.
+: drop-changes ( -- )
+  window-changed if -1 to window-sector  false to window-changed then ;
+: save-window ( -- )
+  window-changed 0= if exit then
+  fat-copies @ 0 ?do
+    fat-window window-bytes  window-sector fat-length @ i * +  volume-drive @ drive-write
+  loop  false to window-changed ;
+
+: fat-place ( offset -- address ) \ in memory, where it stays until the next one
   window-size /mod  window-size 512 / * fat-start @ +
   dup window-sector = volume-drive @ window-drive = and if drop else
-    -1 to window-sector                  \ in case this fails
-    dup >r  volume-drive @ drive-size over - 512 * window-size min
-    fat-window swap r@ volume-drive @ drive-read
-    r> to window-sector  volume-drive @ to window-drive  drop
-  then fat-window + c@ ;
+    save-window  -1 to window-sector     \ in case this fails
+    fat-start @ fat-length @ + over - 512 * window-size min to window-bytes
+    fat-window window-bytes 2 pick volume-drive @ drive-read
+    to window-sector  volume-drive @ to window-drive
+  then fat-window + ;
+: fat-byte ( offset -- n ) fat-place c@ ;
 : fat-number ( offset bytes -- n )
   0 swap 0 ?do over i + fat-byte i 8 * lshift or loop nip ;
 
@@ -133,21 +158,24 @@ create fat-window window-size allot
     run-bytes chain-bytes <  run-end cluster? and
     if run-end 1- next-cluster run-end = else false then
   while 1 +to run-end repeat ;
-: read-chain ( address bytes cluster -- )
-  to run-start to chain-bytes to chain-to
+0 value chain-word
+: move-chain ( address bytes cluster xt -- ) \ xt is DRIVE-READ or DRIVE-WRITE
+  to chain-word to run-start to chain-bytes to chain-to
   begin chain-bytes 0> while
     run-start cluster? 0= abort" the file is damaged"
     find-run
     run-bytes chain-bytes min            \ bytes
-    chain-to over run-start cluster-sector volume-drive @ drive-read
+    chain-to over run-start cluster-sector volume-drive @ chain-word execute
     dup +to chain-to negate +to chain-bytes
     run-end 1- next-cluster to run-start
   repeat ;
+: read-chain ( address bytes cluster -- ) ['] drive-read move-chain ;
 
 \ Folders. One at a time is in memory, until the next one is needed.
 
 2097152 constant max-folder-bytes        \ the limit of the format
 0 value folder-text  0 value folder-bytes
+0 value folder-cluster                   \ where it starts, or 0 if it is not a chain
 : drop-folder ( -- )
   folder-text if folder-text folder-bytes free-file then  0 to folder-text ;
 : get-folder-memory ( bytes -- )
@@ -163,11 +191,12 @@ create fat-window window-size allot
 : load-folder ( cluster -- ) \ 0 is the outermost one
   ?dup 0= if
     root-bytes @ if
+      0 to folder-cluster
       root-bytes @ get-folder-memory
       folder-text folder-bytes root-start @ volume-drive @ drive-read exit
     then root-cluster @
   then
-  dup chain-size get-folder-memory
+  dup to folder-cluster  dup chain-size get-folder-memory
   folder-text folder-bytes rot read-chain ;
 
 \ Entries of a folder have 32 bytes. Each file has a short name of 8 and 3 characters. If
@@ -179,6 +208,8 @@ create fat-window window-size allot
 create item-name 256 allot
 create item-short 13 allot
 0 value next-piece                       \ the piece that has to come next, or -1
+0 value first-piece                      \ address of the entry with the first one
+0 value item-start                       \ address of the first entry of the current file
 
 : item-kind    ( -- n ) item 11 + c@ ;
 : item-folder? ( -- flag ) item-kind $10 and 0<> ;
@@ -192,7 +223,7 @@ create piece-places                      \ of the characters in an entry
 : add-piece ( -- )
   item c@ $40 and if
     item c@ $1f and to next-piece  item 13 + c@ to piece-sum
-    next-piece 13 * 255 min item-name c!
+    next-piece 13 * 255 min item-name c!  item to first-piece
   then
   item c@ $1f and dup next-piece <> over 0= or  item 13 + c@ piece-sum <> or
   if drop -1 to next-piece exit then
@@ -220,8 +251,8 @@ create piece-places                      \ of the characters in an entry
   0 item-short c!
   0 8 item 12 + c@ 8 and add-part
   item 8 + c@ bl <> if [char] . add-char  8 3 item 12 + c@ 16 and add-part then
-  next-piece 0= short-sum piece-sum = and 0= if
-    item-short count item-name place-text
+  next-piece 0= short-sum piece-sum = and if first-piece to item-start else
+    item-short count item-name place-text  item to item-start
   then ;
 
 \ Goes to the next file or folder after an offset, first 0.
@@ -291,7 +322,7 @@ create piece-places                      \ of the characters in an entry
 : fat-path ( name length -- path length true | name length false )
   2dup [char] : scan                     \ name length rest length
   dup 0= if 2drop false exit then
-  find-volumes
+  find-volumes drop-changes
   3 pick 3 pick 2 pick - volume-named if
     2swap 2drop 1- swap 1+ swap true
   else 2drop false then ;

@@ -132,7 +132,7 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 
 <h2>The file explorer</h2>
 <p><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a> shows one folder at a time. <a href="source/src/forth/explorer.fs.html#refresh"><code>refresh</code></a> copies its entries to memory, with
-<a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when you go somewhere, and when something on your disk
+<a href="words.html#each-file"><code>each-file</code></a>, and sorts them. That happens when you go somewhere, and when a file
 has changed (<a href="source/src/forth/files/our-disk.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is not a real folder, but looks like one, so <a href="source/src/forth/explorer.fs.html#go-up"><code>go-up</code></a> and <a href="source/src/forth/explorer.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
 get anywhere. Whatever can go wrong runs under <a href="source/src/forth/explorer.fs.html#try"><code>try</code></a>, which shows the error in the window. The button Run does not load

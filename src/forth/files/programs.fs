@@ -65,5 +65,5 @@ false value all-saved                    \ before loading
   if 2drop ." The file startup did not finish." cr then ;
 
 public write-file file-exists? read-file free-file delete-file copy-file each-file
-public file-name files folder disks view copy
+public file-name files folder disks view copy allow-writing
 public program new save delete load run-startup

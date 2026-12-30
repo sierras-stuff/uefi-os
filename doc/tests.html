@@ -40,7 +40,7 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
-<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them. For each file there
+<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them, and a shared folder. For each file there
 is one line, and one for each problem with the place to look at:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
 FAIL stack          21 tests    0 lines of output   0.1 s
@@ -58,6 +58,9 @@ interpreter and the word in question.</p>
 are as the last file left them. This finds words that leave something behind.</li>
 <li>At the end of each file, the script compares the output with what the file expects.</li>
 <li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
+<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the FAT disks, and whether the right files are on
+them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
+writing.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>
@@ -85,6 +88,7 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, and starting them from the menu bar; the menu System</td></tr>
 <tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, a full disk, and damage on the disk</td></tr>
 <tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
+<tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
 <tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, saving, and warnings before something is lost</td></tr>
 <tr><td><a href="source/tests/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, copying, deleting, and the window with a pretended mouse</td></tr>

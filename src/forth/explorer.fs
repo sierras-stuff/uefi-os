@@ -73,13 +73,13 @@ create fx-status 65 allot  0 fx-status c!
 
 \ Making the list
 
+: disk-name ( n -- text length ) \ and makes it the current volume
+  dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
 : list-disks ( -- )
   find-volumes
   disk-size if s" your disk" disk-size 512 * true add-entry then
   volume-count 0 ?do
-    i volume!
-    volume-name c@ if volume-name count else i 1+ n>text then
-    volume-sectors @ 512 * true add-entry
+    i disk-name  volume-sectors @ 512 * true add-entry
   loop ;
 : (list) ( -- )
   fx-disks? if list-disks else
@@ -96,17 +96,28 @@ create fx-status 65 allot  0 fx-status c!
 
 \ Going from folder to folder
 
-: go-to ( path length -- )
-  fx-path place-text  false to fx-disks?  0 to fx-selected  fx-quiet refresh ;
-: go-to-disks ( -- ) true to fx-disks?  0 to fx-selected  fx-quiet refresh ;
-
-\ The path of a file in the folder that is shown
-create fx-file max-path 1+ allot
 : at-start? ( -- flag ) \ of a disk
   fx-path c@ if fx-path count + 1- c@ [char] : = else true then ;
 : append-text ( text length address -- ) \ to a text with its length in front
   dup >r count + swap  dup r@ c@ + r> c!  move ;
 : append-char ( char address -- ) dup >r count + c!  r@ c@ 1+ r> c! ;
+
+\ Files of our disk are copied to the folder that was shown last on a disk that can be
+\ changed. FX-OTHER ends in / or a colon, or is empty.
+create fx-other max-path 1+ allot  0 fx-other c!
+: remember-folder ( -- )
+  fx-path c@ dup 0= swap max-path = or if exit then
+  volume-drive @ drive-writable? 0= if exit then
+  fx-path count fx-other place-text
+  at-start? 0= if [char] / fx-other append-char then ;
+
+: go-to ( path length -- )
+  fx-path place-text  false to fx-disks?  0 to fx-selected  fx-quiet refresh
+  remember-folder ;
+: go-to-disks ( -- ) true to fx-disks?  0 to fx-selected  fx-quiet refresh ;
+
+\ The path of a file in the folder that is shown
+create fx-file max-path 1+ allot
 : path-of ( entry -- path length )
   dup fx-name nip fx-path c@ + max-path >= abort" that name is too long"
   fx-path count fx-file place-text
@@ -147,10 +158,21 @@ create fx-command max-line allot
   fx-command append-text  [char] " fx-command append-char
   show-forth fx-command count enter-line ;
 
+: find-other ( -- ) \ the first disk that can be changed, if no folder was shown
+  fx-other c@ if exit then
+  find-volumes volume-count 0 ?do
+    i disk-name  volume-drive @ drive-writable? if
+      fx-other place-text  [char] : fx-other append-char  leave
+    else 2drop then
+  loop fx-other c@ 0= abort" there is no other disk that can be changed" ;
 : (copy) ( -- )
-  chosen-file fx-path c@ 0= abort" this file is on your disk already"
-  2dup without-folder copy-file
-  s" copied to your disk" fx-say ;
+  chosen-file fx-path c@ if
+    s" " in-folder copy-file  s" copied to your disk" fx-say
+  else
+    find-other  fx-other count in-folder copy-file
+    s" copied to " fx-file place-text  fx-other count 50 min fx-file append-text
+    fx-file count fx-say
+  then ;
 
 \ Deleting takes two clicks, as nothing brings the file back.
 : (delete) ( -- )

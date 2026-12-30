@@ -15,6 +15,7 @@ core_start:
     incbin "src/forth/see/see.fs"
     incbin "src/forth/files/our-disk.fs"
     incbin "src/forth/files/fat.fs"
+    incbin "src/forth/files/fat-write.fs"
     incbin "src/forth/files/files.fs"
     incbin "src/forth/files/programs.fs"
     incbin "src/forth/ui/interface.fs"

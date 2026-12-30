@@ -12,8 +12,8 @@ OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 # "make clean" leaves it alone.
 DISK ?= disk.img
 
-# The files in this folder are on a disk in the OS, which can read them but not change
-# them. Its name there is "shared:".
+# The files in this folder are on a disk in the OS. Its name there is "shared:". Changes
+# come back when the OS ends, see tools/run-shared.py.
 SHARED ?= shared
 
 B := build
@@ -49,10 +49,9 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 all: $(EFI) doc
 
 run: $(EFI) $(B)/vars.fd $(DISK)
-	mkdir -p $(SHARED)
-	$(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) \
-	    -drive format=raw,snapshot=on,file.driver=vvfat,file.label=SHARED,file.dir=$(SHARED) \
-	    -serial stdio
+	tools/run-shared.py $(SHARED) $(B)/shared -- \
+	    $(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) \
+	    -drive format=raw,file=$(B)/shared.img -serial stdio
 
 $(DISK):
 	tools/make-disk.sh $@
@@ -61,12 +60,14 @@ COMMA := ,
 
 # TESTS="files editor" runs only these files of tests/.
 test: $(EFI) $(B)/vars.fd doc
-	rm -f $(B)/test-disk.img
+	rm -rf $(B)/test-disk.img $(B)/test-shared*
 	tools/make-disk.sh $(B)/test-disk.img 1M
 	tools/make-fat.py $(B)
-	tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
+	tools/run-shared.py $(B)/test-shared $(B)/test-shared -- \
+	    tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
 	    -drive format=raw,file=$(B)/test-disk.img \
-	    $(foreach N,12 16 32,-drive format=raw$(COMMA)file=$(B)/fat$(N).img)
+	    $(foreach N,fat12 fat16 fat32 test-shared,-drive format=raw$(COMMA)file=$(B)/$(N).img)
+	tools/check-disks.py $(B)
 
 # Checks the pages in doc/ against the source, which they link to, and makes
 # doc/source/ from it.
@@ -100,7 +101,11 @@ $(B)/vars.fd: | $(B)
 $(B):
 	mkdir -p $@
 
+# The disk with the shared folder is in there while the OS runs. If that was cut off, it has
+# changes that are nowhere else.
 clean:
+	@if [ -e $(B)/shared.json ]; then \
+	    echo "$(B)/shared.img is in use or has changes. \"make run\" brings them back."; exit 1; fi
 	rm -rf $(B) doc/source
 
 -include $(OBJS:.o=.d)

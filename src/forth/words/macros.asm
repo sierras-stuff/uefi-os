@@ -78,6 +78,7 @@ EXTERN graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
 EXTERN input_takes_control_c
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, disk_count, disk_sectors, disk_read
+EXTERN disk_write, disk_flush, disk_writable, disk_allow_writing
 EXTERN our_disk_sectors, our_disk_read, our_disk_write
 EXTERN acpi_power_off, cpu_reset, memmove
 

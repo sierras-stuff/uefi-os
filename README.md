@@ -5,7 +5,8 @@ and Forth as a learning project.
 
 It takes over the machine from the firmware and starts a graphical desktop with a
 Forth system, which is both its command line and its programming language. It has
-a file system, an editor, a file explorer, an assembler and a disassembler. It can read FAT disks.
+a file system, an editor, a file explorer, an assembler and a disassembler. It reads and writes FAT disks,
+and shares the folder `shared/` with your computer.
 
 ## Building and running
 

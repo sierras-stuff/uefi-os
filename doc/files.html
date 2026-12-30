@@ -33,7 +33,7 @@
 <main>
 <h1>Files and the disk</h1>
 <p class="lead">Your files are on a disk with a format of our own, which is small enough to describe completely: a
-signature, a directory, and the files. Disks in the FAT format can be read as well. All of this is Forth, in the folder
+signature, a directory, and the files. Disks in the FAT format, which other systems use, work as well. All of this is Forth, in the folder
 <code>src/forth/files/</code>.</p>
 <p><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a> has the words for both kinds. <a href="source/src/forth/files/fat.fs.html#fat-path"><code>fat-path</code></a> decides by the name: if a FAT disk or its number stands before a
 colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on our disk.</p>
@@ -66,9 +66,8 @@ after a crash, there is either the old version or the new one. The price is that
 memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
 
 <h2>FAT disks</h2>
-<p>FAT is what nearly every system can read and write, so it is good for exchanging files. <a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it. Writing has to
-change several places on the disk, and losing power in between must not damage it, so that does not exist yet. The disk
-driver would not do it either: it <a href="devices.html">writes only to our disk</a>.</p>
+<p>FAT is what nearly every system can read and write, so it is good for exchanging files. <a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
+<a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a> changes it.</p>
 <ul>
 <li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks at all disks the first time that somebody needs a FAT disk. A disk
 consists of one volume, or has a table of up to four. The newer kind of partition table (GPT) is not supported.</li>
@@ -82,6 +81,44 @@ notice: they are in pieces, in entries before that of the file that look like so
 <a href="source/src/forth/files/fat.fs.html#add-piece"><code>add-piece</code></a> puts them together. The font only has ASCII, so other characters become question marks.</li>
 </ul>
 <p>Nothing on such a disk can be trusted. A chain can be too short, or a circle, so all numbers are checked before they are used.</p>
+
+<h2 id="fat-writing">Changing FAT disks</h2>
+<p>A FAT disk may belong to another system on the same computer. So the <a href="devices.html">disk driver</a> refuses to write to it until
+somebody says <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exception is the disk with the shared folder, see below.</p>
+<p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these.
+<a href="source/src/forth/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> goes in this order:</p>
+<ol>
+<li><a href="source/src/forth/files/fat-write.fs.html#store-contents"><code>store-contents</code></a> takes free clusters, links them in the table, and writes the data to them. Nothing refers to them yet.</li>
+<li><a href="source/src/forth/files/fat-write.fs.html#save-entries"><code>save-entries</code></a> writes the entry in the folder. For a file that exists, that is one sector, which goes from the old
+version to the new one at once.</li>
+<li><a href="source/src/forth/files/fat-write.fs.html#free-chain"><code>free-chain</code></a> gives back the clusters of the old version.</li>
+</ol>
+<p>After each step, <a href="source/src/forth/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk has really stored it. If the power fails, some clusters may stay taken without
+belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. As on our disk, there has to be room for both versions.</p>
+<ul>
+<li><strong>Long names.</strong> The pieces are in entries before the one of the file, sometimes in another sector. The last
+sector is written first, so that a new file appears completely, or at worst for a moment under its short name.
+<a href="source/src/forth/files/fat-write.fs.html#make-short"><code>make-short</code></a> invents that name, as in <code>LETTER~1.TEX</code>.</li>
+<li><strong>Folders.</strong> <a href="source/src/forth/files/fat-write.fs.html#find-gap"><code>find-gap</code></a> looks for room for the entries. If there is none, <a href="source/src/forth/files/fat-write.fs.html#grow-folder"><code>grow-folder</code></a> adds a cluster. The
+outermost folder of the older formats cannot grow. On FAT12, the number that links the new cluster can lie across two sectors. Losing power
+exactly between these two could cut off the folder, and the format has no way around it.</li>
+<li><strong>The number of free clusters</strong> is noted on FAT32 disks. <a href="source/src/forth/files/fat-write.fs.html#forget-free-count"><code>forget-free-count</code></a> marks it as unknown, and
+other systems then count again.</li>
+</ul>
+<p>Folders cannot be created or deleted, and <code>allow-writing</code> does not check whether another system has the disk in use, for
+example because it sleeps.</p>
+
+<h2 id="shared-folder">The shared folder</h2>
+<p>QEMU can show a folder as a disk by itself, but its writing to such a disk is known to damage files. So
+<a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a> makes an image of a FAT disk from the folder before QEMU starts, and compares it with the folder
+when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be
+written.</p>
+<ul>
+<li>Only files that the OS has changed are touched. Their old versions, and deleted files, go to a folder next to it that ends in <code>.old</code>.</li>
+<li>If a file has changed in the folder as well, both versions stay. That of the OS gets <code>(from uefi-os)</code> in its name.</li>
+<li>If the script is stopped, the next <code>make run</code> brings the changes back first.</li>
+<li>If the disk is damaged, nothing is deleted, and the image is kept.</li>
+</ul>
 
 <h2>Saving programs</h2>
 <p>What <a href="words.html#save"><code>save</code></a> writes is the text of the lines that defined something, not compiled code. <a href="words.html#load"><code>load</code></a> interprets it

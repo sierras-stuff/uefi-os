@@ -282,8 +282,9 @@
 <tr id="files"><td><a href="source/src/forth/files/files.fs.html#files"><code>files</code></a></td><td><code>--</code></td><td>List the files on our disk</td></tr>
 <tr id="folder"><td><a href="source/src/forth/files/files.fs.html#folder"><code>folder</code></a></td><td><code>"name" --</code></td><td>List a folder of a FAT disk, such as <code>1:</code> or <code>shared:docs</code></td></tr>
 <tr id="disks"><td><a href="source/src/forth/files/files.fs.html#disks"><code>disks</code></a></td><td><code>--</code></td><td>List the disks, with the names of the FAT disks</td></tr>
+<tr id="allow-writing"><td><a href="source/src/forth/files/files.fs.html#allow-writing"><code>allow-writing</code></a></td><td><code>"name" --</code></td><td>Let the files on a FAT disk be changed, as in <code>allow-writing 2:</code>. Lasts until the system restarts</td></tr>
 <tr id="view"><td><a href="source/src/forth/files/files.fs.html#view"><code>view</code></a></td><td><code>"name" --</code></td><td>Show a file</td></tr>
-<tr id="copy"><td><a href="source/src/forth/files/files.fs.html#copy"><code>copy</code></a></td><td><code>"from" "to" --</code></td><td>Copy a file. Without the second name, the copy has the same name</td></tr>
+<tr id="copy"><td><a href="source/src/forth/files/files.fs.html#copy"><code>copy</code></a></td><td><code>"from" "to" --</code></td><td>Copy a file. Without the second name, or if that is a folder such as <code>shared:</code> or <code>shared:docs/</code>, the copy has the same name</td></tr>
 <tr id="delete"><td><a href="source/src/forth/files/programs.fs.html#delete"><code>delete</code></a></td><td><code>"name" --</code></td><td>Delete a file</td></tr>
 <tr id="edit"><td><a href="source/src/forth/editor/commands.fs.html#edit"><code>edit</code></a></td><td><code>"name" --</code></td><td>Open a file in the editor</td></tr>
 <tr id="edit-as"><td><a href="source/src/forth/editor/commands.fs.html#edit-as"><code>edit-as</code></a></td><td><code>"name" --</code></td><td>Continue under another name</td></tr>
@@ -367,7 +368,11 @@
 <tr id="disk-write"><td><a href="source/src/forth/words/hardware.asm.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
 <tr id="drives"><td><a href="source/src/forth/words/hardware.asm.html#drives"><code>drives</code></a></td><td><code>-- n</code></td><td>How many disks there are, ours and others. They have numbers from 0</td></tr>
 <tr id="drive-size"><td><a href="source/src/forth/words/hardware.asm.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
-<tr id="drive-read"><td><a href="source/src/forth/words/hardware.asm.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk. Only ours can be written</td></tr>
+<tr id="drive-read"><td><a href="source/src/forth/words/hardware.asm.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
+<tr id="drive-write"><td><a href="source/src/forth/words/hardware.asm.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on ours and on disks that somebody has allowed</td></tr>
+<tr id="drive-flush"><td><a href="source/src/forth/words/hardware.asm.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
+<tr id="drive-writable?"><td><a href="source/src/forth/words/hardware.asm.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
+<tr id="allow-drive"><td><a href="source/src/forth/words/hardware.asm.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
 <tr id="checksum"><td><a href="source/src/forth/words/hardware.asm.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
 </table>
 <h2 id="looking-at-the-system-words">Looking at the system</h2>

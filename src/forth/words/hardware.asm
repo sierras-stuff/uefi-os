@@ -88,7 +88,7 @@ END_CODE
 DISK "disk-read", our_disk_read_word, our_disk_read, "cannot read from the disk"
 DISK "disk-write", our_disk_write_word, our_disk_write, "cannot write to the disk"
 
-; All disks, by their number. These can only be read.
+; All disks, by their number. Only some can be written, see disk.h.
 RESULT "drives", drives, disk_count
 CODE "drive-size", drive_size   ; drive -- sectors
     mov rdi, [rbp]
@@ -96,17 +96,45 @@ CODE "drive-size", drive_size   ; drive -- sectors
     mov [rbp], rax
     ret
 END_CODE
-CODE "drive-read", drive_read   ; address bytes sector drive --
+CODE "drive-writable?", drive_writable  ; drive -- flag
+    mov rdi, [rbp]
+    ccall disk_writable
+    movzx eax, al
+    neg rax
+    mov [rbp], rax
+    ret
+END_CODE
+CODE "allow-drive", allow_drive ; drive --
+    dpop rdi
+    ccall disk_allow_writing
+    ret
+END_CODE
+
+%macro DRIVE 4                  ; name, label, function, message
+CODE %1, %2                     ; address bytes sector drive --
     dpop rcx
     dpop rdx
     dpop rsi
     dpop rdi
-    ccall disk_read
+    ccall %3
     test al, al
     jz .failed
     ret
 .failed:
-    FAIL "cannot read from that disk"
+    FAIL %4
+END_CODE
+%endmacro
+DRIVE "drive-read", drive_read, disk_read, "cannot read from that disk"
+DRIVE "drive-write", drive_write, disk_write, "cannot write to that disk"
+
+CODE "drive-flush", drive_flush ; drive --
+    dpop rdi
+    ccall disk_flush
+    test al, al
+    jz .failed
+    ret
+.failed:
+    FAIL "cannot write to that disk"
 END_CODE
 
 CODE "checksum", checksum       ; text length -- n, the FNV-1a hash

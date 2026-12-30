@@ -12,7 +12,7 @@ s" " go-to
 T{ s" apple" shows s" fig" shows < s" fig" shows s" pear" shows < -> true true }T
 T{ s" apple" shows fx-entry dup fx-size swap fx-folder? -> 3 false }T
 s" 2:" go-to
-T{ s" CIRCLE" 0 shown? s" DOCS" 1 shown? s" Many files" 2 shown? s" BIG.BIN" 4 shown? -> true true true true }T
+T{ s" CIRCLE" 0 shown? s" DOCS" 1 shown? s" Many files" 2 shown? s" BIG.BIN" shows s" kind.txt" shows < -> true true true true }T
 : ordered? ( -- flag ) true fx-count 1 ?do i fx-entry i 1- fx-entry entry-before? 0= and loop ;
 s" 3:many files" go-to
 T{ fx-count ordered? -> 150 true }T
@@ -52,10 +52,21 @@ s" 2:" go-to  s" kind.txt" choose
 T{ s" copied to your disk" status? s" kind.txt" file-exists? -> true true }T
 ' (copy) try
 \ expect: error: that file exists already
-' (delete) try
-\ expect: error: FAT disks can only be read
 s" docs" choose ' (copy) try
 \ expect: error: that is a folder
+
+\ From our disk, a file goes to the folder that was shown last on a disk that can change.
+s" shared:docs" go-to  s" 1:efi/boot" go-to  ' (delete) try
+\ expect: error: that disk can only be read; see allow-writing
+s" " go-to s" pear" choose ' (copy) try
+T{ s" copied to shared:docs/" status? s" shared:docs/pear" file-exists? -> true true }T
+0 fx-other c!  s" fig" choose ' (copy) try
+T{ fx-other c@ 0> -> true }T
+fx-other count s" fig" choose chosen-file 2swap in-folder delete-file
+s" shared:docs" go-to s" pear" choose ' (delete) try
+T{ s" shared:docs/pear" file-exists? -> true }T
+' (delete) try
+T{ s" shared:docs/pear" file-exists? s" pear" shows -> false -1 }T
 
 \ The list follows what happens to our disk. Deleting needs two clicks in a row.
 s" " go-to
