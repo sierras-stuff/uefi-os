@@ -1,0 +1,5 @@
+\ Interfaces of processes, as the kernel sees them. This adds to the list of common/ui/.
+
+default-words file-words internals ui-words internals
+include kernel/ui/process.fs
+include kernel/ui/hosts.fs

@@ -43,72 +43,72 @@ build makes a position-independent ELF file and lets <code>objcopy</code> conver
 <a href="source/linker.ld.html"><code>linker.ld</code></a> places each section where the PE file will have it. Two details
 matter.</p>
 <p>First, the firmware may load the program at any address. A pointer in initialised data is wrong until
-the real address is added to it, which <a href="source/src/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.
+the real address is added to it, which <a href="source/src/kernel/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.
 Second, the PE file must say that it can be moved, so
-<a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a> contains a
+<a href="source/src/kernel/cpu/entry.asm.html"><code>src/kernel/cpu/entry.asm</code></a> contains a
 <code>.reloc</code> section that has no effect.</p>
 
 <h2>In the firmware's hands</h2>
-<p>The firmware calls <a href="source/src/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
-<a href="source/src/boot/efi.h.html"><code>src/boot/efi.h</code></a>. It fills in <a href="source/src/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
+<p>The firmware calls <a href="source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
+<a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a>. It fills in <a href="source/src/kernel/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
 <ol>
-<li><a href="source/src/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
+<li><a href="source/src/kernel/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
 screen's memory. Without a usable display, the kernel works over the serial port.</li>
-<li><a href="source/src/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> notes where the hardware is described.</li>
-<li><a href="source/src/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> fetches the memory map and ends the firmware's services. The firmware
+<li><a href="source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> notes where the hardware is described.</li>
+<li><a href="source/src/kernel/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> fetches the memory map and ends the firmware's services. The firmware
 only accepts this with the key of the current map. Asking can itself change the map, so it
 tries a second time.</li>
 </ol>
 <p>From here on, the services of the firmware for text output, memory and disks are no longer available.</p>
 
 <h2>Starting the kernel</h2>
-<p><a href="source/src/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to
-that of the kernel and calls <a href="source/src/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
-<a href="source/src/boot/kernel.c.html"><code>src/boot/kernel.c</code></a>. That starts each part once the ones it needs are there:</p>
+<p><a href="source/src/kernel/cpu/entry.asm.html#enter_kernel"><code>enter_kernel</code></a> switches from the firmware's stack to
+that of the kernel and calls <a href="source/src/kernel/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> in
+<a href="source/src/kernel/boot/kernel.c.html"><code>src/kernel/boot/kernel.c</code></a>. That starts each part once the ones it needs are there:</p>
 <table>
 <tr><th>Call</th><th>What works after it</th></tr>
-<tr><td><a href="source/src/display/console.c.html#console_init"><code>console_init</code></a></td><td>Text output, so that the rest can report problems</td></tr>
-<tr><td><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a></td><td>Exceptions are reported. A breakpoint
+<tr><td><a href="source/src/kernel/display/console.c.html#console_init"><code>console_init</code></a></td><td>Text output, so that the rest can report problems</td></tr>
+<tr><td><a href="source/src/kernel/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a></td><td>Exceptions are reported. A breakpoint
 right after it shows that they reach the kernel and return</td></tr>
-<tr><td><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a></td><td>The page allocator</td></tr>
-<tr><td><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a></td><td>The kernel's own page
+<tr><td><a href="source/src/kernel/memory/memory.c.html#memory_init"><code>memory_init</code></a></td><td>The page allocator</td></tr>
+<tr><td><a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a></td><td>The kernel's own page
 tables</td></tr>
-<tr><td><a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a></td><td>The firmware's memory is free too. <a href="source/src/boot/kernel.c.html#test_pages"><code>test_pages</code></a> then tries out the allocator</td></tr>
-<tr><td><a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a>, <a href="source/src/platform/apic.c.html#apic_init"><code>apic_init</code></a></td><td>Interrupts and the timer</td></tr>
-<tr><td><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a></td><td>Forth. This never returns</td></tr>
+<tr><td><a href="source/src/kernel/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a></td><td>The firmware's memory is free too. <a href="source/src/kernel/boot/kernel.c.html#test_pages"><code>test_pages</code></a> then tries out the allocator</td></tr>
+<tr><td><a href="source/src/kernel/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a>, <a href="source/src/kernel/platform/apic.c.html#apic_init"><code>apic_init</code></a></td><td>Interrupts and the timer</td></tr>
+<tr><td><a href="source/src/kernel/forth/forth.c.html#forth_start"><code>forth_start</code></a></td><td>Forth. This never returns</td></tr>
 </table>
 
 <h2>Starting Forth</h2>
-<p><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
+<p><a href="source/src/kernel/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
 interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). Among them are
 the <a href="devices.html">drivers</a> for input, so keys work once these are loaded. If the words for it have been loaded, it finally runs the file <code>startup</code>, if there is one, with
-<a href="source/src/forth/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
+<a href="source/src/kernel/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/kernel/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
 
 <h2 id="files">Where the Forth files are</h2>
 <p>Most files of Forth are beside the kernel on the disk, in the folder <code>forth</code>. The firmware could read them,
 but the OS has a driver for such disks anyway. That is written in Forth as well, so a few files have to be in the kernel, as text:
-<a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a> lists them. They are the basic words, wordlists, numbers, PCI, SATA and FAT.</p>
-<p>The last of them, <a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a>, loads the others:</p>
+<a href="source/src/kernel/forth/core.asm.html"><code>src/kernel/forth/core.asm</code></a> lists them. They are the basic words, wordlists, numbers, PCI, SATA and FAT.</p>
+<p>The last of them, <a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a>, loads the others:</p>
 <ol>
-<li><a href="source/src/forth/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows
+<li><a href="source/src/kernel/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows
 which one it was, but uses other names for disks than the OS.</li>
-<li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for the <code>main.fs</code> of each folder.
+<li>It loads <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, which consists of <a href="source/src/kernel/files/boot.fs.html#include"><code>include</code></a> for the <code>main.fs</code> of each folder.
 That file chooses the <a href="forth.html#wordlists">wordlists</a> for the folder and includes its other files. The order matters, because a file can only use words of those before it.
-That is why <a href="source/src/forth/system/main.fs.html"><code>src/forth/system/main.fs</code></a> also includes the assembler and the drivers, between files of its own.</li>
+That is why <a href="source/src/common/language/main.fs.html"><code>src/common/language/main.fs</code></a> also includes the assembler, and <a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> the drivers, between files of their own.</li>
 </ol>
 <p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>, and
 <a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
 <p>A part that nothing after it uses can be left out: remove its line from <code>load.fs</code>. Everything needs the files in
-<code>system/</code> and <code>assembler/</code>. Without the web viewer, for example, only the word
+<code>common/language/</code>, <code>common/assembler/</code> and <code>kernel/system/</code>. Without the web viewer, for example, only the word
 <code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
 <p>There are two places to change these files.</p>
-<p>A change in <code>src/forth</code>, followed by <code>make run</code>, is permanent.
+<p>A change in <code>src/</code>, followed by <code>make run</code>, is permanent.
 A change can also be tried in the OS: after <code>allow-writing 1:</code>, <code>edit 1:forth/load.fs</code> can save the
 file, and <code>reboot</code> uses it. The
 change stays in <code>build/boot.img</code> until <code>make</code> creates that again, which it does when something in <code>src/</code> has changed.</p>
 <h3>When something is wrong</h3>
-<p>After an error, <a href="source/src/forth/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. A <code>load.fs</code> that includes nothing is an error too. If the prompt is there by then
-(<a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a>), it works with what has been loaded. Otherwise the system halts with the message on the
+<p>After an error, <a href="source/src/kernel/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. A <code>load.fs</code> that includes nothing is an error too. If the prompt is there by then
+(<a href="source/src/kernel/system/program.fs.html"><code>src/kernel/system/program.fs</code></a>), it works with what has been loaded. Otherwise the system halts with the message on the
 screen.</p>
 <h3>Which disks work</h3>
 <p>The disk that the OS starts from has to be one that its own driver can read: a <a href="devices.html">SATA disk</a> with an old partition table, a GPT or

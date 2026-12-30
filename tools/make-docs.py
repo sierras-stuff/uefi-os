@@ -2,12 +2,12 @@
 """Makes doc/source/, a copy of the source code as web pages, and checks doc/.
 
 The pages in doc/ are written by hand. They link to code by name, as in
-source/src/memory/memory.c.html#pages_alloc, so that links survive when lines
+source/src/kernel/memory/memory.c.html#pages_alloc, so that links survive when lines
 move. This script gives every definition such an anchor, and fails if
 
 - a link in doc/ goes to something that does not exist (any more),
 - a source file is not mentioned in doc/, or
-- a word in src/forth/words/, kernel.fs or core.fs is missing from doc/words.html.
+- a word in src/kernel/forth/words/, first.fs or core.fs is missing from doc/words.html.
 
 It needs nothing but Python. Usage: make-docs.py, or just "make doc".
 """
@@ -26,23 +26,23 @@ FOLDERS = ("src", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
 # The order in which Forth reads its files. Later definitions replace earlier
 # ones, and some files are not part of the system.
-LOAD = "src/forth/load.fs"
+LOAD = "src/load.fs"
 FORTH_ORDER = re.findall(r'incbin "(.*?)"',
-                         (ROOT / "src/forth/core.asm").read_text())
+                         (ROOT / "src/kernel/forth/core.asm").read_text())
 
 
 def with_included(path):
     """A Forth file, and those that it includes, which can include others."""
     for name in re.findall(r"^include (\S+)", (ROOT / path).read_text(), re.M):
-        yield from with_included("src/forth/" + name)
+        yield from with_included("src/" + name)
     yield path
 
 
 FORTH_ORDER += with_included(LOAD)
 WORDS_ASM = re.findall(r'%include "(.*?)"',
-                       (ROOT / "src/forth/words.asm").read_text())
-ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/kernel.fs",
-                        "src/forth/core.fs")
+                       (ROOT / "src/kernel/forth/words.asm").read_text())
+ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/common/language/first.fs",
+                        "src/common/language/core.fs")
 
 
 def anchor(name):
@@ -270,13 +270,13 @@ class Linker:
             where = None
             if kind == "string" and (included := text.strip('"')) and \
                     previous in ("#include", "%include", "incbin"):
-                for candidate in (included, "src/" + included):
+                for candidate in (included, "src/kernel/" + included):
                     if candidate in self.sources:
                         where = candidate, None
             elif kind == "name" and path.endswith(".fs"):
                 word = text.lower()
                 if path in FORTH_ORDER and previous == "include":
-                    where = "src/forth/" + text, None
+                    where = "src/" + text, None
                 elif previous.lower() in DEFINES:
                     if word in source.words:
                         seen[word] = path

@@ -94,7 +94,7 @@ code see18 db $0f, $20, $0d, $00, $c3 end-code  see see18
 see catch
 \ expect: c-word: catch w_catch
 see :
-\ expect: \ : is written in C. See src/forth.
+\ expect: \ : is written in C. See src/kernel.
 see j
 \ expect:   mov rax, [r12+16]               ; 498b442410
 see not-a-word

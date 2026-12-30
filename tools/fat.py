@@ -1,6 +1,6 @@
 """Disks in the FAT format: creating, reading and checking them.
 
-This shares no code with the Forth words for the same format in src/forth/files/, so each can find
+This shares no code with the Forth words for the same format in src/kernel/files/, so each can find
 the mistakes of the other.
 """
 import struct

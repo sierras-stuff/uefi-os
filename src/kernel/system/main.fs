@@ -1,0 +1,15 @@
+\ Tasks, the program, and processes. Some of these files need the drivers, which are loaded in between.
+\ Like common/language/, this adds to SYSTEM-WORDS.
+
+default-words system-words internals
+include kernel/system/tasks.fs
+
+include kernel/drivers/main.fs
+
+default-words system-words internals
+include kernel/system/keys.fs
+include kernel/system/program.fs
+include kernel/system/power.fs
+include kernel/system/schedule.fs
+include kernel/system/processes.fs
+include kernel/system/forget.fs

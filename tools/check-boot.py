@@ -24,7 +24,7 @@ def remove_all(forth):
 
 
 def remove_one(forth):
-    (forth / "net/udp.fs").unlink()
+    (forth / "kernel/net/udp.fs").unlink()
 
 
 def change(name, text):
@@ -49,7 +49,7 @@ def leave_as_is(forth):
 def shorten(forth):
     """What to type to remove the end of load.fs, from the web viewer on"""
     text = (forth / "load.fs").read_bytes()
-    keep = text.index(b"include web/")
+    keep = text.index(b"include user/web/")
     return ("allow-writing 1:\n"
             f's" 1:forth/load.fs" read-file drop {keep} s" 1:forth/load.fs" write-file\n'
             "reboot\n")
@@ -61,20 +61,20 @@ NO_WEB = "error: web is not defined"
 CASES = {
     "no-files": (remove_all, ["error: no SATA disk has the files of Forth, in the folder forth",
                               "Forth is not complete.", NO_PROMPT]),
-    "one-missing": (remove_one, ["error: net/udp.fs is not on the disk of the system",
-                                 "in forth/net/main.fs, line ", "Forth is not complete.", "3  ok"]),
-    "early": (change("system/keys.fs", "oops"),
-              ["error: oops is not defined", "in forth/system/keys.fs, line 1",
+    "one-missing": (remove_one, ["error: kernel/net/udp.fs is not on the disk of the system",
+                                 "in forth/kernel/net/main.fs, line ", "Forth is not complete.", "3  ok"]),
+    "early": (change("kernel/system/keys.fs", "oops"),
+              ["error: oops is not defined", "in forth/kernel/system/keys.fs, line 1",
                "Forth is not complete.", NO_PROMPT]),
     # The prompt is there by then, and works.
-    "late": (change("web/page.fs", "oops"),
-             ["error: oops is not defined", "in forth/web/page.fs, line 1", "Forth is not complete.", "3  ok"]),
+    "late": (change("user/web/page.fs", "oops"),
+             ["error: oops is not defined", "in forth/user/web/page.fs, line 1", "Forth is not complete.", "3  ok"]),
     "empty": (only(lambda line: False), ["error: forth/load.fs does not include any files",
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.
     "no-web": (only(lambda line: "web/" not in line), ["Forth is ready.", "3  ok", NO_WEB]),
-    # That of system/ also loads the assembler and the drivers.
-    "no-desktop": (only(lambda line: "system/" in line),
+    # These also load the assembler and the drivers.
+    "no-desktop": (only(lambda line: "language/" in line or "system/" in line),
                    ["Forth is ready.", "3  ok", NO_WEB]),
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
     "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),

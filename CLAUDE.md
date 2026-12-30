@@ -26,7 +26,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - This folder is its own git repository, like every folder in `Learning/Claude`.
 - Commit each finished, tested step without asking. Do not push.
 - Update `doc/` in the same commit as the code. `make` finds broken links, source files
-  no page mentions, and words of `src/forth/words/`, `kernel.fs` and `core.fs` missing from `doc/words.html`.
+  no page mentions, and words of `src/kernel/forth/words/`, `first.fs` and `core.fs` missing from `doc/words.html`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
 - `shared/` holds the user's files, and `shared.old/` old versions of them. `disk.img` has files in a format that
   the OS no longer supports.
@@ -35,63 +35,67 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 ## Layout
 
-- `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
-  ACPI, APIC; `src/memory`; `src/drivers` output to the serial port; `src/display` console and font; `src/forth`.
-- In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
-  `drivers/`, `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
-- New `.c` files, and `.asm` files directly in a folder of `src/`, are built
+- The folder in `src/` says where code runs: `kernel/` in kernel mode, `user/` in a process, `common/` in both, each with its own
+  variables. Words of `user/` and `common/` cannot reach the memory of the kernel. A file in `user/` may end with
+  the words that start its process, which run in the kernel.
+- `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
+  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks and processes; `net`; `files`;
+  `ui` windows of processes; `gui` the desktop; `apps` and `editor` the kernel's side of applications.
+- `src/common`: `language`, `assembler`, `see`, `ui`. `src/user`: `editor`, `web`, and small applications.
+  Split a file when it has several topics, not because it is long.
+- New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
-  except that `system/main.fs` includes those of the assembler and the drivers, between its own files.
-- Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `files/boot.fs`
+  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of the drivers, between their own files.
+- Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `kernel/files/boot.fs`
   loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
   files cannot use words of the second, such as `wordlist`, `ms` and `key`.
-- Includes start from `src/`: `"memory/paging.h"`.
+- Includes start from `src/kernel/`: `"memory/paging.h"`.
 
 ## Constraints
 
 - Kernel C is freestanding, without SSE or red zone, and `-Werror`.
 - Memory is mapped at its physical address and is never both writable and executable.
 - Forth registers: `rbp` data stack, `r12` return stack, `rbx` next cell, `r15` named values. In
-  `src/forth/words/`, use `CODE` for words, `INNER` if they use `rbx`, `r12` or `r15`, and `CWORD`
+  `src/kernel/forth/words/`, use `CODE` for words, `INNER` if they use `rbx`, `r12` or `r15`, and `CWORD`
   for words in C.
 - Name the values of a definition with `{ a b | c -- d }` when it would need more than a little `swap` and `over`:
   that is faster, too. `exit` then needs no `unloop`, and `alone` has to come first (`locals.c`).
 - Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
-  device decides them. Network messages are written with the `put-` words of `net/messages.fs`, under `alone`.
-  Names that lead to values or words are lists (`names:`, `system/names.fs`), as for HTML tags. Menus are lists of `items:`.
-- A word for a function in C is one line, `1 procedure: emit console_put`, in `system/functions.fs`, or in `kernel.fs`
+  device decides them. Network messages are written with the `put-` words of `kernel/net/messages.fs`, under `alone`.
+  Names that lead to values or words are lists (`names:`, `common/language/names.fs`), as for HTML tags. Menus are lists of `items:`.
+- A word for a function in C is one line, `1 procedure: emit console_put`, in `common/language/functions.fs`, or in `first.fs`
   if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `c-word:`
-  for C that works with the stacks itself. Assembly goes in `system/code-words.fs`, with `inner` if it uses `rbx`, `r12`
+  for C that works with the stacks itself. Assembly goes in `common/language/code-words.fs`, with `inner` if it uses `rbx`, `r12`
   or `r15`, and in `words/` only what is needed before the assembler.
-- `kernel.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
+- `first.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
-  offsets in `words/macros.asm`, `kernel.fs`, `system/wordlists.fs` and `system/tasks.fs`.
+  offsets in `words/macros.asm`, `first.fs`, `common/language/wordlists.fs` and `kernel/system/tasks.fs`.
 - New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
   faults. What handles every pixel is machine code, in Forth files. Forth that must not stop halfway begins
   with `undisturbed`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
-- Several processes can run at once (`system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
+- Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
   words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
-- Windows of processes (`ui/hosts.fs`: the editor, the explorer, the page viewer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
+- Windows of processes (`kernel/ui/hosts.fs`: the editor, the explorer, the page viewer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.
 - Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
 - What an editor needs from the user or from another process is a job (`file-job`), as its process cannot wait.
-- The list of files (`gui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
+- The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
   the same, so words of the explorer that run in the kernel, as in tests, change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
 - Tasks, the dictionary, C and the drivers belong to the first processor, because nothing has locks. The others
-  (`drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
+  (`kernel/drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
 - On the canvas, `box` and `draw-text` only add to a list. `show` draws it on all processors (`ask-for-help`), so the machine code
@@ -101,8 +105,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
 - Commands always run in the first task. The desktop is drawn by a task of its own, and
-  gives it words to run (`job` in `gui/apps.fs`).
-- A driver connects a word to an interrupt with `connect-irq` (`drivers/interrupts.fs`). It must be short and must not wait,
+  gives it words to run (`job` in `kernel/gui/apps.fs`).
+- A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
 - Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
   frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.

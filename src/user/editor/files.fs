@@ -1,0 +1,78 @@
+\ Loading, saving and running the text of the editor.
+
+-1 value ed-stamp                        \ FILE-STAMP of the file as last seen here
+
+\ What is known about the old text does not fit the new one.
+: new-text-loaded ( -- )
+  false to ed-changed  0 ed-status c!
+  forget-changes end-step select-none
+  ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
+
+\ Runs first in the process. Pages of the kernel are not there, so it needs its own.
+: ed-init ( editor -- )
+  >body  dup >frame to editor-frame  dup >dialog-place to dialog-place
+  dup >find-field to find-field  dup >replace-field to replace-field  >line-field to line-field
+  max-changes change-size * 4096 / pages to changes
+  max-changed-text 4096 / pages to changed-text
+  clip-size 4096 / pages to pasted
+  0 ed-name c!  0 to ed-length  new-text-loaded ;
+
+: ed-load { name length | stamp text size -- }
+  name length file-stamp to stamp  0 to size
+  stamp -1 <> if
+    name length read-file to size to text
+    size ed-size > if text size free-file true abort" that file is too large to edit" then
+    text size 0 count-char if text size free-file true abort" that is not a text file" then
+    text ed-text size move  text size free-file
+  then
+  stamp to ed-stamp  size to ed-length
+  name length ed-name place-text  new-text-loaded ;
+
+: ed-unnamed? ( -- flag ) ed-name c@ 0= ;
+: ed-unused?  ( -- flag ) ed-unnamed? ed-length 0= and ;
+: ed-unsaved? ( -- flag ) ed-changed ed-unused? 0= and ;
+
+\ If the text is still right, it stays, and with it what undo can take back.
+: ed-open ( name length -- )
+  alone check-name
+  2dup ed-name count text= if
+    ed-changed if 2drop exit then
+    2dup file-stamp ed-stamp = if 2drop exit then
+  else
+    ed-unsaved? abort" the editor has unsaved changes; save or discard them"
+    0 to ed-cursor
+  then ed-load ;
+
+\ LOAD joins files together, so the last line has to be complete.
+create line-feed 10 c,
+: complete-text ( -- )
+  ed-length 0> ed-length ed-size < and if
+    ed-length 1- ed-at c@ 10 <> if
+      ed-cursor  ed-length to ed-cursor
+      other-step new-step  line-feed 1 ed-insert  to ed-cursor
+    then
+  then ;
+
+: ed-store ( -- )
+  ed-unnamed? abort" it has no name yet; use edit-as"
+  ed-name count check-writable file-stamp ed-stamp <>
+  abort" the file was changed elsewhere; try edit-as"
+  complete-text end-step
+  ed-text ed-length ed-name count write-file
+  ed-name count file-stamp to ed-stamp  false to ed-changed ;
+
+: say-busy ( -- ) s" a command is still running" say ;
+: file-job ( n -- ) busy? if drop say-busy else start-file-job then ;
+
+: ed-save ( -- )
+  ed-unnamed? if job-save-as file-job exit then
+  ['] ed-store catch if say-error else s" saved" say then ;
+
+\ For running the text, which the kernel does (see kernel/editor/run.fs)
+
+: ed-contents ( -- address length ) ed-text ed-length ;
+: ed-file ( -- address length ) ed-name count ;
+: show-error ( offset -- ) \ moves the cursor to where the error was, if that is in the text
+  dup 0 ed-length 1+ within if
+    1- 0 max to ed-cursor select-none end-step set-goal show-cursor
+  else drop then ;

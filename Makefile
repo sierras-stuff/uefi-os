@@ -19,12 +19,12 @@ B := build
 CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
           -ffreestanding -fpie -fvisibility=hidden -mno-red-zone \
           -mgeneral-regs-only -fno-stack-protector -fcf-protection=none \
-          -fno-asynchronous-unwind-tables -fwrapv -MMD -MP -Isrc
+          -fno-asynchronous-unwind-tables -fwrapv -MMD -MP -Isrc/kernel
 
-# Every .c and .asm file in a folder of src/ is part of the kernel. Includes
-# are written from src/, as in "memory/paging.h".
-OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*/*.c)) \
-        $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*/*.asm))
+# Every .c and .asm file in a folder of src/kernel/ is part of the kernel. Includes
+# are written from there, as in "memory/paging.h".
+OBJS := $(patsubst src/kernel/%.c,$(B)/%.o,$(wildcard src/kernel/*/*.c)) \
+        $(patsubst src/kernel/%.asm,$(B)/%.asm.o,$(wildcard src/kernel/*/*.asm))
 
 # The memory of the computer, how many processors it has, and how QEMU runs it: kvm uses the
 # real processor, and tcg imitates one, which is slower but works everywhere.
@@ -53,8 +53,8 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 # The kernel contains only the parts of Forth that core.asm lists. It loads the others from
 # this folder next to it, in the order of load.fs.
 FORTH := $(B)/esp/forth
-KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/forth/core.asm)
-DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/forth/*.fs src/forth/*/*.fs))
+KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
+DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
 
 .PHONY: all run test doc clean
 all: $(BOOT) doc
@@ -89,11 +89,11 @@ $(EFI): $(B)/kernel.elf
 # All are copied anew, so that none stays there that is not in src/ any more. load.fs is the
 # last one, because its time says when this was done. The folders are in the list as they change
 # when a file is removed.
-$(FORTH)/load.fs: $(DISK_FORTH) $(wildcard src/forth src/forth/*/) src/forth/core.asm Makefile
+$(FORTH)/load.fs: $(DISK_FORTH) $(wildcard src src/*/ src/*/*/) src/kernel/forth/core.asm Makefile
 	rm -rf $(FORTH)
-	for f in $(filter-out load.fs,$(DISK_FORTH:src/forth/%=%)); do \
-	    install -D -m 644 src/forth/$$f $(FORTH)/$$f || exit 1; done
-	install -m 644 src/forth/load.fs $@
+	for f in $(filter-out load.fs,$(DISK_FORTH:src/%=%)); do \
+	    install -D -m 644 src/$$f $(FORTH)/$$f || exit 1; done
+	install -m 644 src/load.fs $@
 
 # This also undoes what the OS has changed on that disk.
 $(BOOT): $(EFI) $(FORTH)/load.fs tools/make-boot.py tools/fat.py
@@ -103,16 +103,16 @@ $(B)/kernel.elf: $(OBJS) linker.ld
 	$(LD) -pie --no-dynamic-linker -nostdlib -z noexecstack \
 	    -z max-page-size=4096 --no-undefined -T linker.ld -o $@ $(OBJS)
 
-$(B)/%.o: src/%.c Makefile
+$(B)/%.o: src/kernel/%.c Makefile
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(B)/%.asm.o: src/%.asm Makefile
+$(B)/%.asm.o: src/kernel/%.asm Makefile
 	@mkdir -p $(@D)
 	$(NASM) -f elf64 -g -o $@ $<
 
 $(B)/forth/core.asm.o: $(KERNEL_FORTH)
-$(B)/forth/words.asm.o: $(wildcard src/forth/words/*.asm)
+$(B)/forth/words.asm.o: $(wildcard src/kernel/forth/words/*.asm)
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

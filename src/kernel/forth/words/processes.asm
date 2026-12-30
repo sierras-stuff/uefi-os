@@ -1,0 +1,9 @@
+; Processes. Most of the work is done by process.c, and the rest by kernel/system/processes.fs.
+
+CWORD "(run-process)", w_go_on, COMPILE_ONLY
+CWORD "(report)", w_report, COMPILE_ONLY
+
+; What a process calls when it is done. The kernel looks for it before all others.
+CODE "(leave-process)", leave_process, COMPILE_ONLY
+    FAIL "this is not a process"
+END_CODE

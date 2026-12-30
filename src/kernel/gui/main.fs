@@ -1,0 +1,17 @@
+\ The graphical desktop: a menu bar, a Forth interpreter in a window, and any other
+\ windows that are opened with OPEN-WINDOW or from the menu.
+\
+\ A task of its own draws the desktop. What is entered there runs in the first
+\ task, as at the text prompt, so the desktop does not have to wait for it.
+
+default-words file-words internals ui-words internals
+part gui-words
+
+include kernel/gui/apps.fs
+include kernel/gui/menu.fs
+include kernel/gui/forth-window.fs
+include kernel/gui/folders.fs
+include common/ui/file-list.fs
+include kernel/gui/dialog.fs
+include kernel/gui/desktop.fs
+include kernel/gui/stop.fs

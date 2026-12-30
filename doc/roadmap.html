@@ -55,7 +55,7 @@ Whole tasks on them would need locks for the dictionary, memory and drivers. A s
 <h2>3. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
-<li><strong>A faster screen.</strong> <a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
+<li><strong>A faster screen.</strong> <a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
 Write-combining would let the processor send many pixels at once.</li>
 <li><strong>NVMe disks</strong>, which most newer computers have instead of SATA. Without a driver for them, or for USB sticks, the OS
 cannot <a href="boot.html#files">start from there</a>.</li>

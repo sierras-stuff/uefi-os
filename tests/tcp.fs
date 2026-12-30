@@ -134,8 +134,9 @@ cr ." waiting" cr
 \ until: stopped
 T{ in-use -> 0 }T
 
-\ Memory comes back, and the other side has none left either.
-T{ pages-free before @ - -> 0 }T
+\ Memory comes back, and the other side has none left either. The task above may have needed a page
+\ table for its place in memory. The kernel keeps that, but it is much less than a connection has.
+T{ before @ pages-free - ring-pages < -> true }T
 T{ s" tcp-open?" order s" 0" text= -> true }T
 T{ fine? -> true }T
 s close-udp

@@ -61,33 +61,33 @@ interrupts off with <code>cli</code>.</li>
 </ul>
 
 <h2>How the assembler works</h2>
-<p>It is in the folder <code>src/forth/assembler/</code>: <a href="source/src/forth/assembler/operands.fs.html"><code>operands.fs</code></a> reads what stands behind an instruction,
-<a href="source/src/forth/assembler/instructions.fs.html"><code>instructions.fs</code></a> has the instructions, <a href="source/src/forth/assembler/code.fs.html"><code>code.fs</code></a> keeps the code and its labels, and <a href="source/src/forth/assembler/assemble.fs.html"><code>assemble.fs</code></a> puts these together.</p>
-<p><a href="source/src/forth/assembler/assemble.fs.html#code"><code>code</code></a> starts a definition and gives the outer interpreter a word to use in
-its place. Until <code>end-code</code>, all text goes to <a href="source/src/forth/assembler/assemble.fs.html#assemble"><code>assemble</code></a>. That is why <code>and</code> can be an
+<p>It is in the folder <code>src/common/assembler/</code>: <a href="source/src/common/assembler/operands.fs.html"><code>operands.fs</code></a> reads what stands behind an instruction,
+<a href="source/src/common/assembler/instructions.fs.html"><code>instructions.fs</code></a> has the instructions, <a href="source/src/common/assembler/code.fs.html"><code>code.fs</code></a> keeps the code and its labels, and <a href="source/src/common/assembler/assemble.fs.html"><code>assemble.fs</code></a> puts these together.</p>
+<p><a href="source/src/common/assembler/assemble.fs.html#code"><code>code</code></a> starts a definition and gives the outer interpreter a word to use in
+its place. Until <code>end-code</code>, all text goes to <a href="source/src/common/assembler/assemble.fs.html#assemble"><code>assemble</code></a>. That is why <code>and</code> can be an
 instruction here and a Forth word elsewhere.</p>
 <ol>
-<li><a href="source/src/forth/assembler/assemble.fs.html#write-instruction"><code>write-instruction</code></a> looks up the instruction. The list has a word that writes it, and a parameter such as the
+<li><a href="source/src/common/assembler/assemble.fs.html#write-instruction"><code>write-instruction</code></a> looks up the instruction. The list has a word that writes it, and a parameter such as the
 opcode, so that <code>add</code> and <code>sub</code> can share one. Conditions, as in <code>jne</code>, are
-taken apart by <a href="source/src/forth/assembler/assemble.fs.html#find-instruction"><code>find-instruction</code></a>. Instructions and registers are in
-lists of their own, <a href="source/src/forth/system/names.fs.html"><code>src/forth/system/names.fs</code></a>, so they do not hide words.</li>
-<li><a href="source/src/forth/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the
+taken apart by <a href="source/src/common/assembler/assemble.fs.html#find-instruction"><code>find-instruction</code></a>. Instructions and registers are in
+lists of their own, <a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a>, so they do not hide words.</li>
+<li><a href="source/src/common/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the
 operands. Names in Forth may contain operators, so it tries the longest text first: with a word called <code>a-b</code>, that
 is what <code>a-b</code> means.</li>
-<li>The bytes go in <a href="source/src/forth/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
-<a href="source/src/forth/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
-<li><code>end-code</code> fills in the distances with <a href="source/src/forth/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
+<li>The bytes go in <a href="source/src/common/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
+<a href="source/src/common/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
+<li><code>end-code</code> fills in the distances with <a href="source/src/common/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/kernel/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. For that moment the memory is writable, and nothing in it can run.</li>
 </ol>
-<p><a href="source/src/forth/code.c.html#find_code_room"><code>find_code_room</code></a> makes sure in advance that there is
+<p><a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a> makes sure in advance that there is
 room. The address is therefore known from the start
-(<a href="source/src/forth/system/functions.fs.html#code-origin"><code>code-origin</code></a>), and distances to the kernel
+(<a href="source/src/common/language/functions.fs.html#code-origin"><code>code-origin</code></a>), and distances to the kernel
 are right although the code is put together elsewhere.</p>
 
 <h2>Calling Forth from assembly</h2>
-<p>Words in Forth have no machine code to call. For each one that is used, <a href="source/src/forth/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions
-after the code. They load the xt and jump to <a href="source/src/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>, which runs the word with
-<a href="source/src/forth/words/interpreter.asm.html#execute"><code>execute</code></a> and returns.</p>
+<p>Words in Forth have no machine code to call. For each one that is used, <a href="source/src/common/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions
+after the code. They load the xt and jump to <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>, which runs the word with
+<a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> and returns.</p>
 
 <h2>Looking at words with see</h2>
 <pre>see abs
@@ -99,28 +99,28 @@ code dup
   dpush rax                       ; 488d6df848894500
   ret                             ; c3
 end-code</pre>
-<p><a href="source/src/forth/see/see.fs.html"><code>src/forth/see/see.fs</code></a> decides with <a href="words.html#word-kind"><code>word-kind</code></a> what a word is. <a href="source/src/forth/see/definitions.fs.html"><code>definitions.fs</code></a> shows words in Forth, and
-<a href="source/src/forth/see/machine-code.fs.html"><code>machine-code.fs</code></a> those in machine code. The result could be typed in again to define the same word. It is collected in <a href="source/src/forth/see/definitions.fs.html#see-text"><code>see-text</code></a> before it is printed, so programs can use it too.</p>
+<p><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a> decides with <a href="words.html#word-kind"><code>word-kind</code></a> what a word is. <a href="source/src/common/see/definitions.fs.html"><code>definitions.fs</code></a> shows words in Forth, and
+<a href="source/src/common/see/machine-code.fs.html"><code>machine-code.fs</code></a> those in machine code. The result could be typed in again to define the same word. It is collected in <a href="source/src/common/see/definitions.fs.html#see-text"><code>see-text</code></a> before it is printed, so programs can use it too.</p>
 
 <h3>Forth</h3>
-<p>In a compiled definition, <code>if</code> and <code>begin</code> are gone and only jumps are left. <a href="source/src/forth/see/definitions.fs.html#show-item"><code>show-item</code></a> works
+<p>In a compiled definition, <code>if</code> and <code>begin</code> are gone and only jumps are left. <a href="source/src/common/see/definitions.fs.html#show-item"><code>show-item</code></a> works
 out what they were:</p>
 <ul>
 <li>A conditional jump forward is <code>if</code>, or <code>while</code> if it leaves a loop
-(<a href="source/src/forth/see/definitions.fs.html#while%3F"><code>while?</code></a>).</li>
+(<a href="source/src/common/see/definitions.fs.html#while%3F"><code>while?</code></a>).</li>
 <li>A jump back is <code>repeat</code>, <code>again</code> or <code>until</code>.</li>
 <li><code>over = if drop</code> is an <code>of</code>, if all the parts of a <code>case</code> are there
-(<a href="source/src/forth/see/definitions.fs.html#case-end%3F"><code>case-end?</code></a>).</li>
+(<a href="source/src/common/see/definitions.fs.html#case-end%3F"><code>case-end?</code></a>).</li>
 <li>A text followed by <a href="words.html#type"><code>type</code></a> was <code>."</code>.</li>
 </ul>
-<p><a href="source/src/forth/see/definitions.fs.html#show-items"><code>show-items</code></a> does this twice if the result does not fit in one line, the second time with a line for each
+<p><a href="source/src/common/see/definitions.fs.html#show-items"><code>show-items</code></a> does this twice if the result does not fit in one line, the second time with a line for each
 part.</p>
 
 <h3>Machine code</h3>
-<p><a href="source/src/forth/see/machine-code.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first finds out where jumps go, so that the second can put labels there.
-<a href="source/src/forth/see/machine-code.fs.html#opcodes"><code>opcodes</code></a> is a table for most instructions. A line such as <code>$84 $85 shows test place-reg</code> has the first and the last opcode, the name, and the word that shows the operands. Those without operands come from the assembler's own list
-(<a href="source/src/forth/see/machine-code.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, for which
-<a href="source/src/forth/words/macros.asm.html#NAME"><code>NAME</code></a> collects the names.</p>
+<p><a href="source/src/common/see/machine-code.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first finds out where jumps go, so that the second can put labels there.
+<a href="source/src/common/see/machine-code.fs.html#opcodes"><code>opcodes</code></a> is a table for most instructions. A line such as <code>$84 $85 shows test place-reg</code> has the first and the last opcode, the name, and the word that shows the operands. Those without operands come from the assembler's own list
+(<a href="source/src/common/see/machine-code.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, for which
+<a href="source/src/kernel/forth/words/macros.asm.html#NAME"><code>NAME</code></a> collects the names.</p>
 
 <h3>What is lost</h3>
 <p>Comments and the names of labels are lost. Characters appear as numbers, as do most constants in assembly.

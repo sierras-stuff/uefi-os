@@ -38,23 +38,23 @@
 tables decide what may be done with each.</p>
 
 <h2>The page allocator</h2>
-<p><a href="source/src/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> hands out physical memory in pages of 4 KiB, and <a href="source/src/memory/memory.c.html#pages_free"><code>pages_free</code></a>
-takes them back. <a href="source/src/memory/memory.c.html"><code>src/memory/memory.c</code></a> keeps one bit per page, which is set when the page is in
+<p><a href="source/src/kernel/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> hands out physical memory in pages of 4 KiB, and <a href="source/src/kernel/memory/memory.c.html#pages_free"><code>pages_free</code></a>
+takes them back. <a href="source/src/kernel/memory/memory.c.html"><code>src/kernel/memory/memory.c</code></a> keeps one bit per page, which is set when the page is in
 use. The bitmap for 1 GiB takes 32 KiB.</p>
-<p><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a> marks everything as used, and then frees what the firmware's memory map
+<p><a href="source/src/kernel/memory/memory.c.html#memory_init"><code>memory_init</code></a> marks everything as used, and then frees what the firmware's memory map
 lists as free. That way, gaps in the map are never handed out.
 Several pages are always consecutive, because devices need that. The search takes the first gap
 that is large enough, and skips 64 used pages at a time.
-<a href="source/src/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.
-The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid, and <a href="source/src/memory/memory.c.html#low_page"><code>low_page</code></a> returns a page for starting <a href="cpu.html#processors">other processors</a>.</p>
+<a href="source/src/kernel/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.
+The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid, and <a href="source/src/kernel/memory/memory.c.html#low_page"><code>low_page</code></a> returns a page for starting <a href="cpu.html#processors">other processors</a>.</p>
 <p>There is no <code>malloc</code>. Code that needs small pieces divides up pages, as the Forth dictionary does. Programs in
 Forth use <a href="words.html#pages"><code>pages</code></a> and
 <a href="words.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use, since freeing the
 wrong ones halts the kernel.</p>
 
 <h2>The page tables</h2>
-<p><a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> in <a href="source/src/memory/paging.c.html"><code>src/memory/paging.c</code></a> replaces the firmware's tables. Each address
-maps to the same physical address, so pointers and physical addresses are the same thing. <a href="source/src/memory/paging.c.html#map"><code>map</code></a> uses
+<p><a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> in <a href="source/src/kernel/memory/paging.c.html"><code>src/kernel/memory/paging.c</code></a> replaces the firmware's tables. Each address
+maps to the same physical address, so pointers and physical addresses are the same thing. <a href="source/src/kernel/memory/paging.c.html#map"><code>map</code></a> uses
 pages of 2 MiB where it can and 4 KiB elsewhere, and splits a large page when part of it needs
 different permissions.</p>
 <table>
@@ -69,20 +69,20 @@ different permissions.</p>
 </table>
 <p>This is for the kernel. Each <a href="processes.html">process</a> has page tables of its own, with less in them.</p>
 <p>Everything else is not mapped, and touching it causes a page fault. Drivers call
-<a href="source/src/memory/paging.c.html#map_device"><code>map_device</code></a> to reach registers, <a href="source/src/memory/paging.c.html#set_executable"><code>set_executable</code></a> switches pages between code and
-data, and <a href="source/src/memory/paging.c.html#unmap_page"><code>unmap_page</code></a> makes the guard pages.</p>
-<p>The CPU ignores two of these protections unless told otherwise. <a href="source/src/memory/paging.c.html#enable_no_execute"><code>enable_no_execute</code></a> turns on the
+<a href="source/src/kernel/memory/paging.c.html#map_device"><code>map_device</code></a> to reach registers, <a href="source/src/kernel/memory/paging.c.html#set_executable"><code>set_executable</code></a> switches pages between code and
+data, and <a href="source/src/kernel/memory/paging.c.html#unmap_page"><code>unmap_page</code></a> makes the guard pages.</p>
+<p>The CPU ignores two of these protections unless told otherwise. <a href="source/src/kernel/memory/paging.c.html#enable_no_execute"><code>enable_no_execute</code></a> turns on the
 "run" column, and a bit in register CR0 makes "write" apply to the kernel itself.</p>
 
 <h2>Order matters</h2>
 <p>The firmware's page tables are in memory that it used for itself. That memory can only be reused once the kernel's own
-tables are active, so <a href="source/src/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a> is a separate
+tables are active, so <a href="source/src/kernel/memory/memory.c.html#memory_reclaim"><code>memory_reclaim</code></a> is a separate
 step after
 <code>paging_init</code>.</p>
 
 <h2>Copying</h2>
 <p>GCC can turn ordinary code into calls to <code>memcpy</code> and similar functions, even without a C
-library. <a href="source/src/memory/string.c.html"><code>src/memory/string.c</code></a> provides them.</p>
+library. <a href="source/src/kernel/memory/string.c.html"><code>src/kernel/memory/string.c</code></a> provides them.</p>
 </main>
 </body>
 </html>

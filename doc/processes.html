@@ -57,7 +57,7 @@ shop end-process
 </pre>
 
 <h2>A copy of everything</h2>
-<p>A process has page tables of its own, which <a href="source/src/memory/paging.c.html#space_new"><code>space_new</code></a> makes. They have</p>
+<p>A process has page tables of its own, which <a href="source/src/kernel/memory/paging.c.html#space_new"><code>space_new</code></a> makes. They have</p>
 <table>
 <tr><th>What</th><th>In the process</th></tr>
 <tr><td>Code and constants of the kernel, and words written with <code>code</code></td><td>The same memory. It can be read and run, but not changed</td></tr>
@@ -69,22 +69,22 @@ shop end-process
 <p>As all addresses stay the same, words work in a process without being compiled for it: definitions, variables, <code>catch</code>, even
 <code>evaluate</code>. It also means that a process does not see what changes outside later. Words that are defined after it was made are
 unknown there. A copy takes about a megabyte and much less than a millisecond.</p>
-<p>The kernel never follows an address that a process gives it. <a href="source/src/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
+<p>The kernel never follows an address that a process gives it. <a href="source/src/kernel/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
 copies only what the process could have read or written itself.</p>
 
 <p>Each text in the <a href="desktop.html#editor-process">editor</a> has a process.</p>
 
 <h2>Going there and back</h2>
 <ol>
-<li><a href="source/src/forth/process.c.html#w_run_process"><code>w_run_process</code></a> puts the numbers for the word on the stack of the process, and <a href="source/src/cpu/cpu.c.html#cpu_run_user_mode"><code>cpu_run_user_mode</code></a> goes to user mode
+<li><a href="source/src/kernel/forth/process.c.html#w_run_process"><code>w_run_process</code></a> puts the numbers for the word on the stack of the process, and <a href="source/src/kernel/cpu/cpu.c.html#cpu_run_user_mode"><code>cpu_run_user_mode</code></a> goes to user mode
 with <code>iretq</code>, the instruction that ends an interrupt.</li>
-<li>Only an interrupt or an exception leads back. <a href="source/src/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> then switches to the page tables of the kernel. For the timer and
-devices, <a href="source/src/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a> does its work, and the process goes on, unless it only has the processor for a short time.</li>
-<li>In all other cases, <a href="source/src/cpu/cpu.c.html#leave"><code>leave</code></a> makes the interrupt return to where the kernel went to user mode, so <code>cpu_run_user_mode</code>
-is like a function that returns with the reason. The loop in <a href="source/src/forth/process.c.html#run"><code>run</code></a> looks at that, and
-<a href="source/src/forth/process.c.html#attend_process"><code>attend_process</code></a> does what is needed.</li>
+<li>Only an interrupt or an exception leads back. <a href="source/src/kernel/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> then switches to the page tables of the kernel. For the timer and
+devices, <a href="source/src/kernel/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a> does its work, and the process goes on, unless it only has the processor for a short time.</li>
+<li>In all other cases, <a href="source/src/kernel/cpu/cpu.c.html#leave"><code>leave</code></a> makes the interrupt return to where the kernel went to user mode, so <code>cpu_run_user_mode</code>
+is like a function that returns with the reason. The loop in <a href="source/src/kernel/forth/process.c.html#run"><code>run</code></a> looks at that, and
+<a href="source/src/kernel/forth/process.c.html#attend_process"><code>attend_process</code></a> does what is needed.</li>
 </ol>
-<p>An exception goes back to the process, which reports it with the same code as the kernel (<a href="source/src/forth/process.c.html#report_exception"><code>report_exception</code></a>). There, <code>catch</code> works
+<p>An exception goes back to the process, which reports it with the same code as the kernel (<a href="source/src/kernel/forth/process.c.html#report_exception"><code>report_exception</code></a>). There, <code>catch</code> works
 as usual. If the process causes another one before it could report the first, it has destroyed its own copy, and the kernel gives up.
 Ctrl-C can stop a process anywhere, also in a loop in machine code.
 A call (<code>int 48</code>) asks for a service, or says that the word has ended.</p>
@@ -99,7 +99,7 @@ process constant adder
 schedule                             now it runs, and other commands can be entered
 adder wait-for-process  adder finish-process .
 </pre>
-<p><a href="source/src/forth/system/schedule.fs.html"><code>src/forth/system/schedule.fs</code></a> divides the processors. Each process is in one of these states:</p>
+<p><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a> divides the processors. Each process is in one of these states:</p>
 <table>
 <tr><th>State</th><th>Meaning</th></tr>
 <tr><td><code>state-free</code></td><td>It has nothing to do</td></tr>
@@ -108,29 +108,29 @@ adder wait-for-process  adder finish-process .
 <tr><td><code>state-stopped</code></td><td>It has called a service, caused an exception, ended, or was interrupted. The first processor has to look at that</td></tr>
 <tr><td><code>state-held</code></td><td>The first processor is doing that, or a task waits for the process with <code>in-process</code></td></tr>
 </table>
-<p>All decisions are made on the first processor, in <a href="words.html#schedule"><code>schedule</code></a>. It first does what the stopped processes need (<a href="source/src/forth/system/schedule.fs.html#attend"><code>attend</code></a>), and then gives free processors to those that
-are ready, beginning with the one that has waited longest. Such a processor runs <a href="source/src/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>. It only
+<p>All decisions are made on the first processor, in <a href="words.html#schedule"><code>schedule</code></a>. It first does what the stopped processes need (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>), and then gives free processors to those that
+are ready, beginning with the one that has waited longest. Such a processor runs <a href="source/src/kernel/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>. It only
 goes to user mode, and at the first interrupt or exception it notes the reason, marks the process as stopped, and wakes the first processor. So services still run one at a time on the first processor, and
 the dictionary and the drivers need no locks.</p>
-<p>If more processes are ready than there are processors, <a href="source/src/forth/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> sends an interrupt to the one that has run longest, once that is 10 milliseconds. This works for loops in machine code as well.
-With only one processor, <a href="source/src/forth/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
+<p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> sends an interrupt to the one that has run longest, once that is 10 milliseconds. This works for loops in machine code as well.
+With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
 <p>Nothing happens to the processes while no word calls <code>schedule</code>. The desktop calls it all the time, and so does every word that waits for a process. Work from
-<a href="words.html#run-on"><code>run-on</code></a> comes first: it interrupts a process that has the processor (<a href="source/src/forth/drivers/processors.fs.html#vacate"><code>vacate</code></a>), and that one goes on elsewhere.</p>
+<a href="words.html#run-on"><code>run-on</code></a> comes first: it interrupts a process that has the processor (<a href="source/src/kernel/drivers/processors.fs.html#vacate"><code>vacate</code></a>), and that one goes on elsewhere.</p>
 <p>What a processor needs during an interrupt has to be in the page tables of the process that it runs. That is why
-<a href="source/src/forth/process.c.html#process_add_tables"><code>process_add_tables</code></a> adds the <a href="source/src/cpu/cpu.c.html#struct-cpu_tables">tables of the processor</a> before it runs a process for the first time.</p>
+<a href="source/src/kernel/forth/process.c.html#process_add_tables"><code>process_add_tables</code></a> adds the <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables">tables of the processor</a> before it runs a process for the first time.</p>
 
 <h2 id="services">Services</h2>
-<p>Some words need the kernel: printing, files, the screen. The table in <a href="source/src/forth/system/processes.fs.html"><code>src/forth/system/processes.fs</code></a> says for each of them how many numbers it takes and returns, and which
+<p>Some words need the kernel: printing, files, the screen. The table in <a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a> says for each of them how many numbers it takes and returns, and which
 word the kernel runs for it:</p>
 <pre>
 0 1 service key?
 : type-borrowed ( address length -- ) borrow type ;
 2 0 ' type-borrowed service-by type
 </pre>
-<p>In the copy that a process gets, <a href="source/src/forth/system/processes.fs.html#process"><code>process</code></a> replaces the code of these words with <a href="source/src/forth/system/code-words.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a>, which calls the
-kernel. So a definition that uses <code>type</code> does not have to know where it runs. <a href="source/src/forth/system/processes.fs.html#handle-call"><code>handle-call</code></a> finds the word in the table, takes the numbers from the stack of the process
+<p>In the copy that a process gets, <a href="source/src/kernel/system/processes.fs.html#process"><code>process</code></a> replaces the code of these words with <a href="source/src/common/language/code-words.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a>, which calls the
+kernel. So a definition that uses <code>type</code> does not have to know where it runs. <a href="source/src/kernel/system/processes.fs.html#handle-call"><code>handle-call</code></a> finds the word in the table, takes the numbers from the stack of the process
 and runs the word. An error there is thrown in the process.</p>
-<p>An address must not be used as it is. <a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process and <a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a> gives it one. With <a href="source/src/forth/system/processes.fs.html#service-memory"><code>service-memory</code></a>, a service gets memory for its own work, which is freed when it is done. <code>service</code>, without <code>-by</code>,
+<p>An address must not be used as it is. <a href="source/src/kernel/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process and <a href="source/src/kernel/system/processes.fs.html#lend"><code>lend</code></a> gives it one. With <a href="source/src/kernel/system/processes.fs.html#service-memory"><code>service-memory</code></a>, a service gets memory for its own work, which is freed when it is done. <code>service</code>, without <code>-by</code>,
 is only for words that take no addresses.</p>
 <p>A word that needs the kernel but is not in the table tries to work with the copy, and accesses a device or memory that
 does not exist there. This is reported as an error and has no effect on the system.</p>
@@ -151,12 +151,12 @@ choices, and another word. The kernel asks, and then runs that word with the ans
 : answered ( name length choice -- flag ) nip nip  0= ;
 : tidy ( signal -- flag ) drop s" Stop the game?" s" Stop|Go on" false ['] answered ask-user  false ;
 </pre>
-<p><a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a> does this for all processes, one after the other (<a href="source/src/forth/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about what was defined at the prompt
-(<a href="source/src/forth/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no desktop.</p>
+<p><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a> does this for all processes, one after the other (<a href="source/src/kernel/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about what was defined at the prompt
+(<a href="source/src/kernel/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/kernel/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no desktop.</p>
 <p>No process ends before all have agreed. Cancel in the last question therefore leaves everything as it was, except that
 some texts may have been saved.
 If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.
-A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
+A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
 Only the process that has just got a signal can ask, so others cannot open dialogs.</p>
 
 <h2>Limits</h2>
