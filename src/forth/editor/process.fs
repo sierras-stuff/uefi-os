@@ -20,7 +20,7 @@
 
 0 value draw-editor-window               \ a word that gets the number
 ed-rows line-height * constant ed-height
-80 constant text-y                       \ the text is below a menu bar and a row of buttons
+40 constant text-y                       \ the text is below the menu bar
 : ed-field, ( -- ) find-size , 0 , 0 , 64 allot ;
 : editor: ( n "name" -- ) \ each window is a little higher and further left
   create dup , 0 ,

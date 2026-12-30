@@ -271,7 +271,7 @@ T{ s" there is nothing to look for" status? -> true }T
 ed-text ed-size char z fill  ed-size to ed-length  at-start forget-changes
 s" z" find:  s" y" with:  replace-all
 T{ ed-length 0 ed-at c@ ed-size 1- ed-at c@ -> ed-size char y char y }T
-s" y" find:  s" yy" with:  
+s" y" find:  s" yy" with:
 T{ pages-free replace-all pages-free = s" the text would be too long" status? ed-length ed-size = -> true true true }T
 
 \ The dialogs. Tab goes from one field to the other, and Enter in the second one replaces.

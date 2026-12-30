@@ -91,11 +91,6 @@ create ed-title 60 allot
   s" Edit" menu if edit-items then
   s" Search" menu if search-items then ;
 
-: draw-tools ( -- )
-  s" New" 10 36 80 32 button if ed-new then
-  s" Open" 100 36 100 32 button if job-open file-job then
-  s" Save" 210 36 100 32 button if ed-save then
-  s" Run" 320 36 80 32 button if true to ed-run-next then ;
 : draw-bottom ( -- ) \ the line, and a message
   s" Line" 12 text-y ed-height + 14 + label
   cursor-line 1+ n>text 92 text-y ed-height + 14 + label
@@ -111,7 +106,7 @@ create ed-title 60 allot
   dialog-keys
   wheel-here ?dup if 3 * scroll-text then
   ed-top ed-lines ed-rows ed-columns text-width 28 + text-y 2 - ed-height 4 + scrollbar
-  draw-text-area draw-cursor draw-tools draw-bottom draw-menus
+  draw-text-area draw-cursor draw-bottom draw-menus
   draw-ed-dialog
   \ The desktop raises the window that was pressed. Ours has two.
   press-window dialog-place = if dialog-place else editor-frame then to current-window
