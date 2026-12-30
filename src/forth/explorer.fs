@@ -22,16 +22,16 @@ create fx-command max-line allot
   fx-command append-text  [char] " fx-command append-char
   show-forth fx-command count enter-line ;
 
-: find-other ( -- ) \ the first disk that can be changed, if no folder was shown
+: find-other ( -- ) \ the first other disk that can be changed, if no folder was shown
   fx-other c@ if exit then
   find-volumes volume-count 0 ?do
-    i disk-name  volume-drive @ drive-writable? if
+    i disk-name  volume-drive @ drive-writable? on-shared? 0= and if
       fx-other place-text  [char] : fx-other append-char  leave
     else 2drop then
   loop fx-other c@ 0= abort" there is no other disk that can be changed" ;
 : (copy) ( -- )
-  chosen-file fx-path c@ if
-    s" " in-folder copy-file  s" copied to the data disk" fx-say
+  chosen-file in-shared? 0= if
+    s" " in-folder copy-file  s" copied to shared:" fx-say
   else
     find-other  fx-other count in-folder copy-file
     s" copied to " fx-file place-text  fx-other count 50 min fx-file append-text

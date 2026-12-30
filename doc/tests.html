@@ -42,7 +42,7 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
-<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them, and a shared folder.
+<p>The tests have a shared folder of their own, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes it, and three more FAT disks.
 What they change on the disk that the OS starts from is gone when QEMU ends.
 The network is simulated as well: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> plays
 the other computers in it, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> the other side of
@@ -99,7 +99,7 @@ word again; this is tried with every word of the system</td></tr>
 fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
 <tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, and starting them from the menu bar; the menu System</td></tr>
-<tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, a full disk, and damage on the disk</td></tr>
+<tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing in the shared folder, and the names of files</td></tr>
 <tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
 <tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
@@ -148,7 +148,7 @@ skips the rest of the line, which may contain a test.</p>
 <ul>
 <li>Say above each group what it tests and, if it is not obvious, why that could fail.</li>
 <li>A file must not need another one. What several files use belongs in <a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a>.</li>
-<li>Delete the files that a test has written. The disk has only 1 MiB.</li>
+<li>Delete the files that a test has written, so that they do not change the result of later ones.</li>
 <li>Do not measure exact times or count how often tasks switch, as this depends on the computer. Wait until
 something has happened.</li>
 <li>Look at each new test failing once, for example without the change that it is for.</li>

@@ -423,6 +423,7 @@ delete zeros
 \ An empty text without a name is used for the next file.
 unused-editor to current-editor  s" " keys-there  current-editor process-of drop
 T{ open-count s" third" open-text open-count -> 3 3 }T
+T{ s" shared:third" open-text open-count -> 3 }T
 \ There is an end to it.
 : many-names ( -- ) 8 0 do i n>text open-text loop ;
 many-names

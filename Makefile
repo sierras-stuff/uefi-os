@@ -8,11 +8,7 @@ QEMU    := qemu-system-x86_64
 OVMF_CODE ?= /usr/share/qemu/edk2-x86_64-code.fd
 OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 
-# The disk that the OS saves files on. It is created if it does not exist, and
-# "make clean" leaves it alone.
-DISK ?= disk.img
-
-# The files in this folder are on a disk in the OS. Its name there is "shared:". Changes come back
+# The files in this folder are on a disk in the OS, which also saves its files there. Changes come back
 # when the OS ends (see tools/run-shared.py).
 SHARED ?= shared
 
@@ -62,24 +58,19 @@ DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/forth/*.fs src/forth/*
 .PHONY: all run test doc clean
 all: $(BOOT) doc
 
-run: $(BOOT) $(B)/vars.fd $(DISK)
+run: $(BOOT) $(B)/vars.fd
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
-	    $(QEMU) $(QEMUFLAGS) $(NETWORK) -drive format=raw,file=$(DISK) \
+	    $(QEMU) $(QEMUFLAGS) $(NETWORK) \
 	    -drive format=raw,file=$(B)/shared.img -serial stdio
-
-$(DISK):
-	tools/make-disk.sh $@
 
 COMMA := ,
 
 # TESTS="files editor" runs only these files of tests/.
 test: $(BOOT) $(B)/vars.fd doc
-	rm -rf $(B)/test-disk.img $(B)/test-shared*
-	tools/make-disk.sh $(B)/test-disk.img 1M
+	rm -rf $(B)/test-shared*
 	tools/make-fat.py $(B)
 	tools/run-shared.py $(B)/test-shared $(B)/test-shared -- \
 	    tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
-	    -drive format=raw,file=$(B)/test-disk.img \
 	    $(foreach N,fat12 fat16 fat32 test-shared,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)

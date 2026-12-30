@@ -6,7 +6,8 @@ and Forth as a learning project.
 It takes over the machine from the firmware and starts a graphical desktop with a
 Forth system, which is both its command line and its programming language. Words can
 also run in user mode. The OS includes a file system, an editor, a file explorer, a text-only
-web page viewer, an assembler and a disassembler. It reads and writes FAT disks, shares the folder `shared/` with the computer that runs QEMU, and supports UDP, TCP and DNS.
+web page viewer, an assembler and a disassembler. It reads and writes FAT disks,
+keeps its files in the folder `shared/` of the computer that runs QEMU, and supports UDP, TCP and DNS.
 
 ## Building and running
 
@@ -18,7 +19,7 @@ UEFI firmware.
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
-| `make clean` | Deletes what was built, but keeps the files in `disk.img` |
+| `make clean` | Deletes what was built, but keeps the files in `shared/` |
 
 If the firmware files are not in `/usr/share/qemu`, pass their paths:
 `make run OVMF_CODE=... OVMF_VARS=...`

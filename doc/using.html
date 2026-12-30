@@ -87,20 +87,20 @@ file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
 something, such as <code>5 count !</code>, are not saved, so put them in a definition if a
 program needs them. How this works is in <a href="files.html">Files and the disk</a>.</p>
 
-<p><code>make run</code> keeps the files in <code>disk.img</code>, which it creates if it is missing.
-<code>make run DISK=other.img</code> uses another image.</p>
-
-<h2 id="shared">Files from the computer that runs QEMU</h2>
-<p>Put them in the folder <code>shared</code> before <code>make run</code>. In the OS, they are on a FAT disk of that name:</p>
-<pre>folder shared:                       lists what is there
-view shared:notes.txt
-load shared:games/snake.fs
-copy shared:notes.txt                copies it to the data disk
-copy notes.txt shared:               copies it from there
-edit shared:notes.txt                changes it where it is
-save shared:games/new.fs
-delete shared:notes.txt
-view "shared:my notes.txt"           a name with blanks needs quotes</pre>
+<h2 id="shared">Where the files are</h2>
+<p>The files are in the folder <code>shared</code> of the computer that runs QEMU. In the OS, that folder is a disk with the same
+name:</p>
+<pre>files                                lists what is there
+folder docs                          lists a folder in it
+view notes.txt
+view shared:notes.txt                is the same file
+view "my notes.txt"                  a name with blanks needs quotes
+load games/snake.fs
+edit notes.txt
+delete notes.txt
+folder 1:                            lists another disk
+copy 1:forth/load.fs                 copies a file from there
+copy 1:forth/load.fs docs/           the same, to a folder</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS arrive in the folder when QEMU ends, after <code>shutdown</code> or when its window is closed.
@@ -108,7 +108,7 @@ Files added to the folder while QEMU runs are not visible until the next <code>m
 <code>reboot</code> is not enough for either, because QEMU goes on. The old versions of files that the OS has replaced or deleted go to
 <code>shared.old</code>, which can be deleted. If a file has changed on both sides, both versions are kept. More
 about this is in <a href="files.html#shared-folder">Files and the disk</a>.</p>
-<p>Other FAT disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
+<p>Other disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
 restarts. Do not use it on a disk that another system has not shut down properly.</p>
 
 <h2 id="network">The network</h2>
@@ -132,7 +132,7 @@ the Forth window. The window shows the text of the page, with its links underlin
 There are no pictures, colours, forms or scripts, and only the first 256 KiB of a page are shown.</p>
 
 <h2 id="explorer">The file explorer</h2>
-<p>Choose Files in the menu. The window shows the files on the <a href="files.html#data-disk">data disk</a>. Backspace or the
+<p>Choose Files in the menu. The window shows the <a href="#shared">shared folder</a>. Backspace or the
 button Up leads to the list of all
 disks, and from there to the others.</p>
 <table>
@@ -140,10 +140,8 @@ disks, and from there to the others.</p>
 <tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open</td></tr>
 <tr><td>Go to the folder above</td><td>Backspace or Up</td></tr>
 <tr><td>Load a program</td><td>Run. This types <code>load</code> and the name in the Forth window</td></tr>
-<tr><td>Copy a file from a FAT disk to the data disk</td><td>Copy</td></tr>
-<tr><td>Copy a file from the data disk to a FAT disk</td><td>Copy. It goes to the folder that was shown last on a disk
-that can be
-changed, or else to the first such disk. The window says where</td></tr>
+<tr><td>Copy a file from another disk to the shared folder</td><td>Copy</td></tr>
+<tr><td>Copy a file from the shared folder to another disk</td><td>Copy. It goes to the folder that was shown last on another disk that can be changed, or else to the first such disk. The window says where</td></tr>
 <tr><td>Delete a file</td><td>Delete, twice. This cannot be undone</td></tr>
 </table>
 
@@ -273,9 +271,7 @@ end-code
 <h2>Limits</h2>
 <ul>
 <li>A file in the editor can have up to 128 KiB. Copying from the output in the Forth window is not possible.</li>
-<li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the format is specific to this OS.
-Copy them to <code>shared:</code>.</li>
-<li>Folders on FAT disks cannot be created or deleted.</li>
+<li>Folders cannot be created or deleted in the OS.</li>
 <li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or
 NVMe.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port

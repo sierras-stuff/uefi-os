@@ -34,7 +34,7 @@
   >r r@ ed-mail 2 0 ['] ed-open r> in-editor ;
 : open-text ( name length -- )
   ed-separate 0= if ed-open exit then
-  { name length | editor process }
+  check-name { name length | editor process }
   name length named-editor ?dup 0= if unused-editor then to editor
   editor editor-process @ to process
   name length editor ['] open-in catch ?dup if

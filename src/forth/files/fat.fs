@@ -375,7 +375,14 @@ create piece-places                      \ of the characters in an entry
   then { text length }
   volume-count 0 ?do i volume!  text length volume-name count text= if true exit then loop
   false ;
-: fat-path { name length -- path length true | name length false }
-  name length [char] : first-of length = if name length false exit then
+\ A name without a colon is on the disk with the shared folder.
+: on-shared? ( -- flag ) volume-drive @ shared-drive = ;    \ the current volume
+: shared-volume? ( -- flag ) \ whether there is one, and makes it the current one
+  find-volumes  volume-count 0 ?do i volume!  on-shared? if true unloop exit then loop  false ;
+: fat-path { name length -- path length } \ makes its disk the current one
   find-volumes drop-changes
-  name length [char] : split volume-named if true else 2drop name length false then ;
+  name length [char] : first-of length = if
+    shared-volume? 0= abort" there is no shared folder; begin the name with a disk, as in 1:"
+    name length exit
+  then
+  name length [char] : split volume-named 0= abort" there is no disk of that name" ;

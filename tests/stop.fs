@@ -145,7 +145,8 @@ T{ dialog-open -> false }T
 : shown? ( text length -- flag ) dialog-list 3 cells + @ count text= ;
 s" 1" s" aaa" write-file
 open-dialog dialog-name clear-field
-key-up dialog-with
+\ Folders come first, and there is one.
+key-page-up dialog-with key-down dialog-with
 T{ s" aaa" field? dialog-choice -> true -1 }T
 s" 2:" dialog-name set-field key-enter dialog-with
 T{ dialog-choice s" " field? s" 2:" shown? -> -1 true true }T
@@ -157,9 +158,9 @@ char x dialog-with key-enter dialog-with
 T{ dialog-choice dialog-path count s" 2:docs/x" text= -> 0 true }T
 -1 to dialog-choice  dialog-name clear-field  key-backspace dialog-with
 T{ s" 2:" shown? -> true }T
-key-backspace dialog-with  s" data disk:" dialog-name set-field  0 to ui-key
+key-backspace dialog-with
 T{ dialog-list 4 cells + @ -> true }T
-key-page-up dialog-with key-enter dialog-with
+s" shared:" dialog-name set-field key-enter dialog-with
 T{ s" " shown? dialog-list 4 cells + @ -> true false }T
 \ Another path does not depend on the list. The explorer has a list of its own.
 s" 3:docs/y" dialog-name set-field

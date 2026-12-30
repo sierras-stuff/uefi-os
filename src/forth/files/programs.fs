@@ -36,7 +36,7 @@ create current-file max-path 1+ allot    \ what the program was saved as
 : save ( "name" -- ) file-name save-program ;
 
 : delete-program ( name length -- )
-  2dup delete-file  current? if 0 current-file c! then ;
+  check-name 2dup delete-file  current? if 0 current-file c! then ;
 : delete ( "name" -- ) file-name delete-program ;
 
 \ Files may load other files. Only the outermost becomes part of the program,
@@ -58,7 +58,7 @@ false value all-saved                    \ before loading
 
 \ Runs the file called "startup", if there is one, when the system starts.
 : run-startup ( -- )
-  disk-size 0= if exit then
+  shared-volume? 0= if exit then
   s" startup" file-exists? 0= if exit then
   true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;

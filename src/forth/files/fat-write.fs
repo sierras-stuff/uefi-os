@@ -5,6 +5,12 @@
 \ makes it count, and last the freeing of what is no longer needed. COMMIT between the
 \ steps makes the disk keep to that. In the worst case, some clusters stay taken without belonging
 \ to a file. Programs that check disks release them.
+\
+\ The list of words that this continues begins in FAT.FS.
+
+file-words
+
+0 value disk-changes                     \ to notice that there were some
 
 : commit ( -- ) save-window  volume-drive @ drive-flush ;
 
@@ -199,7 +205,7 @@ create not-allowed
   cluster item-cluster-low w!  cluster 16 rshift item-cluster-high w!
   fat-time dup item-used-date w!  item-date w!  item-time w! ;
 
-\ The operations. Replacing a file needs room for both versions, as on the data disk.
+\ The operations. Replacing a file needs room for both versions.
 
 : open-parent ( path length -- name length )
   2dup last-part >r

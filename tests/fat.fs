@@ -98,12 +98,12 @@ view 2:kind.txt
 T{ pages-free pages-before @ = -> true }T
 
 \ Sectors that a disk does not have, and disks that do not exist
-here 512 disk-size drives drive-read
+here 512 0 drives drive-read
 \ expect: error: cannot read from that disk
 here 512 0 drive-size 0 drive-read
 \ expect: error: cannot read from that disk
 
-\ COPY brings a file to the data disk, with the same name or another. It overwrites nothing.
+\ COPY brings a file to the shared folder, with the same name or another. It overwrites nothing.
 copy 3:docs/letters/first.txt
 copy "2:A name with more than twenty-six characters.text" short-name
 T{ s" first.txt" s" Dear reader" reads? s" short-name" s" a long name" reads? -> true true }T

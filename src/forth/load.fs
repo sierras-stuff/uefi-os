@@ -42,7 +42,6 @@ include see/definitions.fs
 include see/machine-code.fs
 include see/see.fs
 
-include files/our-disk.fs
 include files/fat-write.fs
 include files/files.fs
 include files/programs.fs

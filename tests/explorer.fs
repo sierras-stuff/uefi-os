@@ -4,7 +4,9 @@ new
 look-inside
 ed-here           \ see tests/editor.fs
 
-\ The data disk. The list goes by the names, and folders come first.
+allow-writing 2:
+
+\ The shared folder. The list goes by the names, and folders come first.
 s" x" s" pear" write-file  s" xyz" s" Apple" write-file  s" " s" fig" write-file
 : shown? ( title length n -- flag ) fx-entry fx-name text= ;
 : shows ( title length -- n ) \ its place in the list, or -1
@@ -18,7 +20,7 @@ T{ s" CIRCLE" 0 shown? s" DOCS" 1 shown? s" Many files" 2 shown? s" BIG.BIN" sho
 s" 3:many files" go-to
 T{ fx-count ordered? -> 150 true }T
 
-\ Going down into folders and up again, to the list of the disks and to the data disk
+\ Going down into folders and up again, to the list of the disks and to the shared folder
 s" 3:" go-to
 : choose ( name length -- ) shows fx-select ;
 : path? ( text length -- flag ) fx-path count text= ;
@@ -28,11 +30,15 @@ T{ s" 3:docs/letters" path? s" first.txt" shows -> true 0 }T
 key-backspace fx-key
 T{ s" 3:docs" path? -> true }T
 key-backspace fx-key key-backspace fx-key key-backspace fx-key
-T{ fx-disks? s" data disk" shows s" sixteen" shows 0> -> true 0 true }T
+T{ fx-disks? s" shared" shows 0> s" sixteen" shows 0> -> true true true }T
 s" sixteen" choose  key-enter fx-key
 T{ s" sixteen:" path? s" kind.txt" shows 0> -> true true }T
-go-to-disks 0 fx-select key-enter fx-key
+go-to-disks s" shared" choose key-enter fx-key
 T{ fx-path c@ fx-disks? s" pear" shows 0< -> 0 false false }T
+s" shared:docs" go-to
+T{ s" docs" path? s" read me.txt" shows 0< fx-title s" Files: shared:docs" text= -> true false true }T
+key-backspace fx-key
+T{ fx-path c@ fx-disks? -> 0 false }T
 
 \ The keys that move stop at both ends, and what is selected stays visible.
 s" 2:many files" go-to
@@ -46,30 +52,30 @@ T{ fx-selected visible? -> 149 true }T
 key-home fx-key
 T{ fx-selected fx-top @ -> 0 0 }T
 
-\ Copying a file to the data disk, which works once
+\ Copying a file to the shared folder, which works once
 : status? ( text length -- flag ) fx-status count text= ;
 s" 2:" go-to  s" kind.txt" choose
 ' (copy) try
-T{ s" copied to the data disk" status? s" kind.txt" file-exists? -> true true }T
+T{ s" copied to shared:" status? s" kind.txt" file-exists? -> true true }T
 ' (copy) try
 \ expect: error: that file exists already
 s" docs" choose ' (copy) try
 \ expect: error: that is a folder
 
-\ From the data disk, a file goes to the folder that was shown last on a disk that can change.
-s" shared:docs" go-to  s" 1:efi/boot" go-to  ' (delete) try
+\ From there, a file goes to the folder that was shown last on another disk that can change.
+s" 2:docs" go-to  s" 1:efi/boot" go-to  ' (delete) try
 \ expect: error: that disk can only be read; see allow-writing
 s" " go-to s" pear" choose ' (copy) try
-T{ s" copied to shared:docs/" status? s" shared:docs/pear" file-exists? -> true true }T
+T{ s" copied to 2:docs/" status? s" 2:docs/pear" file-exists? -> true true }T
 0 fx-other c!  s" fig" choose ' (copy) try
 T{ fx-other c@ 0> -> true }T
 fx-other count s" fig" choose chosen-file 2swap in-folder delete-file
-s" shared:docs" go-to s" pear" choose ' (delete) try
-T{ s" shared:docs/pear" file-exists? -> true }T
+s" 2:docs" go-to s" pear" choose ' (delete) try
+T{ s" 2:docs/pear" file-exists? -> true }T
 ' (delete) try
-T{ s" shared:docs/pear" file-exists? s" pear" shows -> false -1 }T
+T{ s" 2:docs/pear" file-exists? s" pear" shows -> false -1 }T
 
-\ The list follows what happens to the data disk. Deleting needs two clicks in a row.
+\ The list follows what happens to the files. Deleting needs two clicks in a row.
 s" " go-to
 s" kind.txt" choose
 ' (delete) try
@@ -142,7 +148,7 @@ T{ s" quince" shows false false draw-with s" quince" shows 0< -> -1 false }T
 s" 2:" go-to s" lower.txt" choose
 : press-copy 340 fx-rows 20 * 40 + at false true draw-with false false draw-with ;
 press-copy
-T{ s" copied to the data disk" status? s" lower.txt" file-exists? -> true true }T
+T{ s" copied to shared:" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
 false canvas page
 

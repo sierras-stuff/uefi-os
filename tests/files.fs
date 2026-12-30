@@ -1,4 +1,5 @@
-\ Files and the disk. The disk for the tests has 1 MiB, so that it can get full.
+\ Files with names that have no disk. They are in the shared folder. fat.fs and fat-write.fs test the
+\ format.
 
 \ Writing and reading. Names are the same in small and capital letters, and a file can
 \ be empty.
@@ -11,41 +12,40 @@ create big 200003 allot
 : fill-big 200003 0 do i 7 * i 8 rshift xor big i + c! loop ; fill-big
 T{ big 200003 s" big" write-file s" big" read-file 2dup big 200003 text= -rot free-file -> true }T
 
-\ Replacing a file, and using the space of deleted ones again. The disk has room
-\ for five of these.
+\ Replacing a file
 : replace 10 0 do i big ! big 200003 s" big" write-file loop ; replace
 T{ s" big" read-file over @ -rot free-file -> 9 }T
-T{ big 200003 s" big5" write-file big 200003 s" big2" write-file big 200003 s" big3" write-file big 200003 s" big4" write-file s" big4" file-exists? -> true }T
-big 200003 s" big6" write-file
-\ expect: error: the disk is full
-T{ s" big6" file-exists? s" big" file-exists? -> false true }T
-delete big2
-delete big3
-delete big4
-delete big5
-T{ s" big3" file-exists? -> false }T
 
-\ Names that are missing or not allowed, and more files than there is room for
+\ The disk can also be named, and in a folder, too. SAVE and the editor then use the shorter name, so
+\ that a file has only one.
+T{ s" shared:fox" file-exists? text$ s" docs/fox" write-file s" shared:docs/fox" file-exists? -> true true }T
+file-words
+T{ s" shared:docs/fox" check-name s" docs/fox" text= s" 1:efi" check-name s" 1:efi" text= -> true true }T
+\ The same in a process
+: shorter? s" shared:docs/fox" check-name s" docs/fox" text= if cr ." shorter" cr then ;
+safely shorter?
+\ expect: shorter
+forth
+delete shared:docs/fox
+T{ s" docs/fox" file-exists? -> false }T
+
+\ Names that are missing or not allowed
 view missing
 \ expect: error: there is no file of that name
 text$ s" " write-file
-\ expect: error: a file needs a name of 1 to 47 characters
-: many 200 0 do s" x" i n>text write-file loop ; many
-\ expect: error: there are too many files
-: clean 200 0 do i n>text file-exists? if i n>text delete-file then loop ; clean
+\ expect: error: a file needs a name
+view nowhere:fox
+\ expect: error: there is no disk of that name
 
-\ Places that the disk does not have
-0 1 disk-size disk-read
-\ expect: error: cannot read from the disk
+\ Without a shared folder, a name needs a disk.
+look-inside
+shared-drive constant the-drive  -1 to shared-drive
+view fox
+\ expect: error: there is no shared folder; begin the name with a disk, as in 1:
+the-drive to shared-drive
+T{ s" fox" file-exists? -> true }T
+forth
 
-\ A checksum finds damage. This changes a file behind the back of the file system.
-s" oops" s" bad" write-file
-look-inside s" oopz" s" bad" existing entry-start l@ disk-write forth
-view bad
-\ expect: error: the file is damaged
-delete bad
-
-\ Leave the space to other tests.
 delete fox
 delete empty
 delete big

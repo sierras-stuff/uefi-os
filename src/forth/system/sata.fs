@@ -2,9 +2,8 @@
 \ it. All that touches the controller is UNDISTURBED, because it would go on with a command
 \ that nothing waits for any more.
 \
-\ The data disk is the one that starts with the signature written by tools/make-disk.sh. It can be
-\ written, and so can the one that tools/run-shared.py makes for the shared folder. All others can
-\ only be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
+\ The disk that tools/run-shared.py makes for the shared folder can be written. All others can only
+\ be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
 
 512 constant sector-bytes
 : sectors ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
@@ -20,7 +19,7 @@ structure
 end-structure drive-bytes
 max-drives drive-bytes table: drive
 0 value drives                           \ how many there are
--1 value our-drive                       \ the number of the data disk
+-1 value shared-drive                    \ the number of the one with the shared folder
 : drive? ( n -- flag ) drives u< ;
 
 16 4096 * constant buffer-bytes
@@ -125,9 +124,9 @@ $ea constant ata-flush  $ec constant ata-identify
   port new drive-port !
   drives 4096 * drive-buffer buffer-bytes + + new drive-memory !
   new try-drive 0= if port stop-port drop exit then
-  drive-buffer s" UEFIOSFS" exactly? our-drive 0< and if drives to our-drive then
   \ The format has room for a name in front of what describes the disk.
-  our-drive drives =  drive-buffer 3 + s" UEFIOSRW" exactly? or  new drive-allowed !
+  drive-buffer 3 + s" UEFIOSRW" exactly?  dup new drive-allowed !
+  shared-drive 0< and if drives to shared-drive then
   1 +to drives ;
 : disk-connected? ( port -- flag )
   dup port-link l@ 15 and 3 =  swap port-kind l@ $101 = and ;
@@ -199,18 +198,9 @@ $ea constant ata-flush  $ec constant ata-identify
 : drive-write ( address bytes sector n -- ) try-write 0= abort" cannot write to that disk" ;
 : drive-flush ( n -- ) try-flush 0= abort" cannot write to that disk" ;
 
-\ The same for the data disk
-: disk-size ( -- sectors ) our-drive drive-size ;
-: disk-read ( address bytes sector -- )
-  our-drive ata-read transfer 0= abort" cannot read from the disk" ;
-: disk-write ( address bytes sector -- )
-  our-drive try-write dup if drop our-drive try-flush then
-  0= abort" cannot write to the disk" ;
-
 ' find-drives catch drop
-: show-disk ( -- )
-  ." disk: " disk-size if disk-size 2/ . ." KiB" else ." none" then cr ;
-show-disk
+: show-drives ( -- ) ." disks: " drives . cr ;
+show-drives
 
-public sector-bytes sectors drives drive-size drive-writable? allow-drive
-public drive-read drive-write drive-flush disk-size disk-read disk-write
+public sector-bytes sectors drives shared-drive drive-size drive-writable? allow-drive
+public drive-read drive-write drive-flush

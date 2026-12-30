@@ -37,8 +37,6 @@ T{ drives 0> drives drive-size drives drive-writable? -> true 0 false }T
 sector 512 0 drives drive-read
 \ expect: error: cannot read from that disk
 sector 512 0 drive-size 0 drive-read
-\ expect: error: cannot read from the disk
-sector 512 disk-size disk-read
 
 \ Lists of names with values, which are not in the dictionary. A later name comes before an earlier one.
 names: planets

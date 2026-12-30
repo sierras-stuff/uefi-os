@@ -34,43 +34,19 @@
 </nav>
 <main>
 <h1>Files and the disk</h1>
-<p class="lead">The files of the user are on the <em>data disk</em>. Its format is specific to this OS, and consists of a
-signature, a directory, and the files. Disks in the FAT format, which other systems use, work as well. All of this is Forth,
-in the folder
-<code>src/forth/files/</code>.</p>
-<p><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a> has the words for both kinds. <a href="source/src/forth/files/fat.fs.html#fat-path"><code>fat-path</code></a> decides by the name: if a FAT disk or its number stands before a
-colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on the data disk.</p>
-
-<h2 id="data-disk">The data disk</h2>
-<p>This is <a href="source/src/forth/files/our-disk.fs.html"><code>src/forth/files/our-disk.fs</code></a>.</p>
-<table>
-<tr><th>Sectors</th><th>Contents</th></tr>
-<tr><td>0</td><td>The signature <code>UEFIOSFS</code></td></tr>
-<tr><td>1 to 16</td><td>The <a href="source/src/forth/files/our-disk.fs.html#directory"><code>directory</code></a>: 128 entries of 64 bytes</td></tr>
-<tr><td>17 and up</td><td>The files, each in consecutive sectors</td></tr>
-</table>
-<p>An <a href="source/src/forth/files/our-disk.fs.html#entry"><code>entry</code></a> in the directory has:</p>
-<table>
-<tr><th>Offset</th><th>Contents</th></tr>
-<tr><td>0</td><td>Length of the name in one byte, or 0 if the entry is free, and then the name of up to 47 characters</td></tr>
-<tr><td>48</td><td>First sector</td></tr>
-<tr><td>52</td><td>Size in bytes</td></tr>
-<tr><td>56</td><td><a href="words.html#checksum"><code>checksum</code></a> of the contents</td></tr>
-</table>
-<p>There is no list of free sectors. <a href="source/src/forth/files/our-disk.fs.html#find-place"><code>find-place</code></a> tries the first sector and moves behind any file that is in the
-way, until there is none. With 128 files that is fast enough. An empty disk needs no formatting beyond the signature,
-because zeros are free entries.</p>
-
-<h2>Replacing a file</h2>
-<p><a href="source/src/forth/files/our-disk.fs.html#our-write"><code>our-write</code></a> never writes over the old version. The new one goes to a free place, and
-then one directory entry changes. An entry lies within one sector, which a disk writes completely or not at all. So
-after a crash, there is either the old version or the new one. The price is that the disk needs room for both.</p>
-<p><a href="source/src/forth/files/our-disk.fs.html#our-read"><code>our-read</code></a> compares the checksum, and reports a damaged file instead of returning it. It returns the contents in
-memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
+<p class="lead">All files are on disks in the FAT format, which nearly every system can read and write. The code for this is Forth, in
+the folder <code>src/forth/files/</code>.</p>
+<p>The name of a file can begin with a disk, as in <code>1:docs/first.txt</code>. That is the number of the disk, or its
+name. Without one, the file is in the <a href="#shared-folder">shared folder</a>, so
+<code>first.txt</code> and <code>shared:first.txt</code> are the same file.
+<a href="source/src/forth/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
+<a href="source/src/forth/files/files.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
+editor, <code>save</code> and the file explorer have only one name for a file.</p>
+<p><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a> has the words that programs use, such as
+<a href="words.html#read-file"><code>read-file</code></a>. It returns the contents in memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
 
 <h2>FAT disks</h2>
-<p>Nearly every system can read and write FAT, so the OS uses it to exchange files.
-<a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
+<p><a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it, and
 <a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a> changes it.</p>
 <p><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
 at all disks when a FAT disk is needed for the first time. A disk
@@ -102,8 +78,7 @@ version to the new one at once.</li>
 </ol>
 <p>After each step, <a href="source/src/forth/files/fat-write.fs.html#commit"><code>commit</code></a> waits until the disk
 has stored it permanently. If the power fails, some clusters may stay taken without
-belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. As on the data disk,
-there has to be room for both versions.</p>
+belonging to a file, or the two copies of the table may differ. Programs that check disks repair both. The price is that there has to be room for both versions.</p>
 <p><strong>Long names.</strong> The pieces are in entries before the one of the file, sometimes in another sector. The last
 sector is written first, so that a new file appears completely, or at worst for a moment under its short name.
 <a href="source/src/forth/files/fat-write.fs.html#make-short"><code>make-short</code></a> invents that name, as in <code>LETTER~1.TEX</code>.</p>
@@ -118,8 +93,7 @@ example because it sleeps.</p>
 <h2 id="shared-folder">The shared folder</h2>
 <p>QEMU can show a folder as a disk by itself, but its writing to such a disk is known to damage files. So
 <a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a> makes an image of a FAT disk from the folder before QEMU starts, and compares it with the folder
-when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be
-written.</p>
+when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be written, and that names without a disk belong to it (<a href="source/src/forth/system/sata.fs.html#shared-drive"><code>shared-drive</code></a>). Without such a disk, the OS starts as well, and every name of a file needs a disk.</p>
 <p>Only files that the OS has changed are touched. Their old versions, and deleted files, go to a folder next to it that ends in <code>.old</code>.
 If a file has changed in the folder as well, both versions stay. That of the OS gets <code>(from uefi-os)</code> in its name.
 If the script is stopped, the next <code>make run</code> brings the changes back first.

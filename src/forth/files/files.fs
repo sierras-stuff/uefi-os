@@ -1,36 +1,33 @@
-\ Files on all disks. A name like "1:docs/first.txt" or "shared:first.txt" is on a FAT
-\ disk, and any other name is on the data disk.
+\ Files on all disks. A name like "1:docs/first.txt" says on which one the file is. Without a disk,
+\ as in "docs/first.txt", it is in the shared folder.
 \
 \ These words are for everyone. They begin with ALONE, as other tasks use the same
 \ variables.
 
 255 constant max-path                    \ the longest name of a file on any disk
 
+\ Without the disk if that is the shared one, so that a file has the same name everywhere.
+: plain-name ( name length -- name length )
+  alone { name length }
+  name length [char] : scan nip 0= if name length exit then
+  name length fat-path  on-shared? 0= if 2drop name length then ;
 : check-name ( name length -- name length )
-  2dup fat-path nip nip if
-    dup max-path > abort" that name is too long"
-  else check-our-name then ;
+  plain-name  dup 0= abort" a file needs a name"
+  dup max-path > abort" that name is too long" ;
 : check-writable ( name length -- name length )
-  2dup fat-path nip nip if
-    volume-drive @ drive-writable? 0= abort" that disk can only be read; see allow-writing"
-    fat-copies @ 0= abort" this kind of FAT disk can only be read"
-  then ;
+  alone 2dup fat-path 2drop
+  volume-drive @ drive-writable? 0= abort" that disk can only be read; see allow-writing"
+  fat-copies @ 0= abort" this kind of FAT disk can only be read" ;
 
 \ Returns the contents in memory that FREE-FILE gives back.
-: read-file    ( name length -- text length )
-  alone fat-path if fat-read else our-read then ;
-: file-exists? ( name length -- flag )
-  alone fat-path if fat-exists? else our-exists? then ;
-\ On a FAT disk, any change of a file also changes its entry in the folder.
-: fat-stamp   ( path length -- n )
-  find-file if item 32 checksum else -1 then ;
-\ Changes when the contents of the file do. -1 if there is no such file.
+: read-file    ( name length -- text length ) alone fat-path fat-read ;
+: file-exists? ( name length -- flag ) alone fat-path fat-exists? ;
+\ Changes when the contents of the file do, as any change of a file also changes its entry in the
+\ folder. -1 if there is no such file.
 : file-stamp   ( name length -- n )
-  alone fat-path if fat-stamp else our-stamp then ;
-: write-file   ( text length name length -- )
-  alone check-writable fat-path if fat-write else our-write then ;
-: delete-file  ( name length -- )
-  alone check-writable fat-path if fat-delete else our-delete then ;
+  alone fat-path find-file if item 32 checksum else -1 then ;
+: write-file   ( text length name length -- ) alone check-writable fat-path fat-write ;
+: delete-file  ( name length -- ) alone check-writable fat-path fat-delete ;
 
 0 value copy-text  0 value copy-bytes
 : copy-file ( from length to length -- )
@@ -41,24 +38,14 @@
   dup if nip nip nip nip then
   copy-text copy-bytes free-file throw ;
 
-\ Runs a word for everything in a folder. "1:" is the outermost folder of a FAT disk, and
-\ an empty name stands for the data disk, which has no folders. The word must not use files.
+\ Runs a word for everything in a folder. "1:" is the outermost folder of a disk, and an empty name
+\ is the shared folder. The word must not use files.
 0 value each-word
 : each-file ( folder length xt -- ) \ xt: name length size folder? --
-  alone to each-word  fat-path if
-    open-folder 0= abort" there is no folder of that name"
-    0 begin next-item while
-      item-name count item-bytes l@ item-folder? each-word execute
-    repeat
-  else
-    nip abort" there is no folder of that name"
-    read-directory
-    max-files 0 do
-      i entry c@ if
-        i entry entry-name i entry entry-bytes l@ false each-word execute
-      then
-    loop
-  then ;
+  alone to each-word  fat-path open-folder 0= abort" there is no folder of that name"
+  0 begin next-item while
+    item-name count item-bytes l@ item-folder? each-word execute
+  repeat ;
 
 \ Reads the name of a file from the source. One with blanks has to be in quotes.
 : file-name ( "name" -- text length )
@@ -82,7 +69,6 @@
 
 : disks ( -- )
   alone find-volumes cr
-  disk-size if disk-size 2/ 8 .r ."  KiB  data disk" cr then
   volume-count 0 ?do
     i volume!  volume-sectors @ 2/ 8 .r ."  KiB  " i 1+ 0 .r ." :"
     volume-name c@ if ."  or " volume-name count type ." :" then
@@ -92,8 +78,8 @@
 \ Allows changes to a disk until the system restarts. The user has to ask for this, because an
 \ unknown disk can belong to another system.
 : allow-writing ( "name" -- )
-  alone file-name fat-path 0= abort" there is no disk of that name"
-  2drop volume-drive @ allow-drive ;
+  alone file-name  2dup [char] : scan nip 0= abort" there is no disk of that name"
+  fat-path 2drop  volume-drive @ allow-drive ;
 
 \ Without a second name, or if that is only a folder, the copy has the same as the file.
 create new-path max-path 1+ allot
@@ -108,7 +94,8 @@ create new-path max-path 1+ allot
 
 \ The same for processes. They can use all files, like any word.
 
-: check-name-for ( name length -- name length ) 2dup borrow check-name 2drop ;
+: check-name-for { name length | rest -- name length } \ may leave out the start
+  name length borrow check-name to rest drop  name length + rest -  rest ;
 2 2 ' check-name-for service-by check-name
 : check-writable-for ( name length -- name length ) 2dup borrow check-writable 2drop ;
 2 2 ' check-writable-for service-by check-writable
