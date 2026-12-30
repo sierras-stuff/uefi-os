@@ -4,8 +4,8 @@
 \ OPEN-UDP returns a socket, which collects what arrives for its port. Close it at the end,
 \ also after an error, or it stays open.
 
-\ Numbers that others cannot guess easily, so that they cannot answer in place of the one we
-\ have asked. This is not good enough for secrets.
+\ Numbers that others cannot guess easily, so that they cannot answer in place of the one that was
+\ asked. This is not good enough for secrets.
 variable random-state
 : random ( -- n ) \ 32 bits
   alone cycles random-state +!  random-state 8 checksum dup random-state +! ;

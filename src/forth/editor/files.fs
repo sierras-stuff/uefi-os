@@ -1,8 +1,8 @@
 \ Loading, saving and running the text of the editor.
 
--1 value ed-stamp                        \ FILE-STAMP of the file as we know it
+-1 value ed-stamp                        \ FILE-STAMP of the file as last seen here
 
-\ What we know about the old text does not fit the new one.
+\ What is known about the old text does not fit the new one.
 : new-text-loaded ( -- )
   false to ed-changed  0 ed-status c!
   forget-changes end-step select-none

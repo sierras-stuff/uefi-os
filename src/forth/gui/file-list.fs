@@ -1,6 +1,6 @@
 \ A list of the files in a folder, for the file explorer and for dialogs.
 \
-\ It shows one folder at a time, as a list in memory. Around our disk and the FAT disks,
+\ It shows one folder at a time, as a list in memory. Around the data disk and the FAT disks,
 \ there is one more folder that does not exist anywhere: the list of the disks.
 
 16 constant fx-rows
@@ -24,7 +24,7 @@ end-structure fx-entry-size
 : fx-folder? ( entry -- flag ) >fx-folder? @ ;
 : fx-name    ( entry -- text length ) >fx-name count ;
 
-0 value fx-path                          \ what is shown; empty for our disk
+0 value fx-path                          \ what is shown; empty for the data disk
 false value fx-disks?                    \ or the list of the disks
 0 value fx-selected                      \ number of the entry
 variable fx-top                          \ the first one that is visible
@@ -124,7 +124,7 @@ explorer-list load-list
 : at-start? ( -- flag ) \ of a disk
   fx-path c@ if fx-path count last-char [char] : = else true then ;
 
-\ Files of our disk are copied to the folder that was shown last on a disk that can be
+\ Files of the data disk are copied to the folder that was shown last on a disk that can be
 \ changed. FX-OTHER ends in / or a colon, or is empty.
 create fx-other max-path 1+ allot  0 fx-other c!
 : remember-folder ( -- )

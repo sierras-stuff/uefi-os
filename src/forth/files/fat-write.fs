@@ -199,7 +199,7 @@ create not-allowed
   cluster item-cluster-low w!  cluster 16 rshift item-cluster-high w!
   fat-time dup item-used-date w!  item-date w!  item-time w! ;
 
-\ The operations. Replacing a file needs room for both versions, as on our disk.
+\ The operations. Replacing a file needs room for both versions, as on the data disk.
 
 : open-parent ( path length -- name length )
   2dup last-part >r

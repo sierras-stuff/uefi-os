@@ -2,7 +2,7 @@
 \ that is a part of the kernel.
 \
 \ The firmware has read only the kernel. Its disk has to be found again: it is the first
-\ one with both the kernel and the list of our files. The Makefile puts them there.
+\ one with both the kernel and the list of Forth files. The Makefile puts them there.
 
 -1 value system-volume                   \ its number
 

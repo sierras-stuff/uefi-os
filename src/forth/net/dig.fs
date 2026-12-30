@@ -72,7 +72,7 @@ here constant kinds-end
   repeat base ! ;
 
 : .quoted ( n -- ) [char] " emit dup pass swap .safe [char] " emit ;
-: .rest ( -- ) \ of a fact that we do not know
+: .rest ( -- ) \ of a fact of an unknown kind
   base @ >r hex
   begin place fact-end u< while next-c dup 16 < if [char] 0 emit then 0 .r repeat
   r> base ! ;

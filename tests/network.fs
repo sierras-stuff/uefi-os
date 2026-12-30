@@ -8,7 +8,7 @@ T{ s" 1..2.3" text>address s" 1.2.3." text>address s" a.b.c.d" text>address s" "
 hex cr $0a09004d .address decimal cr
 \ expect: 10.9.0.77
 
-\ Nothing is sent before something needs the network. Then DHCP gives us an address.
+\ Nothing is sent before something needs the network. Then DHCP gives the OS an address.
 net-words
 T{ card-works network-task our-address -> false 0 0 }T
 network
@@ -143,7 +143,7 @@ T{ s socket-port @ ' open-udp catch nip -> -1 }T
 T{ 70000 ' open-udp catch nip -> -1 }T
 \ expect: error: a port is a number up to 65535
 
-\ Others can ask us, with any size that fits in a frame.
+\ Others can ask the OS, with any size that fits in a frame.
 T{ s" echo 56" order get s" echo is right" text= s" echo 1472" order get s" echo is right" text= -> true true }T
 T{ s" echo 0" order get s" echo is right" text= s" echo 33" order get s" echo is right" text= -> true true }T
 

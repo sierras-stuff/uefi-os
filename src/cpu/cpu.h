@@ -14,7 +14,7 @@ struct interrupt_frame {
 
 enum { RECOVERY_STACK_SIZE = 16 * 1024 };
 
-/* Installs our own segment and interrupt tables. */
+/* Installs the kernel's own segment and interrupt tables. */
 void cpu_init(void);
 
 _Noreturn void cpu_halt(void);

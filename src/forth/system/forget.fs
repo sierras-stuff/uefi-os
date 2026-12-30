@@ -1,17 +1,17 @@
 \ FORGET: removes a wordlist, but keeps the words that are still in use.
 \
 \ No name of a forgotten list can be found any more, so nothing new can use its words. What
-\ was defined before may still call them, though. So, as in garbage collection, we search for
-\ addresses, starting with everything that is certainly in use: the wordlists that are left,
-\ and the stacks of all tasks. A forgotten word whose address turns up is in use, and what it
-\ contains is searched as well. The memory of all others is freed, in whole pages.
+\ was defined before may still call them, though. So, as in garbage collection, this searches for
+\ addresses, starting with everything that is certainly in use: the wordlists that are left, and the
+\ stacks of all tasks. A forgotten word whose address turns up is in use, and what it contains is
+\ searched as well. The memory of all others is freed, in whole pages.
 \
 \ Nothing tells whether a number is an address. If it could be one, it counts, so sometimes
 \ a word is kept without need, but none is freed that is in use. Only memory from PAGES is not
-\ searched, since we do not know who has it.
+\ searched, since its owner is unknown.
 \
 \ This list is searched, too. So no VALUE or VARIABLE here may have the address of a word
-\ during the search. The stacks may, because the search leaves out what we put there.
+\ during the search. The stacks may, because the search leaves out what this puts there.
 
 \ In the flags of a word. Above them is the size of a forgotten word, with name and data.
 16 constant in-use-flag
@@ -111,11 +111,11 @@ false value found                        \ a word that has yet to be searched
     place start distance-at? if place search-distance then  1 +to place
   repeat ;
 
-\ What one task uses. Returns false if we do not know.
+\ What one task uses. Returns false if that is unknown.
 \
 \ The return stack has the definitions that have yet to go on, and the texts that are being
-\ interpreted. The kernel stack is full of old addresses that mean nothing, so there we only
-\ look for machine code to return to.
+\ interpreted. The kernel stack is full of old addresses that mean nothing, so the search there is
+\ only for machine code to return to.
 : search-kernel-stack { task address -- known? }
   \ Machine code of the user may have moved to a stack of its own.
   address task task-kernel-guard @ task task-kernel-top @ within 0= if false exit then
@@ -127,7 +127,7 @@ false value found                        \ a word that has yet to be searched
   dup task-error-place @ false check-address
   task-word @ false check-address ;
 
-0 value sp-before  0 value rp-before     \ of this task, before we put something there
+0 value sp-before  0 value rp-before     \ of this task, before this puts something there
 : search-this-task ( -- known? )
   this-task kernel-sp search-kernel-stack 0= if false exit then
   this-task sp-before rp-before search-stacks  this-task search-state true ;
@@ -181,7 +181,7 @@ create pages-used list-pages allot       \ whether something is in use on each
     word word-start word word-size + 1- list - 4096 / 1+
     word word-start list - 4096 / ?do true pages-used i + c! loop
   repeat ;
-: freed-bit ( page list -- mask address ) \ whether we have freed it before
+: freed-bit ( page list -- mask address ) \ whether it was freed before
   list-freed over 64 / cells +  1 rot 63 and lshift swap ;
 : free-page { page list | address mask -- }
   pages-used page + c@ if exit then

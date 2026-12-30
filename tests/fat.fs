@@ -30,7 +30,7 @@ T{ s" 3:big.bin" sum-of -> big-sum 200003 }T
 T{ s" 4:big.bin" sum-of -> big-sum 200003 }T
 T{ s" 2:empty" sum-of nip -> 0 }T
 
-\ The disk that we started from has the kernel. Programs for UEFI start with MZ.
+\ The disk that the OS started from has the kernel. Programs for UEFI start with MZ.
 T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
 
 \ Most of Forth comes from that disk when the system starts. INCLUDE can load such a file again.
@@ -103,7 +103,7 @@ here 512 disk-size drives drive-read
 here 512 0 drive-size 0 drive-read
 \ expect: error: cannot read from that disk
 
-\ COPY brings a file to our disk, with the same name or another. It overwrites nothing.
+\ COPY brings a file to the data disk, with the same name or another. It overwrites nothing.
 copy 3:docs/letters/first.txt
 copy "2:A name with more than twenty-six characters.text" short-name
 T{ s" first.txt" s" Dear reader" reads? s" short-name" s" a long name" reads? -> true true }T

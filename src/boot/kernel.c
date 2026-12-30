@@ -33,7 +33,7 @@ static void test_pages(void)
         panic("page allocator: pages were lost");
 }
 
-/* Entered on our own stack, with interrupts off and the firmware gone. */
+/* Entered on the stack of the kernel, with interrupts off and the firmware gone. */
 void kernel_main(const struct boot_info *info)
 {
     console_init(&info->fb);
@@ -46,7 +46,7 @@ void kernel_main(const struct boot_info *info)
         kprintf("display: none, using serial only\n");
 
     cpu_init();
-    __asm__ volatile("int3");   /* Shows that exceptions reach us and return. */
+    __asm__ volatile("int3");   /* Shows that exceptions reach the kernel and return. */
 
     memory_init(info);
     paging_init(info);

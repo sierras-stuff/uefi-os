@@ -248,7 +248,7 @@ WORD(w_throw)
 
     if (!code)
         return;
-    /* Our own codes mean that the error was reported when it happened. */
+    /* Codes of the system mean that the error was reported when it happened. */
     if (!task->catcher && !user_mode && code != THROW_ERROR && code != THROW_INTERRUPTED) {
         begin_error();
         kprintf("error: nothing caught %ld\n", (long)code);

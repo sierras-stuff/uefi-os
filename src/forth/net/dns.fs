@@ -73,7 +73,7 @@ create dns-message dns-room allot
     kind 1 =  class 1 = and  length 4 = and if net-l@ exit then drop
   loop 0 ;
 
-: our-answer? { text length address port -- flag } \ if so, we can read it
+: our-answer? { text length address port -- flag } \ if so, it can be read
   text to dns-start  text length + to dns-end
   port 53 =  address dns-server = and  length 12 < 0= and  0= if false exit then
   0 header-w dns-number =  2 header-w $8000 and 0<> and ;

@@ -12,7 +12,7 @@ extern interrupt_dispatch
 section .text
 
 ; void enter_kernel(const struct boot_info *info)
-; Leaves the firmware's stack for our own.
+; Leaves the firmware's stack for that of the kernel.
 global enter_kernel:function hidden
 enter_kernel:
     cli
@@ -64,7 +64,7 @@ load_gdt:
     mov gs, dx
     mov ss, dx
     ltr cx
-    ; CS can only be changed by a far transfer: turn our return into one.
+    ; CS can only be changed by a far transfer: turn this return into one.
     pop rax
     movzx esi, si
     push rsi

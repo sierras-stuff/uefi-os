@@ -14,7 +14,7 @@ LINKER_SYMBOL const Elf64_Rela rela_start[], rela_end[];
 static uint8_t memory_map[64 * 1024] __attribute__((aligned(16)));
 static struct boot_info info;
 
-/* The firmware may load us anywhere, so pointers stored in initialised data
+/* The firmware may load the program anywhere, so pointers stored in initialised data
  * need the load address added before anything uses them. */
 static void relocate(void)
 {
@@ -58,8 +58,8 @@ static efi_status exit_boot_services(efi_handle image,
 {
     efi_status status;
 
-    /* The key proves that our copy of the map is current. The first attempt
-     * may itself change the map, in which case we fetch it once more. */
+    /* The key proves that the copy of the map is current. The first attempt
+     * may itself change the map, in which case it is fetched once more. */
     for (int attempt = 0; attempt < 2; attempt++) {
         uint64_t key;
         uint32_t version;

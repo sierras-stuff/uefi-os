@@ -26,19 +26,19 @@ structure
   tcp: far-mac
   tcp: rings                             \ memory: what has arrived, and what is to be sent
   tcp: broken                            \ why it ended, or 0
-  tcp: closing                           \ whether our program has closed it
-  tcp: finished-at                       \ when the other side had all, including our end
+  tcp: closing                           \ whether the program has closed it
+  tcp: finished-at                       \ when the other side had all, including the end
   \ Sending. These are numbers of bytes, in this order.
   tcp: confirmed                         \ the first that the other side has not confirmed
   tcp: send-next
   tcp: sent-end                          \ after the last that was ever sent
-  tcp: put-end                           \ after the last that the program gave us
+  tcp: put-end                           \ after the last that the program has given
   tcp: far-window                        \ how many the other side has room for
   tcp: far-size                          \ how many it takes in one segment
   tcp: allowed                           \ how many the network seems to have room for
   tcp: careful-from                      \ from there on, that grows more slowly
   tcp: repeats                           \ how often the same number was confirmed
-  tcp: repair-end                        \ until this is confirmed, we fill gaps
+  tcp: repair-end                        \ until this is confirmed, gaps are filled
   tcp: gap?                              \ whether to send the first one again now
   \ Time
   tcp: due                               \ when to send again, or 0
@@ -46,18 +46,18 @@ structure
   tcp: patience                          \ how long to wait, in ms
   tcp: usual-time                        \ for an answer, times 8; or 0
   tcp: usual-change                      \ how much that varies, times 4
-  tcp: timing                            \ whether we measure one now:
+  tcp: timing                            \ whether one is measured now:
   tcp: timed                             \ until this number is confirmed
   tcp: timed-from
   \ Receiving
   tcp: receive-next
   tcp: taken                             \ the first that the program still needs
   tcp: held                              \ how many it reads now
-  tcp: window-end                        \ we have said that there is room up to here
-  tcp: owe-answer                        \ whether we have to confirm something
+  tcp: window-end                        \ the other side was told of room up to here
+  tcp: owe-answer                        \ whether something has to be confirmed
   tcp: early-start                       \ a part that came before the ones in front of it
   tcp: early-end
-  tcp: they-ended                        \ whether we have received all, and their end
+  tcp: they-ended                        \ whether all has arrived, and their end
 end-structure connection-size
 
 \ The phases. An ended one is kept until the program closes it, and a
@@ -79,7 +79,7 @@ max-connections connection-size table: connection
 
 \ ---- Memory. There are two rings. A byte has its place by its number, which works
 \ because the size is a power of two. A window of 32 KiB is 23 frames, and the card has memory
-\ for 32, so one connection cannot send us more than we can take.
+\ for 32, so one connection cannot send more than the OS can take.
 
 32768 constant ring-size
 ring-size 2* 4096 / constant ring-pages
@@ -121,7 +121,7 @@ end-structure segment-header
 1460 constant max-segment                \ so that it fits in a frame
 536 constant default-size                \ if the other side does not say
 
-\ The room we tell grows in steps, or we would get many tiny segments.
+\ The room that the other side is told grows in steps, or it would send many tiny segments.
 : free-until ( -- number ) taken @ ring-size seq+ ;
 : update-window ( -- )
   free-until dup window-end @ seq- max-segment < if drop else window-end ! then ;
@@ -142,6 +142,6 @@ end-structure segment-header
 : finish-segment ( -- )
   protocol-tcp put-sum ip-data segment-checksum w!  send-packet ;
 
-: send-answer ( -- ) \ confirms what we have
+: send-answer ( -- ) \ confirms what has arrived
   room? if sent-end @ 0 start-usual finish-segment else true owe-answer ! then ;
 : send-reset ( -- ) sent-end @ flag-reset start-usual finish-segment ;

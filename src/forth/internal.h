@@ -49,7 +49,7 @@ struct wordlist {
     uint8_t *start;
     struct wordlist *parent, *first_child, *next_sibling;
     struct word *name;          /* The word that enters it */
-    uint64_t freed[4];          /* A bit for each page that is not ours now */
+    uint64_t freed[4];          /* A bit for each page that is freed now */
     struct task *writer;        /* The last to add to it (see claim_wordlist) */
 };
 
@@ -133,7 +133,7 @@ struct task {
     /* Forth does not use what follows. */
     cell *stack_limit, *return_limit;
     struct catcher *catcher;    /* The innermost CATCH (see errors.c) */
-    struct word *assembler;     /* If set, reads the source instead of us. */
+    struct word *assembler;     /* If set, reads the source instead of INTERPRET. */
     bool waiting;               /* It only looks whether it can go on. */
 
     /* What to go back to if a definition fails */

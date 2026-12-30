@@ -13,7 +13,7 @@ safely define
 word-of-process
 \ expect: error: word-of-process is not defined
 
-\ A process stays until it is ended. It keeps what it has changed, and we do not see it.
+\ A process stays until it is ended. It keeps what it has changed, and the kernel does not see it.
 variable shared  5 shared !
 : turn ( a b c -- c b a ) swap rot ;
 : add ( n -- sum ) shared +!  shared @ ;

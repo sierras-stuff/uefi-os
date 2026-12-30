@@ -38,7 +38,7 @@ structure                                \ in the current volume
   volume-cell: cluster-limit             \ above the last number of a cluster
   volume-cell: fat-bits
   volume-cell: fat-length                \ sectors of one copy of the table
-  volume-cell: fat-copies                \ 0 if we do not know how to change them
+  volume-cell: fat-copies                \ 0 if this driver cannot change them
   volume-cell: last-taken                \ the cluster that was taken last
   volume-cell: info-sector               \ has the number of free clusters, or 0
   volume-cell: volume-name               \ up to 11 characters

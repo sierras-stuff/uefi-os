@@ -25,14 +25,14 @@ $0800 constant kind-ip   $0806 constant kind-arp
     drop wait-turn
   repeat ;
 
-\ Our place in the network. Addresses are numbers: 10.0.2.15 is $0a00020f.
-0 value our-address                      \ 0 if we have none
-0 value our-mask                         \ the bits that are the same in all of our network
+\ The place of the OS in the network. Addresses are numbers: 10.0.2.15 is $0a00020f.
+0 value our-address                      \ 0 if there is none
+0 value our-mask                         \ the bits that are the same in the whole network
 0 value gateway                          \ who passes on what is for other networks, or 0
 0 value name-server
 $ffffffff constant all-addresses
 
-\ ---- The cards we know. They are asked again after a while, because they can change.
+\ ---- The cards that are known. They are asked again after a while, because they can change.
 
 16 constant max-neighbours
 60000 constant neighbour-ms
@@ -86,13 +86,13 @@ end-structure arp-bytes
   length arp-bytes < if exit then
   message about-ip? 0= if exit then
   message arp-from net-l@ to sender
-  sender 0= if exit then                 \ it only asks whether we exist
+  sender 0= if exit then                 \ it only asks whether the OS exists
   message arp-to net-l@ our-address =  our-address 0<> and to for-us?
-  \ Others that ask for each other would fill our table.
+  \ Others that ask for each other would fill the table.
   for-us?  sender find-neighbour or if message arp-from-mac sender learn then
   for-us?  message arp-kind net-w@ 1 = and if sender message arp-from-mac 2 send-arp then ;
 
-\ Which card gets what we send to an address. This can wait, for an answer and for room.
+\ Which card gets what is sent to an address. This can wait, for an answer and for room.
 : next-stop ( address -- address )
   dup our-address = abort" that is the address of this computer"
   dup our-address xor our-mask and 0= if exit then

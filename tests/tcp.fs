@@ -28,7 +28,7 @@ T{ $fffffffe 5 seq+ 3 $fffffffe seq- $fffffffe 3 seq- -> 3 5 -5 }T
 
 \ A short text, and the end of it. After that, there is only the end.
 T{ pages-free before ! 13 open to c -> }T
-\ It arrives in two parts, because the number 0 is the start of our memory for it.
+\ It arrives in two parts, because the number 0 is the start of the memory for it.
 cr 2000 c receive-tcp . type cr
 \ expect: -1 hello from port
 T{ 2000 c receive-tcp rot drop -> 4 true }T
@@ -41,7 +41,7 @@ s" x" c send-tcp
 10 c receive-tcp
 \ expect: error: that connection is not open
 
-\ What we send comes back. A time that is over is no error.
+\ What is sent comes back. A time that is over is no error.
 T{ 7 open to c 20 c receive-tcp -> false }T
 T{ s" abc" c send-tcp 2000 c receive-tcp drop s" abc" text= -> true }T
 T{ data 0 c send-tcp 20 c receive-tcp -> false }T
@@ -82,7 +82,7 @@ T{ c close-tcp in-use -> 0 }T
 \ Parts in the wrong order, each sent only once, and with some bytes twice
 T{ 20 open to c 100 ms 2000 c receive-tcp drop s" one two three " text= c close-tcp all-closed -> true true }T
 
-\ The other side has no room at first, and never says when it has. So we have to ask.
+\ The other side has no room at first, and never says when it has. So the OS has to ask.
 T{ 6 open to c data 9000 c send-tcp 9000 until-amount c close-tcp all-closed fine? -> 0 9000 true true }T
 
 \ One lost segment is sent again when the others are confirmed, long before the time is over.
@@ -111,7 +111,7 @@ T{ 7 open to c s" tcp-random 2000" order 2drop 300 ms s" tcp-forget" order 2drop
 T{ s" tcp-wrong?" order nip 0<> -> true }T
 T{ 13 open to c 2000 c receive-tcp nip nip 50 ms c close-tcp all-closed -> true true }T
 
-\ The other side does not end. We wait for a while, and then tell it.
+\ The other side does not end. The OS waits for a while, and then tells it.
 T{ 1000 to wait-for-end 8 open to c c close-tcp 200 ms in-use -> 1 }T
 T{ all-closed 10000 to wait-for-end s" tcp-how?" order s" reset" text= -> true true }T
 

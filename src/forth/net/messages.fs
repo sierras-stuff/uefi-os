@@ -19,4 +19,4 @@
 : put-bytes ( address length -- ) tuck put-place swap move  +to put-place ;
 : put-mac   ( address -- ) mac-bytes put-bytes ;
 : put-zeros ( n -- ) put-place over erase  +to put-place ;
-: put-length ( start -- length ) put-place swap - ;      \ of what we have put since then
+: put-length ( start -- length ) put-place swap - ;      \ of what was put since then

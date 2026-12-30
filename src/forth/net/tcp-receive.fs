@@ -26,7 +26,7 @@
     $ffffffff and  segment-header  flag-reset flag-confirm or
   then 0 put-header  finish-segment ;
 
-\ ---- The answer to our first segment. It has options: a number, a length, the content.
+\ ---- The answer to the first segment. It has options: a number, a length, the content.
 
 : option-size ( -- n ) \ the longest segment that the other side takes
   in-data segment-header + { at }
@@ -64,7 +64,7 @@
   timing @ if in-confirms timed @ seq- 0< 0= if
     uptime timed-from @ - measured  false timing ! then then
   new-patience  0 due !  0 tries !  0 repeats !
-  \ If that is still not all we had sent before a loss, there is another gap.
+  \ If that is still not all that was sent before a loss, there is another gap.
   repairing? if drop true gap? ! else grow  in-confirms repair-end ! then ;
 \ When a segment is lost, the other side confirms the same number for each one after it. Three
 \ times is enough to be sure, and is faster than to wait.
@@ -80,13 +80,13 @@
   flag-end flag? 0= and if confirmed-again then
   new 0>  in-number receive-next @ seq- 0< 0= or if
     window far-window !
-    window 0= if 0 tries ! then          \ it is alive, so we go on asking for room
+    window 0= if 0 tries ! then          \ it is alive, so the OS goes on asking for room
   then
   new if new newly-confirmed then  true ;
 
 \ ---- Data. What comes too early is kept, but only one such part.
 
-: already ( n -- ) \ we have the first n bytes
+: already ( n -- ) \ the first n bytes are there
   dup in-text + to in-text  in-size swap - to in-size  receive-next @ to in-number ;
 : cut-to-window ( distance -- )
   window swap - 0 max dup in-size < if
@@ -116,7 +116,7 @@
     ahead negate in-size > if exit then
     ahead negate already  0 to ahead
   then
-  \ No program reads this any more. The other side is told so once it has all that we sent.
+  \ No program reads this any more. The other side is told so once it has all that was sent.
   closing @ in-size 0> and if
     all-confirmed? if send-reset release-connection then exit then
   ahead cut-to-window

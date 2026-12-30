@@ -25,7 +25,7 @@ ORDER = """stack control defining errors system assembler machine-code graphics
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
         "escape": "\33", "backspace": "\b"}
 
-SILENCE = 30            # seconds without any output, after which we give up
+SILENCE = 30            # seconds without any output, after which the script gives up
 FLOOD = 1_000_000       # bytes of output; more means that an error repeats itself
 READY = "Forth is ready.*"
 REPORT = r"\d+ tests passed|\d+ of \d+ tests FAILED"

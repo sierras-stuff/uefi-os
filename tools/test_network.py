@@ -88,7 +88,7 @@ class Network:
         Path(self.path).unlink(missing_ok=True)
         self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         self.socket.bind(self.path)
-        # Sending waits while the OS is busy. We have to go on reading then, or both could
+        # Sending waits while the OS is busy. This has to go on reading then, or both could
         # wait for each other.
         self.to_send = queue.Queue()
         for task in self.listen, self.send_all:

@@ -1,15 +1,15 @@
 \ SATA disks, through an AHCI controller. The driver sends one command at a time and waits for
 \ it. All that touches the controller is UNDISTURBED, because it would go on with a command
-\ that we no longer wait for.
+\ that nothing waits for any more.
 \
-\ Our disk is the one that starts with the signature written by tools/make-disk.sh. We can
-\ write to it, and to the one that tools/run-shared.py makes for the shared folder. All others can
+\ The data disk is the one that starts with the signature written by tools/make-disk.sh. It can be
+\ written, and so can the one that tools/run-shared.py makes for the shared folder. All others can
 \ only be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
 
 512 constant sector-bytes
 : sectors ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
 
-\ ---- What we know about each disk
+\ ---- What is known about each disk
 
 9 constant max-drives                    \ a name of a file has one digit for it
 structure
@@ -20,7 +20,7 @@ structure
 end-structure drive-bytes
 max-drives drive-bytes table: drive
 0 value drives                           \ how many there are
--1 value our-drive                       \ the number of ours
+-1 value our-drive                       \ the number of the data disk
 : drive? ( n -- flag ) drives u< ;
 
 16 4096 * constant buffer-bytes
@@ -40,7 +40,7 @@ $ffffffff constant all-bits              \ writing ones clears what happened bef
 : ahci-port ( n controller -- port ) swap 128 * + 256 + ;
 
 \ Of a port, to which a disk is connected
- 0 offset: port-list                     \ where our commands are
+ 0 offset: port-list                     \ where the commands are
  8 offset: port-received                 \ where answers go
 16 offset: port-events
 24 offset: port-command
@@ -73,7 +73,7 @@ $78000000 constant event-trouble
   all-bits port port-errors l!  all-bits port port-events l!
   port-receive port port-command bits-on  port-start port port-command bits-on ;
 
-\ ---- Commands. The memory of a disk has first a list of them, of which we use only one.
+\ ---- Commands. The memory of a disk has first a list of them, of which only one is used.
 \ That says where the rest is: the request to the disk, and the place of the data.
 
 $25 constant ata-read   $35 constant ata-write
@@ -199,7 +199,7 @@ $ea constant ata-flush  $ec constant ata-identify
 : drive-write ( address bytes sector n -- ) try-write 0= abort" cannot write to that disk" ;
 : drive-flush ( n -- ) try-flush 0= abort" cannot write to that disk" ;
 
-\ The same for our disk
+\ The same for the data disk
 : disk-size ( -- sectors ) our-drive drive-size ;
 : disk-read ( address bytes sector -- )
   our-drive ata-read transfer 0= abort" cannot read from the disk" ;

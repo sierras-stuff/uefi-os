@@ -34,8 +34,8 @@
 \ ---- For programs. All of them start the network if that has not happened.
 
 : need-network ( -- ) start-network need-address ;
-\ Without DHCP: our address, which bits are common to our network, who passes on what is for
-\ other networks, and who knows names. The last two can be 0.
+\ Without DHCP: the address of the OS, which bits are common to its network, who passes on what is
+\ for other networks, and who knows names. The last two can be 0.
 : set-address ( address mask gateway name-server -- )
   undisturbed to name-server to gateway to our-mask to our-address
   0 to renew-at  0 to lease-end ;

@@ -49,7 +49,7 @@ class Peer:
         self.tcp.send(self.key, flags, self.next if number is None else number, self.expected,
                       self.window, data, **more)
 
-    def last(self):                 # the number after all that we have to send
+    def last(self):                 # the number after all that this side has to send
         return (self.first + 1 + len(self.out) + self.ending) % 2 ** 32
 
     def start(self):

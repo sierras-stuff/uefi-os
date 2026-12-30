@@ -5,7 +5,7 @@
 
 #include "boot/boot.h"
 
-/* Replaces the firmware's page tables with our own. Needs the page allocator.
+/* Replaces the firmware's page tables with those of the kernel. Needs the page allocator.
  *
  * RAM and the framebuffer stay mapped at their physical addresses. Anything
  * else faults when touched, including page 0 (NULL) and the page below the

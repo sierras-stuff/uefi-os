@@ -1,5 +1,5 @@
-\ The files on our own disk. FILES.FS has the words that others use. The list of words that
-\ this continues begins in FAT.FS, as that is there first.
+\ The files on the data disk, which has a format of its own. FILES.FS has the words that others use.
+\ The list of words that this continues begins in FAT.FS, as that is there first.
 \
 \ Sector 0 has the signature of the disk. Sectors 1 to 16 are the directory:
 \ 128 entries of 64 bytes. The rest is for the files. Each occupies consecutive

@@ -41,7 +41,8 @@ max-services service-size table: nth-service
     i nth-service service-word @ word = if i nth-service exit then
   loop true abort" a process has called something that is no service" ;
 
-\ Moving numbers between its stack and ours. Both have the last one at the lowest address.
+\ Moving numbers between its stack and that of the kernel. Both have the last one at the lowest
+\ address.
 
 0 value caller                           \ the process that a service works for
 16 cells buffer: numbers
@@ -55,8 +56,8 @@ max-services service-size table: nth-service
   n cells negate caller process-sp +!
   numbers  caller process-sp @  n cells  caller copy-to-process ;
 
-\ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy
-\ of ours, as READ-FILE does: the process has to free it.
+\ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy of one
+\ of the kernel, as READ-FILE does: the process has to free it.
 
 8 constant max-borrowed
 structure
@@ -125,7 +126,7 @@ create service-code runs-in-kernel ,
   ['] borrow catch  r> to caller  throw
   -1 +to borrowed-count ;                \ keep it
 
-\ The same for a text of our own
+\ The same for a text of the kernel
 : keep-text { address length | text -- text length }
   length text-pages pages to text  text 0= abort" there is not enough memory"
   address text length move  text length ;

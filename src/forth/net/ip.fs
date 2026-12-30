@@ -1,4 +1,4 @@
-\ IP packets, and ICMP, of which we have PING.
+\ IP packets, and ICMP, here only for PING.
 
 \ The checksum of all these protocols: the sum of all 16-bit numbers, where what does not
 \ fit is added again, inverted. The order of the bytes makes no difference for this.
@@ -26,7 +26,7 @@ end-structure ip-header
 1 constant protocol-icmp   17 constant protocol-udp   6 constant protocol-tcp
 1480 constant max-ip-data
 
-: packet  ( -- address ) frame frame-header + ;        \ the one that we put together
+: packet  ( -- address ) frame frame-header + ;        \ the one that is put together
 : ip-data ( -- address ) packet ip-header + ;
 0 value packet-number
 
@@ -48,9 +48,9 @@ end-structure ip-header
 
 : for-us? ( address -- flag )
   dup our-address =  over all-addresses = or
-  swap our-address our-mask invert $ffffffff and or = or       \ all computers in our network
-  our-address 0= or ;                    \ then we wait for one
-\ Returns the protocol, or 0 if we have no use for the packet.
+  swap our-address our-mask invert $ffffffff and or = or       \ all computers in this network
+  our-address 0= or ;                    \ then the OS waits for one
+\ Returns the protocol, or 0 if the OS has no use for the packet.
 : open-packet { start length | header -- protocol | 0 }
   start to in-packet
   length ip-header < if 0 exit then
@@ -70,12 +70,12 @@ end-structure ip-header
 : data-sum { start data length protocol -- checksum }
   length swap-bytes protocol swap-bytes +
   start ip-from 8 add-up  data length add-up  finish-sum ;
-: put-sum ( protocol -- checksum ) >r packet ip-data dup put-length r> data-sum ;  \ of what we put
+: put-sum ( protocol -- checksum ) >r packet ip-data dup put-length r> data-sum ;  \ of what was put
 
 \ ---- ICMP. A question for an echo has a number that is in the answer, too.
 
 8 constant echo-question
-$464f constant echo-name                 \ whose question it is: ours
+$464f constant echo-name                 \ whose question it is: that of the OS
 0 value echo-number
 0 value echo-arrived                     \ the number of the last answer
 0 value echo-time                        \ when that was

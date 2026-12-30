@@ -1,5 +1,5 @@
 \ Files on all disks. A name like "1:docs/first.txt" or "shared:first.txt" is on a FAT
-\ disk, and any other name is on our disk.
+\ disk, and any other name is on the data disk.
 \
 \ These words are for everyone. They begin with ALONE, as other tasks use the same
 \ variables.
@@ -42,7 +42,7 @@
   copy-text copy-bytes free-file throw ;
 
 \ Runs a word for everything in a folder. "1:" is the outermost folder of a FAT disk, and
-\ an empty name stands for our disk, which has no folders. The word must not use files.
+\ an empty name stands for the data disk, which has no folders. The word must not use files.
 0 value each-word
 : each-file ( folder length xt -- ) \ xt: name length size folder? --
   alone to each-word  fat-path if

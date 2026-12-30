@@ -4,7 +4,7 @@
 5 value connect-tries                    \ about half a minute
 200 constant least-patience
 60000 constant most-patience
-10000 value wait-for-end                 \ how long we wait until the other side ends, too
+10000 value wait-for-end                 \ how long to wait until the other side ends, too
 5000 constant wait-after-end
 
 \ ---- How long an answer may take: the usual time, and more if that varies.
@@ -22,8 +22,8 @@
 \ ---- Data
 
 : unconfirmed ( -- n ) sent-end @ confirmed @ seq- ;
-: unsent      ( -- n ) put-end @ send-next @ seq- ;      \ -1 after our end
-: all-confirmed? ( -- flag ) \ also our end
+: unsent      ( -- n ) put-end @ send-next @ seq- ;      \ -1 after the end
+: all-confirmed? ( -- flag ) \ also the end
   closing @ 0<>  confirmed @ put-end @ seq- 0> and ;
 
 : send-part { length flags -- } \ from SEND-NEXT on
@@ -52,14 +52,14 @@
   send-next @  confirmed @ send-next !  send-more drop
   dup send-next @ seq- 0> if send-next ! else drop then ;
 
-\ The network drops what is too much for it, so after a loss we send less at a time.
+\ The network drops what is too much for it, so after a loss the OS sends less at a time.
 : slow-down ( -- ) unconfirmed 2/ far-size @ 2* max careful-from ! ;
 : go-back ( -- ) \ sends all again from the first that is not confirmed
   slow-down  far-size @ allowed !
   confirmed @ dup send-next ! repair-end !  0 repeats !  false gap? ! ;
 
-\ If there is no room on the other side, we send one byte at intervals. The answer says
-\ whether there is some now. Otherwise we would wait forever if that message gets lost.
+\ If there is no room on the other side, the OS sends one byte at intervals. The answer says
+\ whether there is some now. Otherwise it would wait forever if that message gets lost.
 : ask-for-room ( -- )
   confirmed @ send-next !  1 0 send-part  confirmed @ send-next ! ;
 
@@ -74,7 +74,7 @@
 : wait-for-answer ( -- ) uptime patience @ + due ! ;
 
 : send-start ( -- )
-  \ There is nothing yet that we could confirm. The option is the longest that we take.
+  \ There is nothing yet that could be confirmed. The option is the longest that the OS takes.
   confirmed @ 0 segment-header 4 + flag-start start-segment
   2 put-c 4 put-c max-segment put-w  finish-segment ;
 : ask-again ( -- )
@@ -82,8 +82,8 @@
   tries @ if double-patience then  1 tries +!
   uptime timed-from !  send-start  wait-for-answer ;
 
-\ When all has arrived there, we wait for the other side to end, but only for a limited time, as the
-\ program has closed the connection.
+\ When all has arrived there, the OS waits for the other side to end, but only for a limited time,
+\ as the program has closed the connection.
 : end-connection ( -- )
   finished-at @ 0= if uptime finished-at ! then
   they-ended @ if free-rings  lingering phase !  uptime wait-after-end + due !  exit then

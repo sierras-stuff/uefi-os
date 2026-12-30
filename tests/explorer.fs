@@ -4,7 +4,7 @@ new
 look-inside
 ed-here           \ see tests/editor.fs
 
-\ Our disk. The list goes by the names, and folders come first.
+\ The data disk. The list goes by the names, and folders come first.
 s" x" s" pear" write-file  s" xyz" s" Apple" write-file  s" " s" fig" write-file
 : shown? ( title length n -- flag ) fx-entry fx-name text= ;
 : shows ( title length -- n ) \ its place in the list, or -1
@@ -18,7 +18,7 @@ T{ s" CIRCLE" 0 shown? s" DOCS" 1 shown? s" Many files" 2 shown? s" BIG.BIN" sho
 s" 3:many files" go-to
 T{ fx-count ordered? -> 150 true }T
 
-\ Going down into folders and up again, to the list of the disks and to our disk
+\ Going down into folders and up again, to the list of the disks and to the data disk
 s" 3:" go-to
 : choose ( name length -- ) shows fx-select ;
 : path? ( text length -- flag ) fx-path count text= ;
@@ -46,7 +46,7 @@ T{ fx-selected visible? -> 149 true }T
 key-home fx-key
 T{ fx-selected fx-top @ -> 0 0 }T
 
-\ Copying a file to our disk, which works once
+\ Copying a file to the data disk, which works once
 : status? ( text length -- flag ) fx-status count text= ;
 s" 2:" go-to  s" kind.txt" choose
 ' (copy) try
@@ -56,7 +56,7 @@ T{ s" copied to your disk" status? s" kind.txt" file-exists? -> true true }T
 s" docs" choose ' (copy) try
 \ expect: error: that is a folder
 
-\ From our disk, a file goes to the folder that was shown last on a disk that can change.
+\ From the data disk, a file goes to the folder that was shown last on a disk that can change.
 s" shared:docs" go-to  s" 1:efi/boot" go-to  ' (delete) try
 \ expect: error: that disk can only be read; see allow-writing
 s" " go-to s" pear" choose ' (copy) try
@@ -69,7 +69,7 @@ T{ s" shared:docs/pear" file-exists? -> true }T
 ' (delete) try
 T{ s" shared:docs/pear" file-exists? s" pear" shows -> false -1 }T
 
-\ The list follows what happens to our disk. Deleting needs two clicks in a row.
+\ The list follows what happens to the data disk. Deleting needs two clicks in a row.
 s" " go-to
 s" kind.txt" choose
 ' (delete) try

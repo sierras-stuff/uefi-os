@@ -17,12 +17,12 @@ $63825363 constant dhcp-mark
   dhcp-message dhcp-bytes erase  dhcp-message put-at
   $01010600 put-l                        \ a question, on Ethernet
   dhcp-number put-l  0 put-w
-  $8000 put-w                            \ answer to all computers, as we may have no address yet
-  our-address put-l  12 put-zeros        \ others fill in the three addresses after ours
+  $8000 put-w                            \ answer to all computers, as there may be no address yet
+  our-address put-l  12 put-zeros        \ others fill in the three addresses after this one
   our-mac put-mac  202 put-zeros
   dhcp-mark put-l
   53 put-option-c                        \ the kind of the message
-  55 put-c 4 put-c 1 put-c 3 put-c 6 put-c 51 put-c ;    \ what we want to know
+  55 put-c 4 put-c 1 put-c 3 put-c 6 put-c 51 put-c ;    \ what the OS wants to know
 : send-dhcp ( -- ) \ to everybody
   255 put-c  dhcp-message dhcp-bytes all-addresses 67 dhcp-socket all-macs send-message ;
 

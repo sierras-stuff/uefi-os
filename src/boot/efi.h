@@ -1,5 +1,5 @@
 /* The small part of the UEFI specification that the boot code uses.
- * Services we never call are declared as void * to keep the table layout. */
+ * Services that are never called are declared as void * to keep the table layout. */
 #ifndef EFI_H
 #define EFI_H
 

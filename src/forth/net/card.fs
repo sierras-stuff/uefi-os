@@ -40,12 +40,12 @@ wordlist net-words
 48 register: queue-returned
 
 \ ---- Queues, one for each direction. The memory of a queue has a table of frames, a ring in
-\ which we give frames to the card, and a ring in which it returns them. The counts of
+\ which the driver gives frames to the card, and a ring in which it returns them. The counts of
 \ these go up forever, in 16 bits.
 
 32 constant queue-length
 2048 constant frame-room                 \ memory for one frame, and for what is before it
-12 constant before-frame                 \ bytes about features that we do not use
+12 constant before-frame                 \ bytes about features that are not used
 1518 constant max-frame
    0 offset: frame-table                 \ a slot for each
 1024 offset: given                       \ flags, count, numbers of frames
@@ -53,13 +53,13 @@ wordlist net-words
 
 0 value receive-queue  0 value send-queue
 0 value receive-bell   0 value send-bell           \ writing there wakes the card
-0 value received  0 value sent           \ how many we have dealt with
+0 value received  0 value sent           \ how many have been dealt with
 
 structure
   cell: slot-address
   l: slot-length
   w: slot-flags
-  2 +                                    \ for frames in several pieces, which we do not have
+  2 +                                    \ for frames in several pieces, which are not used
 end-structure slot-bytes
 : slot-of ( n queue -- slot ) frame-table swap slot-bytes * + ;
 
@@ -96,7 +96,7 @@ false value card-works
   ?dup 0= if queue-pages pages dup 0= abort" there is no memory for the network" then
   dup queue-pages 4096 * erase ;
 : add-status ( n -- ) card-status c@ or card-status c! ;
-: choose-features ( -- ) \ only those that we need: 5 has the address, and 32 is this design
+: choose-features ( -- ) \ only those that are needed: 5 has the address, and 32 is this design
   0 offered-choice l!  offered-features l@ $20 and  0 wanted-choice l!  wanted-features l!
   1 offered-choice l!  offered-features l@ 1 and    1 wanted-choice l!  wanted-features l!
   8 add-status
@@ -139,7 +139,7 @@ false value card-works
   next-returned l@ queue-length mod receive-queue give  0 receive-bell w!
   received 1+ $ffff and to received ;
 
-\ A frame is put together at FRAME, and then sent. If the card still has all that we gave it,
+\ A frame is put together at FRAME, and then sent. If the card still has all that it was given,
 \ the frame is lost, as can happen anywhere in a network. Words that can wait for room do so before,
 \ without ALONE, because what arrives has to be read meanwhile.
 0 value frame

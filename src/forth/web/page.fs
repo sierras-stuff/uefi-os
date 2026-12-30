@@ -30,7 +30,7 @@ end-structure link-size
 : link-address ( n -- text length ) web-link dup link-text @ swap link-length @ ;
 
 0 value source  0 value source-end       \ what is left of the page
-0 value out                              \ how many characters we have
+0 value out                              \ how many characters there are
 0 value line-begin                       \ where the current line starts
 0 value indent
 0 value mark                             \ for the next characters
@@ -66,7 +66,7 @@ false value in-title
   new-line  only-star? 0= line-count 0<> and if
     line-count 1- web-line line-length w@ if break-line then then ;
 
-\ ---- Characters. We can only show those of ASCII, so others become something similar.
+\ ---- Characters. The font only has those of ASCII, so others become something similar.
 
 : solid ( char -- )
   gap if

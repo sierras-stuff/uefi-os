@@ -11,7 +11,7 @@
 36 constant table-header
 : fixed-table ( -- table | 0 ) s" FACP" drop 0 acpi-table ;
  40 offset: main-program                 \ address of the AML, in 32 bits
- 48 offset: enable-port                  \ writing the value here lets us control the power
+ 48 offset: enable-port                  \ writing the value here gives the OS control of the power
  52 offset: enable-value
  64 offset: control-port-a
  68 offset: control-port-b               \ 0 if there is only one
