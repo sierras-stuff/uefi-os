@@ -12,7 +12,11 @@
     i volume!  volume-sectors @ 2/ 8 .r ."  KiB  " i 1+ 0 .r ." :"
     volume-name c@ if ."  or " volume-name count type ." :" then
     volume-drive @ drive-writable? if ."  (can be changed)" then cr
-  loop ;
+  loop
+  data-drive 0< 0= if
+    data-drive drive-size 2/ 8 .r ."  KiB  data:"
+    data-drive drive-writable? if ."  (can be changed)" then cr
+  then ;
 
 \ Without a second name, or if that is only a folder, the copy has the same as the file.
 : copy ( "from" "to" -- )

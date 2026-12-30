@@ -23,6 +23,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
 <li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
@@ -35,10 +36,10 @@
 </nav>
 <main>
 <h1>Files and the disk</h1>
-<p class="lead">All files are on disks in the FAT format, which nearly every system can read and write. The code for this is Forth. A
-<a href="#server">server in user mode</a> reads and writes files.</p>
+<p class="lead">Files are on disks in the FAT format, which nearly every system can read and write, or on the <a href="data.html">data disk</a>, which has a format of its
+own. The code for both is Forth. A <a href="#server">server in user mode</a> reads and writes files.</p>
 <p>The name of a file can begin with a disk, as in <code>1:docs/first.txt</code>. That is the number of the disk, or its
-name. Without one, the file is in the <a href="#shared-folder">shared folder</a>, so
+name. The data disk is <code>data:</code>. Without a disk, the file is in the <a href="#shared-folder">shared folder</a>, so
 <code>first.txt</code> and <code>shared:first.txt</code> are the same file.
 <a href="source/src/common/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
 <a href="source/src/common/files/names.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
@@ -49,7 +50,7 @@ processes, such as
 
 <h2>FAT disks</h2>
 <p><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a> reads the format, and
-<a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The kernel
+<a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The <a href="data.html">data disk</a> has other words. The kernel
 has a copy of the first one, with its own variables, to load the rest of Forth when the system <a href="boot.html#files">starts</a>. After that, it reads no more FAT disks: <a href="words.html#include"><code>include</code></a>
 asks the server, too.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
@@ -73,6 +74,7 @@ before they are used.</p>
 request. The kernel only moves sectors between the server and the disks
 (<a href="source/src/kernel/system/disks.fs.html#use-disk"><code>use-disk</code></a>), and refuses to write to a disk that nobody has allowed. The server gets the list of volumes from the
 kernel, which has looked for them when the system started.</p>
+<p>For each request, there is a word for FAT disks and one for the data disk (<a href="source/src/user/files/server.fs.html#do-file-request"><code>do-file-request</code></a>). Messages and checks are the same for both.</p>
 <p>It works on one request after the other. So nobody can see a change that is only half done.</p>
 <p>The requests are in <a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a>:</p>
 <table>
@@ -87,19 +89,19 @@ kernel, which has looked for them when the system started.</p>
 <p><a href="source/src/common/files/files.fs.html#read-once"><code>read-once</code></a> asks for the size, allocates memory, and copies the parts there. The program can use this copy, and the server cannot reach it.
 The server only uses an address that belongs to memory of whoever asks (<a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make it read or write
 the memory of another one. The kernel checks the lists of folders (<a href="source/src/common/files/files.fs.html#take-entries"><code>take-entries</code></a>), as it does not trust the server either.</p>
-<p><strong>Changes in the meantime.</strong> A large file takes several requests to read, and something else can write it between two of them. The stamp is a checksum of the entry in the folder, and
+<p><strong>Changes in the meantime.</strong> A large file takes several requests to read, and something else can write it between two of them. The stamp is a checksum of the entry in the folder, or on the data disk a number that grows with each change. It
 has to be the same for all parts. If it is not, <code>read-file</code> begins again. So it returns the old contents or the new ones, and never a mixture.</p>
 <p>A request to write can also have a stamp, and is refused if the file is another one by then (<a href="source/src/common/files/changes.fs.html#write-over"><code>write-over</code></a>).
 <a href="words.html#copy-file"><code>copy-file</code></a> uses that to never replace a file.</p>
 <p>Words of the kernel can write sectors as well, with <code>drive-write</code>. If that happens during a request, the kernel gives the server no more sectors, and the server does the whole request once more
 (<a href="source/src/user/files/server.fs.html#file-reply"><code>file-reply</code></a>).</p>
-<p>The same check tells the server when to forget what it has in memory: a folder, a part of the table, and a place in a file. Until then, it can answer without reading the disk
-again. It also forgets all this before each change, so that nothing is left over after an error. A process that lists a folder while a file is created there can miss that file, or see it twice. The file explorer makes a new list after each change.</p>
+<p>The same check tells the server when to forget what it has in memory: the catalog of the data disk, a folder, a part of the table, and a place in a file. Until then, it can answer without reading the disk
+again. Before each change of a FAT disk, it also forgets what it knows of these, so that nothing is left over after an error. A process that lists a folder while a file is created there can miss that file, or see it twice. The file explorer makes a new list after each change.</p>
 
 <h2 id="fat-writing">Changing FAT disks</h2>
 <p>A FAT disk may belong to another system on the same computer. The <a href="devices.html">disk driver</a> therefore refuses
-to write to it until the user enters <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exception is the
-disk with the shared
+to write to it until the user enters <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exceptions are the
+data disk and the one with the shared
 folder, which is described below.</p>
 <p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these. The server can also end in the middle, for example after an error, which is the same for the disk.
 <a href="source/src/user/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> goes in this order:</p>

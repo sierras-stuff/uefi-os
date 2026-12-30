@@ -23,6 +23,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
 <li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
@@ -208,6 +209,10 @@ similar widgets</td></tr>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next ones</td></tr>
 <tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
+<tr><td><a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a></td><td>The data disk: its format, and the records of its catalog</td></tr>
+<tr><td><a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a></td><td>Its free blocks, and moving contents</td></tr>
+<tr><td><a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a></td><td>Finding its files by an attribute</td></tr>
+<tr><td><a href="source/src/user/files/data.fs.html"><code>src/user/files/data.fs</code></a></td><td>Reading its catalog, and changing its files</td></tr>
 <tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>What it remembers, and its requests</td></tr>
 <tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The server for the network: loads its files</td></tr>
 <tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames from the kernel and to it</td></tr>
@@ -258,7 +263,8 @@ similar widgets</td></tr>
 <tr><td><a href="source/tools/test_pages.py.html"><code>tools/test_pages.py</code></a></td><td>Its web pages</td></tr>
 <tr><td><a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a></td><td>Starts the OS from damaged and unusual disks</td></tr>
 <tr><td><a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a></td><td>Creates the disk that the OS starts from</td></tr>
-<tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the FAT disks for the tests</td></tr>
+<tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
+<tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
 <tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Looks at them after the tests</td></tr>
 <tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
 <tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Puts the shared folder on a disk, and brings the changes back</td></tr>

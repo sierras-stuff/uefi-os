@@ -23,6 +23,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
 <li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
@@ -43,7 +44,7 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
-<p>The tests have a shared folder of their own, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes it, and three more FAT disks.
+<p>The tests have a shared folder of their own, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes it, three more FAT disks, and a small data disk.
 What they change on the disk that the OS starts from is gone when QEMU ends.
 The network is simulated as well: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> plays
 the other computers in it, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> the other side of
@@ -66,7 +67,7 @@ interpreter and the word in question.</p>
 are as the last file left them. This finds words that leave something behind.</li>
 <li>At the end of each file, the script compares the output with what the file expects.</li>
 <li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
-<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the FAT disks, and whether the right files are on
+<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the disks, and whether the right files are on
 them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
 writing.</li>
 <li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
@@ -106,6 +107,7 @@ fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
 <tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
 <tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, what is checked, and a server that ends while it writes</td></tr>
+<tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and changes that do not get to their end</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
 <tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, and questions before something is lost</td></tr>
 <tr><td><a href="source/tests/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, copying, deleting,

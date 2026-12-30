@@ -2,11 +2,13 @@
 """Looks at the disks that the tests have changed. Usage: check-disks.py FOLDER
 
 The tests see them through the OS. This reads them with tools/fat.py, and also
-looks for damage that the OS would not notice. FOLDER is the one of make-fat.py.
+looks for damage that the OS would not notice. The data disk is read with tools/data_disk.py. FOLDER is
+the one of make-fat.py.
 """
 import sys
 from pathlib import Path
 
+from data_disk import DataDisk
 from fat import Disk
 
 BIG = bytes((i * 7 ^ i >> 8) & 0xff for i in range(200003))
@@ -23,6 +25,8 @@ SHARED = {
     "docs/New File.txt": b"from inside", "docs/read me.txt": b"from outside",
     "change me": b"changed", "keep me": b"kept\n", "delete me": None, "big": BIG,
 }
+# What tests/data.fs leaves on the data disk
+DATA = {"letter": b"Bye", "big": BIG, "last": b"the end"}
 OLD = {"change me": b"not changed\n", "delete me": b"not deleted\n"}
 
 
@@ -54,6 +58,12 @@ def main():
             wanted = {"BIG.BIN": BIG, **(MADE if written else {})}
             wrong += [f"{name}: {path} is wrong" for path, data in wanted.items()
                       if path not in disk.files or disk.read(path) != data]
+    with (folder / "test-data.img").open("rb") as file:
+        disk = DataDisk(file)
+        wrong += [f"test-data.img: {p}" for p in disk.problems]
+        wanted = DATA if "== data ==" in log else {}
+        wrong += [f"test-data.img: {name} is wrong" for name, data in wanted.items()
+                  if name not in disk.files or disk.read(name) != data]
     if written:
         shared = folder / "test-shared"
         old = next(iter((folder / "test-shared.old").glob("*")), folder / "none")
@@ -64,7 +74,7 @@ def main():
                     wrong.append(f"{file} is wrong")
     if wrong:
         sys.exit("FAIL: " + "\n      ".join(wrong))
-    print("PASS: the FAT disks are undamaged" +
+    print("PASS: the disks are undamaged" +
           (", and the shared folder has the changes" if written else ""))
 
 

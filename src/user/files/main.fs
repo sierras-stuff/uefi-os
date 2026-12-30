@@ -6,4 +6,8 @@ default-words system-words internals file-words internals
 include common/files/requests.fs
 include common/files/names.fs
 include user/files/fat-write.fs
+include user/files/catalog.fs
+include user/files/blocks.fs
+include user/files/index.fs
+include user/files/data.fs
 include user/files/server.fs

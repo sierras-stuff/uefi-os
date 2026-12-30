@@ -26,4 +26,6 @@ end-structure fx-entry-size
   alone to entries  0 to entry-count  find-volumes
   volume-count 0 ?do
     i disk-name  volume-sectors @ sector-bytes * true add-entry
-  loop entry-count ;
+  loop
+  data-drive 0< 0= if s" data" data-drive drive-size sector-bytes * true add-entry then
+  entry-count ;

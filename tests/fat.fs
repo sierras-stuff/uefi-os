@@ -40,13 +40,13 @@ T{ system-volume -> 0 }T
 include nothing.fs
 \ expect: error: nothing.fs is not on the disk of the system
 create wrong 10 c, char 1 c, 10 c, 10 c, char n c, char o c, char ! c, 10 c, char 2 c,
-: place-of ( text length -- ) 2dup ['] evaluate catch drop 2drop false to place-told s" some.fs" tell-place ;
-wrong 9 place-of
+: tell-line ( text length -- ) 2dup ['] evaluate catch drop 2drop false to place-told s" some.fs" tell-place ;
+wrong 9 tell-line
 \ expect: error: no! is not defined
 \ expect: in forth/some.fs, line 4
 \ Empty comments, with both kinds of line ends, count as one line each.
 create lone char \ c, 10 c, char \ c, 13 c, 10 c, char o c, char h c, char ! c, 10 c, char 2 c,
-lone 10 place-of
+lone 10 tell-line
 \ expect: error: oh! is not defined
 \ expect: in forth/some.fs, line 3
 default-words

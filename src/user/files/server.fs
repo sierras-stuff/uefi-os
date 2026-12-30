@@ -1,11 +1,11 @@
-\ The server for files. It uses the words of common/files/fat.fs in its own process, where DRIVE-READ and
-\ DRIVE-WRITE are services that can reach the disks. The kernel refuses to write to those that nobody has
-\ allowed. The volumes are those that the kernel has found when the system started.
+\ The server for files. DRIVE-READ and DRIVE-WRITE are services here that can reach the disks. The kernel
+\ refuses to write to those that nobody has allowed. FAT disks are the work of common/files/fat.fs, with the
+\ volumes that the kernel has found when the system started, and the data disk is that of data.fs.
 \
 \ It works on one request at a time, so nobody can see a change that is only half done. If it ends in the
-\ middle of one, that is the same for the disk as if the power had failed (fat-write.fs).
+\ middle of one, that is the same for the disk as if the power had failed (fat-write.fs, data.fs).
 
-\ ---- What it remembers: a part of the file allocation table, a folder, and a place in a file
+\ ---- What it remembers of FAT disks: a part of the file allocation table, a folder, and a place in a file
 
 create known-path max-path 1+ allot      \ of the folder that is in memory
 0 value known-volume                     \ and its volume, or 0 if there is none
@@ -36,23 +36,34 @@ create known-path max-path 1+ allot      \ of the folder that is in memory
     seek-cluster next-cluster to seek-cluster  cluster-bytes @ +to seek-offset
   repeat seek-cluster ;
 
-\ ---- Requests. Each word returns a text and a number.
+\ ---- Requests. Each word returns a text and a number. The names of those for the data disk begin with
+\ "data-".
 
 mail-size buffer: reply
 : item-stamp ( -- n ) item 32 checksum ;
 : for-find ( -- text length size ) \ or -1. The text is the number that FILE-STAMP returns.
   0 data-after find-named 0= if -1 no-text exit then
   item-stamp reply !  reply 8  item-bytes l@ ;
+: data-for-find ( -- text length size )
+  0 data-after without-disk data-find dup 0= if drop -1 no-text exit then
+  dup record-stamp @ reply !  reply 8  rot record-size @ ;
 
 \ Numbers: stamp, offset, bytes, and the address where they go. The answer is 1 if the file has changed.
+: wanted-part { size -- address bytes offset } \ of a file with that size
+  1 number size u>  2 number size 1 number - u> or  abort" that is not a part of the file"
+  3 number 2 number shared-by-sender? 0= abort" that memory is not shared"
+  3 number 2 number 1 number ;
 : for-read ( -- text length n )
   4 data-after find-named if item-stamp 0 number = else false then
   0= if 1 no-text exit then
-  1 number 2 number 3 number { offset bytes address }
-  offset item-bytes l@ u>  bytes item-bytes l@ offset - u> or
-  abort" that is not a part of the file"
-  address bytes shared-by-sender? 0= abort" that memory is not shared"
-  address bytes offset cluster-at read-chain  0 no-text ;
+  item-bytes l@ wanted-part cluster-at read-chain  0 no-text ;
+: data-for-read ( -- text length n )
+  4 data-after without-disk data-find { record }
+  record if record record-stamp @ 0 number = else false then
+  0= if 1 no-text exit then
+  record record-size @ wanted-part
+  dup block-bytes mod abort" a part of a file has to begin with a block"
+  record ['] drive-read move-contents  0 no-text ;
 
 \ The number says where to go on, first 0. The answer has the entries that fit, and the next number, or 0
 \ at the end.
@@ -67,40 +78,73 @@ mail-size buffer: reply
     item-name count place listed-name place-text
     place listed-name item-name c@ 1+ + to place  next to at
   repeat reply place over - 0 ;
+\ The place to go on is the number of a file here.
+: data-for-list ( -- text length next )
+  open-data  1 data-after without-disk nip abort" the data disk has no folders"
+  0 number reply { file place | record }
+  begin file max-files u< while
+    file record-of to record
+    record if
+      record pairs-of pair-value nip listed-name 1+ place +  reply mail-size + >
+      if reply place over - file exit then
+      record record-size @ place listed-size !  false place listed-folder? !
+      record pairs-of pair-value place listed-name place-text
+      place listed-name count + to place
+    then 1 +to file
+  repeat reply place over - 0 ;
 
 \ Changes begin with nothing in memory. So after an error, there is no folder with entries that are not
 \ on the disk.
 : path-to-change ( n -- path length ) \ what follows after N numbers, on its volume
   forget-disks  data-after check-writable fat-path ;
-: check-expected { path length expected | now -- } \ see WRITE-OVER
-  expected any-file = if exit then
-  path length find-file if item-stamp else -1 then to now
-  now expected = if exit then
+: check-expected ( now -- ) \ the stamp of what is there; see WRITE-OVER
+  0 number { now expected }
+  expected any-file =  now expected = or if exit then
   expected -1 = abort" that file exists already"  true abort" that file was changed elsewhere" ;
 \ Numbers: what is expected, time, date, bytes, address
-: for-write ( -- text length n )
-  5 path-to-change { path length }
+: new-contents ( -- address bytes )
   3 number if
     4 number 3 number shared-by-sender? 0= abort" that memory is not shared"
-  then
-  path length 0 number check-expected
+  then 4 number 3 number ;
+: for-write ( -- text length n )
+  5 path-to-change { path length }
+  path length find-file if item-stamp else -1 then check-expected
   1 number to write-time  2 number to write-date
-  4 number 3 number path length fat-write  0 no-text ;
+  new-contents path length fat-write  0 no-text ;
 : for-delete ( -- text length n ) 0 path-to-change fat-delete  0 no-text ;
+
+\ The date and time of a FAT disk, as numbers that people can read: 20261229 and 235958
+: readable-date ( n -- n )
+  dup 9 rshift 1980 + 10000 *  over 5 rshift 15 and 100 * +  swap 31 and + ;
+: readable-time ( n -- n )
+  dup 11 rshift 10000 *  over 5 rshift 63 and 100 * +  swap 31 and 2* + ;
+: data-for-write ( -- text length n )
+  5 data-after without-disk { name length }
+  name length data-find ?dup if record-stamp @ else -1 then check-expected
+  new-contents name length  1 number readable-time  2 number readable-date  data-write  0 no-text ;
+: data-for-delete ( -- text length n ) 0 data-after without-disk data-delete  0 no-text ;
 \ As requests are done in their order, this only waits for those before it.
 : for-wait ( -- text length n ) 0 no-text ;
 
-create file-words-for                    \ in the order of common/files/requests.fs
-' for-find , ' for-read , ' for-list , ' for-write , ' for-delete , ' for-wait ,
+\ In the order of common/files/requests.fs: how many numbers come before the name, the word for FAT
+\ disks, and that for the data disk
+create file-words-for
+  0 , ' for-find ,   ' data-for-find ,
+  4 , ' for-read ,   ' data-for-read ,
+  1 , ' for-list ,   ' data-for-list ,
+  5 , ' for-write ,  ' data-for-write ,
+  0 , ' for-delete , ' data-for-delete ,
+  0 , ' for-wait ,   ' for-wait ,
 : do-file-request ( code -- text length n )
   dup 0 file-requests within 0= abort" the server for files knows no such request"
-  cells file-words-for + @ execute ;
+  3 cells * file-words-for +
+  dup @ data-after data-name? if cell+ then  cell+ @ execute ;
 
 \ If a disk is changed in the middle of a request, that begins again.
 : file-reply { text length code -- text length n }
   text length begin-request
   begin
-    disks-changed? if forget-disks then
+    disks-changed? if forget-disks  false to data-ready then
     code ['] do-file-request catch dup 0= if drop exit then
     dup changed-code <> if throw then  2drop
   again ;

@@ -2,7 +2,7 @@
 \ it. All that touches the controller is UNDISTURBED, because it would go on with a command
 \ that nothing waits for any more.
 \
-\ The disk that tools/run-shared.py makes for the shared folder can be written. All others can only
+\ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
 \ be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
 
 512 constant sector-bytes
@@ -19,6 +19,7 @@ structure
 end-structure drive-bytes
 max-drives drive-bytes table: drive
 0 value drives                           \ how many there are
+-1 value data-drive                      \ the number of the one that user/files/data.fs uses
 -1 value shared-drive                    \ the number of the one with the shared folder
 : drive? ( n -- flag ) drives u< ;
 
@@ -127,6 +128,8 @@ $ea constant ata-flush  $ec constant ata-identify
   \ The format has room for a name in front of what describes the disk.
   drive-buffer 3 + s" UEFIOSRW" exactly?  dup new drive-allowed !
   shared-drive 0< and if drives to shared-drive then
+  drive-buffer 3 + s" UEFIOSDB" exactly?  dup if true new drive-allowed ! then
+  data-drive 0< and if drives to data-drive then
   1 +to drives ;
 : disk-connected? ( port -- flag )
   dup port-link l@ 15 and 3 =  swap port-kind l@ $101 = and ;
@@ -166,20 +169,20 @@ $ea constant ata-flush  $ec constant ata-identify
 : fill-buffer ( -- ) \ with zeros to the end of the last sector
   data drive-buffer batch move
   drive-buffer batch +  batch sectors sector-bytes * batch -  erase ;
-0 value data-command  0 value data-drive
+0 value data-command  0 value used-drive
 : move-data ( -- ok? )
-  data-bytes data-sector data-drive on-drive? 0= if false exit then
+  data-bytes data-sector used-drive on-drive? 0= if false exit then
   begin data-bytes while
     data-bytes buffer-bytes min to batch
     data-command ata-write = if fill-buffer then
-    data-command data-sector batch sectors data-drive run-command 0= if false exit then
+    data-command data-sector batch sectors used-drive run-command 0= if false exit then
     data-command ata-read = if drive-buffer data batch move then
     batch +to data  batch negate +to data-bytes  batch sectors +to data-sector
   repeat true ;
 : transfer ( address bytes sector n command -- ok? )
   undisturbed to data-command
   dup drive? 0= if 2drop 2drop false exit then
-  drive to data-drive to data-sector to data-bytes to data
+  drive to used-drive to data-sector to data-bytes to data
   move-data  0 to data ;                 \ for FORGET, an address that stays would be a use
 
 0 value disk-changes                     \ counts whatever is written, for those who remember what they read
@@ -204,5 +207,5 @@ $ea constant ata-flush  $ec constant ata-identify
 : show-drives ( -- ) ." disks: " drives . cr ;
 show-drives
 
-export sector-bytes sectors drives shared-drive drive-size drive-writable? allow-drive
+export sector-bytes sectors drives data-drive shared-drive drive-size drive-writable? allow-drive
 export drive-read drive-write drive-flush disk-changes

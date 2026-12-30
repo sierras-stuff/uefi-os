@@ -5,7 +5,8 @@ There is one for each kind: fat12.img, fat16.img, which has an old partition tab
 fat32.img, which has a GPT. All have the same files, and with them what makes the format difficult: chains
 that jump around, long names, deleted files and leftovers of old systems.
 
-It also makes the folder test-shared, which tools/run-shared.py puts on a disk of its own.
+It also makes the folder test-shared, which tools/run-shared.py puts on a disk of its own,
+and test-data.img, an empty data disk.
 
 The files "short chain" and "circle" are damaged on purpose. With the option --clean,
 they are left out, so that fsck.fat can check the rest.
@@ -13,7 +14,9 @@ they are left out, so that fsck.fat can check the rest.
 import sys
 from pathlib import Path
 
+from data_disk import create
 from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries, write_gpt, write_mbr
+
 
 def folder(volume, entries, inside=None):
     """INSIDE is the first cluster of the folder that this one is in."""
@@ -107,6 +110,10 @@ def main():
             elif start:
                 write_mbr(file, start, sectors, 6)
     shared_folder(target / "test-shared")
+    # A small catalog, so that the tests fill it
+    data = target / "test-data.img"
+    data.unlink(missing_ok=True)
+    create(data, 32, 64)
 
 
 main()

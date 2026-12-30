@@ -23,6 +23,7 @@
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
 <li><a href="network.html">Network</a></li>
 <li><a href="desktop.html">Desktop and widgets</a></li>
 </ul>
@@ -102,7 +103,8 @@ delete notes.txt
 folder 1:                            lists another disk
 copy 1:forth/load.fs                 copies a file from there
 copy 1:forth/load.fs docs/           the same, to a folder</pre>
-<p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
+<p><a href="words.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
+<code>data:</code> is the <a href="data.html">data disk</a>, which has no folders.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS arrive in the folder when QEMU ends, after <code>shutdown</code> or when its window is closed.
 Files added to the folder while QEMU runs are not visible until the next <code>make run</code>. A

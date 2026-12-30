@@ -12,6 +12,11 @@ OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 # when the OS ends (see tools/run-shared.py).
 SHARED ?= shared
 
+# The data disk of "make run" (see doc/data.html). It is created once, and nothing here replaces or deletes
+# it. The file only takes as much room as what has been written.
+DATA ?= data.img
+DATA_MEGABYTES ?= 1024
+
 B := build
 
 # No SSE (interrupt handlers do not save it) and no red zone (interrupts would
@@ -59,10 +64,13 @@ DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/
 .PHONY: all run test doc clean
 all: $(BOOT) doc
 
-run: $(BOOT) $(B)/vars.fd
+run: $(BOOT) $(B)/vars.fd $(DATA)
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
 	    $(QEMU) $(QEMUFLAGS) $(NETWORK) \
-	    -drive format=raw,file=$(B)/shared.img -serial stdio
+	    -drive format=raw,file=$(B)/shared.img -drive format=raw,file=$(DATA) -serial stdio
+
+$(DATA):
+	tools/data_disk.py create $@ $(DATA_MEGABYTES)
 
 COMMA := ,
 
@@ -72,7 +80,7 @@ test: $(BOOT) $(B)/vars.fd doc
 	tools/make-fat.py $(B)
 	tools/run-shared.py $(B)/test-shared $(B)/test-shared -- \
 	    tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
-	    $(foreach N,fat12 fat16 fat32 test-shared,-drive format=raw$(COMMA)file=$(B)/$(N).img)
+	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
 

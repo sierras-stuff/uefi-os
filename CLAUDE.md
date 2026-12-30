@@ -28,7 +28,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Update `doc/` in the same commit as the code. `make` finds broken links, source files
   no page mentions, and words of `src/kernel/forth/words/`, `first.fs` and `core.fs` missing from `doc/words.html`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
-- `shared/` holds the user's files, and `shared.old/` old versions of them. `disk.img` has files in a format that
+- `data.img` holds the user's files on the data disk, `shared/` those of the shared folder, and `shared.old/` old versions of them. `disk.img` has files in a format that
   the OS no longer supports.
   Never delete or overwrite these; tests use their own.
 - Comments and docs: short, plain English that says why.
@@ -120,7 +120,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. The kernel uses
   `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
   these has to stop the server. What the server remembers is right until `disk-changes` is another number.
-- The server can end in the middle of writing. So the order in `fat-write.fs` has to be safe at any point, as for a power failure.
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. Its catalog is a list of records that are never changed. A new record has
+  to be the last thing that a change writes, and what the server has in memory changes after that.
+  The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
+- The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.
 - A server that uses an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
   and read with `number` and `data-after` (`common/system/requests.fs`).
 - The kernel only has the card (`kernel/net`). It checks what the server writes in shared memory, and never gives it the tables of the card.
