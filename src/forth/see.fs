@@ -173,7 +173,7 @@ create item-map max-cells allot
     next-item
   repeat 2drop 0 ;
 \ It is no CASE if there is another jump to its end from inside.
-: case-end? ( address -- flag )
+: ends-case? ( address -- flag )
   dup first-of dup 0= if nip exit then               \ end item
   begin 2dup u> while
     dup jump? if 2dup target = if
@@ -181,6 +181,11 @@ create item-map max-cells allot
       0= if 2drop false exit then
     then then next-item
   repeat 2drop true ;
+\ Each part of a long CASE asks this about the same address, so keep the answer.
+0 value asked-end  false value asked-answer
+: case-end? ( address -- flag )
+  dup asked-end <> if dup to asked-end  dup ends-case? to asked-answer then
+  drop asked-answer ;
 : of? ( item -- flag ) of-end dup if case-end? then ;
 : endof? ( branch-item -- flag )
   dup target 8 - x-drop item-is? 0= if drop false exit then
@@ -317,6 +322,7 @@ false value new-line-due
 : body-end ( xt -- address ) dup 40 + swap 16 + @ + ;
 : definition-text ( xt -- )
   dup to seen  dup >body to items-start  dup body-end to items-end
+  0 to asked-end
   clear-text  [char] : out-char bl out-char dup word-name out
   show-items out-flags ;
 : see-forth ( xt -- )
@@ -336,7 +342,7 @@ false value new-line-due
   dup 16 + @ dup maker                               \ xt code maker
   s" \ " out 2 pick word-name out s"  was made with " out dup word-name out
   s" . Its data is at " out 2 pick >body out-hex s" . It runs:" out
-  body-end to items-end to items-start
+  body-end to items-end to items-start  0 to asked-end
   true to several-lines show-items out-flags ;
 
 \ ---- Machine code
@@ -732,7 +738,7 @@ create code-map max-code 32 + allot
 
 \ For FORGET, an address that stays here would count as a use of the word.
 : clear-addresses ( -- )
-  0 to seen  0 to items-start  0 to items-end  0 to at
+  0 to seen  0 to items-start  0 to items-end  0 to at  0 to asked-end
   0 to code-start  0 to code-end  0 to code-full-end ;
 
 : see ( "name" -- ) alone ' see-word clear-addresses cr see-text type cr ;
