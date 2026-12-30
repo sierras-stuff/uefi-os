@@ -1,8 +1,8 @@
-\ Turning the computer off.
+\ Turning the computer off, and restarting it.
 \
-\ A code has to be written to a port. Which port is in an ACPI table, but the code is in a
-\ program in AML, the bytecode of ACPI, which defines _S5, the state in which the computer is
-\ off. That is a package (a list) whose first two numbers are the codes. Other definitions can
+\ For the first, a code has to be written to a port. Which port is in an ACPI table, but the code
+\ is in a program in AML, the bytecode of ACPI, which defines _S5, the state in which the computer
+\ is off. That is a package (a list) whose first two numbers are the codes. Other definitions can
 \ be programs, which would take an AML interpreter, but this one is a constant, so searching
 \ for its name is enough.
 
@@ -60,4 +60,22 @@
   then then then
   true abort" this computer cannot be turned off by software" ;
 
-public (shutdown)
+\ The keyboard controller can restart the computer. In case it does not, there is another way:
+\ without a table of interrupts, an exception makes the processor restart.
+16 buffer: no-table
+code (reboot) ( -- )
+  cli
+  mov al, $fe
+  out $64, al
+  mov ecx, 100000                        ; Give it time.
+.wait:
+  in al, $64
+  dec ecx
+  jnz .wait
+  mov rax, no-table
+  db $0f, $01, $18                       ; lidt [rax]
+  int3
+  ret
+end-code compile-only
+
+public (shutdown) (reboot)

@@ -62,7 +62,6 @@ kernel' program_finished constant program-finished
 3 test: (text>n) parse_number
 : text>n      ( text length -- n true | false )
   0 -rot  sp@ cell+ cell+ (text>n) dup 0= if nip then ;
-0 procedure: (reboot) cpu_reset compile-only
 
 public show-cursor capture page erase-char transcript transcript-lines
 public transcript-width screen screen-width screen-height screen-stride in-desktop first-task key-task ui-task takes-ctrl-c
@@ -70,4 +69,4 @@ public start-task pause stop-task wait-turn check-stop new-process end-process r
 public copy-to-process copy-from-process process-pages free-process-pages
 public call-handler first-process code-area code-area-size code-origin
 public free-code-blocks replace-in-catch pages-free program-length program-finished acpi-table
-public text>n (reboot)
+public text>n

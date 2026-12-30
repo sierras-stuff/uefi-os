@@ -157,19 +157,6 @@ void cpu_set_stoppable_code(const void *start, uint64_t size,
     stoppable.stop = stop;
 }
 
-void cpu_reset(void)
-{
-    interrupts_off();
-    outb(0x64, 0xfe);           /* Ask the keyboard controller to do it. */
-    for (int i = 0; i < 100000; i++)
-        inb(0x64);              /* Give it time. */
-
-    /* The fallback: without an interrupt table, an exception makes the CPU reset. */
-    struct table_register none = { 0, 0 };
-    __asm__ volatile("lidt %0; int3" : : "m"(none));
-    cpu_halt();
-}
-
 void cpu_halt(void)
 {
     for (;;)

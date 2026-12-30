@@ -62,7 +62,7 @@ EXTERN console_put, console_clear, console_capture, console_show_cursor, console
 EXTERN transcript_line, transcript_count
 EXTERN font_glyphs, serial_present, apic_id
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
-EXTERN map_device, acpi_find_table, cpu_reset, memmove
+EXTERN map_device, acpi_find_table, memmove
 
 ; ---- For the code of words
 

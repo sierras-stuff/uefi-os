@@ -19,9 +19,6 @@ void cpu_init(void);
 
 _Noreturn void cpu_halt(void);
 
-/* Restarts the computer. */
-_Noreturn void cpu_reset(void);
-
 /* entry.asm. Empties the kernel stack and calls a function that must not
  * return. */
 _Noreturn void restart_stack(void (*function)(void));
@@ -74,7 +71,7 @@ enum {
     VECTOR_PROTECTION = 13,     /* also for what only the kernel may do */
     VECTOR_PAGE_FAULT = 14,
     VECTOR_TIMER = 32,
-    VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. input.fs has 37. */
+    VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. Must match drivers/. */
     VECTOR_SPURIOUS = 47,
     VECTOR_CALL = 48,           /* User mode calls the kernel: int 48 */
     VECTOR_COUNT = 49,

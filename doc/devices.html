@@ -106,13 +106,15 @@ Disks keep recent writes in memory of their own, and
 <a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
 <p>Disks work with sectors of 512 bytes. The <a href="files.html">files</a> are a layer above that.</p>
 
-<h2>Turning off</h2>
+<h2>Turning off and restarting</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code
 is in a program in AML, the bytecode of ACPI. A full interpreter for that would be large.
 In <a href="source/src/forth/system/power.fs.html"><code>src/forth/system/power.fs</code></a>,
 <a href="source/src/forth/system/power.fs.html#off-codes"><code>off-codes</code></a> searches for the definition of
 <code>_S5</code>, which is always a constant.
 <a href="source/src/forth/system/power.fs.html#%28shutdown%29"><code>(shutdown)</code></a> does the rest.</p>
+<p><a href="source/src/forth/system/power.fs.html#%28reboot%29"><code>(reboot)</code></a> restarts the computer through the keyboard controller. If that does not work,
+it causes an exception that the processor cannot handle, which restarts it, too.</p>
 <h2>The network card</h2>
 <p>See <a href="network.html">Network</a>.</p>
 </main>
