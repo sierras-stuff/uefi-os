@@ -78,7 +78,7 @@ waits for it.</p>
 <a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a> creates an image with the signature.</li>
 <li><a href="source/src/drivers/disk.c.html#run"><code>run</code></a> writes a command to memory, in the layout of <a href="source/src/drivers/disk.c.html#struct-command_memory"><code>struct command_memory</code></a>, and tells the
 controller to fetch it. All data passes through one <a href="source/src/drivers/disk.c.html#buffer"><code>buffer</code></a>, so callers can use any
-address.</li>
+address. A controller that can only reach the first 4 GiB is not used if the buffer is above that.</li>
 <li><a href="source/src/drivers/disk.c.html#disk_write"><code>disk_write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
 of their own.</li>
 </ul>

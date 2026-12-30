@@ -38,12 +38,15 @@ struct controller {
     struct port ports[32];
 };
 
+#define CAN_ADDRESS_64_BITS (1u << 31)      /* in capabilities */
 #define CONTROL_AHCI_MODE   (1u << 31)
 #define PORT_START          (1u << 0)
 #define PORT_RECEIVE        (1u << 4)
 #define PORT_RECEIVING      (1u << 14)
 #define PORT_RUNNING        (1u << 15)
-#define PORT_ERROR          (1u << 30)      /* in interrupt_status */
+/* In interrupt_status: the disk reports an error, or one of three kinds of
+ * trouble with memory or the cable. The command will not finish after any. */
+#define PORT_ERROR          (0xfu << 27)
 #define TASK_ERROR          (1u << 0)
 #define TASK_WAITING        (1u << 3)
 #define TASK_BUSY           (1u << 7)
@@ -209,6 +212,11 @@ void disk_init(void)
     buffer = pages_alloc(BUFFER_PAGES);
     if (!memory || !buffer)
         panic("disk: out of memory");
+    /* Some controllers can only reach the first 4 GiB of memory. */
+    if (!(ahci->capabilities & CAN_ADDRESS_64_BITS) &&
+        ((uint64_t)(memory + 1) > 1ull << 32 ||
+         (uint64_t)buffer + BUFFER_PAGES * PAGE_SIZE > 1ull << 32))
+        return;
     memset(memory, 0, sizeof(*memory));
 
     ahci->control |= CONTROL_AHCI_MODE;
@@ -241,10 +249,10 @@ static bool on_disk(uint64_t size, uint64_t sector)
     return sector <= sectors && size <= (sectors - sector) * SECTOR_SIZE;
 }
 
-bool disk_read(void *to, uint64_t size, uint64_t sector)
+/* Copies through the buffer, as much at a time as fits in it. */
+static bool transfer(uint8_t command, uint8_t *at, uint64_t size,
+                     uint64_t sector)
 {
-    uint8_t *at = to;
-
     if (!on_disk(size, sector))
         return false;
     while (size) {
@@ -252,9 +260,14 @@ bool disk_read(void *to, uint64_t size, uint64_t sector)
                             ? size : BUFFER_SECTORS * SECTOR_SIZE;
         uint32_t count = (part + SECTOR_SIZE - 1) / SECTOR_SIZE;
 
-        if (!run(ATA_READ, sector, count))
+        if (command == ATA_WRITE) {
+            memcpy(buffer, at, part);
+            memset(buffer + part, 0, count * SECTOR_SIZE - part);
+        }
+        if (!run(command, sector, count))
             return false;
-        memcpy(at, buffer, part);
+        if (command == ATA_READ)
+            memcpy(at, buffer, part);
         at += part;
         size -= part;
         sector += count;
@@ -262,25 +275,15 @@ bool disk_read(void *to, uint64_t size, uint64_t sector)
     return true;
 }
 
+bool disk_read(void *to, uint64_t size, uint64_t sector)
+{
+    return transfer(ATA_READ, to, size, sector);
+}
+
 bool disk_write(const void *from, uint64_t size, uint64_t sector)
 {
-    const uint8_t *at = from;
-
-    if (!on_disk(size, sector))
-        return false;
-    while (size) {
-        uint64_t part = size < BUFFER_SECTORS * SECTOR_SIZE
-                            ? size : BUFFER_SECTORS * SECTOR_SIZE;
-        uint32_t count = (part + SECTOR_SIZE - 1) / SECTOR_SIZE;
-
-        memcpy(buffer, at, part);
-        memset(buffer + part, 0, count * SECTOR_SIZE - part);
-        if (!run(ATA_WRITE, sector, count))
-            return false;
-        at += part;
-        size -= part;
-        sector += count;
-    }
-    /* Disks keep writes in memory of their own until told otherwise. */
-    return sectors && run(ATA_FLUSH, 0, 0);
+    /* Writing does not change the data, so dropping the const is safe. Disks
+     * keep writes in memory of their own until told otherwise. */
+    return transfer(ATA_WRITE, (uint8_t *)from, size, sector) &&
+           sectors && run(ATA_FLUSH, 0, 0);
 }
