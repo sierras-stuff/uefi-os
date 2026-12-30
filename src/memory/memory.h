@@ -29,4 +29,8 @@ bool pages_in_use(const void *address, uint64_t count);
 
 uint64_t pages_available(void);
 
+/* A page in the first MiB, for starting other processors. It is not one of those above, and
+ * always the same. NULL if the computer has none. */
+void *low_page(void);
+
 #endif

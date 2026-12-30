@@ -17,6 +17,12 @@ enum { RECOVERY_STACK_SIZE = 16 * 1024 };
 /* Installs the kernel's own segment and interrupt tables. */
 void cpu_init(void);
 
+/* Other processors need segments and stacks for interrupts of their own. The first function
+ * allocates them, or returns NULL. The second is for the processor that they belong to. */
+struct cpu_tables;
+struct cpu_tables *cpu_tables_new(void);
+void cpu_use_tables(struct cpu_tables *tables);
+
 _Noreturn void cpu_halt(void);
 
 /* entry.asm. Empties the kernel stack and calls a function that must not

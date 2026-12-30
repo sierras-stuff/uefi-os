@@ -17,8 +17,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
 - `make test`: checks the docs, boots without a window and types the files of `tests/`
-  over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg` and
-  `MEMORY=6G` change the machine.
+  over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg`,
+  `MEMORY=6G` and `PROCESSORS=1` change the machine, which has 4 processors otherwise.
 - Check that `make` succeeded before trusting a test: a failed build leaves the old kernel.
 
 ## Rules
@@ -84,6 +84,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   dialogs only within `in-dialog-list`.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
+- Forth, C and the drivers run on one processor. The others (`drivers/processors.fs`) are started and then halted,
+  because nothing has locks. Code for them must not use anything that the first one changes, page tables included.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
@@ -114,4 +116,4 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
-  and with `MEMORY=6G`.
+  and with `MEMORY=6G`. After changes to starting processors, also test with `PROCESSORS=1`.

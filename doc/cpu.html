@@ -58,8 +58,28 @@ frame ends up in the registers when the interrupt returns.</p>
 <h2>Stacks for interrupts</h2>
 <p>Interrupts do not use the kernel stack, because a program may have nearly filled it. There are three
 others: for interrupts, for exceptions, and for serious problems such as a double fault. An exception can
-happen during an interrupt, and a serious problem during either, so each needs its own.
+happen during an interrupt, and a serious problem during either, so each needs its own. Together with the GDT and the TSS, they are in
+<a href="source/src/cpu/cpu.c.html#struct-cpu_tables"><code>struct cpu_tables</code></a>, which every processor has for itself.
 <a href="source/src/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses.</p>
+
+<h2 id="processors">Other processors</h2>
+<p>Most computers have several processors, usually as cores of one chip. When the system starts, only one of them runs. <a href="source/src/forth/drivers/processors.fs.html"><code>src/forth/drivers/processors.fs</code></a>
+starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> shows them. After that they are halted. The interpreter, its
+tasks and the drivers all work without locks, because only one processor uses them.</p>
+<ol>
+<li><a href="source/src/forth/drivers/processors.fs.html#list-processors"><code>list-processors</code></a> reads their numbers from the <a href="devices.html">ACPI</a> table <code>APIC</code>, the same one that lists the
+interrupt controllers. It leaves out those that the firmware has turned off.</li>
+<li><a href="source/src/cpu/processors.c.html#processors_prepare"><code>processors_prepare</code></a> copies <a href="source/src/cpu/processors.asm.html#start_code"><code>start_code</code></a> to a page in the first MiB. A processor starts in 16-bit mode, like the
+first PC, and cannot reach other memory. The page is executable only until all have started.</li>
+<li><a href="source/src/forth/drivers/processors.fs.html#start-processors"><code>start-processors</code></a> sends each processor a request that resets it, and waits 10 milliseconds.
+<a href="source/src/platform/apic.c.html#apic_send"><code>apic_send</code></a> does this with the interrupt controllers.</li>
+<li><a href="source/src/forth/drivers/processors.fs.html#start-processor"><code>start-processor</code></a> sends another request with the number of the page. This happens one processor at a time, because
+<a href="source/src/cpu/processors.c.html#starting_processor"><code>starting_processor</code></a> says which memory the new one gets. If one does not answer, the request is repeated once. After another
+100 milliseconds, the processor is reset again, so that it cannot start later with the memory of another one.</li>
+<li>The new processor goes through 32-bit mode to 64-bit mode. For that it uses the page tables and settings of the first one, which are at the
+end of the page. At <a href="source/src/cpu/processors.asm.html#processor_entry"><code>processor_entry</code></a> it is in the kernel and gets a stack.</li>
+<li><a href="source/src/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, reports that it runs, and halts with interrupts off.</li>
+</ol>
 
 <h2>Recovering from mistakes</h2>
 <p>When the kernel accesses a wrong address, the cause is usually a typing mistake in Forth, so the kernel can continue.</p>

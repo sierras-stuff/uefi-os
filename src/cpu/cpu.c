@@ -1,5 +1,8 @@
+#include <string.h>
+
 #include "cpu/cpu.h"
 #include "display/console.h"
+#include "memory/memory.h"
 #include "platform/apic.h"
 
 enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
@@ -16,7 +19,6 @@ enum { FLAG_ALWAYS_SET = 1 << 1, FLAG_INTERRUPTS = 1 << 9 };
 enum { USER_FLAGS = 0xcd5 };
 
 /* For data that the CPU needs while the page tables of user mode are in use */
-#define CPU_DATA __attribute__((section(".data.cpu")))
 #define CPU_BSS  __attribute__((section(".bss.cpu")))
 
 struct table_register {
@@ -63,7 +65,6 @@ static struct {
     const volatile bool *stop;
 } stoppable;
 static CPU_BSS struct idt_entry idt[256];
-static CPU_BSS struct tss tss;
 static CPU_BSS struct interrupt_frame user_frame;
 static struct user_exit user_exit;
 
@@ -71,34 +72,58 @@ static struct user_exit user_exit;
  * An exception can happen in an interrupt handler, and a serious problem in
  * either, so each of these has a stack of its own. */
 enum { STACK_SERIOUS = 1, STACK_EXCEPTION, STACK_INTERRUPT, STACK_COUNT };
-static CPU_BSS uint8_t handler_stacks[STACK_COUNT - 1][16 * 1024]
-    __attribute__((aligned(16)));
-uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
 
-static CPU_DATA uint64_t gdt[] = {
+static const uint64_t segments[] = {
     0,
     0x00af9b000000ffff,     /* 64-bit kernel code */
     0x00cf93000000ffff,     /* kernel data */
-    0, 0,                   /* TSS, filled in by gdt_init */
+    0, 0,                   /* TSS, filled in by init_tables */
     0x00cff3000000ffff,     /* data for user mode */
     0x00affb000000ffff,     /* 64-bit code for user mode */
 };
 
-static void gdt_init(void)
+/* What each processor has for itself. They share the IDT. */
+struct cpu_tables {
+    uint8_t stacks[STACK_COUNT - 1][16 * 1024] __attribute__((aligned(16)));
+    uint64_t gdt[sizeof(segments) / sizeof(segments[0])];
+    struct tss tss;
+};
+static CPU_BSS struct cpu_tables first_tables;
+
+uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
+
+static void init_tables(struct cpu_tables *t)
 {
-    uint64_t base = (uint64_t)&tss;
-    uint64_t limit = sizeof(tss) - 1;
+    uint64_t base = (uint64_t)&t->tss;
+    uint64_t limit = sizeof(t->tss) - 1;
 
+    memset(&t->tss, 0, sizeof(t->tss));
     for (int i = 0; i < STACK_COUNT - 1; i++)
-        tss.ist[i] = (uint64_t)(handler_stacks[i] + sizeof(handler_stacks[i]));
-    tss.iomap_base = sizeof(tss);
+        t->tss.ist[i] = (uint64_t)(t->stacks[i] + sizeof(t->stacks[i]));
+    t->tss.iomap_base = sizeof(t->tss);
 
-    gdt[3] = limit | (base & 0xffffff) << 16 | 0x89ull << 40 |
-             (base >> 24 & 0xff) << 56;
-    gdt[4] = base >> 32;
+    memcpy(t->gdt, segments, sizeof(segments));
+    t->gdt[3] = limit | (base & 0xffffff) << 16 | 0x89ull << 40 |
+                (base >> 24 & 0xff) << 56;
+    t->gdt[4] = base >> 32;
+}
 
-    struct table_register gdtr = { sizeof(gdt) - 1, (uint64_t)gdt };
+struct cpu_tables *cpu_tables_new(void)
+{
+    struct cpu_tables *new = pages_alloc((sizeof(*new) + PAGE_SIZE - 1) / PAGE_SIZE);
+
+    if (new)
+        init_tables(new);
+    return new;
+}
+
+void cpu_use_tables(struct cpu_tables *t)
+{
+    struct table_register gdtr = { sizeof(t->gdt) - 1, (uint64_t)t->gdt };
+    struct table_register idtr = { sizeof(idt) - 1, (uint64_t)idt };
+
     load_gdt(&gdtr, CODE_SELECTOR, DATA_SELECTOR, TSS_SELECTOR);
+    __asm__ volatile("lidt %0" : : "m"(idtr));
 }
 
 static int stack_for(int vector)
@@ -123,15 +148,13 @@ static void idt_init(void)
             .type = i == VECTOR_CALL ? 0xee : 0x8e,
         };
     }
-
-    struct table_register idtr = { sizeof(idt) - 1, (uint64_t)idt };
-    __asm__ volatile("lidt %0" : : "m"(idtr));
 }
 
 void cpu_init(void)
 {
-    gdt_init();
     idt_init();
+    init_tables(&first_tables);
+    cpu_use_tables(&first_tables);
 }
 
 void cpu_set_interrupt_handler(unsigned vector, void (*handler)(unsigned vector))

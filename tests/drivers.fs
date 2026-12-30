@@ -71,4 +71,26 @@ end-code
 : work alone 0 uptime 300 + begin swap use-registers swap dup uptime < until drop ;
 T{ clock-on work clock-off 0>  clock-ticks @ 50 > -> true true }T
 T{ clock-ticks @ 20 ms clock-ticks @ = -> true }T
+
+\ All processors that the firmware lists as enabled have started. Number 0 runs this.
+: enabled? ( entry -- flag )
+  dup entry-type c@ case 0 of 4 + l@ 1 and endof 9 of 8 + l@ 1 and endof nip 0 swap endcase 0<> ;
+: enabled-count 0 entries ?do i enabled? if 1+ then i +entry +loop ;
+T{ processor-count enabled-count = -> true }T
+processors
+\ expect: 0: runs Forth (APIC 0)
+
+\ They can be started again, as after a request to reset them.
+: restart-others processor-count  listed 1 ?do 0 i processor processor-memory ! loop start-processors processor-count = ;
+T{ restart-others -> true }T
+
+\ One that does not exist is reported, and the system goes on.
+: start-missing
+  200 add-processor  listed 1-  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
+T{ processor-count start-missing processor-count = -> true }T
+T{ listed 1- running? -> false }T
+processors
+-1 +to listed
+\ The same number is listed only once, and request 255 would reach every processor.
+T{ listed this-cpu add-processor listed = 255 $4500 send-request -> true false }T
 default-words

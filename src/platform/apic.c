@@ -1,4 +1,4 @@
-/* The local APIC. Each CPU core has one, which delivers interrupts to it and contains a
+/* The local APIC. Each processor has one, which delivers interrupts to it and contains a
  * timer. drivers/interrupts.fs has the I/O APICs, which send it those of devices. */
 #include <stdbool.h>
 #include <stddef.h>
@@ -20,6 +20,8 @@ enum {
     LAPIC_PRIORITY = 0x80,
     LAPIC_END_INTERRUPT = 0xb0,
     LAPIC_SPURIOUS = 0xf0,
+    LAPIC_COMMAND = 0x300,
+    LAPIC_COMMAND_ID = 0x310,
     LAPIC_TIMER = 0x320,
     LAPIC_LINT0 = 0x350,
     LAPIC_TIMER_INITIAL = 0x380,
@@ -27,6 +29,7 @@ enum {
     LAPIC_TIMER_DIVIDE = 0x3e0,
 };
 #define LAPIC_ENABLE         (1u << 8)
+#define LAPIC_SENDING        (1u << 12)
 #define LAPIC_MASKED         (1u << 16)
 #define LAPIC_TIMER_PERIODIC (1u << 17)
 #define LAPIC_DIVIDE_BY_16   3
@@ -148,4 +151,21 @@ uint64_t apic_id(void)
     uint32_t id = lapic_read(LAPIC_ID);
 
     return lapic ? id >> 24 : id;
+}
+
+bool apic_send(uint64_t id, uint64_t request)
+{
+    if (!lapic) {
+        /* What was written to memory before has to be visible to the other one. */
+        __asm__ volatile("mfence" : : : "memory");
+        write_msr(MSR_X2APIC + LAPIC_COMMAND / 16, id << 32 | request);
+        return true;
+    }
+    if (id >= 255)              /* 255 would mean all of them. */
+        return false;
+    lapic_write(LAPIC_COMMAND_ID, id << 24);
+    lapic_write(LAPIC_COMMAND, request);
+    while (lapic_read(LAPIC_COMMAND) & LAPIC_SENDING)
+        ;
+    return true;
 }

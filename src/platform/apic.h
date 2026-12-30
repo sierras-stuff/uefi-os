@@ -1,13 +1,18 @@
 #ifndef APIC_H
 #define APIC_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* Sets up the interrupt controllers and starts the timer. */
 void apic_init(void);
 
-/* The number of this CPU core, for the controllers that send it interrupts */
+/* The number of this processor, for the controllers that send it interrupts */
 uint64_t apic_id(void);
+
+/* Sends a request to another processor. The meaning of its bits is that of the interrupt
+ * command register. Returns false if no request can reach a processor of that number. */
+bool apic_send(uint64_t id, uint64_t request);
 
 /* Tells the controller that the current interrupt has been dealt with. */
 void apic_end_interrupt(void);

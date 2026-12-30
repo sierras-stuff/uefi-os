@@ -64,6 +64,8 @@ listed in the <code>main.fs</code> of its folder, a new folder in <a href="sourc
 <tr><td><a href="source/src/boot/kernel.c.html"><code>src/boot/kernel.c</code></a></td><td><code>kernel_main</code>: starts everything else</td></tr>
 <tr><td><a href="source/src/cpu/cpu.c.html"><code>src/cpu/cpu.c</code></a>, <a href="source/src/cpu/cpu.h.html"><code>src/cpu/cpu.h</code></a></td><td>Segments, exceptions, recovery, port access</td></tr>
 <tr><td><a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a></td><td>Kernel stack, and where interrupts enter</td></tr>
+<tr><td><a href="source/src/cpu/processors.asm.html"><code>src/cpu/processors.asm</code></a></td><td>The first code that another processor runs</td></tr>
+<tr><td><a href="source/src/cpu/processors.c.html"><code>src/cpu/processors.c</code></a>, <a href="source/src/cpu/processors.h.html"><code>src/cpu/processors.h</code></a></td><td>What another processor needs to run in the kernel</td></tr>
 <tr><td><a href="source/src/platform/acpi.c.html"><code>src/platform/acpi.c</code></a>, <a href="source/src/platform/acpi.h.html"><code>src/platform/acpi.h</code></a></td><td>Tables from the firmware</td></tr>
 <tr><td><a href="source/src/platform/apic.c.html"><code>src/platform/apic.c</code></a>, <a href="source/src/platform/apic.h.html"><code>src/platform/apic.h</code></a></td><td>The local interrupt controller and the timer</td></tr>
 <tr><td><a href="source/src/memory/memory.c.html"><code>src/memory/memory.c</code></a>, <a href="source/src/memory/memory.h.html"><code>src/memory/memory.h</code></a></td><td>Page allocator</td></tr>
@@ -111,6 +113,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/forth/system/tasks.fs.html"><code>src/forth/system/tasks.fs</code></a></td><td>Looking at tasks, waiting</td></tr>
 <tr><td><a href="source/src/forth/drivers/main.fs.html"><code>src/forth/drivers/main.fs</code></a></td><td>The drivers: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/forth/drivers/interrupts.fs.html"><code>src/forth/drivers/interrupts.fs</code></a></td><td>Words that run when a device interrupts</td></tr>
+<tr><td><a href="source/src/forth/drivers/processors.fs.html"><code>src/forth/drivers/processors.fs</code></a></td><td>Finding and starting the other processors</td></tr>
 <tr><td><a href="source/src/forth/drivers/input.fs.html"><code>src/forth/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
 <tr><td><a href="source/src/forth/drivers/serial.fs.html"><code>src/forth/drivers/serial.fs</code></a></td><td>Input from the serial port</td></tr>
 <tr><td><a href="source/src/forth/drivers/keyboard.fs.html"><code>src/forth/drivers/keyboard.fs</code></a></td><td>Keys to characters</td></tr>

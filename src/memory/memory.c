@@ -10,12 +10,15 @@
 #include "memory/memory.h"
 
 /* Never hand out the first MiB. It contains page 0, whose address is NULL, and
- * starting other CPU cores later will need memory down there. */
+ * starting other processors needs memory down there. */
 #define FIRST_PAGE (0x100000 / PAGE_SIZE)
+/* From here on, devices use the first MiB. */
+#define LOW_END (0xa0000 / PAGE_SIZE)
 
 static uint64_t *bitmap;
 static uint64_t page_count;     /* Pages covered by the bitmap. */
 static uint64_t free_count;
+static uint64_t usable_low_page;    /* See low_page. 0 if there is none. */
 static uint64_t search_start;   /* No page below this one is free. */
 
 static bool is_used(uint64_t page)
@@ -55,6 +58,17 @@ static bool is_boot_services(uint32_t type)
     return type == EFI_BOOT_SERVICES_CODE || type == EFI_BOOT_SERVICES_DATA;
 }
 
+/* Takes the last page of a range that is suitable. */
+static void find_low_page(const struct efi_memory_descriptor *d)
+{
+    uint64_t start = d->physical_start / PAGE_SIZE, end = start + d->pages;
+
+    if (end > LOW_END)
+        end = LOW_END;
+    if (end > start && end - 1 > usable_low_page)
+        usable_low_page = end - 1;
+}
+
 void memory_init(const struct boot_info *info)
 {
     const struct efi_memory_descriptor *d;
@@ -63,9 +77,11 @@ void memory_init(const struct boot_info *info)
     /* Cover the memory that memory_reclaim adds later, too. */
     for (uint64_t i = 0; (d = memory_map_entry(info, i)); i++) {
         page_range(d, &start, &end);
-        if ((d->type == EFI_CONVENTIONAL_MEMORY ||
-             is_boot_services(d->type)) && end > page_count)
+        if (d->type != EFI_CONVENTIONAL_MEMORY && !is_boot_services(d->type))
+            continue;
+        if (end > page_count)
             page_count = end;
+        find_low_page(d);
     }
 
     /* The bitmap itself goes in the first free range with enough room. */
@@ -159,4 +175,9 @@ void pages_free(void *address, uint64_t count)
 uint64_t pages_available(void)
 {
     return free_count;
+}
+
+void *low_page(void)
+{
+    return (void *)(usable_low_page * PAGE_SIZE);
 }

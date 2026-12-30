@@ -95,8 +95,8 @@ and errors in code</td></tr>
 word again; this is tried with every word of the system</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
 <tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, also over the edges, and the canvas</td></tr>
-<tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The codes of keys and the messages of the mouse, a full queue of typed characters, and a word that
-runs in interrupts</td></tr>
+<tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The codes of keys and the messages of the mouse, a full queue of typed characters, a word that
+runs in interrupts, and starting the other processors</td></tr>
 <tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, menus and text
 fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
@@ -166,7 +166,8 @@ to be tried by hand.</p>
 <p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
 interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
 <pre>make test ACCEL=tcg
-make test MEMORY=6G</pre>
+make test MEMORY=6G
+make test PROCESSORS=1</pre>
 </main>
 </body>
 </html>
