@@ -16,6 +16,22 @@ T{ $123456 100 500 110 505 line 100 500 at 110 505 at 104 502 at -> $123456 $123
 T{ $123456 100 520 100 520 line 100 520 at 101 520 at $123456 = -> $123456 false }T
 T{ $abcdef 300 500 20 10 frame 300 500 at 319 509 at 310 505 at $abcdef = -> $abcdef $abcdef false }T
 
+\ Characters are 16 pixels wide and high, and are cut off in the same way. SAME-AS compares a part of
+\ the screen with one that has all of the text. Bytes that are not printable look like a question mark.
+: same-as { x y from-x from-y w h | same -- flag }
+  true to same
+  h 0 do w 0 do x i + y j + at  from-x i + from-y j + at  <> if false to same then loop loop same ;
+s" Forth?" $ffcc00 100 600 draw-text  s" Forth?" $ffcc00 -7 600 draw-text
+T{ 0 600 107 600 89 16 same-as -> true }T
+s" Forth?" $ffcc00 screen-width 25 - screen-height 9 - draw-text
+T{ screen-width 25 - screen-height 9 - 100 600 25 9 same-as -> true }T
+create odd-text 200 c,  odd-text 1 $ffcc00 400 600 draw-text
+T{ 400 600 180 600 16 16 same-as  400 600 164 600 16 16 same-as -> true false }T
+\ The console prints at the top, so this line is on its own.
+page s" Forth?" $ffcc00 500 -5 draw-text s" Forth?" $ffcc00 100 600 draw-text T{ 500 0 100 605 96 11 same-as -> true }T
+T{ s" Forth?" $ffcc00 1 63 lshift 200 draw-text  s" Forth?" $ffcc00 1 63 lshift invert 200 draw-text -> }T
+T{ odd-text 0 $ffcc00 5 5 draw-text  odd-text -1 $ffcc00 5 5 draw-text -> }T
+
 \ On a canvas, nothing changes on the screen before SHOW.
 true canvas
 T{ $654321 900 700 pixel 900 700 at $654321 = show 900 700 at -> false $654321 }T

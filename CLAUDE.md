@@ -38,10 +38,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
-  `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
+  `drivers/`, `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `load.fs`; load order: system (functions, word-kinds, names), assembler, the rest of system, net, see, files, ui, gui, editor, explorer, web.
+  `load.fs`; load order: system (functions, word-kinds, names), assembler, system up to tasks, drivers, the rest of system, net, see, files, ui, gui, editor, explorer, web.
 - Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `files/boot.fs`
   loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
   files cannot use words of the second, such as `wordlist`, `ms` and `key`.
@@ -69,7 +69,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
   offsets in `words/macros.asm`, `kernel.fs`, `system/wordlists.fs` and `system/tasks.fs`.
 - New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
-  faults, or for every pixel. Forth that must not stop halfway begins with `undisturbed`.
+  faults. What handles every pixel is machine code, in Forth files. Forth that must not stop halfway begins
+  with `undisturbed`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.

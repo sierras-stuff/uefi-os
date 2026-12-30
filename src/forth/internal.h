@@ -190,6 +190,9 @@ static inline cell pop(void)
 /* Whether to run the graphical desktop. If not, there is a text prompt. */
 extern cell in_desktop;
 
+/* Whether drawing goes to a canvas instead of the screen (see drivers/graphics.fs) */
+extern cell canvas_in_use;
+
 /* The length of the program, which is in program.fs. An error takes back what is after
  * the end of the last definition. */
 extern cell program_length, program_finished;

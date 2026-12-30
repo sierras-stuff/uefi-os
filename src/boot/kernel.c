@@ -1,7 +1,6 @@
 #include "boot/boot.h"
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "display/graphics.h"
 #include "drivers/mouse.h"
 #include "drivers/ps2.h"
 #include "drivers/serial.h"
@@ -64,6 +63,5 @@ void kernel_main(const struct boot_info *info)
     sleep_ms(20);               /* Hangs here if the timer does not work. */
     kprintf("timer: running\n");
 
-    graphics_init(&info->fb);
     forth_start(info);
 }

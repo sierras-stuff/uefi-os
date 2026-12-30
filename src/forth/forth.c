@@ -12,7 +12,6 @@
  * in the kernel, from core.fs on, which then loads all others from the disk. */
 #include "cpu/cpu.h"
 #include "display/console.h"
-#include "display/graphics.h"
 #include "drivers/input.h"
 #include "forth/forth.h"
 #include "forth/internal.h"
@@ -25,6 +24,7 @@ extern const char core_start[], core_end[];
 const struct framebuffer *display;  /* for words/ */
 
 cell in_desktop;
+cell canvas_in_use;
 
 cell program_length, program_finished;
 
@@ -91,8 +91,8 @@ WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
 void leave_graphics(void)
 {
     console_capture(false);
-    if (graphics_canvas_in_use()) {
-        graphics_use_canvas(false);
+    if (canvas_in_use) {
+        canvas_in_use = false;
         console_clear();
     }
 }

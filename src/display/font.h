@@ -3,8 +3,11 @@
 
 #include <stdint.h>
 
-/* Eight rows, top first. Bit 0 is the leftmost pixel. Characters outside
- * printable ASCII are shown as '?'. */
+/* For each printable ASCII character, eight rows, top first. Bit 0 is the leftmost pixel.
+ * drivers/graphics.fs uses them, too. */
+extern const uint8_t font_glyphs[95][8];
+
+/* Characters outside printable ASCII are shown as '?'. */
 const uint8_t *font_glyph(char c);
 
 #endif

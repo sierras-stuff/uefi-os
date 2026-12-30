@@ -42,7 +42,7 @@ section .text
 
 ; State of the interpreter (see internal.h)
 EXTERN task, main_task, key_task, ui_task, display
-EXTERN call_handler, first_process, in_desktop, program_length, program_finished, code_area
+EXTERN call_handler, first_process, in_desktop, canvas_in_use, program_length, program_finished, code_area
 
 ; Functions in the C files of this folder
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
@@ -59,8 +59,7 @@ EXTERN w_process_pages, w_free_process_pages
 ; Functions elsewhere in the kernel
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase
 EXTERN transcript_line, transcript_count
-EXTERN graphics_box, graphics_text, graphics_use_canvas
-EXTERN graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
+EXTERN font_glyphs, mouse_state, mouse_wheel
 EXTERN input_takes_control_c, input_ready, input_take
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, acpi_find_table, cpu_reset, memmove

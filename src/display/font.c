@@ -1,7 +1,7 @@
 /* 8x8 glyphs for printable ASCII, after the public domain font8x8_basic. */
 #include "display/font.h"
 
-static const uint8_t glyphs[95][8] = {
+const uint8_t font_glyphs[95][8] = {
     { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, /* space */
     { 0x18, 0x3c, 0x3c, 0x18, 0x18, 0x00, 0x18, 0x00 }, /* ! */
     { 0x36, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }, /* " */
@@ -103,5 +103,5 @@ const uint8_t *font_glyph(char c)
 {
     if (c < ' ' || c > '~')
         c = '?';
-    return glyphs[c - ' '];
+    return font_glyphs[c - ' '];
 }

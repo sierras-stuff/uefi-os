@@ -25,15 +25,6 @@ dup  8 + l@ constant screen-width
 dup 12 + l@ constant screen-height
     16 + l@ constant screen-stride
 
-\ Drawing
-0 test: canvas? graphics_canvas_in_use
-1 test: (canvas) graphics_use_canvas
-: canvas      ( flag -- )
-  >bool (canvas) 0= abort" there is no screen, or no memory for a canvas" ;
-5 procedure: box graphics_box            \ colour x y width height --
-5 procedure: draw-text graphics_text     \ text length colour x y --
-0 procedure: show graphics_show
-: pixel       ( colour x y -- ) 1 1 box ;        \ colours are $rrggbb
 kernel' in_desktop constant in-desktop
 
 \ The mouse. The numbers have 32 bits, so x and y are in one cell.
@@ -83,8 +74,7 @@ kernel' program_finished constant program-finished
 0 procedure: (reboot) cpu_reset compile-only
 
 public typed? take-typed show-cursor capture page erase-char transcript transcript-lines
-public transcript-width screen screen-width screen-height screen-stride canvas? canvas box
-public draw-text show pixel in-desktop mouse mouse-wheel first-task key-task ui-task takes-ctrl-c
+public transcript-width screen screen-width screen-height screen-stride in-desktop mouse mouse-wheel first-task key-task ui-task takes-ctrl-c
 public start-task pause stop-task wait-turn check-stop new-process end-process run-process
 public copy-to-process copy-from-process process-pages free-process-pages
 public call-handler first-process code-area code-area-size code-origin

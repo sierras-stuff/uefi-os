@@ -18,6 +18,10 @@ system-words
 include system/code-words.fs
 include system/show-words.fs
 include system/tasks.fs
+
+include drivers/graphics.fs
+
+system-words
 include system/keys.fs
 include system/program.fs
 include system/power.fs

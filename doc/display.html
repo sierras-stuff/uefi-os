@@ -51,16 +51,18 @@ cannot recover from and halts. <a href="source/src/display/console.c.html#consol
 seen.</p>
 
 <h2>Drawing</h2>
-<p><a href="source/src/display/graphics.c.html"><code>src/display/graphics.c</code></a> has two basic operations (<a href="source/src/display/graphics.h.html"><code>src/display/graphics.h</code></a>):
-<a href="source/src/display/graphics.c.html#graphics_box"><code>graphics_box</code></a> fills a rectangle, and <a href="source/src/display/graphics.c.html#graphics_text"><code>graphics_text</code></a> draws characters from the
+<p><a href="source/src/forth/drivers/graphics.fs.html"><code>src/forth/drivers/graphics.fs</code></a> has two basic operations:
+<a href="words.html#box"><code>box</code></a> fills a rectangle, and <a href="words.html#draw-text"><code>draw-text</code></a> draws characters from the
 8&times;8 font in <a href="source/src/display/font.c.html"><code>src/display/font.c</code></a> (<a href="source/src/display/font.h.html"><code>src/display/font.h</code></a>) at twice their size. Everything else is
-made of these. A line, for example, is many boxes of one pixel.</p>
+made of these. A line, for example, is many boxes of one pixel. The two are written in machine code, because they handle
+every pixel, and leave out what is outside the screen.</p>
 <p>Anything drawn piece by piece on the screen flickers. So the desktop draws on a <strong>canvas</strong> in
-memory, and <a href="source/src/display/graphics.c.html#graphics_show"><code>graphics_show</code></a> copies the result to the screen. It keeps a second copy of what is
+memory, which <a href="words.html#canvas"><code>canvas</code></a> turns on, and <a href="words.html#show"><code>show</code></a> copies the result to the screen. It keeps a second copy of what is
 shown, and writes only the pixels that changed, because screen memory is slow. Most frames change little, so it compares
-eight pixels at a time (<a href="source/src/display/graphics.c.html#same_block"><code>same_block</code></a>). The mouse pointer is put on the canvas just before that and
-removed just after.</p>
-<p>In Forth, these are <a href="words.html#box"><code>box</code></a>, <a href="words.html#draw-text"><code>draw-text</code></a>, <a href="words.html#canvas"><code>canvas</code></a> and <a href="words.html#show"><code>show</code></a>.</p>
+eight pixels at a time (<a href="source/src/forth/drivers/graphics.fs.html#show-changes"><code>show-changes</code></a>). The mouse pointer is put on the canvas just before that
+(<a href="source/src/forth/drivers/graphics.fs.html#cover"><code>cover</code></a>) and removed just after (<a href="source/src/forth/drivers/graphics.fs.html#uncover"><code>uncover</code></a>).</p>
+<p>After an error that nothing catches, <a href="source/src/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
+It clears <a href="source/src/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>
 </body>
 </html>

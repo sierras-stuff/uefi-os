@@ -415,14 +415,14 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <p>A colour is <code>$rrggbb</code>. Positions are pixels from the top left of the screen.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="pixel"><td><a href="source/src/forth/system/functions.fs.html#pixel"><code>pixel</code></a></td><td><code>colour x y --</code></td><td></td></tr>
+<tr id="pixel"><td><a href="source/src/forth/drivers/graphics.fs.html#pixel"><code>pixel</code></a></td><td><code>colour x y --</code></td><td></td></tr>
 <tr id="line"><td><a href="source/src/forth/ui/interface.fs.html#line"><code>line</code></a></td><td><code>colour x1 y1 x2 y2 --</code></td><td></td></tr>
-<tr id="box"><td><a href="source/src/forth/system/functions.fs.html#box"><code>box</code></a></td><td><code>colour x y width height --</code></td><td>A filled rectangle</td></tr>
+<tr id="box"><td><a href="source/src/forth/drivers/graphics.fs.html#box"><code>box</code></a></td><td><code>colour x y width height --</code></td><td>A filled rectangle</td></tr>
 <tr id="frame"><td><a href="source/src/forth/ui/interface.fs.html#frame"><code>frame</code></a></td><td><code>colour x y width height --</code></td><td>Its outline</td></tr>
-<tr id="draw-text"><td><a href="source/src/forth/system/functions.fs.html#draw-text"><code>draw-text</code></a></td><td><code>text length colour x y --</code></td><td>Characters are 16 pixels wide and high</td></tr>
-<tr id="canvas"><td><a href="source/src/forth/system/functions.fs.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
-<tr id="canvas?"><td><a href="source/src/forth/system/functions.fs.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
-<tr id="show"><td><a href="source/src/forth/system/functions.fs.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
+<tr id="draw-text"><td><a href="source/src/forth/drivers/graphics.fs.html#draw-text"><code>draw-text</code></a></td><td><code>text length colour x y --</code></td><td>Characters are 16 pixels wide and high</td></tr>
+<tr id="canvas"><td><a href="source/src/forth/drivers/graphics.fs.html#canvas"><code>canvas</code></a></td><td><code>flag --</code></td><td>Draw in memory from now on, or straight to the screen</td></tr>
+<tr id="canvas?"><td><a href="source/src/forth/drivers/graphics.fs.html#canvas%3F"><code>canvas?</code></a></td><td><code>-- flag</code></td><td>Which of the two</td></tr>
+<tr id="show"><td><a href="source/src/forth/drivers/graphics.fs.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
 <tr id="mouse"><td><a href="source/src/forth/system/functions.fs.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
 <tr id="mouse-wheel"><td><a href="source/src/forth/system/functions.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
 <tr id="screen"><td><a href="source/src/forth/system/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
