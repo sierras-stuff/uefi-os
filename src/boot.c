@@ -32,7 +32,6 @@ static void find_framebuffer(struct efi_boot_services *bs)
     if (bs->locate_protocol(&guid, NULL, (void **)&gop) != EFI_SUCCESS)
         return;
 
-    /* The console only draws greys, so RGB and BGR work the same. */
     const struct efi_gop_mode_info *mode = gop->mode->info;
     if (mode->pixel_format != EFI_PIXEL_RGBX &&
         mode->pixel_format != EFI_PIXEL_BGRX)
@@ -42,6 +41,7 @@ static void find_framebuffer(struct efi_boot_services *bs)
     info.fb.width = mode->width;
     info.fb.height = mode->height;
     info.fb.stride = mode->pixels_per_scanline;
+    info.fb.red_first = mode->pixel_format == EFI_PIXEL_RGBX;
 }
 
 static void find_acpi(const struct efi_system_table *st)

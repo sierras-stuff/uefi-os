@@ -1,14 +1,8 @@
 /* PS/2 keyboard with a US layout. */
 #include <stdbool.h>
-#include <stdint.h>
 
-#include "apic.h"
-#include "cpu.h"
 #include "input.h"
 #include "keyboard.h"
-
-enum { DATA = 0x60, STATUS = 0x64, COMMAND = 0x64, KEYBOARD_IRQ = 1 };
-enum { OUTPUT_FULL = 0x01, INPUT_FULL = 0x02 };     /* controller status */
 
 enum {
     KEY_ENTER = 0x1c,
@@ -31,7 +25,7 @@ enum { KEYPAD_FIRST = 0x47 };
 
 static bool left_shift, right_shift, control, caps_lock, extended;
 
-static void key_event(uint8_t code)
+void keyboard_receive(uint8_t code)
 {
     if (code == KEY_EXTENDED) {
         extended = true;
@@ -75,49 +69,4 @@ static void key_event(uint8_t code)
         c &= 0x1f;
     if (c)
         input_put(c);
-}
-
-static void keyboard_interrupt(void)
-{
-    while (inb(STATUS) & OUTPUT_FULL)
-        key_event(inb(DATA));
-}
-
-/* The controller is slow: wait until it can take another byte. */
-static void send(uint16_t port, uint8_t value)
-{
-    for (int i = 0; i < 100000 && (inb(STATUS) & INPUT_FULL); i++)
-        ;
-    outb(port, value);
-}
-
-static uint8_t receive(void)
-{
-    for (int i = 0; i < 100000 && !(inb(STATUS) & OUTPUT_FULL); i++)
-        ;
-    return inb(DATA);
-}
-
-void keyboard_init(void)
-{
-    if (inb(STATUS) == 0xff)
-        return;                 /* Nothing answers at this port. */
-
-    send(COMMAND, 0xad);        /* Keep both devices quiet during setup. */
-    send(COMMAND, 0xa7);
-    for (int i = 0; i < 100 && (inb(STATUS) & OUTPUT_FULL); i++)
-        inb(DATA);
-
-    send(COMMAND, 0x20);        /* Read the settings. */
-    uint8_t settings = receive();
-    settings |= 0x41;           /* Keyboard interrupt, classic scan codes. */
-    settings &= ~0x12;          /* No mouse interrupt; keyboard clock on. */
-    send(COMMAND, 0x60);
-    send(DATA, settings);
-    send(COMMAND, 0xae);        /* Turn the keyboard back on. */
-
-    send(DATA, 0xf4);           /* Ask it to report keys. */
-    receive();                  /* Its acknowledgement. */
-
-    irq_connect(KEYBOARD_IRQ, keyboard_interrupt);
 }

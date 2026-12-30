@@ -1,6 +1,7 @@
 #ifndef BOOT_H
 #define BOOT_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -10,6 +11,7 @@ struct framebuffer {
     volatile uint32_t *pixels;  /* NULL when there is no usable display. */
     uint32_t width, height;
     uint32_t stride;            /* Pixels per row, including padding. */
+    bool red_first;             /* Red in the lowest byte, not blue. */
 };
 
 /* Everything the kernel learns from the firmware before taking over. */

@@ -15,8 +15,10 @@
 #include "console.h"
 #include "cpu.h"
 #include "forth.h"
+#include "graphics.h"
 #include "input.h"
 #include "memory.h"
+#include "mouse.h"
 #include "paging.h"
 
 typedef int64_t cell;
@@ -101,8 +103,18 @@ static _Noreturn void quit_to_prompt(void)
     restart_stack(restart);
 }
 
+/* Call before printing an error: goes back from graphics to text. */
+static void leave_canvas(void)
+{
+    if (graphics_canvas_in_use()) {
+        graphics_use_canvas(false);
+        console_clear();
+    }
+}
+
 static _Noreturn void fail(const char *message)
 {
+    leave_canvas();
     kprintf("\nerror: %s\n", message);
     quit_to_prompt();
 }
@@ -116,6 +128,7 @@ static void print(const char *text, cell length)
 static _Noreturn void fail_name(const char *name, cell length,
                                 const char *message)
 {
+    leave_canvas();
     kprintf("\nerror: ");
     print(name, length);
     kprintf(" %s\n", message);
@@ -125,6 +138,7 @@ static _Noreturn void fail_name(const char *name, cell length,
 static void check_interrupted(void)
 {
     if (input_interrupted) {
+        leave_canvas();
         kprintf("\nstopped\n");
         quit_to_prompt();
     }
@@ -152,6 +166,7 @@ static _Noreturn void on_fault(const struct fault *fault)
             fail("return stack overflow");
         if (in_page_at(fault->address, return_base))
             fail("return stack underflow");
+        leave_canvas();
         kprintf("\nerror: cannot access address $%lx\n", fault->address);
         quit_to_prompt();
     }
@@ -310,10 +325,11 @@ static bool parse_number(const char *s, cell length, cell *value)
     return true;
 }
 
-static void print_number(ucell value, bool negative, cell width)
+/* Writes a number to the end of a buffer and returns where it starts. */
+enum { NUMBER_SIZE = 65 };      /* 64 digits in base 2, and a sign */
+static char *format_number(char *buffer, ucell value, bool negative)
 {
-    char digits[65];            /* 64 in base 2, and a sign */
-    int n = 0;
+    char *at = buffer + NUMBER_SIZE;
 
     if (base < 2 || base > 36) {
         base = 10;
@@ -322,16 +338,23 @@ static void print_number(ucell value, bool negative, cell width)
     if (negative)
         value = -value;
     do {
-        digits[n++] = "0123456789abcdefghijklmnopqrstuvwxyz"[value % base];
+        *--at = "0123456789abcdefghijklmnopqrstuvwxyz"[value % base];
         value /= base;
     } while (value);
     if (negative)
-        digits[n++] = '-';
+        *--at = '-';
+    return at;
+}
 
-    for (; width > n; width--)
+static void print_number(ucell value, bool negative, cell width)
+{
+    char buffer[NUMBER_SIZE];
+    char *start = format_number(buffer, value, negative);
+    cell length = buffer + NUMBER_SIZE - start;
+
+    for (; width > length; width--)
         console_put(' ');
-    while (n)
-        console_put(digits[--n]);
+    print(start, length);
 }
 
 /* ---- Inner interpreter: how the kinds of word run */
@@ -728,6 +751,42 @@ WORD(w_dot_s)
     }
 }
 
+WORD(w_number_to_text)
+{
+    static char buffer[NUMBER_SIZE];
+    cell a = pop();
+    char *start = format_number(buffer, a, a < 0);
+
+    push((cell)start);
+    push(buffer + NUMBER_SIZE - start);
+}
+
+/* Graphics */
+WORD(w_box)
+{
+    cell height = pop(), width = pop(), y = pop(), x = pop();
+    graphics_box(pop(), x, y, width, height);
+}
+WORD(w_draw_text)
+{
+    cell y = pop(), x = pop(), colour = pop(), length = pop();
+    graphics_text((const char *)pop(), length, colour, x, y);
+}
+WORD(w_canvas)
+{
+    if (!graphics_use_canvas(pop()))
+        fail("there is no screen, or no memory for a canvas");
+}
+WORD(w_show) { graphics_show(); }
+WORD(w_mouse)
+{
+    struct mouse m = mouse_state();
+
+    push(m.x);
+    push(m.y);
+    push(m.buttons);
+}
+
 /* Hardware */
 WORD(w_ms)
 {
@@ -870,6 +929,10 @@ static struct word primitives[] = {
     P("emit", w_emit), P("type", w_type), P("cr", w_cr), P("page", w_page),
     P(".", w_dot), P("u.", w_u_dot), P(".r", w_dot_r), P("u.r", w_u_dot_r),
     P(".s", w_dot_s),
+
+    P("n>text", w_number_to_text),
+    P("box", w_box), P("draw-text", w_draw_text), P("canvas", w_canvas),
+    P("show", w_show), P("mouse", w_mouse),
 
     P("ms", w_ms), P("uptime", w_uptime),
     P("port-c@", w_port_c_fetch), P("port-c!", w_port_c_store),

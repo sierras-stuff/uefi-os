@@ -99,13 +99,6 @@ variable leaves
   16 +loop
   r> base ! ;
 
-\ Graphics. Colours are $rrggbb on most displays.
+\ Graphics. Colours are $rrggbb.
 
-: pixel ( colour x y -- )
-  2dup screen-height u< swap screen-width u< and 0= if 2drop drop exit then
-  screen-stride * + 4 * screen + l! ;
-
-: box ( colour x y width height -- )
-  0 ?do
-    dup 0 ?do 3 pick 3 pick i + 3 pick j + pixel loop
-  loop 2drop 2drop ;
+: pixel   ( colour x y -- ) 1 1 box ;

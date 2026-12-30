@@ -4,9 +4,11 @@
 #include "console.h"
 #include "cpu.h"
 #include "forth.h"
-#include "keyboard.h"
+#include "graphics.h"
 #include "memory.h"
+#include "mouse.h"
 #include "paging.h"
+#include "ps2.h"
 #include "serial.h"
 
 /* A quick check that the page allocator works on this machine. */
@@ -55,11 +57,13 @@ void kernel_main(const struct boot_info *info)
 
     acpi_init(info->acpi);
     apic_init();
-    keyboard_init();
+    mouse_init(info->fb.width, info->fb.height);
+    ps2_init();
     serial_start_input();
     interrupts_on();
     sleep_ms(20);               /* Hangs here if the timer does not work. */
     kprintf("timer: running\n");
 
+    graphics_init(&info->fb);
     forth_start(info);
 }

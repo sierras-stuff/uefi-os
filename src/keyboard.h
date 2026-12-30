@@ -1,8 +1,10 @@
 #ifndef KEYBOARD_H
 #define KEYBOARD_H
 
-/* Starts the PS/2 keyboard, which passes what is typed to input_put. Does
- * nothing if there is no keyboard controller. */
-void keyboard_init(void);
+#include <stdint.h>
+
+/* Called by the PS/2 driver with each byte from the keyboard. Passes typed
+ * characters to input_put. */
+void keyboard_receive(uint8_t code);
 
 #endif
