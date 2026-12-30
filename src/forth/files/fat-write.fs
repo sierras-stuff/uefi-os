@@ -191,10 +191,15 @@ create not-allowed
 : clock-register ( n -- n ) $70 port-c!  $71 port-c@ ;
 : clock ( n -- n )
   clock-register  11 clock-register 4 and 0= if dup 4 rshift 10 * swap 15 and + then ;
-: fat-time ( -- time date )
+: read-clock ( -- time date )
   begin 10 clock-register $80 and 0= until         \ while it does not change
   4 clock 11 lshift  2 clock 5 lshift or  0 clock 2/ or
   9 clock 20 + 9 lshift  8 clock 5 lshift or  7 clock or ;
+\ It can still change between two of these numbers, so this reads it until nothing has.
+: fat-time ( -- time date )
+  alone { | time date }
+  read-clock
+  begin to date to time  read-clock  2dup date = swap time = and 0= while repeat ;
 
 : set-contents { cluster bytes -- } \ of ITEM, in memory
   bytes item-bytes l!
