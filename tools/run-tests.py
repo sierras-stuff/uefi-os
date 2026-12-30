@@ -25,6 +25,7 @@ KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"
 
 SILENCE = 30            # seconds without any output, after which we give up
 FLOOD = 1_000_000       # bytes of output; more means that an error repeats itself
+READY = "Forth is ready.*"
 REPORT = r"\d+ tests passed|\d+ of \d+ tests FAILED"
 
 
@@ -47,7 +48,7 @@ class Machine:
                 [*self.command, "-display", "none", "-monitor", "none",
                  "-serial", "stdio"],
                 stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
-        self.wait_for("Forth is ready.*")
+        self.wait_for(READY)
 
     def type(self, text):
         try:
@@ -66,7 +67,14 @@ class Machine:
                 .replace("\r", "")
             # The last line may not be complete yet.
             complete = self.output.rfind("\n") + 1
-            if found := line.search(self.output, self.position, complete):
+            found = line.search(self.output, self.position, complete)
+            # A crash can reset the computer, and then the rest would be typed into a
+            # new start.
+            start = re.compile(f"^{READY}$", re.M).search(
+                self.output, self.position, found.start() if found else complete)
+            if start and pattern != READY:
+                raise Stuck("the OS has started again by itself")
+            if found:
                 self.position = found.end()
                 return
             # Exception reports and kernel panics end with this line.
@@ -88,6 +96,10 @@ class Machine:
             self.process.wait(10)
         except subprocess.TimeoutExpired:
             raise Stuck("it did not shut down") from None
+
+    def reboot(self):
+        self.type("new\nreboot\n")
+        self.wait_for(READY)
 
     def stop(self):
         if self.process and self.process.poll() is None:
@@ -127,6 +139,10 @@ def run(machine, name):
             report()
             machine.shut_down()
             machine.start()
+            typed.append("console\n")
+        elif line == "\\ reboot":
+            report()
+            machine.reboot()
             typed.append("console\n")
         # Other comments are for people, or for `check`.
     # The tester defines REPORT itself, so this has to come last.

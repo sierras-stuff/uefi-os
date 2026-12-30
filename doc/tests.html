@@ -98,7 +98,7 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
 <tr><th>The whole system</th><th></th></tr>
 <tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs and nothing else, and copies in the editor</td></tr>
-<tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on</td></tr>
+<tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
 </table>
 
 <h2 id="writing">Writing a test</h2>
@@ -120,6 +120,7 @@ skips the rest of the line, and maybe a test in it.</p>
 <tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
 <tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code> or another letter with Ctrl, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
 <tr><td><code>\ restart</code></td><td>Turns the OS off and starts it again with the same disk</td></tr>
+<tr><td><code>\ reboot</code></td><td>Restarts it with <a href="words.html#reboot"><code>reboot</code></a>, while QEMU goes on</td></tr>
 </table>
 
 <h3>Rules</h3>

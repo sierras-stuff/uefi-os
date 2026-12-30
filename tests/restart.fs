@@ -73,3 +73,10 @@ code
 \ A program that loads itself fills the kernel stack, and that is reported.
 load self
 \ expect: error: kernel stack overflow
+
+\ REBOOT starts the OS again while the computer stays on. The assembler, which is gone
+\ now, is back then, and so are the files.
+\ reboot
+load tester
+load orchard
+T{ apple-tree three -> 0 3 }T

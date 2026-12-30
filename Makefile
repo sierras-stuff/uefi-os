@@ -38,7 +38,7 @@ ACCEL ?= kvm
 endif
 ACCEL ?= tcg
 
-QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none -no-reboot \
+QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file.driver=vvfat,file.rw=on,file.label=BOOT,file.dir=$(B)/esp

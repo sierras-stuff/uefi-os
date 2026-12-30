@@ -101,8 +101,9 @@ delete shared:notes.txt
 view "shared:my notes.txt"           a name with blanks needs quotes</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
 <code>make run SHARED=other</code> uses another folder.</p>
-<p>Your changes arrive in the folder when the OS ends, and files that you add there while it runs are not
-visible until the next start. The old versions of files that the OS has replaced or deleted go to
+<p>Your changes arrive in the folder when QEMU ends, after <code>shutdown</code> or when you close its window.
+Files that you add there while it runs are not visible until the next <code>make run</code>. A
+<code>reboot</code> is not enough for either, because QEMU goes on. The old versions of files that the OS has replaced or deleted go to
 <code>shared.old</code>, which you can delete. If a file has changed on both sides, you get both versions. More
 about this is in <a href="files.html#shared-folder">Files and the disk</a>.</p>
 <p>Other FAT disks can only be read at first. <code>allow-writing 2:</code> changes that until the OS
