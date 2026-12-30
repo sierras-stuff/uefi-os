@@ -79,7 +79,8 @@ $(B)/%.asm.o: src/%.asm Makefile
 	@mkdir -p $(@D)
 	$(NASM) -f elf64 -g -o $@ $<
 
-$(B)/forth/core.asm.o: $(wildcard src/forth/*.fs)
+$(B)/forth/core.asm.o: $(wildcard src/forth/*.fs src/forth/*/*.fs)
+$(B)/forth/words.asm.o: $(wildcard src/forth/words/*.asm)
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

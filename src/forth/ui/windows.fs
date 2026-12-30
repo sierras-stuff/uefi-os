@@ -1,0 +1,70 @@
+\ Windows. "x y width height window: name" creates one, which can be dragged by
+\ its title.
+
+32 constant title-height
+0 value dragged  0 value drag-x  0 value drag-y
+
+: window: ( x y width height "name" -- )
+  create 2swap swap , , swap , , ;
+
+: window-rect ( window -- )
+  dup @ swap cell+ dup @ swap cell+ dup @ swap cell+ @ rect! ;
+
+: drag-window ( window -- )
+  dup window-rect title-height to rh
+  mouse-pressed hover? and if
+    dup to dragged  mouse-x rx - to drag-x  mouse-y ry - to drag-y
+  then
+  mouse-down 0= if 0 to dragged then
+  dup dragged = if
+    mouse-x drag-x - over !  mouse-y drag-y - over cell+ !
+  then drop ;
+
+\ Draws a window and moves the origin to below its title.
+: window ( title length window -- )
+  dup to current-window
+  dup drag-window  dup window-rect
+  mouse-x mouse-y inside? if dup to top-so-far then
+  drop
+  window-colour rect box
+  title-colour rx ry rw title-height box
+  edge-colour rect frame
+  title-text-colour rx 8 + ry 8 + draw-text
+  rx to origin-x  ry title-height + to origin-y
+  s" x" rw 28 - -28 24 24 button if true to closed then ;
+
+\ An example. Run it with: ui-demo
+
+180 160 440 330 window: controls
+680 220 420 300 window: picture
+variable clicks  variable fancy  variable amount
+
+: draw-controls
+  s" Controls" controls window
+  s" Clicks:" 20 20 label  clicks @ n>text 150 20 label
+  s" Add one" 20 56 180 40 button if 1 clicks +! then
+  s" Reset" 220 56 180 40 button if 0 clicks ! then
+  s" Fancy picture" fancy 20 120 checkbox
+  s" Amount:" 20 168 label  amount @ n>text 150 168 label
+  amount 100 20 196 400 slider
+  s" Uptime:" 20 250 label  uptime 1000 / n>text 150 250 label ;
+
+: ray ( n -- ) \ one line of the picture
+  dup $20000 * $20a0c0 + swap
+  origin-x 20 + origin-y 240 + rot
+  4 * origin-x + 20 + origin-y 20 + line ;
+
+: draw-picture
+  s" Picture" picture window
+  fancy @ if
+    amount @ 0 ?do i ray 5 +loop
+  else
+    amount @ 100 20 120 380 progress
+  then ;
+
+: draw-demo draw-controls draw-picture ;
+: ui-demo ['] draw-demo run-ui ;
+
+public origin-x origin-y frame line ui-key close-ui run-ui label button
+public checkbox slider scrollbar progress field: field-text clear-field
+public set-field text-field window: window ui-demo

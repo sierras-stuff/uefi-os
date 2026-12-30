@@ -1,0 +1,131 @@
+; The inner interpreter: runs words, and does what each kind of word does.
+
+; void execute(struct word *w)
+; Runs a word to completion. A definition saves the 0 in rbx as its return
+; address, so rbx becomes 0 again when it is done. Words get their own address in
+; rdi.
+;
+; The registers are saved in the task while C runs. It can get back here through
+; a word like CATCH, so the saved rbx has to survive that. It is
+; also put on the return stack, only so that FORGET finds all the definitions
+; there that have yet to go on.
+global execute:function hidden
+execute:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov rax, [task]
+    push qword [rax + TASK_IP]
+    xor ebx, ebx
+    mov rbp, [rax + TASK_SP]
+    mov r12, [rax + TASK_RP]
+    mov rax, [rax + TASK_IP]
+    rpush rax
+    call [rdi + WORD_CODE]
+    jmp .check
+.next:
+    cmp byte [attention], 0
+    jne .attend
+.go:
+    mov rdi, [rbx]
+    add rbx, 8
+    call [rdi + WORD_CODE]
+.check:
+    test rbx, rbx
+    jnz .next
+    add r12, 8
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    pop qword [rax + TASK_IP]
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+.attend:
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
+    call attend                 ; can take a while, or throw an error
+    jmp .go
+
+; What the kinds of word do. C compares with these addresses.
+
+run_c:
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
+    ccall [rdi + WORD_DOES]
+    mov rax, [task]
+    mov rbp, [rax + TASK_SP]
+    mov r12, [rax + TASK_RP]
+    mov rbx, [rax + TASK_IP]
+    ret
+
+; A word that the user wrote in assembly. The body has the address of the code.
+global run_user:function hidden
+run_user:
+    push rbx
+    push r12
+    mov rax, [task]
+    mov [rax + TASK_RP], r12    ; for call_forth
+    mov [rax + TASK_IP], rbx
+    ccall [rdi + WORD_BODY]
+    cld
+    pop r12
+    pop rbx
+    ret
+
+; Runs the word in rdi for the user's machine code, which may have changed the
+; direction flag and r12, and may have any number of bytes on the stack.
+call_forth:
+    cld
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov rbp, rsp
+    and rsp, -16
+    call execute
+    mov rsp, rbp
+    mov rax, [task]
+    mov rbp, [rax + TASK_SP]
+    ret
+
+global run_definition:function hidden
+run_definition:
+    rpush rbx
+    lea rbx, [rdi + WORD_BODY]
+    ret
+
+global run_constant:function hidden
+run_constant:
+    mov rax, [rdi + WORD_BODY]
+    dpush rax
+    ret
+
+global run_created:function hidden
+run_created:
+    add rdi, WORD_BODY
+    dpush rdi
+    ret
+
+; Enters the wordlist that the word is the name of.
+global run_wordlist:function hidden
+run_wordlist:
+    mov rdi, [rdi + WORD_BODY]
+    ccall enter_wordlist
+    ret
+
+run_does:
+    rpush rbx
+    mov rbx, [rdi + WORD_DOES]
+    add rdi, WORD_BODY
+    dpush rdi
+    ret

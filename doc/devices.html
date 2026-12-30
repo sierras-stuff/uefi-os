@@ -58,7 +58,7 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 That is also how the <a href="tests.html">tests</a> type.</p>
 <ul>
 <li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
-Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/text.c.html#key_available"><code>key_available</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets
+Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/keys.c.html#key_available"><code>key_available</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets
 <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if nobody reads.</li>
 <li><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
 (<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</li>

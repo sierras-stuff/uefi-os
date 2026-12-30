@@ -7,16 +7,19 @@ forget dup
 forget forth
 \ expect: error: forth is in use; leave it first
 
-\ All of a list that nobody uses is freed, with its machine code.
-: make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
-T{ pages-free make-lists pages-free = -> true }T
-
 \ First free what earlier files left, so that it is not counted below. The first lists
 \ in a part of the memory also need page tables, which stay, so this makes some lists.
 wordlist room1 end-wordlist  wordlist room2 end-wordlist  wordlist room3 end-wordlist
 wordlist room4 end-wordlist  wordlist room5 end-wordlist
 forget room1  forget room2  forget room3  forget room4  forget room5
 wordlist empty end-wordlist forget empty
+
+\ All of a list that nobody uses is freed, with its machine code. An old address
+\ of the last one may still lie in the kernel stack, so that goes with the next FORGET.
+: make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
+pages-free constant pages-at-first
+make-lists  wordlist empty end-wordlist forget empty
+T{ pages-free pages-at-first = -> true }T
 
 \ Words that are used elsewhere stay, but their names are gone. The users here are
 \ words in Forth and in assembly, a word made with DOES>, a constant and data.

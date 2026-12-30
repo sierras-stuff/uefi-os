@@ -1,4 +1,4 @@
-\ The widgets of ui.fs: buttons, checkboxes, sliders, windows and text fields.
+\ The widgets of src/forth/ui/: buttons, checkboxes, sliders, windows and text fields.
 \ No mouse is needed. The tests set the variables that a real one would change.
 look-inside
 true canvas

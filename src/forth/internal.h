@@ -55,7 +55,7 @@ struct wordlist {
     struct task *writer;        /* The last to add to it, see claim_wordlist */
 };
 
-/* words.asm uses these. */
+/* The words in words/ use these. */
 _Static_assert(offsetof(struct wordlist, latest) == 0, "layout");
 _Static_assert(offsetof(struct wordlist, here) == 8, "layout");
 _Static_assert(offsetof(struct wordlist, end) == 16, "layout");
@@ -68,11 +68,11 @@ _Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
 _Static_assert(offsetof(struct framebuffer, height) == 12, "layout");
 _Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
 
-/* Defines a word that is written in C. It uses push() and pop(). words.asm lists
+/* Defines a word that is written in C. It uses push() and pop(). words/ lists
  * these words. */
 #define WORD(id) void id(void); void id(void)
 
-/* ---- words.asm */
+/* ---- words/ */
 
 void execute(struct word *w);
 bool same_text(const char *a, cell length_a, const char *b, cell length_b);
@@ -97,7 +97,7 @@ enum { NUMBER_SIZE = 65 };      /* 64 digits in base 2, and a sign */
  * Both stacks grow down, between unmapped pages. Running off either end causes
  * a page fault, so that no word needs to check. */
 struct task {
-    cell *sp, *rp;              /* words.asm has these three in registers */
+    cell *sp, *rp;              /* words/ has these three in registers */
     cell **ip;                  /* The next cell in a definition */
     cell *stack_base;
     struct source_text source;
@@ -137,7 +137,7 @@ extern struct task main_task;   /* The one that runs what the user enters */
 extern struct task *key_task;
 extern struct task *ui_task;    /* or NULL */
 
-/* words.asm uses these. */
+/* The words in words/ use these. */
 _Static_assert(offsetof(struct task, sp) == 0, "layout");
 _Static_assert(offsetof(struct task, rp) == 8, "layout");
 _Static_assert(offsetof(struct task, ip) == 16, "layout");
@@ -201,37 +201,51 @@ _Noreturn void on_fault(const struct fault *fault);
 
 /* ---- dictionary.c */
 
-void dictionary_init(void);
 void allot(cell size);
 void align_here(void);
 void comma(cell value);
+struct word *create(const char *name, cell length, const void *code);
 void create_parsed(const void *code);
-void enter_wordlist(struct wordlist *list);
+struct word *find(const char *name, cell length);
+struct word *find_in(const struct wordlist *list, const char *name, cell length);
 
-extern struct wordlist root_list;
-enum { WORDLIST_PAGES = 256 };      /* Memory for each other list */
-
+/* Reads a name and starts a word, which stays hidden until end_definition(). */
+void begin_definition(const void *code);
+void end_definition(cell length);
+void forget_unfinished_definition(struct task *t);
 void check_not_defining(void);
 
 /* Waits until no other task is in a definition, or in one of machine code. */
 void wait_for_definitions(bool only_code);
+
+/* ---- code.c */
+
+void code_init(void);
+bool is_code_address(uint64_t address);     /* in the area for machine code */
+
+/* Gives back the blocks for machine code that have no word of the list. */
+void free_code_blocks(const struct wordlist *list);
+
+/* For after an error: if it happened while code was copied, no code could run. */
+void close_code_area(void);
+
+/* ---- wordlists.c */
+
+extern struct wordlist root_list;
+enum { WORDLIST_PAGES = 256 };      /* Memory for each other list */
+
+void wordlists_init(void);
+void enter_wordlist(struct wordlist *list);
 
 /* Call before adding to a list. Only one task at a time can do that. */
 void claim_wordlist(struct wordlist *list);
 bool is_inside(const struct wordlist *list, const struct wordlist *branch);
 void unlink_word(const struct word *w);
 
-bool is_code_address(uint64_t address);     /* in the area for it */
-
-/* Gives back the blocks for machine code that have no word of the list. */
-void free_code_blocks(const struct wordlist *list);
-
 /* Goes through the whole tree, parents first, and then the forgotten lists that
  * are still in use. NULL stands for the start and the end. */
 struct wordlist *next_wordlist(const struct wordlist *list);
 bool word_exists(const struct word *w);
-struct word *find(const char *name, cell length);
-void forget_unfinished_definition(struct task *t);
 
 /* ---- task.c */
 
@@ -270,7 +284,10 @@ struct word *parse_word(void);
 bool parse_number(const char *s, cell length, cell *value);
 void print(const char *text, cell length);
 void print_number(ucell value, bool negative, cell width);
-cell read_line(char *line, cell size);
+
+/* ---- keys.c */
+
 bool key_available(void);
+cell read_line(char *line, cell size);
 
 #endif

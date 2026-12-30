@@ -7,7 +7,7 @@ move. This script gives every definition such an anchor, and fails if
 
 - a link in doc/ goes to something that does not exist (any more),
 - a source file is not mentioned in doc/, or
-- a word in words.asm or core.fs is missing from doc/words.html.
+- a word in src/forth/words/ or core.fs is missing from doc/words.html.
 
 It needs nothing but Python. Usage: make-docs.py, or just "make doc".
 """
@@ -28,8 +28,9 @@ OTHER_FILES = ("Makefile", "linker.ld")
 # ones, and some files are not part of the system.
 FORTH_ORDER = re.findall(r'incbin "(.*?)"',
                          (ROOT / "src/forth/core.asm").read_text())
-WORDS_ASM = "src/forth/words.asm"
-ALL_WORDS_DOCUMENTED = (WORDS_ASM, "src/forth/core.fs")
+WORDS_ASM = re.findall(r'%include "(.*?)"',
+                       (ROOT / "src/forth/words.asm").read_text())
+ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/core.fs")
 
 
 def anchor(name):
@@ -231,7 +232,7 @@ class Linker:
                     for name in getattr(source, attribute):
                         self.global_names.setdefault(name, path)
         self.before = {}
-        words = {w: WORDS_ASM for w in sources[WORDS_ASM].words}
+        words = {w: path for path in WORDS_ASM for w in sources[path].words}
         for path in FORTH_ORDER:
             self.before[path] = dict(words)
             words |= dict.fromkeys(sources[path].words, path)
@@ -252,7 +253,7 @@ class Linker:
         for i, (kind, text) in enumerate(parts):
             where = None
             if kind == "string" and (included := text.strip('"')) and \
-                    previous in ("#include", "incbin"):
+                    previous in ("#include", "%include", "incbin"):
                 for candidate in (included, "src/" + included):
                     if candidate in self.sources:
                         where = candidate, None

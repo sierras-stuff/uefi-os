@@ -1,0 +1,168 @@
+\ Graphical user interface.
+\
+\ A program is a word that draws its whole interface with the words below. RUN-UI
+\ calls it again and again. Nothing remembers the buttons between calls: BUTTON
+\ draws one and returns true if it was just clicked. See UI-DEMO at the end.
+\
+\ This file has frames, the mouse, and RUN-UI. The other files of this folder add
+\ widgets, text fields and windows.
+
+wordlist ui-words
+
+\ Colours
+
+$20303c value desktop-colour
+$e4e4e0 value window-colour
+$3c6e9c value title-colour
+$ffffff value title-text-colour
+$202020 value text-colour
+$707070 value edge-colour
+$ffffff value field-colour
+$cfcfca value button-colour
+$dfe9f2 value hover-colour
+$9fb8cc value pressed-colour
+$3c6e9c value accent-colour
+
+16 constant char-size
+: text-width ( length -- pixels ) char-size * ;
+
+\ The rectangle that drawing and mouse words work on, in screen coordinates
+
+0 value rx  0 value ry  0 value rw  0 value rh
+: rect!   ( x y width height -- ) to rh to rw to ry to rx ;
+: rect    ( -- x y width height ) rx ry rw rh ;
+: inside? ( x y -- flag ) ry - rh u< swap rx - rw u< and ;
+
+\ Widgets are placed relative to the origin, which WINDOW moves.
+
+0 value origin-x  0 value origin-y
+: place   ( x y width height -- ) rect!  origin-x +to rx  origin-y +to ry ;
+
+: frame   ( colour x y width height -- ) \ an outline
+  alone rect!
+  dup rx ry rw 1 box
+  dup rx ry rh + 1- rw 1 box
+  dup rx ry 1 rh box
+  rx rw + 1- ry 1 rh box ;
+
+variable line-x  variable line-y
+: line    ( colour x1 y1 x2 y2 -- )
+  alone 2swap line-y ! line-x !
+  line-y @ - swap line-x @ - swap        \ colour dx dy
+  2dup abs swap abs max                  \ colour dx dy steps
+  1 max
+  dup 1+ 0 do                            \ colour dx dy steps
+    3 pick
+    3 pick i * 2 pick / line-x @ +
+    3 pick i * 3 pick / line-y @ +
+    pixel
+  loop 2drop 2drop ;
+
+\ Windows can overlap, and only the one on top may react to the mouse. Which one
+\ that is follows from the previous frame: the last to be drawn there. 0 stands
+\ for the desktop.
+
+0 value current-window                   \ being drawn now
+0 value top-window                       \ under the mouse
+0 value top-so-far                       \ the same, for the frame being drawn
+0 value press-window                     \ under the mouse at the last press
+
+\ The mouse. PRESS-X and PRESS-Y are where the button last went down.
+
+0 value mouse-x  0 value mouse-y
+0 value press-x  0 value press-y
+false value mouse-down                   \ held down now
+false value mouse-pressed                \ went down since the last frame
+false value mouse-released               \ came up since the last frame
+0 value wheel                            \ turned since then; down is positive
+
+: read-mouse ( -- changed? )
+  mouse-wheel to wheel
+  mouse 1 and 0<>
+  dup mouse-down 0= and to mouse-pressed
+  dup 0= mouse-down and to mouse-released
+  to mouse-down
+  2dup mouse-y <> swap mouse-x <> or >r
+  to mouse-y to mouse-x
+  mouse-pressed if
+    mouse-x to press-x  mouse-y to press-y  top-window to press-window
+  then
+  r> mouse-pressed or mouse-released or wheel or ;
+
+\ Makes positions count from the corner of the screen again.
+: no-window ( -- )
+  0 to origin-x  0 to origin-y
+  0 to current-window  0 to top-window  0 to press-window ;
+
+\ Questions about the current rectangle
+
+: hover?   ( -- flag )
+  mouse-x mouse-y inside? current-window top-window = and ;
+: grabbed? ( -- flag )
+  press-x press-y inside? current-window press-window = and ;
+: held?    ( -- flag ) mouse-down grabbed? and ;
+: clicked? ( -- flag ) mouse-released grabbed? and hover? and ;
+
+\ Running an interface. UI-KEY is the key typed since the last frame, or 0.
+
+false value ui-running
+0 value ui-word
+0 value ui-key
+0 value frames-due
+0 value last-frame
+
+: close-ui ( -- ) false to ui-running ;
+false value closed                       \ the x of a window was clicked
+
+\ Other tasks get no turn in the middle of a frame.
+: draw-ui ( -- )
+  alone
+  0 to origin-x 0 to origin-y
+  0 to current-window  top-so-far to top-window  0 to top-so-far
+  desktop-colour 0 0 screen-width screen-height box
+  ui-word execute
+  closed if close-ui false to closed then
+  show ;
+
+\ Draws after every input, once more to show what the input changed, and ten
+\ times a second for interfaces that change by themselves. Esc closes it, except
+\ for the desktop.
+0 value desktop-word
+: read-input ( -- )
+  alone
+  key? if key else 0 then to ui-key
+  read-mouse ui-key or if 2 to frames-due then
+  uptime last-frame - 100 >= if frames-due 1 max to frames-due then
+  ui-key 27 = ui-word desktop-word <> and if close-ui then ;
+\ Does nothing while another task has the screen.
+: ui-step ( xt -- drawn? )
+  alone
+  ui-task @ this-task <> if drop false exit then
+  to ui-word  read-input
+  frames-due 0= if false exit then
+  -1 +to frames-due uptime to last-frame draw-ui true ;
+: ui-frame ( xt -- ) ui-step 0= if 1 ms then ;
+
+\ There is only one screen, and one set of these variables. The task of the
+\ desktop has them most of the time, and lends them to the first task when that
+\ runs an interface. UI-TASK says who has them now.
+: check-screen ( -- )
+  this-task first-task <> this-task ui-task @ <> and
+  abort" only the first task can do this; use open-window" ;
+
+: take-screen ( -- )
+  alone  this-task ui-task !
+  true canvas true to ui-running false to mouse-down 1 to frames-due ;
+
+\ An interface can call this again, so put everything back. After an error, the
+\ desktop takes the screen back itself.
+: run-ui ( xt -- )
+  check-screen
+  definition-changes @ >r  canvas? >r ui-running >r ui-word >r  ui-task @ >r
+  >r take-screen
+  begin ui-running while r@ ui-frame repeat
+  r> drop  r> ui-task !
+  r> to ui-word r> to ui-running 2 to frames-due
+  r> 0= if false capture false canvas page then
+  \ Whatever happened in there, the line that started it defined nothing.
+  r> definition-changes ! ;

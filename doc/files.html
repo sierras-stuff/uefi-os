@@ -67,7 +67,7 @@ again. See <a href="forth.html">The Forth interpreter</a> for how lines are chos
 <p>Two things protect your work. <code>save</code> refuses to replace a file that you did not load or save before, and a
 file that has changed since then (<a href="source/src/forth/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> warns once if there is something that is not
 saved (<a href="source/src/forth/editor.fs.html#may-stop%3F"><code>may-stop?</code></a>).</p>
-<p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/forth/words.asm.html#loading"><code>loading</code></a> keeps
+<p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/forth/words/tasks.asm.html#loading"><code>loading</code></a> keeps
 track of that.</p>
 </main>
 </body>

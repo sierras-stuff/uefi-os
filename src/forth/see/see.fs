@@ -1,0 +1,30 @@
+\ SEE, part 3: chooses how to show a word by its kind.
+
+: see-word ( xt -- ) \ leaves the result in SEE-TEXT
+  dup word-kind case
+    kind-built-in of see-code endof
+    kind-code     of see-code endof
+    kind-forth    of see-forth endof
+    kind-does     of see-does endof
+    kind-constant of clear-text
+      dup execute n>text out s"  constant " out dup word-name out
+      out-flags endof
+    kind-created  of clear-text
+      s" create " out dup word-name out
+      s"   \ Its data is at " out dup >body out-hex
+      s" . The first cell is " out >body @ n>text out endof
+    kind-wordlist of clear-text
+      s" wordlist " out word-name out endof
+    drop clear-text s" \ " out word-name out
+    s"  is written in C. See src/forth." out 0
+  endcase ;
+
+\ For FORGET, an address that stays here would count as a use of the word.
+: clear-addresses ( -- )
+  0 to seen  0 to items-start  0 to items-end  0 to at  0 to asked-end
+  0 to code-start  0 to code-end  0 to code-full-end ;
+
+: see ( "name" -- ) alone ' see-word clear-addresses cr see-text type cr ;
+
+public see-text see-word see
+forth

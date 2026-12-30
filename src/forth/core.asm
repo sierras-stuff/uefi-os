@@ -1,13 +1,23 @@
-; The parts of the Forth system that are written in Forth.
+; The parts of the Forth system that are written in Forth. A later file can use the
+; words of an earlier one. The files in a folder share a wordlist, which the first
+; one begins and the last one ends.
 section .rodata
 global core_start:data hidden
 global core_end:data hidden
 core_start:
     incbin "src/forth/core.fs"
-    incbin "src/forth/asm.fs"
-    incbin "src/forth/see.fs"
+    incbin "src/forth/assembler/code.fs"
+    incbin "src/forth/assembler/operands.fs"
+    incbin "src/forth/assembler/instructions.fs"
+    incbin "src/forth/assembler/assemble.fs"
+    incbin "src/forth/see/definitions.fs"
+    incbin "src/forth/see/machine-code.fs"
+    incbin "src/forth/see/see.fs"
     incbin "src/forth/files.fs"
-    incbin "src/forth/ui.fs"
+    incbin "src/forth/ui/interface.fs"
+    incbin "src/forth/ui/widgets.fs"
+    incbin "src/forth/ui/fields.fs"
+    incbin "src/forth/ui/windows.fs"
     incbin "src/forth/gui.fs"
     incbin "src/forth/editor.fs"
 core_end:

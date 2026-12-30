@@ -68,6 +68,8 @@ variable drawn  variable waiting  true waiting !
 \ wait: 1
 \ press: backspace
 T{ drawn @ 600 ms drawn @ <> -> true }T
+cr ." it still draws" cr
+\ until: it still draws
 
 \ With nothing to stop, the desktop stays as well.
 \ press: escape

@@ -5,10 +5,10 @@
  * other words, which execute() steps through. The address of a struct word is
  * what Forth calls an execution token.
  *
- * words.asm has execute() and nearly all of the built-in words. The parts that
- * they share are in C, with the few words that consist mostly of these:
- * dictionary.c, text.c, errors.c, task.c, and here the outer interpreter, which
- * reads the source text. The rest of the language is in core.fs. */
+ * words/ has execute() and nearly all of the built-in words, in assembly. The
+ * parts that they share are in the C files, with the few words that consist mostly
+ * of these. This one has the outer interpreter, which reads the source text. The
+ * rest of the language is in core.fs. */
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -24,7 +24,7 @@ enum { PROGRAM_PAGES = 256, LINE_SIZE = 256 };
 /* core.asm */
 extern const char core_start[], core_end[];
 
-const struct framebuffer *display;  /* for words.asm */
+const struct framebuffer *display;  /* for words/ */
 
 cell in_desktop;
 
@@ -188,7 +188,8 @@ void forth_start(const struct boot_info *info)
 {
     display = &info->fb;
     tasks_init();
-    dictionary_init();
+    code_init();
+    wordlists_init();
     program = require_pages(PROGRAM_PAGES);
 
     cpu_set_fault_handler(on_fault);

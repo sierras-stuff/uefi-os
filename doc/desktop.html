@@ -37,23 +37,23 @@ window, and the editor. Each has a <a href="forth.html">wordlist</a> inside that
 named here that are not in the <a href="words.html">reference</a> can only be used from in there.</p>
 
 <h2>Widgets</h2>
-<p><a href="source/src/forth/ui.fs.html"><code>src/forth/ui.fs</code></a> follows the idea of an <em>immediate mode</em> interface: there are no objects for buttons or
+<p>The folder <code>src/forth/ui/</code> has them. <a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a> follows the idea of an <em>immediate mode</em> interface: there are no objects for buttons or
 windows. A program is a word that draws everything, and it runs again whenever something may have changed.
 <a href="words.html#button"><code>button</code></a> draws a button, and at the same time answers whether it was just clicked. What is not drawn does not
 exist.</p>
 
 <h3>Frames</h3>
-<p><a href="words.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/forth/ui.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/forth/ui.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After
+<p><a href="words.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/forth/ui/interface.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After
 input, it draws twice: once to react, and once more to show what the reaction changed. It also draws ten times a
 second for things that change by themselves, such as a blinking cursor. Otherwise the processor sleeps.</p>
-<p><a href="source/src/forth/ui.fs.html#draw-ui"><code>draw-ui</code></a> draws on the canvas and then calls <a href="words.html#show"><code>show</code></a>, as described in <a href="display.html">Text and
+<p><a href="source/src/forth/ui/interface.fs.html#draw-ui"><code>draw-ui</code></a> draws on the canvas and then calls <a href="words.html#show"><code>show</code></a>, as described in <a href="display.html">Text and
 graphics</a>.</p>
 
 <h3>Mouse</h3>
-<p>Each widget sets the current rectangle with <a href="source/src/forth/ui.fs.html#place"><code>place</code></a>. The words <a href="source/src/forth/ui.fs.html#hover%3F"><code>hover?</code></a>, <a href="source/src/forth/ui.fs.html#held%3F"><code>held?</code></a> and <a href="source/src/forth/ui.fs.html#clicked%3F"><code>clicked?</code></a> answer
+<p>Each widget sets the current rectangle with <a href="source/src/forth/ui/interface.fs.html#place"><code>place</code></a>. The words <a href="source/src/forth/ui/interface.fs.html#hover%3F"><code>hover?</code></a>, <a href="source/src/forth/ui/interface.fs.html#held%3F"><code>held?</code></a> and <a href="source/src/forth/ui/interface.fs.html#clicked%3F"><code>clicked?</code></a> answer
 questions about it. A click counts if the button went down and came up in the same rectangle.</p>
 <p>Windows can overlap, and only the one on top may react. Which one that is follows from the frame before: it is the
-last one drawn under the mouse (<a href="source/src/forth/ui.fs.html#top-window"><code>top-window</code></a>).</p>
+last one drawn under the mouse (<a href="source/src/forth/ui/interface.fs.html#top-window"><code>top-window</code></a>).</p>
 
 <h3>Coordinates</h3>
 <p><a href="words.html#window"><code>window</code></a> moves the origin to its own corner. Widgets are placed relative to that, so a window can be moved without
@@ -81,7 +81,7 @@ only one job at a time.</li>
 (<a href="source/src/forth/gui.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it ends goes to the text field, so you can type ahead
 (<a href="source/src/forth/gui.fs.html#next-typed"><code>next-typed</code></a>).</li>
 <li><strong>The screen.</strong> A command can run an interface itself. Then <a href="words.html#run-ui"><code>run-ui</code></a> puts its task in
-<a href="words.html#ui-task"><code>ui-task</code></a>, and <a href="source/src/forth/ui.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until it is over. Each frame is drawn under
+<a href="words.html#ui-task"><code>ui-task</code></a>, and <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until it is over. Each frame is drawn under
 <a href="words.html#alone"><code>alone</code></a>, so the two never mix.</li>
 </ul>
 <h3>Errors</h3>

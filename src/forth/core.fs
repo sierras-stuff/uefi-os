@@ -1,4 +1,4 @@
-\ The part of the Forth system that is written in Forth. words.asm and
+\ The part of the Forth system that is written in Forth. words/ and
 \ the C files provide the rest. This file runs at startup.
 
 \ Control structures. A forward branch leaves the address of its target cell

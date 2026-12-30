@@ -17,7 +17,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - This folder is its own git repository, like every folder in `Learning/Claude`.
 - Commit each finished, tested step without asking. Do not push.
 - Update `doc/` in the same commit as the code. `make` finds broken links, source files
-  no page mentions, and words of `words.asm` and `core.fs` missing from `doc/words.html`.
+  no page mentions, and words of `src/forth/words/` and `core.fs` missing from `doc/words.html`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
 - `disk.img` holds the user's files. Never delete or overwrite it; tests use their own.
 - Comments and docs: short, plain English that says why.
@@ -26,8 +26,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
   ACPI, APIC, PCI; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
-- New `.c` and `.asm` files are built automatically. A new `.fs` file goes in
-  `src/forth/core.asm`; load order: core, asm, see, files, ui, gui, editor.
+- In `src/forth`, large parts have a folder: `words/` (built-in words), `assembler/`,
+  `see/`, `ui/`. Split a file when it has several topics, not because it is long.
+- New `.c` files, and `.asm` files directly in a folder of `src/`, are built
+  automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
+  `core.asm`; load order: core, assembler, see, files, ui, gui, editor.
 - Includes start from `src/`: `"memory/paging.h"`.
 
 ## Constraints
@@ -35,19 +38,19 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Kernel C is freestanding, without SSE or red zone, and `-Werror`.
 - Memory is mapped at its physical address and is never both writable and executable.
 - Forth registers: `rbp` data stack, `r12` return stack, `rbx` next cell. In
-  `words.asm`, use `CODE` for words, `INNER` if they use `rbx` or `r12`, and `CWORD`
+  `src/forth/words/`, use `CODE` for words, `INNER` if they use `rbx` or `r12`, and `CWORD`
   for words in C.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
-  offsets in `words.asm`.
+  offsets in `words/macros.asm`.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
 - Commands always run in the first task. The desktop is drawn by a task of its own, and
   gives it words to run (`job` in `gui.fs`).
-- The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file after core has its
-  own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
+- The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file or folder after core
+  has its own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
   files. Older words keep the old one.
 
