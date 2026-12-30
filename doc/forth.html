@@ -70,7 +70,7 @@ But words that are still used by others stay in memory and go on working. The re
 <p><a href="source/src/forth/forget.c.html"><code>src/forth/forget.c</code></a> finds out what is used, like a garbage collector:</p>
 <ol>
 <li><a href="source/src/forth/forget.c.html#search_lasting"><code>search_lasting</code></a> searches what is certainly in use for addresses of forgotten words: all
-wordlists that are left, with their machine code, and the stacks. That includes open windows, whose words the desktop
+wordlists that are left, with their machine code, and the stacks of all tasks. That includes open windows, whose words the desktop
 keeps in a list, and definitions that have yet to go on. <a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> puts the place to return to on the return
 stack for this. On the kernel stack, only machine code to return to counts.</li>
 <li><a href="source/src/forth/forget.c.html#search_found"><code>search_found</code></a> does the same with each word it finds, until there are no new ones. Words that only
@@ -124,7 +124,7 @@ be a number, which goes on the stack.</p>
 <p>C functions preserve the first three. While C runs, they are also in
 <a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, with everything else that belongs to one thread of work: its
 stacks, <code>catch</code>es, source text, current wordlist, <code>base</code>, and the definition it has begun.
-The variable <a href="source/src/forth/forth.c.html#task"><code>task</code></a> points to the one that is running.</p>
+The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> points to the one that is running.</p>
 
 <h2>What is written in what</h2>
 <ul>
@@ -132,7 +132,7 @@ The variable <a href="source/src/forth/forth.c.html#task"><code>task</code></a> 
 dictionary entries when the kernel is built.</li>
 <li>C, for the parts that these words share, and the few words that consist mostly of them, such as
 <a href="source/src/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/errors.c.html#w_catch"><code>catch</code></a>: <a href="source/src/forth/dictionary.c.html"><code>src/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and
-converts numbers, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
+converts numbers, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, <a href="source/src/forth/task.c.html"><code>src/forth/task.c</code></a> switches between tasks, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
 interpreter and the prompt. They share <a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of
 the kernel sees.</li>
 <li><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a>: control structures, output, and simple words made of others. It is interpreted at
@@ -140,21 +140,36 @@ every start, so words you add there are part of the OS.</li>
 </ul>
 
 <h2>Errors</h2>
-<p>Both stacks lie between unmapped pages (<a href="source/src/forth/forth.c.html#new_stack"><code>new_stack</code></a>). Using a missing item causes a page fault, and
+<p>Both stacks lie between unmapped pages (<a href="source/src/forth/task.c.html#make_stack"><code>make_stack</code></a>). Using a missing item causes a page fault, and
 <a href="source/src/forth/errors.c.html#on_fault"><code>on_fault</code></a> tells from the address that it was a stack underflow. This costs the words nothing, but each has to
 read even an item that it only drops.</p>
 <p>All errors end in <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
 <a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>
-goes back to the desktop or to the prompt. The current wordlist is again what it was before.</p>
+goes back to the desktop or to the prompt. The current wordlist is again what it was before.
+In any task but the first, <a href="source/src/forth/task.c.html#end_task"><code>end_task</code></a> ends the task instead.</p>
+
+<h2 id="tasks">Tasks</h2>
+<p><a href="source/src/forth/task.c.html#w_start_task"><code>start-task</code></a> allocates a <a href="source/src/forth/internal.h.html#task"><code>struct task</code></a> together with two Forth stacks and a kernel
+stack, which C functions and machine code need. The first task is there from the start and has the prompt or the
+desktop. All tasks form a ring, in the order of their turns.</p>
+<p><a href="source/src/forth/task.c.html#w_pause"><code>pause</code></a> goes on with the next task in the ring. <a href="source/src/cpu/entry.asm.html#switch_stack"><code>switch_stack</code></a> saves the registers
+that C functions preserve on the old kernel stack, and takes those of the other task from the new one. So for each
+task, <code>pause</code> looks like a word that took some time. As nothing else switches, a task is never
+interrupted in the middle of something, and most of the system does not need to know about tasks.</p>
+<p>A definition is the exception, because a task can pause in the middle of one. Until it is finished, no other
+task can add words to that wordlist (<a href="source/src/forth/dictionary.c.html#check_not_defined_in"><code>check_not_defined_in</code></a>), <code>forget</code> anything, or use the
+assembler if that is in use.</p>
+<p>A task that ends still needs its kernel stack to switch to the next one, so that one frees its memory
+(<a href="source/src/forth/task.c.html#free_ended"><code>free_ended</code></a>).</p>
 
 <h2>Remembering the program</h2>
 <p><a href="source/src/forth/forth.c.html#interpret_line"><code>interpret_line</code></a> runs a line that was typed. If the dictionary has changed afterwards
-(<a href="source/src/forth/dictionary.c.html#definition_changes"><code>definition_changes</code></a> counts that, and entering another wordlist), the line defined something and is added to the program that
+(<a href="source/src/forth/internal.h.html#task"><code>definition_changes</code></a> counts that, and entering another wordlist), the line defined something and is added to the program that
 <a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
 
 <h2>Sizes</h2>
-<p>Each stack has room for 2048 numbers, the outermost wordlist has 16 MiB and each other one 1 MiB. The program and
-the area for machine code have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/dictionary.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
+<p>Each stack has room for 2048 numbers, the kernel stack of a task has 64 KiB, the outermost wordlist has 16 MiB and each other one 1 MiB. The program and
+the area for machine code have 1 MiB each. They are set by <a href="source/src/forth/task.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/dictionary.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
 </main>
 </body>
 </html>

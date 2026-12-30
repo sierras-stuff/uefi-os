@@ -44,6 +44,7 @@ TASK_BASE       equ 56
 TASK_COMPILING  equ 64
 TASK_LIST       equ 72
 TASK_ERROR_PLACE equ 80
+TASK_CHANGES    equ 88
 
 ; Offsets in struct framebuffer, boot.h
 FB_WIDTH        equ 8
@@ -75,7 +76,7 @@ __?SECT?__
 section .text
 
 ; State of the interpreter, see internal.h
-EXTERN task, definition_changes, display
+EXTERN task, display
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in the C files of this folder
@@ -739,6 +740,14 @@ CODE "word-exists?", word_exists        ; xt -- flag
     ret
 END_CODE
 
+; ---- Tasks
+
+CWORD "start-task", w_start_task
+CWORD "pause", w_pause
+CWORD "stop-task", w_stop_task
+CWORD "tasks", w_tasks
+VALUE "this-task", this_task, task
+
 ; ---- Compiling
 
 CWORD ":", w_colon
@@ -872,7 +881,8 @@ CODE %1, %2
     mov rax, [rax + TASK_LIST]
     mov rax, [rax + WORDLIST_LATEST]
     or dword [rax + WORD_FLAGS], %3
-    inc qword [definition_changes]
+    mov rax, [task]
+    inc qword [rax + TASK_CHANGES]
     ret
 END_CODE
 %endmacro
@@ -1224,7 +1234,7 @@ CODE "abort", abort
 END_CODE
 
 TASK_VALUE "error-place", error_place, TASK_ERROR_PLACE
-ADDRESS "definition-changes", definition_changes, definition_changes
+TASK_ADDRESS "definition-changes", definition_changes, TASK_CHANGES
 
 CODE "scan", scan               ; text length char -- text length
     dpop rax

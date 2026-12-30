@@ -31,6 +31,27 @@ restart_stack:
     call rdi
     ud2
 
+; void switch_stack(uint64_t **old, uint64_t *new)
+; Goes on where the new stack was left. Returns when something switches back. C
+; functions expect only these registers to survive a call.
+global switch_stack:function hidden
+switch_stack:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov [rdi], rsp
+    mov rsp, rsi
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+
 ; void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
 ;               uint16_t tss)
 global load_gdt:function hidden

@@ -19,16 +19,22 @@ static cell thrown;
 
 enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
 
-/* Returns to the innermost CATCH, or to the prompt if there is none. */
+/* Returns to the innermost CATCH. If there is none, the first task goes back to
+ * the prompt, and any other one ends. */
 _Noreturn void throw(cell code)
 {
-    forget_unfinished_definition();
-    program_length = program_finished;
+    forget_unfinished_definition(task);
+    if (task == &main_task)     /* Others do not add to the program. */
+        program_length = program_finished;
     input_interrupted = false;
     cpu_set_fault_handler(on_fault);
 
-    if (!task->catcher)
-        restart_stack(restart);
+    if (!task->catcher) {
+        if (task == &main_task)
+            restart_stack(restart);
+        kprintf("the task has ended\n");
+        end_task();
+    }
     thrown = code;
     __builtin_longjmp(task->catcher->context, 1);
 }
@@ -136,9 +142,13 @@ WORD(w_error_about)
 
 void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new)
 {
-    for (struct catcher *c = task->catcher; c; c = c->previous)
-        if (c->wordlist == old)
-            c->wordlist = new;
+    struct task *t = task;
+
+    do {
+        for (struct catcher *c = t->catcher; c; c = c->previous)
+            if (c->wordlist == old)
+                c->wordlist = new;
+    } while ((t = t->next) != task);
 }
 
 /* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
@@ -149,7 +159,7 @@ WORD(w_catch)
         .previous = task->catcher,
         .sp = task->sp, .rp = task->rp, .ip = task->ip,
         .source = task->source, .wordlist = task->current_list,
-        .definition_changes = definition_changes,
+        .definition_changes = task->definition_changes,
     };
 
     if (__builtin_setjmp(new.context) == 0) {
@@ -167,7 +177,7 @@ WORD(w_catch)
         task->sp = self->sp;
         task->rp = self->rp;
         task->ip = self->ip;
-        definition_changes = self->definition_changes;
+        task->definition_changes = self->definition_changes;
         task->source = self->source;
         task->current_list = self->wordlist;
         push(thrown);

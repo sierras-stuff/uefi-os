@@ -24,6 +24,14 @@ _Noreturn void cpu_reset(void);
  * return. */
 _Noreturn void restart_stack(void (*function)(void));
 
+/* entry.asm. Stores the stack pointer in *old and goes on with a stack that was
+ * left in the same way. */
+void switch_stack(uint64_t **old, uint64_t *new);
+
+/* Says which page is below the kernel stack in use, to tell a stack overflow
+ * from other page faults. */
+void cpu_set_stack_guard(const void *page);
+
 struct fault {
     const char *name;
     bool is_page_fault;

@@ -40,6 +40,7 @@
 <li><a href="#memory-words">Memory</a></li>
 <li><a href="#defining-words-words">Defining words</a></li>
 <li><a href="#wordlists-words">Wordlists</a></li>
+<li><a href="#tasks-words">Tasks</a></li>
 <li><a href="#control-structures-words">Control structures</a></li>
 <li><a href="#text-and-numbers-words">Text and numbers</a></li>
 <li><a href="#errors-words">Errors</a></li>
@@ -183,6 +184,16 @@
 <tr id="public"><td><a href="source/src/forth/words.asm.html#public"><code>public</code></a></td><td><code>"names" --</code></td><td>The same, but to the outermost list</td></tr>
 <tr id="forget"><td><a href="source/src/forth/words.asm.html#forget"><code>forget</code></a></td><td><code>"name" --</code></td><td>Remove a wordlist and the lists in it. Words that others still use go on working, but cannot be found any more</td></tr>
 <tr id="wordlists"><td><a href="source/src/forth/words.asm.html#wordlists"><code>wordlists</code></a></td><td><code>--</code></td><td>Show the tree, how much memory each list uses, and forgotten words that are still in use</td></tr>
+</table>
+<h2 id="tasks-words">Tasks</h2>
+<p><a href="using.html#tasks">Using the OS</a> shows an example, and <a href="forth.html#tasks">Forth</a> explains how they work.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="start-task"><td><a href="source/src/forth/words.asm.html#start-task"><code>start-task</code></a></td><td><code>xt -- task</code></td><td>Make a task that runs a word and then ends. It starts at the next <code>pause</code></td></tr>
+<tr id="pause"><td><a href="source/src/forth/words.asm.html#pause"><code>pause</code></a></td><td><code>--</code></td><td>Give each other task a turn</td></tr>
+<tr id="stop-task"><td><a href="source/src/forth/words.asm.html#stop-task"><code>stop-task</code></a></td><td><code>task --</code></td><td>End a task, which can be the one that is running, but not the first</td></tr>
+<tr id="tasks"><td><a href="source/src/forth/words.asm.html#tasks"><code>tasks</code></a></td><td><code>--</code></td><td>Show all tasks</td></tr>
+<tr id="this-task"><td><a href="source/src/forth/words.asm.html#this-task"><code>this-task</code></a></td><td><code>-- task</code></td><td>The one that is running</td></tr>
 </table>
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>

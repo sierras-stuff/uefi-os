@@ -38,7 +38,7 @@ struct idt_entry {
 };
 
 /* entry.asm */
-extern const uint8_t stack_guard[4096];
+extern const uint8_t stack_guard[];
 extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
@@ -46,6 +46,7 @@ void interrupt_dispatch(struct interrupt_frame *frame);
 
 static void (*handlers[VECTOR_COUNT])(void);
 static void (*fault_handler)(const struct fault *);
+static const uint8_t *current_guard = stack_guard;
 static struct {
     uint64_t start, size;
     const volatile bool *stop;
@@ -127,6 +128,11 @@ void cpu_set_fault_handler(void (*handler)(const struct fault *))
     fault_handler = handler;
 }
 
+void cpu_set_stack_guard(const void *page)
+{
+    current_guard = page;
+}
+
 void cpu_set_stoppable_code(const void *start, uint64_t size,
                             const volatile bool *stop)
 {
@@ -194,7 +200,7 @@ static void stop_code(struct interrupt_frame *f)
 static bool is_stack_overflow(const struct interrupt_frame *f, uint64_t address)
 {
     return f->vector == VECTOR_PAGE_FAULT &&
-           address - (uint64_t)stack_guard < sizeof(stack_guard);
+           address - (uint64_t)current_guard < 4096;
 }
 
 /* Recovers from an exception with the fault handler, if possible. */

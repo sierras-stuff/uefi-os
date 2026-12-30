@@ -3,9 +3,9 @@
  * No name of a forgotten list can be found any more, so nothing new can use its
  * words. What was defined before may still call them, though. So, as in garbage
  * collection, we search for addresses, starting with everything that is
- * certainly in use: the wordlists that are left, and the stacks. A forgotten word
- * whose address turns up is in use, and what it contains is searched as well.
- * The memory of all others is freed, in whole pages.
+ * certainly in use: the wordlists that are left, and the stacks of all tasks. A
+ * forgotten word whose address turns up is in use, and what it contains is
+ * searched as well. The memory of all others is freed, in whole pages.
  *
  * Nothing tells whether a number is an address. If it could be one, it counts,
  * so sometimes a word is kept without need, but none is freed that is in use.
@@ -15,10 +15,6 @@
 #include "cpu/cpu.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
-
-/* entry.asm */
-#define STACK_SYMBOL extern __attribute__((visibility("hidden")))
-STACK_SYMBOL const uint8_t stack_guard[], stack_top[];
 
 /* Addresses in data and in machine code can be anywhere, not only at multiples
  * of their size. */
@@ -131,26 +127,36 @@ static void search_code(const struct word *w)
     }
 }
 
-/* Everything that is in use for certain. Returns false if we do not know.
+/* What one task uses. Returns false if we do not know.
  *
  * The return stack has the definitions that have yet to go on, and the texts that
  * are being interpreted. The kernel stack is full of old addresses that mean
  * nothing, so there we only look for machine code to return to. */
-static bool search_lasting(void)
+static bool search_task(const struct task *t, const uint8_t *stack)
 {
-    const uint8_t *stack = __builtin_frame_address(0);
-
     /* Machine code of the user may have moved to a stack of its own. */
-    if (stack < stack_guard || stack >= stack_top)
+    if (stack < t->stack_guard || stack >= t->stack_top)
         return false;
-    for (; stack + sizeof(uint64_t) <= stack_top; stack++)
+    for (; stack + sizeof(uint64_t) <= t->stack_top; stack++)
         check_code_address(*(const any_u64 *)stack);
 
-    search_cells(task->sp, task->stack_base);
-    search_cells(task->rp, task->return_base);
-    check_address((uint64_t)task->ip, false);
-    check_address((uint64_t)task->source.text, false);
-    check_address((uint64_t)task->error_place, false);
+    search_cells(t->sp, t->stack_base);
+    search_cells(t->rp, t->return_base);
+    check_address((uint64_t)t->ip, false);
+    check_address((uint64_t)t->source.text, false);
+    check_address((uint64_t)t->error_place, false);
+    check_address((uint64_t)t->word, false);
+    return true;
+}
+
+/* Everything that is in use for certain. Returns false if we do not know. */
+static bool search_lasting(void)
+{
+    if (!search_task(task, __builtin_frame_address(0)))
+        return false;
+    for (const struct task *t = task->next; t != task; t = t->next)
+        if (!search_task(t, (const uint8_t *)t->kernel_sp))
+            return false;
 
     for (struct wordlist *l = NULL; (l = next_wordlist(l));) {
         if (!is_inside(l, &root_list))
@@ -303,8 +309,8 @@ static void detach(struct wordlist *list)
     }
 
     catch_replace_wordlist(list, &root_list);
-    if (task->line_wordlist == list)
-        task->line_wordlist = &root_list;
+    if (main_task.line_wordlist == list)    /* The only one with a prompt */
+        main_task.line_wordlist = &root_list;
     list->name->body[0] = 0;    /* Definitions may still have this word. */
     list->name = NULL;
     list->parent = list->first_child = NULL;
@@ -323,6 +329,13 @@ WORD(w_forget)
     struct wordlist *branch = (struct wordlist *)entry->body[0];
     if (is_inside(task->current_list, branch))
         fail_name(entry->name, entry->length, "is in use; leave it first");
+    for (const struct task *t = task->next; t != task; t = t->next) {
+        if (is_inside(t->current_list, branch))
+            fail_name(entry->name, entry->length, "is in use by another task");
+        /* Taking words out of lists could change the one before it. */
+        if (t->defining)
+            fail("another task is defining a word");
+    }
 
     unlink_word(entry);
     entry->previous = NULL;     /* It still is in memory that is searched. */
@@ -333,5 +346,5 @@ WORD(w_forget)
     *link = branch->next_sibling;
     detach(branch);
     free_forgotten();
-    definition_changes++;
+    task->definition_changes++;
 }

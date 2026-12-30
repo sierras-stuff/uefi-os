@@ -686,6 +686,102 @@ T{ busy-code -> 4 }T
 inside
 \ expect: error: inside is not defined
 
+\ Tasks take turns when they ask for it. Each has its own stacks and state.
+create turns 20 allot  variable turn#
+: turn ( char -- ) turns turn# @ + c! 1 turn# +! ;
+: turns? ( text length -- flag ) turns turn# @ text= 0 turn# ! ;
+: pinger 3 0 do 'a' turn pause loop ;
+: ponger 3 0 do 'b' turn pause loop ;
+' pinger start-task drop ' pinger start-task drop  \ This only warms up the page tables.
+: rounds 0 do pause loop ; 9 rounds 0 turn# !
+\ Free what the tests above have left, so that it does not happen later.
+wordlist empty end-wordlist forget empty
+pages-free constant pages-without
+T{ ' pinger start-task ' ponger start-task = pages-free pages-without < -> false true }T
+T{ 5 6 9 rounds s" ababab" turns? pages-free pages-without = -> 5 6 true true }T
+variable seen
+: own-state depth base @ state @ source nip 16 base ! 1 2 3 pause 2drop drop base @ + + + + seen ! ;
+' own-state start-task drop
+T{ 7 8 pause base @ pause seen @ -> 7 8 10 26 }T
+\ CATCH in one task does not end another, nor get its errors.
+: thrower 5 throw ;
+: slow-thrower pause 6 throw ;
+: catcher ['] slow-thrower catch seen ! ;
+: catch-both ['] catcher start-task drop pause ['] thrower catch 4 rounds seen @ ;
+T{ catch-both -> 5 6 }T
+\ An error ends only the task that it happens in. The rest of the line goes on.
+: missing-item drop ;
+: run-all start-task drop 4 rounds ;
+: ending ( xt -- n ) run-all pages-free pages-without = ;
+T{ ' missing-item ending -> true }T
+\ expect: error: stack underflow
+\ expect: the task has ended
+: fills-stack begin 1 again ;
+T{ ' fills-stack ending -> true }T
+\ expect: error: stack overflow
+: fills-return recurse 1 ;
+T{ ' fills-return ending -> true }T
+\ expect: error: return stack overflow
+: fills-kernel s" fills-kernel" evaluate ;
+T{ ' fills-kernel ending -> true }T
+\ expect: error: kernel stack overflow
+T{ ' thrower ending -> true }T
+\ expect: error: nothing caught 5
+\ A task keeps running when the first one makes a mistake.
+' pinger start-task drop pause nonsense9
+\ expect: error: nonsense9 is not defined
+T{ 5 rounds s" aaa" turns? -> true }T
+\ Machine code can pause, too.
+code pausing call pause call pause ret end-code
+: after-code pausing 'c' turn ;
+' after-code start-task drop
+T{ pause pause turn# @ pause s" c" turns? -> 0 true }T
+\ Stopping tasks
+: endless-task begin pause again ;
+T{ ' endless-task start-task dup pause stop-task 3 rounds pages-free pages-without = nip -> true }T
+: stops-itself this-task stop-task 'x' turn ;
+T{ ' stops-itself ending turn# @ -> true 0 }T
+: stop-main [ this-task ] literal stop-task ; stop-main
+\ expect: error: the first task cannot be stopped
+5 stop-task
+\ expect: error: there is no such task
+' endless-task start-task constant spinner pause
+tasks
+spinner stop-task
+\ Each task can work in a wordlist of its own, and define words there.
+: half-word s" wordlist apart : half 4 " evaluate pause s" ; : whole half ; export whole" evaluate pause ;
+' half-word start-task drop pause
+T{ : between 3 ; between -> 3 }T
+apart create in-the-way
+\ expect: error: another task is defining a word in this wordlist
+forget apart
+\ expect: error: apart is in use by another task
+wordlist other-list end-wordlist
+forget other-list
+\ expect: error: another task is defining a word
+pause
+T{ whole pause -> 4 }T
+half
+\ expect: error: half is not defined
+forget other-list
+forget apart
+\ A task that is stopped in a definition leaves nothing of it.
+: half-word2 s" : partial 4 " evaluate pause ;
+T{ here ' half-word2 start-task pause stop-task here = -> true }T
+partial
+\ expect: error: partial is not defined
+\ Words that a task still needs are not freed.
+wordlist needed
+: helper 'n' turn ;
+: needs-helper pause helper pause helper ;
+end-wordlist
+needed ' needs-helper forth start-task drop pause
+T{ pages-free forget needed pages-free swap - 200 > -> true }T
+overwrite
+T{ 3 rounds s" nn" turns? -> true }T
+wordlist empty end-wordlist forget empty
+T{ pages-free pages-without = -> true }T
+
 \ Mistakes must be reported and must leave a working prompt.
 drop
 \ expect: error: stack underflow

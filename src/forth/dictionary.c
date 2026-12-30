@@ -30,8 +30,6 @@ static uint8_t *code_area;
 static struct wordlist *block_owner[CODE_BLOCKS];
 static bool code_area_open;     /* Writable, so nothing in it can run. */
 
-ucell definition_changes;
-
 /* Memory is never both writable and executable, so this switches the area for
  * machine code between the two. */
 static void open_code_area(bool open)
@@ -40,16 +38,26 @@ static void open_code_area(bool open)
     code_area_open = open;
 }
 
+/* A definition has to stay in one piece, and if it fails, the list goes back to
+ * what it was before. So meanwhile no other task can change the list. */
+static void check_not_defined_in(const struct wordlist *list)
+{
+    for (const struct task *t = task->next; t != task; t = t->next)
+        if (t->defining && t->current_list == list)
+            fail("another task is defining a word in this wordlist");
+}
+
 void allot(cell size)
 {
     struct wordlist *list = task->current_list;
 
+    check_not_defined_in(list);
     if (size > list->end - list->here)
         fail("dictionary full");
     if (size < list->start - list->here)
         fail("cannot release that much");
     list->here += size;
-    definition_changes++;
+    task->definition_changes++;
 }
 
 void align_here(void)
@@ -113,18 +121,18 @@ struct word *find(const char *name, cell length)
     return NULL;
 }
 
-void forget_unfinished_definition(void)
+void forget_unfinished_definition(struct task *t)
 {
     /* An error while copying machine code must not disable all of it. */
     if (code_area_open)
         open_code_area(false);
-    if (task->defining) {
-        task->current_list->latest = task->latest_before;
-        task->current_list->here = task->here_before;
+    if (t->defining) {
+        t->current_list->latest = t->latest_before;
+        t->current_list->here = t->here_before;
     }
-    task->defining = false;
-    task->compiling = false;
-    task->assembler = NULL;
+    t->defining = false;
+    t->compiling = false;
+    t->assembler = NULL;
 }
 
 void check_not_defining(void)
@@ -222,6 +230,10 @@ void free_code_blocks(const struct wordlist *list)
 WORD(w_start_code)
 {
     check_not_defining();
+    /* The assembler has only one buffer. */
+    for (const struct task *t = task->next; t != task; t = t->next)
+        if (t->assembler)
+            fail("another task is using the assembler");
     find_code_room();
     begin_definition(run_user);
     task->assembler = (struct word *)pop();
@@ -302,7 +314,7 @@ void enter_wordlist(struct wordlist *list)
     if (!is_inside_existing(list))
         fail("this wordlist has been forgotten");
     task->current_list = list;
-    definition_changes++;       /* The program needs this line, too. */
+    task->definition_changes++; /* The program needs this line, too. */
 }
 
 /* Defines the word that enters a list. */
@@ -386,6 +398,8 @@ static void move_words(struct wordlist *to)
     const char *at = parse('\n', &length), *end = at + length;
 
     check_not_defining();
+    check_not_defined_in(task->current_list);
+    check_not_defined_in(to);
     for (;;) {
         while (at < end && (unsigned char)*at <= ' ')
             at++;
@@ -401,7 +415,7 @@ static void move_words(struct wordlist *to)
         unlink_word(w);
         w->previous = to->latest;
         to->latest = w;
-        definition_changes++;
+        task->definition_changes++;
     }
 }
 

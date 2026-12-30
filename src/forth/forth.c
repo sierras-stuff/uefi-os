@@ -7,8 +7,8 @@
  *
  * words.asm has execute() and nearly all of the built-in words. The parts that
  * they share are in C, with the few words that consist mostly of these:
- * dictionary.c, text.c, errors.c, and here the outer interpreter, which reads
- * the source text. The rest of the language is in core.fs. */
+ * dictionary.c, text.c, errors.c, task.c, and here the outer interpreter, which
+ * reads the source text. The rest of the language is in core.fs. */
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -19,15 +19,12 @@
 #include "memory/memory.h"
 #include "memory/paging.h"
 
-enum { STACK_PAGES = 4, PROGRAM_PAGES = 256, LINE_SIZE = 256 };
+enum { PROGRAM_PAGES = 256, LINE_SIZE = 256 };
 
 /* core.asm */
 extern const char core_start[], core_end[];
 
 const struct framebuffer *display;  /* for words.asm */
-
-static struct task main_task = { .base = 10, .current_list = &root_list };
-struct task *task = &main_task;
 
 cell in_desktop;
 
@@ -99,21 +96,21 @@ void add_to_program(const char *text, cell length)
 /* Runs a line from a prompt, and adds it to the program if it belongs there. */
 static void interpret_line(const char *line, cell length)
 {
-    ucell changes_before = definition_changes;
+    ucell changes_before = task->definition_changes;
     bool was_compiling = task->compiling;
 
     line_is_in_program = false;
     evaluate(line, length);
 
     if (!line_is_in_program && (was_compiling || task->compiling ||
-                                definition_changes != changes_before)) {
+                                task->definition_changes != changes_before)) {
         add_to_program(line, length);
         add_to_program("\n", 1);
     }
     if (!task->compiling)
         program_finished = program_length;
     /* The line may itself have been run by one that did not define anything. */
-    definition_changes = changes_before;
+    task->definition_changes = changes_before;
     line_is_in_program = true;
 }
 
@@ -175,28 +172,11 @@ void *require_pages(cell count)
     return pages;
 }
 
-static cell *new_stack(void)
-{
-    uint8_t *pages = require_pages(STACK_PAGES + 2);
-
-    unmap_page(pages);
-    unmap_page(pages + (STACK_PAGES + 1) * PAGE_SIZE);
-    return (cell *)(pages + PAGE_SIZE);
-}
-
 void forth_start(const struct boot_info *info)
 {
     display = &info->fb;
-
-    task->stack_limit = new_stack();
-    task->stack_base = task->stack_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
-    task->return_limit = new_stack();
-    task->return_base = task->return_limit + STACK_PAGES * PAGE_SIZE / sizeof(cell);
-    task->sp = task->stack_base;
-    task->rp = task->return_base;
-
+    tasks_init();
     dictionary_init();
-
     program = require_pages(PROGRAM_PAGES);
 
     cpu_set_fault_handler(on_fault);

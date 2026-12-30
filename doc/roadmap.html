@@ -37,28 +37,23 @@
 <p>Today the desktop waits while a command runs, and shows its output only at the end. Then
 output would appear as it is printed, windows could be moved meanwhile, and a command that waits
 for a key would show its question.</p>
-<p>For this, a command has to run as a <strong>task</strong> of its own. Each task needs its own
-kernel stack, two Forth stacks, list of <a href="words.html#catch"><code>catch</code></a>es, and
-place in the source text. Two parts are done. All of this except the kernel stack is in
-<a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, of which there is only one so far. And words are in a tree of
-<a href="forth.html">wordlists</a>. Each task can have a current one of its own, and a program that ends can be removed
-with all its words.</p>
+<p>For this, a command has to run as a <a href="forth.html#tasks">task</a> of its own. Tasks exist, but they only switch
+when one of them uses <a href="words.html#pause"><code>pause</code></a>. Each can have a wordlist of its own, and a program that ends can be
+removed with all its words.</p>
 <ul>
 <li><strong>When to switch.</strong> Only between two words of a definition, where
 <a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> already looks for Ctrl-C, and while <a href="words.html#key"><code>key</code></a> or <a href="words.html#ms"><code>ms</code></a>
-waits. Then a task is never interrupted in the middle of a built-in word, and the dictionary and
-the drivers need no locks.</li>
-<li><strong>What is hard.</strong> Deciding which task gets the keys and Ctrl-C. Recovering from
-an error in one task without ending the other, since <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a> and
-<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a> know only one stack. Two tasks that define words at the same time,
-which can only be allowed in different wordlists.</li>
+waits. Then a task is never interrupted in the middle of a built-in word, and the drivers need no
+locks.</li>
+<li><strong>What is hard.</strong> Deciding which task gets the keys and Ctrl-C, which now stops the one
+that happens to run. Words in Forth that share variables, such as those of the desktop and of the files, would
+have to finish what they do before another task gets its turn.</li>
 <li><strong>What stays.</strong> A loop in machine code would still stop the desktop, until Ctrl-C.</li>
 </ul>
 <p>Steps that can each be tested:</p>
 <ol>
-<li>Create tasks and switch between them on request, from the text prompt.</li>
 <li>Switch by itself between words, and while waiting.</li>
-<li>Handle errors and Ctrl-C for each task.</li>
+<li>Decide for each key and for Ctrl-C which task it is for.</li>
 <li>Run the commands of the Forth window in a task.</li>
 </ol>
 

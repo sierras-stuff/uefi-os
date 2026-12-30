@@ -80,7 +80,7 @@ extern const uint8_t run_definition[], run_constant[], run_created[],
 extern struct word word_exit, word_literal_run, word_string_run;
 extern struct word *const last_built_in;
 
-/* ---- forth.c: the interpreter, and its state */
+/* ---- The state of the interpreter, and forth.c */
 
 /* The text being interpreted */
 struct source_text {
@@ -102,6 +102,7 @@ struct task {
     cell compiling;             /* STATE */
     struct wordlist *current_list;  /* New words go here. */
     const char *error_place;    /* Where in the source the last error was. */
+    ucell definition_changes;   /* Counts what it changed in the dictionary. */
 
     cell *stack_limit, *return_base, *return_limit;
     struct catcher *catcher;    /* The innermost CATCH, see errors.c */
@@ -113,8 +114,14 @@ struct task {
     struct word *latest_before;
     uint8_t *here_before;
     cell *sp_before;
+
+    struct word *word;          /* What it was started with */
+    uint8_t *stack_guard, *stack_top;   /* The kernel stack */
+    uint64_t *kernel_sp;        /* While it is not running */
+    struct task *next;          /* They form a ring. */
 };
 extern struct task *task;       /* The one that is running */
+extern struct task main_task;   /* The one with the prompt or the desktop */
 
 /* words.asm uses these. */
 _Static_assert(offsetof(struct task, sp) == 0, "layout");
@@ -126,6 +133,7 @@ _Static_assert(offsetof(struct task, base) == 56, "layout");
 _Static_assert(offsetof(struct task, compiling) == 64, "layout");
 _Static_assert(offsetof(struct task, current_list) == 72, "layout");
 _Static_assert(offsetof(struct task, error_place) == 80, "layout");
+_Static_assert(offsetof(struct task, definition_changes) == 88, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
@@ -159,7 +167,8 @@ _Noreturn void restart(void);
 
 /* ---- errors.c */
 
-/* Returns to the innermost CATCH, or to the prompt if there is none. */
+/* Returns to the innermost CATCH. If there is none, the first task goes back to
+ * the prompt, and any other one ends. */
 _Noreturn void throw(cell code);
 
 /* These report an error, and throw. */
@@ -174,8 +183,6 @@ void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new);
 _Noreturn void on_fault(const struct fault *fault);
 
 /* ---- dictionary.c */
-
-extern ucell definition_changes;    /* Counts additions to the dictionary. */
 
 void dictionary_init(void);
 void allot(cell size);
@@ -201,7 +208,12 @@ void free_code_blocks(const struct wordlist *list);
 struct wordlist *next_wordlist(const struct wordlist *list);
 bool word_exists(const struct word *w);
 struct word *find(const char *name, cell length);
-void forget_unfinished_definition(void);
+void forget_unfinished_definition(struct task *t);
+
+/* ---- task.c */
+
+void tasks_init(void);
+_Noreturn void end_task(void);  /* Ends the one that is running. */
 
 /* ---- forget.c */
 
