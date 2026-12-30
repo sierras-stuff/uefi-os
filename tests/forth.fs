@@ -519,7 +519,7 @@ see bl
 : see10 case bl of 1 endof 2 swap endcase ;  see see10
 \ expect: : see10 case bl of 1 endof 2 swap endcase ;
 see catch
-\ expect: \ catch is written in C. See src/forth/forth.c.
+\ expect: \ catch is written in C. See src/forth.
 see not-a-word
 \ expect: error: not-a-word is not defined
 

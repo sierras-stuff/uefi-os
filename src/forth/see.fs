@@ -22,7 +22,7 @@ create see-buffer max-see allot
 : column ( -- n ) see-length last-line - ;
 : out-spaces ( n -- ) 0 max 0 ?do bl out-char loop ;
 
-\ ---- Words. See struct word in forth.c.
+\ ---- Words. See struct word in internal.h.
 
 : word-name  ( xt -- text length ) dup 24 + @ swap 32 + l@ ;
 : word-flags ( xt -- flags ) 36 + l@ ;
@@ -714,7 +714,7 @@ create code-map max-code 32 + allot
       s"   \ Its data is at " out dup >body out-hex
       s" . The first cell is " out >body @ n>text out endof
     drop clear-text s" \ " out word-name out
-    s"  is written in C. See src/forth/forth.c." out 0
+    s"  is written in C. See src/forth." out 0
   endcase ;
 
 : see ( "name" -- ) ' see-word cr see-text type cr ;

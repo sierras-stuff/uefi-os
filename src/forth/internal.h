@@ -1,0 +1,148 @@
+/* What the C files of the Forth system share. The rest of the kernel only needs
+ * forth.h. */
+#ifndef FORTH_INTERNAL_H
+#define FORTH_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "boot/boot.h"
+#include "cpu/cpu.h"
+
+typedef int64_t cell;
+typedef uint64_t ucell;
+
+enum {
+    IMMEDIATE = 1,              /* Runs even while compiling. */
+    COMPILE_ONLY = 2,           /* Makes no sense outside a definition. */
+    HIDDEN = 4,                 /* Still being defined. */
+    IS_CODE = 8,                /* Other machine code can call it. */
+};
+
+struct word {
+    struct word *previous;
+    const void *code;
+    union {
+        cell *does;             /* The definition after DOES>, if any */
+        cell code_length;       /* Of machine code, or of a definition */
+        void (*function)(void); /* For a word in C */
+    };
+    const char *name;
+    uint32_t length;
+    uint32_t flags;
+    cell body[];
+};
+/* words.asm uses these. */
+_Static_assert(offsetof(struct word, code) == 8, "layout");
+_Static_assert(offsetof(struct word, does) == 16, "layout");
+_Static_assert(offsetof(struct word, flags) == 36, "layout");
+_Static_assert(offsetof(struct word, body) == 40, "layout");
+_Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
+_Static_assert(offsetof(struct framebuffer, height) == 12, "layout");
+_Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
+
+/* Defines a word that is written in C. It uses push() and pop(). words.asm lists
+ * these words. */
+#define WORD(id) void id(void); void id(void)
+
+/* ---- words.asm */
+
+void execute(struct word *w);
+bool same_text(const char *a, cell length_a, const char *b, cell length_b);
+extern const uint8_t run_definition[], run_constant[], run_created[],
+                     run_user[];
+extern struct word word_exit, word_literal_run, word_string_run;
+extern struct word *const last_built_in;
+
+/* ---- forth.c: the interpreter, and its state */
+
+/* Both stacks grow down, between unmapped pages. Running off either end causes
+ * a page fault, so that no word needs to check. */
+extern cell *stack_base, *stack_limit, *return_base, *return_limit;
+
+/* NASM knows sp and ip as registers, so these have other names there. While
+ * words.asm runs, it has them in registers. */
+extern cell *sp __asm__("forth_sp"), *rp __asm__("forth_rp");
+extern cell **ip __asm__("forth_ip");   /* The next cell in a definition */
+
+/* The accesses are volatile so that each one really happens, and can fault,
+ * before the stack pointer is used again. */
+static inline void push(cell value)
+{
+    *(volatile cell *)--sp = value;
+}
+
+static inline cell pop(void)
+{
+    return *(volatile cell *)sp++;
+}
+
+/* Whether to run the graphical desktop. If not, there is a text prompt. */
+extern cell in_desktop;
+
+/* The program: every line entered at a prompt that defined something. Lines of
+ * a definition count only once it is finished. */
+extern char *program;
+extern cell program_length, program_finished;
+void add_to_program(const char *text, cell length);
+
+/* Goes back to plain text output on the screen. */
+void leave_graphics(void);
+
+/* Goes on after an error that nothing caught. */
+_Noreturn void restart(void);
+
+/* ---- errors.c */
+
+extern const char *error_place;     /* Where in the source it happened. */
+
+/* Returns to the innermost CATCH, or to the prompt if there is none. */
+_Noreturn void throw(cell code);
+
+/* These report an error, and throw. */
+_Noreturn void fail(const char *message);
+_Noreturn void fail_name(const char *name, cell length, const char *message);
+void check_interrupted(void);       /* Only if Ctrl-C was typed. */
+
+/* Reports a CPU exception as an error. */
+_Noreturn void on_fault(const struct fault *fault);
+
+/* ---- dictionary.c */
+
+extern struct word *latest;
+extern uint8_t *here, *dictionary_end;
+extern uint8_t *code_here;          /* in the area for machine code */
+extern ucell definition_changes;    /* Counts additions to the dictionary. */
+extern cell compiling;              /* STATE */
+extern struct word *assembler;      /* If set, reads the source instead of us. */
+
+void dictionary_init(void);
+void allot(cell size);
+void align_here(void);
+void comma(cell value);
+void create_parsed(const void *code);
+struct word *find(const char *name, cell length);
+void forget_unfinished_definition(void);
+
+/* ---- text.c */
+
+/* The text being interpreted */
+extern const char *source;
+extern cell source_length, source_position;
+
+extern cell base;
+
+/* Returns the text up to a delimiter, and moves past the delimiter. */
+const char *parse(char delimiter, cell *length);
+
+/* Returns the next word of the text. The length is 0 at the end. */
+const char *parse_name(cell *length);
+struct word *parse_word(void);
+bool parse_number(const char *s, cell length, cell *value);
+void print(const char *text, cell length);
+void print_number(ucell value, bool negative, cell width);
+char read_key(void);
+cell read_line(char *line, cell size);
+
+#endif

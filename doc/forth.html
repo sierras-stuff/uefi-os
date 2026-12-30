@@ -34,7 +34,7 @@
 one has compiled.</p>
 
 <h2>Words</h2>
-<p>Each word has a <a href="source/src/forth/forth.c.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or
+<p>Each word has a <a href="source/src/forth/internal.h.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or
 <em>xt</em>: what <a href="words.html#%27"><code>&#x27;</code></a> returns.</p>
 <table>
 <tr><th>Offset</th><th>Field</th><th>Contents</th></tr>
@@ -45,7 +45,7 @@ one has compiled.</p>
 <tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate</td></tr>
 <tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
 </table>
-<p>The dictionary only grows. <a href="source/src/forth/forth.c.html#find"><code>find</code></a> starts at the newest word, so a new definition hides an older one
+<p>The dictionary only grows. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> starts at the newest word, so a new definition hides an older one
 of the same name. Words that already use the old one keep it.</p>
 
 <h2>Reading text: the outer interpreter</h2>
@@ -92,28 +92,31 @@ be a number, which goes on the stack.</p>
 <ul>
 <li><a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a>: nearly all built-in words. Macros such as <a href="source/src/forth/words.asm.html#CODE"><code>CODE</code></a> create the
 dictionary entries when the kernel is built.</li>
-<li><a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a>: the dictionary, reading text, errors, and the few words that consist mostly of these,
-such as <a href="source/src/forth/forth.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/forth.c.html#w_catch"><code>catch</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of the kernel sees.</li>
+<li>C, for the parts that these words share, and the few words that consist mostly of them, such as
+<a href="source/src/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/errors.c.html#w_catch"><code>catch</code></a>: <a href="source/src/forth/dictionary.c.html"><code>src/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and
+converts numbers, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
+interpreter and the prompt. They share <a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of
+the kernel sees.</li>
 <li><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a>: control structures, output, and simple words made of others. It is interpreted at
 every start, so words you add there are part of the OS.</li>
 </ul>
 
 <h2>Errors</h2>
 <p>Both stacks lie between unmapped pages (<a href="source/src/forth/forth.c.html#new_stack"><code>new_stack</code></a>). Using a missing item causes a page fault, and
-<a href="source/src/forth/forth.c.html#on_fault"><code>on_fault</code></a> tells from the address that it was a stack underflow. This costs the words nothing, but each has to
+<a href="source/src/forth/errors.c.html#on_fault"><code>on_fault</code></a> tells from the address that it was a stack underflow. This costs the words nothing, but each has to
 read even an item that it only drops.</p>
-<p>All errors end in <a href="source/src/forth/forth.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
+<p>All errors end in <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
 <a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>
 goes back to the desktop or to the prompt.</p>
 
 <h2>Remembering the program</h2>
 <p><a href="source/src/forth/forth.c.html#interpret_line"><code>interpret_line</code></a> runs a line that was typed. If the dictionary has changed afterwards
-(<a href="source/src/forth/forth.c.html#definition_changes"><code>definition_changes</code></a> counts that), the line defined something and is added to the program that
+(<a href="source/src/forth/dictionary.c.html#definition_changes"><code>definition_changes</code></a> counts that), the line defined something and is added to the program that
 <a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
 
 <h2>Sizes</h2>
 <p>Each stack has room for 2048 numbers, the dictionary has 16 MiB, and the program and the area for machine code
-have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and the constants next to it.</p>
+have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/dictionary.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
 </main>
 </body>
 </html>

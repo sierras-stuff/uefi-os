@@ -38,7 +38,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   for words in C.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
-- `struct word` in `forth.c` must match the offsets in `words.asm`.
+- `struct word` in `internal.h` must match the offsets in `words.asm`.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
   files. Older words keep the old one.
 

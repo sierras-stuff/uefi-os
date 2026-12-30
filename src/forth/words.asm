@@ -12,15 +12,15 @@
 ; Words here may change all other registers. Users may also change r12 and rbx,
 ; because run_user saves them.
 ;
-; A few words stay in C, in forth.c. CWORD lists them.
+; A few words stay in C. CWORD lists them.
 ;
 ; Both stacks lie between unmapped pages, so using a missing item causes a page
-; fault, which forth.c reports. That is why a word has to read even an item that
+; fault, which errors.c reports. That is why a word has to read even an item that
 ; it only drops.
 bits 64
 default rel
 
-; Must match forth.c.
+; Must match internal.h.
 IMMEDIATE       equ 1
 COMPILE_ONLY    equ 2
 IS_CODE         equ 8
@@ -59,14 +59,14 @@ __?SECT?__
 
 section .text
 
-; State of the interpreter, in forth.c
+; State of the interpreter, see internal.h
 EXTERN forth_sp, forth_rp, forth_ip, stack_base
 EXTERN latest, here, dictionary_end, code_here
 EXTERN compiling, base, definition_changes, display
 EXTERN source, source_length, source_position, error_place
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
-; Functions in forth.c
+; Functions in the C files of this folder
 EXTERN check_interrupted, fail, throw, allot, align_here, comma
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print, print_number, read_key, read_line, add_to_program

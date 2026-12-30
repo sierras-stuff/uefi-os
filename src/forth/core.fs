@@ -1,5 +1,5 @@
 \ The part of the Forth system that is written in Forth. words.asm and
-\ forth.c provide the rest. This file runs at startup.
+\ the C files provide the rest. This file runs at startup.
 
 \ Control structures. A forward branch leaves the address of its target cell
 \ on the stack for a later word to fill in; a loop leaves its start address.

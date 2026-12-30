@@ -59,7 +59,7 @@ happen during an interrupt, and a serious problem during either, so each needs i
 <p>In most systems, a kernel that touches a wrong address is finished. Here it is usually a typing
 mistake in Forth, so the kernel can go on.</p>
 <ol>
-<li>Forth registers its function <a href="source/src/forth/forth.c.html#on_fault"><code>on_fault</code></a> with <a href="source/src/cpu/cpu.c.html#cpu_set_fault_handler"><code>cpu_set_fault_handler</code></a>.</li>
+<li>Forth registers its function <a href="source/src/forth/errors.c.html#on_fault"><code>on_fault</code></a> with <a href="source/src/cpu/cpu.c.html#cpu_set_fault_handler"><code>cpu_set_fault_handler</code></a>.</li>
 <li>When an exception happens, <a href="source/src/cpu/cpu.c.html#recover"><code>recover</code></a> checks that this is safe: interrupts have to be on, which
 rules out faults in interrupt handlers, and it must not be a serious problem.</li>
 <li><a href="source/src/cpu/cpu.c.html#divert"><code>divert</code></a> changes the frame so that the interrupt "returns" to <code>on_fault</code>, on a separate

@@ -68,7 +68,7 @@ taken apart by <a href="source/src/forth/asm.fs.html#find-instruction"><code>fin
 text first: with a word called <code>a-b</code>, that is what <code>a-b</code> means.</li>
 <li>The bytes go in <a href="source/src/forth/asm.fs.html#code-buffer"><code>code-buffer</code></a>. A jump to a label that comes later has an empty distance, noted in
 <a href="source/src/forth/asm.fs.html#fixups"><code>fixups</code></a>.</li>
-<li><code>end-code</code> fills in the distances with <a href="source/src/forth/asm.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/forth.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
+<li><code>end-code</code> fills in the distances with <a href="source/src/forth/asm.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/dictionary.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. For that moment the memory is writable, and nothing in it can run.</li>
 </ol>
 <p>The address is known from the start (<a href="source/src/forth/words.asm.html#code-origin"><code>code-origin</code></a>), so distances to the kernel are right although the code is
