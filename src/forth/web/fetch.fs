@@ -1,4 +1,4 @@
-\ The page viewer: addresses of pages, and getting them from a web server.
+\ The page viewer: addresses of pages, and what a web server answers.
 
 \ ---- Addresses. They can be longer than the 255 characters of a counted text, so they are
 \ kept in text fields.
@@ -87,46 +87,32 @@ create one-char 8 allot
   ?dup while text length rot /string to length to text repeat
   path size add-url  text length add-url ;
 
-\ ---- Getting a page. There are two places in memory, as the links of the page that is
-\ shown are still in one while the next page arrives in the other.
+\ ---- Getting a page. The answer of the server arrives in memory of its own, as the links of the page
+\ that is shown still point into the old one.
 
-262144 constant web-room
-\ One page more, as looking for the end of something can go a little too far.
-web-room 4096 / 1+ pages value raw
-web-room 4096 / 1+ pages value shown-raw
-0 value raw-length
+0 value raw  0 value raw-length          \ the new answer
+0 value shown-raw  0 value shown-length  \ that of the page that is shown
 false value raw-cut                      \ whether there was more
 0 value raw-body                         \ where the page begins, after what is about it
-false value web-stop                     \ the user has stopped waiting
-15000 constant web-patience
 
 create crlf 13 c, 10 c, align
-1200 field: web-request
-: ask ( text length -- ) web-request add-to ;
-: open-page ( -- connection )
+max-request field: web-request
+: say-line ( text length -- ) web-request add-to  crlf 2 web-request add-to ;
+: ask-server ( -- ) \ for the page WEB-TARGET
   web-target field-text split-url
   \ With version 1.0, the server ends the connection after the page.
   web-request clear-field
-  s" GET " ask  url-path url-path-length ask  s"  HTTP/1.0" ask  crlf 2 ask
-  s" Host: " ask  url-host url-host-length ask  crlf 2 ask
-  s" User-Agent: text-viewer/1.0" ask  crlf 2 ask
-  s" Accept: text/html, text/plain" ask  crlf 2 ask  crlf 2 ask
-  url-server >r find-address r> open-tcp ;
+  s" GET " web-request add-to  url-path url-path-length web-request add-to  s"  HTTP/1.0" say-line
+  s" Host: " web-request add-to  url-host url-host-length say-line
+  s" User-Agent: text-viewer/1.0" say-line
+  s" Accept: text/html, text/plain" say-line  s" " say-line
+  url-server web-request field-text start-request ;
 
-: keep-part ( text length -- )
-  dup web-room raw-length - > if true to raw-cut then
-  web-room raw-length - min  tuck raw raw-length + swap move  +to raw-length ;
-: receive-page { connection | since -- }
-  0 to raw-length  false to raw-cut  uptime to since     \ when something came
-  web-request field-text connection send-tcp
-  begin
-    web-stop abort" stopped"
-    200 connection receive-tcp if
-      dup 0= if 2drop exit then
-      keep-part  uptime to since
-    else uptime since - web-patience > abort" the server does not answer" then
-  raw-cut until ;
-: fetch-once ( -- ) open-page  dup >r ['] receive-page catch  r> close-tcp  throw ;
+: drop-raw ( -- ) raw if raw raw-length free-answer  0 to raw then ;
+: take-raw ( -- ) drop-raw  take-answer to raw-cut to raw-length to raw ;
+: show-raw ( -- ) \ from now on, this is the page that is shown
+  shown-raw if shown-raw shown-length free-answer then
+  raw to shown-raw  raw-length to shown-length  0 to raw ;
 
 \ What comes before the page: a line with a number that says how it went, and lines with a
 \ name, a colon and a text. An empty line ends it.
@@ -150,10 +136,11 @@ create crlf 13 c, 10 c, align
 
 : moved? ( -- flag ) \ whether the page is at another address
   web-code 301 304 within  web-code 307 309 within or ;
-: fetch ( -- )
-  6 0 do
-    fetch-once read-head
-    moved? 0= if unloop exit then
-    web-target field-text web-base set-field
-    s" location" head-line dup 0= wrong-answer follow-link
-  loop true abort" that page leads from one address to another without an end" ;
+\ Going on when an answer is there. A page can lead to another address, and that one again.
+6 constant max-moves
+0 value moves
+: follow-move ( -- )
+  1 +to moves  moves max-moves =
+  abort" that page leads from one address to another without an end"
+  web-target field-text web-base set-field
+  s" location" head-line dup 0= wrong-answer follow-link  ask-server ;

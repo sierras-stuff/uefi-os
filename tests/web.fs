@@ -1,10 +1,12 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
-\ going from page to page, and the window with a simulated mouse.
+\ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
+\ the variables. The end is about the process that the window really has.
 net-words internals
 0 to our-address  need-network           \ from DHCP, even if another test has set one
 default-words
 file-words internals ui-words internals gui-words internals web-words internals
-70 to columns  10 to web-rows
+page-memory  70 to columns  10 to web-rows
+first-process @ constant before
 
 \ Addresses. A link can leave out what it has in common with the page it is on.
 : target? ( text length -- flag ) web-target field-text text= ;
@@ -26,7 +28,8 @@ s" mailto:x@y" follow-link
 
 \ What a page looks like. The style, the script and the comment are not shown.
 : show-lines ( -- ) line-count 0 ?do cr [char] | emit i web-line dup line-indent w@ spaces dup l@ web-text + swap line-length w@ type loop cr ;
-: view-page ( text length -- ) false to going-back false to web-stop set-target (load) ;
+: settle ( -- ) begin fetching while check-loading 1 ms repeat ;
+: view-page ( text length -- ) set-target false start-loading settle ;
 s" gate.test" view-page show-lines
 \ expect: |A heading
 \ expect: |Some text with a first link and bold.
@@ -65,8 +68,8 @@ T{ s" " ends-well s" </" ends-well s" <a href='x" ends-well s" </ul></ul>x" ends
 
 \ Following links, and going back. An error changes nothing.
 : at? ( text length -- flag ) web-url field-text text= ;
-: open-nth ( n -- ) to chosen-link open-link begin fetching while 1 ms repeat ;
-: back ( -- ) go-back begin fetching while 1 ms repeat ;
+: open-nth ( n -- ) to chosen-link open-link settle ;
+: back ( -- ) go-back settle ;
 s" gate.test" view-page
 1 open-nth
 T{ s" http://gate.test/second?a=1&b=2" at? past-count 0> link-count -> true true 4 }T
@@ -118,9 +121,16 @@ T{ many-damaged s" gate.test" view-page line-count 10 > past-count -> true max-p
 
 \ A server that does not answer can be stopped, and does not hold up anything else.
 s" gate.test/slow" set-target false start-loading
-T{ 300 ms fetching -> true }T
-T{ true to web-stop 1000 ms fetching -> false }T
-\ expect: error: stopped
+T{ 300 ms check-loading fetching -> true }T
+T{ stop-loading fetching web-status count s" stopped" text= answer-ready? -> false true false }T
+\ The kernel then frees what it has. Without a request, there is no answer.
+: requests ( -- n ) 0 max-requests 0 do i nth-request request-state @ if 1+ then loop ;
+T{ 400 ms requests -> 0 }T
+take-answer
+\ expect: error: there is no answer yet
+\ A new request replaces the last one.
+s" gate.test/slow" set-target ask-server  s" gate.test/plain" view-page
+T{ s" http://gate.test/plain" at? 400 ms requests -> true 0 }T
 
 \ The window: a click on a link, the wheel and the keys
 true canvas  fit-screen
@@ -132,18 +142,60 @@ s" gate.test" view-page
 over-link false false draw-with
 T{ link-under -> 1 }T
 true false draw-with false true draw-with
-T{ focus web-text = 1000 ms s" http://gate.test/second?a=1&b=2" at? -> true true }T
+T{ focus web-frame = settle s" http://gate.test/second?a=1&b=2" at? -> true true }T
 s" gate.test/long" view-page
 T{ key-page-down web-key web-top @ key-end web-key web-top @ line-count web-rows - = -> web-rows 2 - true }T
 T{ key-home web-key key-up web-key web-top @ false false draw-with -> 0 }T
 false canvas page
 
-\ The command opens the window and fetches the page, which the desktop would show.
+\ In its process, the window gets the page over several frames, while the kernel goes on.
+0 to focus
+: host ( -- host ) ['] web-window find-host ;
+: inside ( address -- n ) host host-process @ get-value ;
+: value-of ( xt -- n ) >body inside ;
+: text-of ( field -- text length ) dup cell+ inside swap 3 cells + swap host host-process @ from-process ;
+: there? ( text length -- flag ) web-url text-of text= ;
+: frame-now ( -- )
+  begin-hosts host host-process @ wait-for-process host show-host
+  false to mouse-pressed false to mouse-released ;
+: frames-until-loaded ( -- ) 500 0 do frame-now ['] fetching value-of 0= if leave then 10 ms loop ;
+true canvas
 web gate.test/plain
-T{ 1000 ms s" http://gate.test/plain" at? ' web-window opened? -> true true }T
+T{ ' fetching value-of focus web-frame = -> true true }T
+frames-until-loaded
+T{ s" http://gate.test/plain" there? ' line-count value-of web-url field-text s" http://gate.test/plain" text= -> true 2 false }T
+\ A page at another address, and one that is as long as possible
+web gate.test/old
+frames-until-loaded
+T{ s" http://gate.test/plain" there? -> true }T
+web gate.test/long
+web gate.test/plain
+\ expect: error: a page is still loading
+frames-until-loaded
+T{ s" http://gate.test/long" there? ' line-count value-of 3000 > ' raw-cut value-of -> true true true }T
+\ An error of the network is shown in the window.
+: status-is ( text length -- flag ) web-status 65 host host-process @ from-process drop count text= ;
+web missing.test
+frames-until-loaded
+\ expect: error: there is no computer of that name
+T{ s" http://gate.test/long" there? -> true }T
+\ A click on a link
+web gate.test
+frames-until-loaded
+: click-now ( -- )
+  web-frame to top-window web-frame to press-window true to mouse-pressed frame-now
+  web-frame to top-window web-frame to press-window true to mouse-released frame-now ;
+over-link click-now frames-until-loaded
+T{ s" http://gate.test/second?a=1&b=2" there? -> true }T
+\ An address that is wrong changes nothing.
 web https://gate.test/
 \ expect: error: that page needs encryption (https), which is missing here
-T{ fetching ' web-window opened? -> false true }T
-app-count 1- remove-app  0 to raise-word  0 to focus
+T{ ' fetching value-of ' web-window opened? -> false true }T
+\ Closing the window ends its process and the request.
+web gate.test/slow
+T{ requests ' web-window close-window ' web-window own-host -> 1 0 }T
+T{ 1000 ms requests first-process @ before = -> 0 true }T
+false canvas page
+0 to raise-word  0 to focus
 default-words
 new

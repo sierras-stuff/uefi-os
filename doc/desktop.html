@@ -71,7 +71,7 @@ the stack is removed.
 <a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> makes one for a word and ends it with the window. The windows of the editor work in the same
-way, and that of the file explorer does, too. The Forth window needs the dictionary and the page viewer the network, so the task of the desktop draws them itself.</p>
+way, and so do those of the file explorer, the page viewer and the clock. The Forth window needs the dictionary, so the task of the desktop draws it itself.</p>
 <p>What the kernel knows about such a window is a <em>host</em> (<a href="source/src/forth/ui/hosts.fs.html"><code>src/forth/ui/hosts.fs</code></a>). A frame goes like this:</p>
 <ol>
 <li><a href="source/src/forth/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> gives them processors, so several are drawn at the same time.</li>
@@ -215,14 +215,18 @@ Run types the command that loads the file in the Forth window.</p>
 <p>The process ends with the window. Before that, <a href="source/src/forth/explorer.fs.html#keep-place"><code>keep-place</code></a> has told the kernel which folder was shown, so the next window begins there.</p>
 
 <h2 id="web">The page viewer</h2>
-<p>The folder <code>src/forth/web/</code> has three steps, one in each file.</p>
-<p><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> gets a page from a server over a <a href="network.html#connections">connection</a>.
+<p>The folder <code>src/forth/web/</code> has four steps, one in each file. The first runs in the kernel, and the others in the <a href="processes.html">process</a> of the window. What a server sends can be damaged on purpose, so it is only read there.</p>
+<p><a href="source/src/forth/web/request.fs.html"><code>src/forth/web/request.fs</code></a> gets the answer of a server over a <a href="network.html#connections">connection</a>. A process cannot wait for the network, so it leaves a request (<a href="source/src/forth/web/request.fs.html#start-request"><code>start-request</code></a>).
+A <a href="forth.html#tasks">task</a> of the kernel (<a href="source/src/forth/web/request.fs.html#request-task"><code>request-task</code></a>) connects, sends the text and collects what comes, up to 256 KiB. The window asks in each frame whether it is done
+(<a href="source/src/forth/web/request.fs.html#answer-ready%3F"><code>answer-ready?</code></a>) and then takes a copy (<a href="source/src/forth/web/request.fs.html#take-answer"><code>take-answer</code></a>). If the process ends or wants something else, the task notices, closes the connection, and frees the memory
+(<a href="source/src/forth/web/request.fs.html#abandoned%3F"><code>abandoned?</code></a>).</p>
+<p><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> writes the request and reads the first part of the answer, which says how it went and what kind of text follows.
 <a href="source/src/forth/web/fetch.fs.html#follow-link"><code>follow-link</code></a> makes a full address out of a link, which can leave out what it has in common with the page it is on.</p>
 <p><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up what
 a tag does. A line such as <code>' break-line for-tags: br</code> says which word that is. There is no tree of elements as in a real browser, so mistakes in a page can only change how it looks. All characters are in one block of
 memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</p>
-<p><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
-page stays until the new one has arrived, and after an error.</p>
+<p><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. <a href="source/src/forth/web/window.fs.html#check-loading"><code>check-loading</code></a> goes on when an answer is there: with another request if the page has moved, or by showing it. The old
+page stays until then, and after an error. The command <code>web</code> runs <a href="source/src/forth/web/window.fs.html#open-address"><code>open-address</code></a> in the process.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/src/forth/clock.fs.html"><code>src/forth/clock.fs</code></a> is a small example of a window with a process of its own. There are only words for boxes, so <a href="source/src/forth/clock.fs.html#disc"><code>disc</code></a> draws a circle in rows and

@@ -1,4 +1,4 @@
-\ The page viewer: its window, and going from page to page.
+\ The page viewer: its window, and going from page to page. All of this runs in a process.
 
 64 constant web-bar                      \ height of what is above the page
 26 value web-rows
@@ -23,8 +23,8 @@ false value going-back
     1 past-page 0 past-page max-past 1- past-size * move  -1 +to past-count then
   past-count past-page url-size over !  web-url field-text rot set-field  1 +to past-count ;
 
-\ ---- Fetching has a task of its own, so that the desktop does not have to wait. The old page
-\ stays until the new one is there.
+\ ---- The kernel fetches the page, and the window looks in each frame whether it is there. The old page
+\ stays until then.
 
 : html? ( -- flag )
   s" content-type" head-line dup 0= if 2drop true exit then
@@ -34,20 +34,25 @@ false value going-back
 : show-page ( html? -- )
   \ The address is remembered only now, as an error leaves everything as it was.
   going-back if -1 +to past-count else remember-page then
-  raw shown-raw to raw to shown-raw
+  show-raw
   web-target field-text web-url set-field  web-url field-text web-address set-field
   0 to line-count  0 web-top !
-  raw-body raw-length shown-raw + over -  rot if read-html else read-plain then ;
-: (load) ( -- )
-  fetch html? show-page
+  raw-body shown-raw shown-length + over -  rot if read-html else read-plain then ;
+: page-arrived ( -- )
+  take-raw read-head  moved? if follow-move exit then
+  false to fetching  html? show-page
   raw-cut if s" This is only the first part of the page." web-say exit then
   s" " web-say  web-code 200 = if exit then
   s" The server reports problem " web-say  web-code n>text web-status append-text ;
-: load-task ( -- )
-  ['] (load) catch if last-error web-say then  false to fetching ;
+: give-up ( text length -- ) web-say  drop-raw  false to fetching ;
+: check-loading ( -- ) \ in each frame
+  fetching if answer-ready? if
+    answer-problem dup if give-up exit then 2drop
+    ['] page-arrived catch if last-error give-up then
+  then then ;
 : start-loading ( back? -- ) \ of WEB-TARGET
-  to going-back  false to web-stop  true to fetching
-  s" Loading" web-say  ['] load-task start-task drop ;
+  to going-back  0 to moves  ask-server  true to fetching  s" Loading" web-say ;
+: stop-loading ( -- ) stop-request  s" stopped" give-up ;
 
 \ An error here is about the address, and is shown in the window.
 : web-try ( xt -- ) fetching if drop exit then catch if last-error web-say then ;
@@ -93,11 +98,11 @@ false value going-back
 0 value link-under
 : draw-page ( -- )
   16 web-bar columns text-width web-rows line-height * place
-  mouse-pressed hover? and if web-text to focus then
+  mouse-pressed hover? and if web-frame to focus then
   clicked? if link-here ?dup if to chosen-link ['] open-link web-try
   then then
   hover? if link-here else 0 then to link-under
-  rect  focus web-text = pane  rect!
+  rect  focus web-frame = pane  rect!
   web-rows 0 do i web-top @ + dup line-count < if i draw-line else drop then loop ;
 
 : web-key ( key -- )
@@ -115,13 +120,14 @@ false value going-back
 
 : web-window ( -- )
   web-title c@ if web-title count else s" Web" then web-frame window
-  web-text key-for? if ui-key web-key  0 to ui-key then
+  check-loading
+  web-frame key-for? if ui-key web-key  0 to ui-key then
   s" Back" 10 14 90 32 button if ['] go-back web-try then
   web-address 110 14 columns text-width 200 - text-field if
-    ['] open-typed web-try  web-text to focus then
+    ['] open-typed web-try  web-frame to focus then
   fetching if s" Stop" else s" Go" then
   columns text-width 80 - 14 90 32 button if
-    fetching if true to web-stop else ['] open-typed web-try then then
+    fetching if stop-loading else ['] open-typed web-try then then
   wheel-here 3 * web-scroll
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
   draw-page
@@ -134,16 +140,24 @@ false value going-back
   screen-height 240 - line-height / 30 min to web-rows
   columns text-width 56 + web-frame window-width !
   web-rows line-height * web-bar + title-height + 44 + web-frame window-height ! ;
+: begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
+  page-memory start-page fit-screen
+  0 to raw  0 to shown-raw  false to fetching  0 to past-count
+  web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
 : show-web ( -- )
-  columns 0= if fit-screen then
-  ['] web-window show-window
-  web-url field-text nip if web-text else web-address then to focus ;
+  ['] web-window own-host if web-frame else web-address then
+  ['] begin-web ['] web-window open-prepared  to focus ;
 ' show-web ' execute s" Web" register
 
+: open-address ( text length -- ) \ in the process
+  fetching abort" a page is still loading"
+  2dup web-address set-field  set-target false start-loading ;
 : web ( "address" -- ) \ the window, with this page if there is one
-  parse-name  fetching abort" a page is still loading"
-  columns 0= if fit-screen then
-  dup if 2dup web-address set-field set-target false start-loading else 2drop then
-  show-web ;
+  parse-name dup 0= if 2drop show-web exit then
+  2dup set-target                        \ An error in the address should come before the window.
+  show-web  web-frame to focus
+  ['] web-window own-host dup 0= if drop 2drop exit then
+  host-process @ { text length process }
+  text length process mail 2 0 ['] open-address process in-process ;
 
 export web

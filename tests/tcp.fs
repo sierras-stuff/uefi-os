@@ -135,6 +135,8 @@ cr ." waiting" cr
 T{ in-use -> 0 }T
 
 \ Memory comes back, and the other side has none left either.
-T{ pages-free before @ = s" tcp-open?" order s" 0" text= fine? -> true true true }T
+T{ pages-free before @ - -> 0 }T
+T{ s" tcp-open?" order s" 0" text= -> true }T
+T{ fine? -> true }T
 s close-udp
 default-words

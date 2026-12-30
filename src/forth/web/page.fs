@@ -5,14 +5,17 @@
 \ that says which link it belongs to, and whether it is part of a heading.
 
 262144 constant text-room
-text-room 4096 / pages constant web-text
-text-room 2* 4096 / pages constant web-marks
+0 value web-text
+0 value web-marks
 $8000 constant mark-heading
 $7fff constant mark-link
 16384 constant max-lines
-max-lines 8 * 4096 / pages constant web-lines
+0 value web-lines
 4096 constant max-links                  \ the first is not used, as 0 means none
-max-links 16 * 4096 / pages constant web-links
+0 value web-links
+: page-memory ( -- ) \ in the process, which does not have the pages of the kernel
+  text-room 4096 / pages to web-text  text-room 2* 4096 / pages to web-marks
+  max-lines 8 * 4096 / pages to web-lines  max-links 16 * 4096 / pages to web-links ;
 
 0 value line-count
 0 value link-count
