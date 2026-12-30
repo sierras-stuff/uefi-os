@@ -1,0 +1,52 @@
+# uefi-os
+
+A small x86-64 UEFI OS in C, NASM and Forth. One EFI program is loader and kernel.
+It boots to a graphical desktop with a Forth system, which is the command line and
+the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
+
+## Commands
+
+- `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
+- `make test`: checks the docs, boots without a window, types `tests/forth.fs` over
+  serial, then restarts and runs `tests/restart.fs`.
+- Check that `make` succeeded before trusting a test: a failed build leaves the old kernel.
+
+## Rules
+
+- This folder is its own git repository, like every folder in `Learning/Claude`.
+- Commit each finished, tested step without asking. Do not push.
+- Update `doc/` in the same commit as the code. `make` finds broken links, source files
+  no page mentions, and words of `words.asm` and `core.fs` missing from `doc/words.html`.
+  It cannot tell whether the text is still true, so reread the pages on what changed.
+- `disk.img` holds the user's files. Never delete or overwrite it; tests use their own.
+- Comments and docs: short, plain English that says why.
+
+## Layout
+
+- `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
+  ACPI, APIC, PCI; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
+- New `.c` and `.asm` files are built automatically. A new `.fs` file goes in
+  `src/forth/core.asm`; load order: core, asm, see, files, ui, gui, editor.
+- Includes start from `src/`: `"memory/paging.h"`.
+
+## Constraints
+
+- Kernel C is freestanding, without SSE or red zone, and `-Werror`.
+- Memory is mapped at its physical address and is never both writable and executable.
+- Forth registers: `rbp` data stack, `r12` return stack, `rbx` next cell. In
+  `words.asm`, use `CODE` for words, `INNER` if they use `rbx` or `r12`, and `CWORD`
+  for words in C.
+- Words do not check the stack: unmapped pages around it cause a fault that is
+  reported. So a word must read even an item that it only drops.
+- `struct word` in `forth.c` must match the offsets in `words.asm`.
+- In `.fs` files a later definition hides an earlier one of the same name, also across
+  files. Older words keep the old one.
+
+## Tests
+
+- `T{ code -> results }T`. `\ expect: ` needs an exact whole line of output. Every
+  `error: ` line has to be announced with `\ expect: error: ...` or `\ expect some error`.
+- The OS starts in the desktop. Scripts over serial type `console` first.
+- Keep typed lines under 200 characters.
+- After changes to timing, interrupts or the interpreter, also test with `-accel tcg`
+  and with 6 GiB of memory.
