@@ -195,6 +195,58 @@ delete notes3
 delete notes
 delete notes2
 
+\ Finding text, forward and backward. Both go on at the other end, and capital letters do
+\ not matter. A match is selected.
+s" Pear apple|pear PEAR|a pea" lines dup to ed-length ed-text swap move  forget-changes
+: find: ( text length -- ) find-field set-field ;
+: at-start 0 to ed-cursor select-none ;
+at-start s" pear" find:
+T{ find-next selection find-next selection find-next selection -> 0 4 11 15 16 20 }T
+T{ find-next selection ed-status count s" went on from the start" text= -> 0 4 true }T
+T{ find-previous selection ed-status count s" went on from the end" text= -> 16 20 true }T
+T{ find-previous selection ed-status c@ -> 11 15 0 }T
+s" plum" find:
+T{ find-next selection ed-status count s" not found" text= -> 11 15 true }T
+T{ find-previous selection -> 11 15 }T
+s" " find:
+T{ find-next find-previous selection -> 11 15 }T
+\ At the very end, longer than the text, and in no text
+s" pea" find: at-start
+T{ find-previous selection -> 23 26 }T
+s" a pea and more than the whole text has room for" find:
+T{ find-next selection -> 23 26 }T
+0 to ed-length at-start
+T{ find-next find-previous selection -> 0 0 }T
+
+\ Typing in the field finds at once, from where the cursor was. A longer text can still be
+\ found at the same place. Deleting characters goes back.
+s" pet pear peas" dup to ed-length ed-text swap move  at-start
+: in-field over + swap ?do i c@ typed-in-field loop ;
+key-find ed-key
+T{ focus find-field = -> true }T
+s" pea" in-field
+T{ selection sought s" pea" text= -> 4 7 true }T
+s" s" in-field
+T{ selection -> 9 13 }T
+key-backspace typed-in-field
+T{ selection -> 4 7 }T
+\ After a jump, it goes on from there, and moving in the field does not search.
+T{ key-enter find-key selection -> true 9 12 }T
+T{ key-left typed-in-field selection -> 9 12 }T
+T{ char x find-key key-up find-key selection -> false true 4 7 }T
+key-clear typed-in-field
+T{ ed-cursor selected? -> 4 false }T
+\ Escape returns to the text. Ctrl-F takes what is selected, and typing replaces that.
+T{ key-escape find-key focus ed-text = -> true true }T
+0 to ed-mark 3 to ed-cursor  key-find ed-key
+T{ sought s" pet" text= -> true }T
+key-enter find-key drop  key-find-next ed-key  key-find ed-key  s" r" in-field
+T{ sought s" r" text= selection -> true 7 8 }T
+\ It does not take several lines.
+s" one|two" lines dup to ed-length ed-text swap move  0 to ed-mark ed-length to ed-cursor  key-find ed-key
+T{ sought s" r" text= -> true }T
+ed-text to focus  0 to ed-length at-start  forget-changes  false to ed-changed
+
 \ From here on, the editor is in its process, as it is for users. The variables here are not
 \ those that it uses.
 true to ed-separate  0 to ed-length
@@ -225,6 +277,14 @@ T{ clipboard clip-length s" : six 6 ; six" text= -> true }T
 s" 7 +" clip!  key-end key-there key-paste key-there
 T{ s" : six 6 ; six7 +|" lines there? -> true }T
 key-undo key-there
+
+\ Finding works there as well.
+s" SIX" find-field set-field
+find-field dup 3 cells 6 + editor copy-to-process
+' find-next do-there
+T{ cursor-there -> 0 5 }T
+' find-next do-there
+T{ cursor-there -> 0 13 }T
 
 \ Running the text happens here, so its definitions are here.
 cr ed-job

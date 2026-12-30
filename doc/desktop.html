@@ -137,6 +137,11 @@ replaced it. If the list is full, the older half is dropped (<a href="source/src
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it gets the keys, it sets
 <a href="source/src/forth/gui/desktop.fs.html#copies"><code>copies</code></a>. If no command runs, <a href="source/src/forth/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
+<h3>Finding</h3>
+<p><a href="source/src/forth/editor/search.fs.html"><code>src/forth/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.
+<a href="source/src/forth/editor/search.fs.html#select-match"><code>select-match</code></a> selects what was found, so showing, copying and replacing it needs nothing new.
+Every character typed in the field searches again from the same place (<a href="source/src/forth/editor/search.fs.html#find-from"><code>find-from</code></a>), so a longer text can still match where the shorter one did.
+<a href="source/src/forth/editor/window.fs.html#draw-find"><code>draw-find</code></a> handles the field and its keys.</p>
 <h3>Files</h3>
 <ul>
 <li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the kernel, so the kernel copies the text and runs the copy (<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, typed keys are for it and not for the editor. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the cursor to it, using

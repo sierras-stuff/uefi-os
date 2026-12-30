@@ -192,7 +192,12 @@ with <code>this-task key-task !</code> in the task.</li>
 <tr><td>Select</td><td>Shift with the arrows, Home, End, Page Up or Page Down, or drag the mouse</td></tr>
 <tr><td>Copy, cut, paste</td><td>Ctrl-C, Ctrl-X, Ctrl-V</td></tr>
 <tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
+<tr><td>Find</td><td>Ctrl-F, then type. What you have selected is already in the field</td></tr>
+<tr><td>Go to the next match</td><td>Enter or Down in the field, Ctrl-G in the text, or the button Find</td></tr>
+<tr><td>Go to the match before</td><td>Up in the field</td></tr>
+<tr><td>Return to the text</td><td>Esc. The match stays selected</td></tr>
 </table>
+<p>Finding takes capital and small letters as the same. At the end of the text it goes on from the start, and says so.</p>
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo goes back to when the file was opened, also past saving, until you open another
 file or use <code>discard</code>. The editor keeps its text when you close its
@@ -240,7 +245,7 @@ end-code
 
 <h2>Limits</h2>
 <ul>
-<li>The editor holds one file of up to 128 KiB, and cannot search. You cannot copy from
+<li>The editor holds one file of up to 128 KiB. You cannot copy from
 the output in the Forth window.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
 format is our own. Copy them to <code>shared:</code>.</li>

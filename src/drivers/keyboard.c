@@ -24,8 +24,8 @@ static const char keypad[] = "789-456+1230.";
 enum { KEYPAD_FIRST = 0x47 };
 
 /* Keys that move or delete send control characters, so those work over the serial
- * port, too. Most have long done the same in Unix command lines. Page Up and Page
- * Down differ, because Ctrl-V and Ctrl-Y are needed to paste and to redo. */
+ * port, too. Most have long done the same in Unix command lines. Page Up, Page Down and
+ * Right differ, because Ctrl-V, Ctrl-Y and Ctrl-F are needed to paste, redo and find. */
 static const struct {
     uint8_t code;
     char character;
@@ -33,7 +33,7 @@ static const struct {
     { 0x47, CONTROL('A') },     /* Home */
     { 0x4f, CONTROL('E') },     /* End */
     { 0x4b, CONTROL('B') },     /* Left */
-    { 0x4d, CONTROL('F') },     /* Right */
+    { 0x4d, CONTROL('\\') },    /* Right */
     { 0x48, CONTROL('P') },     /* Up */
     { 0x50, CONTROL('N') },     /* Down */
     { 0x53, CONTROL('D') },     /* Delete */

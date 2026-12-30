@@ -9,6 +9,7 @@ ed-rows line-height * constant ed-height
 \ Keys
 
 19 constant key-save  18 constant key-run     \ Ctrl-S and Ctrl-R
+ 6 constant key-find   7 constant key-find-next  \ Ctrl-F and Ctrl-G
 
 : ed-vertical ( lines -- )
   cursor-line + 0 max ed-lines 1- min ed-goal cursor-to ;
@@ -72,8 +73,25 @@ ed-rows line-height * constant ed-height
     key-run    of true to ed-run-next endof
     key-switch of leave-editor endof
     key-copy   of ed-copy endof
+    key-find   of end-step start-finding endof
+    key-find-next of find-next endof
     dup moving-key if end-step else dup changing-key then
     show-cursor
+  endcase ;
+
+\ Keys in the field for finding that are not for its text
+: find-key ( key -- taken? )
+  true swap case
+    key-enter     of find-next endof
+    key-down      of find-next endof
+    key-find      of find-next endof
+    key-find-next of find-next endof
+    key-up        of find-previous endof
+    key-escape    of ed-text to focus endof
+    key-save      of ed-save endof
+    key-run       of true to ed-run-next endof
+    key-switch    of leave-editor endof
+    nip false swap
   endcase ;
 
 \ The mouse
@@ -133,6 +151,27 @@ create ed-title 60 allot
     rot line-height * origin-y + 12 +  2 line-height box
   else 2drop then ;
 
+\ Typing in the field finds at once. Clicking in it begins like Ctrl-F.
+: typed-in-field ( key -- )
+  find-fresh if
+    dup printable? over key-paste = or if find-field clear-field then
+    false to find-fresh
+  then
+  find-typed ;
+: draw-find ( -- )
+  focus find-field = ui-key 0<> and if
+    ui-key dup find-key if drop false to find-fresh else typed-in-field then
+    0 to ui-key
+  then
+  focus >r
+  \ A field takes the focus if nothing has it, but that is for the Forth window to do.
+  focus 0= if ed-text to focus then
+  find-field 540 ed-height 22 + 516 text-field drop
+  focus find-field = if
+    r@ find-field <> if start-finding then
+  else r@ to focus then  r> drop
+  s" Find" 430 ed-height 22 + 100 32 button if find-next then ;
+
 : draw-editor ( -- )
   title-text editor-frame window
   ed-text key-for? if
@@ -145,6 +184,7 @@ create ed-title 60 allot
   draw-text-area draw-cursor
   s" Save" 10 ed-height 22 + 100 32 button if ed-save then
   s" Run" 120 ed-height 22 + 100 32 button if true to ed-run-next then
+  draw-find
   s" Line" 250 ed-height 30 + label
   cursor-line 1+ n>text 330 ed-height 30 + label
   ed-status count 12 ed-height 64 + label

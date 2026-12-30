@@ -34,7 +34,7 @@
 
 \ The keyboard sends these codes for the editing keys.
  1 constant key-home    5 constant key-end
- 2 constant key-left    6 constant key-right
+ 2 constant key-left   28 constant key-right
 16 constant key-up     14 constant key-down
 20 constant key-page-up  12 constant key-page-down
  4 constant key-delete  8 constant key-backspace

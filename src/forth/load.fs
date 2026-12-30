@@ -55,6 +55,7 @@ include editor/text.fs
 include editor/process.fs
 include editor/changes.fs
 include editor/files.fs
+include editor/search.fs
 include editor/window.fs
 include editor/commands.fs
 
