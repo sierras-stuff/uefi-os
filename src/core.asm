@@ -7,6 +7,7 @@ core_start:
     incbin "src/files.fs"
     incbin "src/ui.fs"
     incbin "src/gui.fs"
+    incbin "src/editor.fs"
 core_end:
 
 section .note.GNU-stack progbits noalloc noexec nowrite

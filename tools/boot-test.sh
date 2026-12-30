@@ -30,7 +30,7 @@ type_tests() {
     wait_for '^stopped' || return
     printf 'cr ." still alive"\n'
     wait_for '^still alive' || return
-    printf 'shutdown\n'
+    printf 'new\nshutdown\n'
 }
 
 stop() {

@@ -88,6 +88,11 @@ variable place-start  variable place-size
 : file-exists? ( name length -- flag )
   check-name read-directory find-entry 0<> ;
 
+\ Changes when the contents of the file do. -1 if there is no such file.
+: file-stamp ( name length -- n )
+  check-name read-directory
+  find-entry dup if entry-check l@ else drop -1 then ;
+
 : file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
 
 \ Returns the contents in memory that FREE-FILE gives back.
@@ -107,7 +112,12 @@ variable place-start  variable place-size
 \ Commands. PROGRAM-TEXT holds the lines entered so far that define something.
 
 create current-file max-name 1+ allot    \ what the program was saved as
-: current! ( name length -- ) dup current-file c! current-file 1+ swap move ;
+0 current-file c!
+-1 value current-stamp                   \ FILE-STAMP of that
+0 value saved-length                     \ how much of the program is in files
+
+: current! ( name length -- )
+  2dup current-file place-text file-stamp to current-stamp ;
 : current? ( name length -- flag ) current-file count text= ;
 
 : files ( -- )
@@ -120,16 +130,22 @@ create current-file max-name 1+ allot    \ what the program was saved as
 
 : view    ( "name" -- ) parse-name read-file cr 2dup type free-file ;
 : program ( -- ) cr program-text type ;
-: new     ( -- ) clear-program 0 current-file c! ;
+: new     ( -- ) clear-program 0 current-file c! 0 to saved-length ;
+: program-changed? ( -- flag ) program-text nip saved-length <> ;
 
 \ Without a name, saves to the same file as before.
 : save ( "name" -- )
   parse-name dup 0= if 2drop current-file count then check-name
   program-text nip 0= abort" there is no program to save"
-  2dup current? 0= if
-    2dup file-exists? abort" that file exists already; load or delete it first"
-  then
+  2dup file-stamp dup -1 <> if
+    >r 2dup current? 0=
+    abort" that file exists already; load or delete it first"
+    r@ current-stamp <>
+    abort" that file was changed elsewhere; use another name"
+    r>
+  then drop
   2dup program-text 2swap write-file
+  program-text nip to saved-length
   current! ." saved " program-text nip . ." bytes" ;
 
 : delete ( "name" -- )
@@ -146,9 +162,12 @@ false value loading
   2 pick 0= loading 0= and if 2dup add-to-program then
   free-file throw ;
 
+false value all-saved                    \ before loading
 : load ( "name" -- )
   parse-name check-name 2dup current!
-  ['] load-file catch ?dup if 0 current-file c! throw then ;
+  program-changed? 0= to all-saved
+  ['] load-file catch ?dup if 0 current-file c! throw then
+  all-saved if program-text nip to saved-length then ;
 
 \ Runs the file called "startup", if there is one, when the system starts.
 : run-startup ( -- )

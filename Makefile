@@ -64,7 +64,7 @@ $(B)/%.o: src/%.c Makefile | $(B)
 $(B)/%.asm.o: src/%.asm Makefile | $(B)
 	$(NASM) -f elf64 -g -o $@ $<
 
-$(B)/core.asm.o: src/core.fs src/files.fs src/ui.fs src/gui.fs
+$(B)/core.asm.o: src/core.fs src/files.fs src/ui.fs src/gui.fs src/editor.fs
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

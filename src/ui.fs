@@ -125,12 +125,22 @@ false value closed                       \ the x of a window was clicked
 
 \ A program inside an interface can call this again, so put everything back.
 : run-ui ( xt -- )
-  canvas? >r ui-running >r ui-word >r
+  definition-changes @ >r  canvas? >r ui-running >r ui-word >r
   to ui-word
   true canvas true to ui-running false to mouse-down 1 to frames-due
   begin ui-running while ui-frame repeat
   r> to ui-word r> to ui-running 2 to frames-due
-  r> 0= if false capture false canvas page then ;
+  r> 0= if false capture false canvas page then
+  \ Whatever happened in there, the line that started it defined nothing.
+  r> definition-changes ! ;
+
+\ Like CATCH, for running something that may start another interface. If that is
+\ stopped by an error, this interface has to be put back.
+: catch-ui ( xt -- code )
+  ui-word >r ui-running >r
+  catch
+  dup if r> to ui-running r> to ui-word else r> r> 2drop then
+  2 to frames-due ;
 
 \ Widgets. Positions are relative to the window they are in.
 

@@ -9,6 +9,7 @@ create apps max-apps cells allot
 0 value app-index                        \ the one being drawn
 0 value app-depth                        \ how many numbers it found on the stack
 -1 value raised                          \ the one to bring to the top, or -1
+0 value raise-word                       \ the same, as its word, or 0
 
 : app ( n -- address ) cells apps + ;
 : add-app ( xt -- ) app-count app ! 1 +to app-count ;
@@ -22,6 +23,10 @@ create apps max-apps cells allot
   dup opened? if drop exit then
   app-count max-apps = if drop ." There are too many windows." cr exit then
   add-app ;
+
+\ Opens a window, or brings it to the top. That has to wait until all of them
+\ have been drawn.
+: show-window ( xt -- ) dup open-window to raise-word ;
 
 \ A window that causes an error is closed. Anything it leaves on the stack is
 \ removed, or the stack would soon be full.
@@ -40,6 +45,10 @@ create apps max-apps cells allot
   then ;
 
 : raise-app ( -- )
+  raise-word if
+    app-count 0 ?do i app @ raise-word = if i to raised then loop
+    0 to raise-word
+  then
   raised 0< 0= if raised app @ raised remove-app add-app then ;
 
 : draw-desktop ( -- )
@@ -97,15 +106,13 @@ window: forth-frame
 : clear-stack ( ... -- ) begin depth while drop repeat ;
 
 \ Runs a line as the text prompt would. The text must stay in place, because
-\ strings in it are used where they are. If the line starts another interface
-\ and is stopped, this interface has to be put back.
+\ strings in it are used where they are.
 : run-line ( text length -- )
   2dup type space
-  ui-word >r ui-running >r
-  ['] interpret-line catch
-  if r> to ui-running r> to ui-word clear-stack
-  else r> r> 2drop  state @ if ."  compiled" else ."  ok" then cr then
-  2 to frames-due ;
+  ['] interpret-line catch-ui
+  if clear-stack else
+    state @ if ."  compiled" else ."  ok" then cr
+  then ;
 
 : enter-command ( -- )
   0 scrolled !
@@ -113,12 +120,17 @@ window: forth-frame
   command clear-field
   history-count 1- history-line run-line ;
 
+\ Ctrl-W switches between this window and another, if there is one.
+23 constant key-switch
+0 value other-window                     \ a word that shows it, or 0
+
 : command-key ( key -- )
   case
     key-up        of history-at 1- recall endof
     key-down      of history-at 1+ recall endof
     key-page-up   of 10 scroll-back endof
     key-page-down of -10 scroll-back endof
+    key-switch    of other-window ?dup if execute then endof
   endcase ;
 
 : forth-window ( -- )
@@ -131,9 +143,10 @@ window: forth-frame
   \ What the user leaves on the stack is meant to stay there.
   depth to app-depth ;
 
+: show-forth ( -- ) ['] forth-window show-window  command to focus ;
+
+: desktop ( -- ) true capture  ['] draw-desktop run-ui ;
+
 : gui ( -- )
   canvas? if ." The GUI is already running." cr exit then
-  ['] forth-window open-window
-  command to focus
-  true capture
-  ['] draw-desktop run-ui ;
+  show-forth desktop ;

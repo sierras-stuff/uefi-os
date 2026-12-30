@@ -65,6 +65,23 @@ in a definition if a program needs them. `read-file` and `write-file` in
 `make clean` does not delete it. To use another image, run
 `make run DISK=other.img`.
 
+### Editing files
+
+`edit name` opens a file in an editor window, or starts a new one. It also works
+at the text prompt, where it starts the GUI. `edit` alone goes back to the file
+that is open.
+
+| Key | |
+|---|---|
+| Ctrl-S | Save |
+| Ctrl-R | Run the text. After an error, the cursor is where it happened |
+| Ctrl-W | Switch between the editor and the Forth window |
+| Arrows, Home, End, Page Up, Page Down | Move |
+
+The editor keeps its text when its window or the GUI is closed. `discard` goes
+back to what is in the file, and `edit-as name` continues under another name. If
+the file changes elsewhere while you edit it, the editor does not overwrite it.
+
 ### Hardware
 
 These words reach the system itself:
@@ -80,7 +97,7 @@ These words reach the system itself:
 | `screen screen-width screen-height screen-stride` | The framebuffer, 32 bits per pixel |
 | `uptime ( -- ms )`, `ms ( n -- )` | Time since boot, and waiting |
 | `disk-read`, `disk-write ( address bytes sector -- )`, `disk-size ( -- sectors )` | The disk, below the level of files. Overwriting sectors 0 to 16 loses all files |
-| `shutdown`, `reboot` | Turn off or restart the computer. Save your program first |
+| `shutdown`, `reboot` | Turn off or restart the computer. If something is not saved, you have to repeat the command |
 
 The core is `src/forth.c`. The rest of the language, including `if` and `do`,
 is written in Forth in `src/core.fs`, which runs at every start. Words you add
@@ -199,6 +216,7 @@ and then switches over, so a crash in between does not lose the file.
 
 ## Current limits
 
+- The editor holds one file of up to 128 KiB, and cannot select, copy or undo.
 - The host cannot read the files in `disk.img`, because the format is our own.
 - NVMe and USB disks are not supported.
 - Forth has full access to the machine. Reading or writing the wrong address can

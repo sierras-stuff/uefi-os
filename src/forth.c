@@ -122,6 +122,7 @@ struct catcher {
 };
 static struct catcher *catcher;
 static cell thrown;
+static const char *error_place;     /* Where in the source it happened. */
 
 static _Noreturn void on_fault(const struct fault *fault);
 static _Noreturn void restart(void);
@@ -164,6 +165,7 @@ static void leave_graphics(void)
  * visible at the prompt. */
 static void begin_error(void)
 {
+    error_place = source + source_position;
     if (!catcher)
         leave_graphics();
     kprintf("\n");
@@ -771,7 +773,32 @@ WORD(w_text_equal)
     push(-(cell)same_text(a, length_a, b, length_b));
 }
 
+/* SCAN ( text length char -- text length ) skips to the first such character. */
+WORD(w_scan)
+{
+    char c = pop();
+    cell length = pop();
+    const volatile char *text = (const volatile char *)pop();
+
+    while (length > 0 && *text != c)
+        text++, length--;
+    push((cell)text);
+    push(length);
+}
+WORD(w_count_char)
+{
+    char c = pop();
+    cell length = pop(), count = 0;
+    const volatile char *text = (const volatile char *)pop();
+
+    while (length-- > 0)
+        count += *text++ == c;
+    push(count);
+}
+
 /* Variables of the system */
+WORD(w_definition_changes) { push((cell)&definition_changes); }
+WORD(w_error_place) { push((cell)error_place); }
 WORD(w_state) { push((cell)&compiling); }
 WORD(w_base)  { push((cell)&base); }
 WORD(w_to_in) { push((cell)&source_position); }
@@ -1029,8 +1056,7 @@ static void interpret_line(const char *line, cell length)
     }
     if (!compiling)
         program_finished = program_length;
-    /* The line may itself have been run by one, such as GUI. That one did not
-     * define anything. */
+    /* The line may itself have been run by one that did not define anything. */
     definition_changes = changes_before;
     line_is_in_program = true;
 }
@@ -1160,6 +1186,9 @@ static struct word primitives[] = {
     P("program-text", w_program_text), P("clear-program", w_clear_program),
     P("add-to-program", w_add_to_program),
     P("evaluate", w_evaluate), P("abort", w_abort),
+    P("error-place", w_error_place),
+    P("definition-changes", w_definition_changes),
+    P("scan", w_scan), P("count-char", w_count_char),
     P("catch", w_catch), P("throw", w_throw),
 
     P("key", w_key), P("key?", w_key_question), P("accept", w_accept),
@@ -1183,7 +1212,7 @@ static struct word primitives[] = {
     P("screen-height", w_screen_height), P("screen-stride", w_screen_stride),
     P("disk-size", w_disk_size), P("disk-read", w_disk_read),
     P("disk-write", w_disk_write), P("checksum", w_checksum),
-    P("reboot", w_reboot), P("shutdown", w_shutdown),
+    C("(reboot)", w_reboot), C("(shutdown)", w_shutdown),
 };
 enum { PRIMITIVE_COUNT = sizeof(primitives) / sizeof(primitives[0]) };
 

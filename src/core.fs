@@ -72,6 +72,8 @@ variable leaves
 : ?       @ . ;
 : count   ( address -- address+1 length ) dup 1+ swap c@ ;
 : erase   0 fill ;
+: place-text ( text length address -- ) \ for COUNT to get back
+  2dup c! 1+ swap move ;
 : buffer: ( size "name" -- ) create allot align ;
 
 : value   constant ;
