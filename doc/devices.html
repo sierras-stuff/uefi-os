@@ -65,6 +65,10 @@ must not wait. An error in it stops the kernel, as the interrupted word cannot g
 interrupts every millisecond, and <a href="source/src/platform/apic.c.html#timer_interrupt"><code>timer_interrupt</code></a> counts. <a href="source/src/platform/apic.c.html#uptime_ms"><code>uptime_ms</code></a> and <a href="source/src/platform/apic.c.html#sleep_ms"><code>sleep_ms</code></a>
 use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks. The words <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a> use the count, too.</p>
 
+<h2 id="clock">The time of day</h2>
+<p>A second clock runs while the computer is off. <a href="source/src/forth/drivers/clock.fs.html"><code>src/forth/drivers/clock.fs</code></a> reads it through two ports, one part of the time at a time. The clock can move on between two of them, so
+<a href="words.html#time&amp;date"><code>time&amp;date</code></a> reads all parts until two readings are the same. It gives the local time if the computer keeps that. <code>make run</code> sets the clock of QEMU to the local time.</p>
+
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
 That is also how the <a href="tests.html">tests</a> type.</p>

@@ -391,6 +391,7 @@
 <tr id="run-ui"><td><a href="source/src/forth/ui/interface.fs.html#run-ui"><code>run-ui</code></a></td><td><code>xt --</code></td><td>Run an interface on the whole screen</td></tr>
 <tr id="close-ui"><td><a href="source/src/forth/ui/interface.fs.html#close-ui"><code>close-ui</code></a></td><td><code>--</code></td><td>End it</td></tr>
 <tr id="ui-demo"><td><a href="source/src/forth/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a></td><td><code>--</code></td><td>An example</td></tr>
+<tr id="show-clock"><td><a href="source/src/forth/clock.fs.html#show-clock"><code>show-clock</code></a></td><td><code>--</code></td><td>Show a clock with hands. It is also in the menu Applications</td></tr>
 <tr id="in-desktop"><td><a href="source/src/forth/system/functions.fs.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
 <tr id="ui-task"><td><a href="source/src/forth/system/functions.fs.html#ui-task"><code>ui-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that draws an interface and gets the keys first, or 0</td></tr>
 <tr id="takes-ctrl-c"><td><a href="source/src/forth/system/functions.fs.html#takes-ctrl-c"><code>takes-ctrl-c</code></a></td><td><code>-- address</code></td><td>A variable: whether Ctrl-C is a key like others. The desktop sets it in each frame</td></tr>
@@ -469,6 +470,7 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="uptime"><td><a href="source/src/forth/kernel.fs.html#uptime"><code>uptime</code></a></td><td><code>-- ms</code></td><td>Time since the start</td></tr>
+<tr id="time&amp;date"><td><a href="source/src/forth/drivers/clock.fs.html#time%26date"><code>time&amp;date</code></a></td><td><code>-- seconds minutes hours day month year</code></td><td>Read the clock of the computer</td></tr>
 <tr id="ms"><td><a href="source/src/forth/system/tasks.fs.html#ms"><code>ms</code></a></td><td><code>n --</code></td><td>Wait</td></tr>
 <tr id="cycles"><td><a href="source/src/forth/system/code-words.fs.html#cycles"><code>cycles</code></a></td><td><code>-- n</code></td><td>A counter of the processor, for measuring short times</td></tr>
 <tr id="processors"><td><a href="source/src/forth/drivers/processors.fs.html#processors"><code>processors</code></a></td><td><code>--</code></td><td>Show all <a href="cpu.html#processors">processors</a>, and what they do</td></tr>

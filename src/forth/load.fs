@@ -13,3 +13,4 @@ include gui/main.fs
 include editor/main.fs
 include explorer.fs
 include web/main.fs
+include clock.fs

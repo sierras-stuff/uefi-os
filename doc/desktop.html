@@ -35,7 +35,7 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, the file explorer, and the page viewer. Each has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of the layers below. The words
+window, the editor, the file explorer, the page viewer, and the clock. Each has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of the layers below. The words
 named here that are not in the <a href="words.html">reference</a> can be used after the name of the list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
 <h2>Widgets</h2>
@@ -221,6 +221,11 @@ a tag does. A line such as <code>' break-line for-tags: br</code> says which wor
 memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</p>
 <p><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
 page stays until the new one has arrived, and after an error.</p>
+
+<h2 id="clock">The clock</h2>
+<p><a href="source/src/forth/clock.fs.html"><code>src/forth/clock.fs</code></a> is a small example of a window with a process of its own. There are only words for boxes, so <a href="source/src/forth/clock.fs.html#disc"><code>disc</code></a> draws a circle in rows and
+<a href="source/src/forth/clock.fs.html#spoke"><code>spoke</code></a> a hand as many small boxes. Angles are seconds of half a day, which is one turn of the hour hand. <a href="source/src/forth/clock.fs.html#across"><code>across</code></a> calculates a sine with a formula for whole numbers.</p>
+<p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/src/forth/clock.fs.html#day-seconds"><code>day-seconds</code></a> uses it once a minute and counts on with <code>uptime</code>.</p>
 </main>
 </body>
 </html>

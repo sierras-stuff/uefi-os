@@ -88,6 +88,8 @@ hung-host host-process @ ' hung-app end-own process-exists? .
 \ Pictures: too much is left out, and nothing can be drawn outside of the screen.
 : endless-app 20000 0 do $ffffff 10 10 10 10 box s" text" $ffffff 0 0 draw-text loop ;
 ' endless-app new-app ' endless-app frame-of
+\ On a slow computer, the first frame can go on without it. The second one has the picture.
+' endless-app find-host host-process @ wait-for-process  ' endless-app frame-of
 T{ ' endless-app find-host host-length @ dup 60000 > swap picture-bytes <= -> true true }T
 ' endless-app end-own
 create pad 64 allot

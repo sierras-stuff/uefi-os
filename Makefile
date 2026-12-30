@@ -43,7 +43,7 @@ NETWORK ?= -nic user,model=virtio-net-pci
 BOOT := $(B)/boot.img
 test: BOOT_OPTIONS := ,snapshot=on
 
-QEMUFLAGS = -machine q35 -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none \
+QEMUFLAGS = -machine q35 -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=$(BOOT)$(BOOT_OPTIONS)
