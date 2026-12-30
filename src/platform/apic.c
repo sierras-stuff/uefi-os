@@ -70,7 +70,7 @@ static void (*timer_handler)(void);
 /* Finds an ACPI table that the kernel cannot do without. */
 static const void *require_table(const char *signature)
 {
-    const void *table = acpi_find_table(signature);
+    const void *table = acpi_find_table(signature, 0);
 
     if (!table) {
         kprintf("ACPI table %s: ", signature);

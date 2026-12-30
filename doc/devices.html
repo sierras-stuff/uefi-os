@@ -40,9 +40,12 @@ disk.</p>
 <a href="source/src/platform/acpi.c.html#acpi_find_table"><code>acpi_find_table</code></a> in <a href="source/src/platform/acpi.c.html"><code>src/platform/acpi.c</code></a> finds one by its four letters, after
 <a href="source/src/platform/acpi.c.html#acpi_init"><code>acpi_init</code></a> has mapped them all. The layouts are in
 <a href="source/src/platform/acpi.h.html"><code>src/platform/acpi.h</code></a>.</p>
-<p><strong>PCI</strong> devices are found by asking every possible slot. <a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> in
-<a href="source/src/platform/pci.c.html"><code>src/platform/pci.c</code></a> looks for a kind of device and returns the address of its registers
-(<a href="source/src/platform/pci.h.html"><code>src/platform/pci.h</code></a>).</p>
+<p><strong>PCI</strong> devices are found by asking every possible slot, in <a href="source/src/forth/system/pci.fs.html"><code>src/forth/system/pci.fs</code></a>.
+<a href="source/src/forth/system/pci.fs.html#next-device"><code>next-device</code></a> goes from one to the next, <a href="source/src/forth/system/pci.fs.html#find-device"><code>find-device</code></a> looks for a kind of device, and
+<a href="source/src/forth/system/pci.fs.html#device-area"><code>device-area</code></a> returns the address of its registers.</p>
+<p>Drivers that nothing needs before Forth runs are written in Forth, like this one and the two at the end of this page.
+They reach the hardware with <a href="words.html#port-c%40"><code>port-c@</code></a> and similar words, and with
+<a href="words.html#map-device"><code>map-device</code></a>.</p>
 
 <h2>Interrupt controllers and the timer</h2>
 <p><a href="source/src/platform/apic.c.html"><code>src/platform/apic.c</code></a> sets up two kinds of controllers. The I/O APICs collect the interrupts of devices,
@@ -77,28 +80,28 @@ it leaves characters in the port until <a href="source/src/drivers/input.c.html#
 </ul>
 
 <h2>The disk</h2>
-<p><a href="source/src/drivers/disk.c.html"><code>src/drivers/disk.c</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and
-waits for it.</p>
+<p><a href="source/src/forth/system/sata.fs.html"><code>src/forth/system/sata.fs</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and
+waits for it. Neither another task nor Ctrl-C can come in between, because of
+<a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would go on with a command that nobody waits for.</p>
 <ul>
-<li><a href="source/src/drivers/disk.c.html#disk_init"><code>disk_init</code></a> finds the disks at all ports. <a href="source/src/drivers/disk.c.html#try_disk"><code>try_disk</code></a> checks whether one works.</li>
+<li><a href="source/src/forth/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/forth/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.</li>
 <li>Ours is the one that starts with the signature <code>UEFIOSFS</code>. <a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a>
 creates an image with it.</li>
-<li><a href="source/src/drivers/disk.c.html#disk_write"><code>disk_write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
-disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/drivers/disk.c.html#disk_allow_writing"><code>disk_allow_writing</code></a> was called for.</li>
-<li><a href="source/src/drivers/disk.c.html#run"><code>run</code></a> writes a command to memory, in the layout of <a href="source/src/drivers/disk.c.html#struct-command_memory"><code>struct command_memory</code></a>, and tells the
-controller to fetch it. All data passes through one <a href="source/src/drivers/disk.c.html#buffer"><code>buffer</code></a>, so callers can use any
-address. A controller that can only reach the first 4 GiB is not used if the buffer is above that.</li>
-<li><a href="source/src/drivers/disk.c.html#our_disk_write"><code>our_disk_write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
-of their own. For other disks, <a href="source/src/drivers/disk.c.html#disk_flush"><code>disk_flush</code></a> does that when it is needed.</li>
+<li><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
+disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.</li>
+<li><a href="source/src/forth/system/sata.fs.html#run-command"><code>run-command</code></a> writes a command to memory and tells the controller to fetch it. All data passes through
+<a href="source/src/forth/system/sata.fs.html#drive-buffer"><code>drive-buffer</code></a>, so callers can use any address. A controller that can only reach the first 4 GiB is not used if
+the buffer is above that.</li>
+<li><a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
+of their own. For other disks, <a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a> does that when it is needed.</li>
 </ul>
-<p><a href="source/src/drivers/disk.h.html"><code>src/drivers/disk.h</code></a> works with sectors of 512 bytes. The <a href="files.html">files</a> are a layer
-above it.</p>
+<p>Disks work with sectors of 512 bytes. The <a href="files.html">files</a> are a layer above that.</p>
 
 <h2>Turning off</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code
 is in a program in AML, the bytecode of ACPI. A full interpreter for that would be large.
-<a href="source/src/platform/acpi.c.html#find_off_codes"><code>find_off_codes</code></a> just searches for the definition of <code>_S5</code>, which is always a constant.
-<a href="source/src/platform/acpi.c.html#acpi_power_off"><code>acpi_power_off</code></a> does the rest.</p>
+In <a href="source/src/forth/system/power.fs.html"><code>src/forth/system/power.fs</code></a>, <a href="source/src/forth/system/power.fs.html#off-codes"><code>off-codes</code></a> just searches for the definition of <code>_S5</code>, which is always a constant.
+<a href="source/src/forth/system/power.fs.html#%28shutdown%29"><code>(shutdown)</code></a> does the rest.</p>
 </main>
 </body>
 </html>

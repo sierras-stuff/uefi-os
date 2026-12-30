@@ -380,17 +380,22 @@
 <tr id="reboot"><td><a href="source/src/forth/editor/commands.fs.html#reboot"><code>reboot</code></a></td><td><code>--</code></td><td>Restart it</td></tr>
 <tr id="port-c@"><td><a href="source/src/forth/words/hardware.asm.html#port-c%40"><code>port-c@</code></a></td><td><code>port -- byte</code></td><td>Read from a device port</td></tr>
 <tr id="port-c!"><td><a href="source/src/forth/words/hardware.asm.html#port-c%21"><code>port-c!</code></a></td><td><code>byte port --</code></td><td></td></tr>
+<tr id="port-w@"><td><a href="source/src/forth/words/hardware.asm.html#port-w%40"><code>port-w@</code></a></td><td><code>port -- n</code></td><td>The same with 16 bits</td></tr>
+<tr id="port-w!"><td><a href="source/src/forth/words/hardware.asm.html#port-w%21"><code>port-w!</code></a></td><td><code>n port --</code></td><td></td></tr>
+<tr id="port-l@"><td><a href="source/src/forth/words/hardware.asm.html#port-l%40"><code>port-l@</code></a></td><td><code>port -- n</code></td><td>The same with 32 bits</td></tr>
+<tr id="port-l!"><td><a href="source/src/forth/words/hardware.asm.html#port-l%21"><code>port-l!</code></a></td><td><code>n port --</code></td><td></td></tr>
 <tr id="map-device"><td><a href="source/src/forth/words/hardware.asm.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>
-<tr id="disk-size"><td><a href="source/src/forth/words/hardware.asm.html#disk-size"><code>disk-size</code></a></td><td><code>-- sectors</code></td><td>0 if there is no disk</td></tr>
-<tr id="disk-read"><td><a href="source/src/forth/words/hardware.asm.html#disk-read"><code>disk-read</code></a></td><td><code>address bytes sector --</code></td><td></td></tr>
-<tr id="disk-write"><td><a href="source/src/forth/words/hardware.asm.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
-<tr id="drives"><td><a href="source/src/forth/words/hardware.asm.html#drives"><code>drives</code></a></td><td><code>-- n</code></td><td>How many disks there are, ours and others. They have numbers from 0</td></tr>
-<tr id="drive-size"><td><a href="source/src/forth/words/hardware.asm.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
-<tr id="drive-read"><td><a href="source/src/forth/words/hardware.asm.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
-<tr id="drive-write"><td><a href="source/src/forth/words/hardware.asm.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on ours and on disks that somebody has allowed</td></tr>
-<tr id="drive-flush"><td><a href="source/src/forth/words/hardware.asm.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
-<tr id="drive-writable?"><td><a href="source/src/forth/words/hardware.asm.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
-<tr id="allow-drive"><td><a href="source/src/forth/words/hardware.asm.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
+<tr id="acpi-table"><td><a href="source/src/forth/words/hardware.asm.html#acpi-table"><code>acpi-table</code></a></td><td><code>name n -- table | 0</code></td><td>Find a table of the firmware by the four letters at an address. <code>n</code> chooses among tables with the same name, from 0</td></tr>
+<tr id="disk-size"><td><a href="source/src/forth/system/sata.fs.html#disk-size"><code>disk-size</code></a></td><td><code>-- sectors</code></td><td>0 if there is no disk</td></tr>
+<tr id="disk-read"><td><a href="source/src/forth/system/sata.fs.html#disk-read"><code>disk-read</code></a></td><td><code>address bytes sector --</code></td><td></td></tr>
+<tr id="disk-write"><td><a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a></td><td><code>address bytes sector --</code></td><td>Overwriting sectors 0 to 16 loses all files</td></tr>
+<tr id="drives"><td><a href="source/src/forth/system/sata.fs.html#drives"><code>drives</code></a></td><td><code>-- n</code></td><td>How many disks there are, ours and others. They have numbers from 0</td></tr>
+<tr id="drive-size"><td><a href="source/src/forth/system/sata.fs.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
+<tr id="drive-read"><td><a href="source/src/forth/system/sata.fs.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
+<tr id="drive-write"><td><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on ours and on disks that somebody has allowed</td></tr>
+<tr id="drive-flush"><td><a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
+<tr id="drive-writable?"><td><a href="source/src/forth/system/sata.fs.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
+<tr id="allow-drive"><td><a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
 <tr id="checksum"><td><a href="source/src/forth/words/hardware.asm.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
 </table>
 <h2 id="looking-at-the-system-words">Looking at the system</h2>

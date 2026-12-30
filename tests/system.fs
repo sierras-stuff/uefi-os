@@ -26,3 +26,16 @@ T{ -1234 n>text swap c@ -> 5 45 }T
 \ What the words for output print
 cr -42 . 42 5 .r -1 1 .r space hex 255 decimal . 1 2 .s 2drop
 \ expect: -42    42-1 597 <2> 1 2  ok
+
+\ What drivers use: tables of the firmware, ports, and the numbers of disks.
+T{ s" FACP" drop 0 acpi-table 4 s" FACP" text= s" FACP" drop 1 acpi-table s" NONE" drop 0 acpi-table -> true 0 0 }T
+\ $cf8 keeps what is written to it, as it says which PCI device is meant.
+T{ $80000000 $cf8 port-l! $cf8 port-l@ $cfc port-l@ $ffff and $cfc port-w@ = -> $80000000 true }T
+T{ drives 0> drives drive-size drives drive-writable? -> true 0 false }T
+1 pages constant sector
+\ expect: error: cannot read from that disk
+sector 512 0 drives drive-read
+\ expect: error: cannot read from that disk
+sector 512 0 drive-size 0 drive-read
+\ expect: error: cannot read from the disk
+sector 512 disk-size disk-read

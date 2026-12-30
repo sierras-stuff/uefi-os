@@ -35,8 +35,8 @@
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
 <h2>1. Networking</h2>
-<p><a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> finds only the first device of a kind, so a list of all devices comes
-first. Then a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, perhaps in Forth.
+<p><a href="source/src/forth/system/pci.fs.html#find-device"><code>find-device</code></a> can already find the card. It needs
+a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, all in Forth.
 TCP is much more work. It would be easier once there are tasks, because packets arrive at any
 time.</p>
 

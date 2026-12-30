@@ -1,21 +1,31 @@
-; Time, pages of memory, the screen, the disk, and turning the computer off
+; Time, pages of memory, the screen, and what drivers in Forth need
 
 RESULT "uptime", uptime, uptime_ms
 
-CODE "port-c@", port_c_fetch
+; Registers of devices that are not in memory but at ports, for 8, 16 and 32 bits
+%macro PORT_FETCH 3             ; name, label, register
+CODE %1, %2                     ; port -- n
     mov rdx, [rbp]
     xor eax, eax
-    in al, dx
+    in %3, dx
     mov [rbp], rax
     ret
 END_CODE
-
-CODE "port-c!", port_c_store
+%endmacro
+%macro PORT_STORE 3
+CODE %1, %2                     ; n port --
     dpop rdx
     dpop rax
-    out dx, al
+    out dx, %3
     ret
 END_CODE
+%endmacro
+PORT_FETCH "port-c@", port_c_fetch, al
+PORT_STORE "port-c!", port_c_store, al
+PORT_FETCH "port-w@", port_w_fetch, ax
+PORT_STORE "port-w!", port_w_store, ax
+PORT_FETCH "port-l@", port_l_fetch, eax
+PORT_STORE "port-l!", port_l_store, eax
 
 CODE "pages", pages
     mov rdi, [rbp]
@@ -50,6 +60,14 @@ CODE "map-device", map_device   ; address size -- address
     ret
 END_CODE
 
+CODE "acpi-table", acpi_table    ; name n -- table, or 0
+    dpop rsi
+    mov rdi, [rbp]
+    ccall acpi_find_table
+    mov [rbp], rax
+    ret
+END_CODE
+
 %macro SCREEN 3                 ; name, label, offset
 CODE %1, %2
     mov rax, [display]
@@ -67,74 +85,6 @@ END_CODE
 SCREEN "screen-width", screen_width, FB_WIDTH
 SCREEN "screen-height", screen_height, FB_HEIGHT
 SCREEN "screen-stride", screen_stride, FB_STRIDE
-
-; Our disk. Sizes are in bytes, and the place on the disk is a sector number.
-RESULT "disk-size", disk_size, our_disk_sectors
-
-%macro DISK 4                   ; name, label, function, message
-CODE %1, %2                     ; address bytes sector --
-    dpop rdx
-    dpop rsi
-    dpop rdi
-    ccall %3
-    test al, al
-    jz .failed
-    ret
-.failed:
-    FAIL %4
-END_CODE
-%endmacro
-DISK "disk-read", our_disk_read_word, our_disk_read, "cannot read from the disk"
-DISK "disk-write", our_disk_write_word, our_disk_write, "cannot write to the disk"
-
-; All disks, by their number. Only some can be written, see disk.h.
-RESULT "drives", drives, disk_count
-CODE "drive-size", drive_size   ; drive -- sectors
-    mov rdi, [rbp]
-    ccall disk_sectors
-    mov [rbp], rax
-    ret
-END_CODE
-CODE "drive-writable?", drive_writable  ; drive -- flag
-    mov rdi, [rbp]
-    ccall disk_writable
-    movzx eax, al
-    neg rax
-    mov [rbp], rax
-    ret
-END_CODE
-CODE "allow-drive", allow_drive ; drive --
-    dpop rdi
-    ccall disk_allow_writing
-    ret
-END_CODE
-
-%macro DRIVE 4                  ; name, label, function, message
-CODE %1, %2                     ; address bytes sector drive --
-    dpop rcx
-    dpop rdx
-    dpop rsi
-    dpop rdi
-    ccall %3
-    test al, al
-    jz .failed
-    ret
-.failed:
-    FAIL %4
-END_CODE
-%endmacro
-DRIVE "drive-read", drive_read, disk_read, "cannot read from that disk"
-DRIVE "drive-write", drive_write, disk_write, "cannot write to that disk"
-
-CODE "drive-flush", drive_flush ; drive --
-    dpop rdi
-    ccall disk_flush
-    test al, al
-    jz .failed
-    ret
-.failed:
-    FAIL "cannot write to that disk"
-END_CODE
 
 CODE "checksum", checksum       ; text length -- n, the FNV-1a hash
     dpop rcx
@@ -156,9 +106,4 @@ END_CODE
 
 CODE "(reboot)", reboot, COMPILE_ONLY
     call cpu_reset
-END_CODE
-
-CODE "(shutdown)", shutdown, COMPILE_ONLY
-    ccall acpi_power_off
-    FAIL "this computer cannot be turned off by software"
 END_CODE

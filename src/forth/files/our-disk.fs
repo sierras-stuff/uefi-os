@@ -10,7 +10,6 @@
 
 wordlist file-words
 
-512 constant sector-bytes
 128 constant max-files
 64 constant entry-size
 47 constant max-name
@@ -23,7 +22,6 @@ directory-bytes buffer: directory
 48 offset: entry-start
 52 offset: entry-bytes
 56 offset: entry-check
-: sectors      ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
 : entry-end    ( entry -- sector )
   dup entry-start l@ swap entry-bytes l@ sectors + ;
 

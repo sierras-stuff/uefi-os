@@ -26,7 +26,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 ## Layout
 
 - `src/boot` loader and `kernel_main`; `src/cpu` interrupts and faults; `src/platform`
-  ACPI, APIC, PCI; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
+  ACPI, APIC; `src/memory`; `src/drivers`; `src/display`; `src/forth`.
 - In `src/forth`, large parts have a folder: `words/` (built-in words), `system/`, `assembler/`,
   `see/`, `files/`, `ui/`, `gui/`, `editor/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built

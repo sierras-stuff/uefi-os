@@ -25,21 +25,16 @@ struct acpi_fadt {
     uint32_t control_port_a, control_port_b;
     uint32_t control2_port;
     uint32_t timer_port;
-    uint8_t unused[60];
-    uint64_t dsdt_64;           /* Replaces dsdt, in newer versions. */
+    /* More follows. */
 } __attribute__((packed));
 _Static_assert(__builtin_offsetof(struct acpi_fadt, timer_port) == 76,
                "layout");
-_Static_assert(__builtin_offsetof(struct acpi_fadt, dsdt_64) == 140,
-               "layout");
 
-/* Makes the tables accessible. Call before the functions below. */
+/* Makes the tables accessible. Call before the function below. */
 void acpi_init(const void *root_pointer);
 
-/* Finds a table by its four-letter signature. Returns NULL if it is missing. */
-const void *acpi_find_table(const char *signature);
-
-/* Turns the computer off. Returns only if that is not possible. */
-void acpi_power_off(void);
+/* Finds a table by its four-letter signature. There can be several with the same, so n
+ * says which, from 0. Returns NULL if there are not so many. */
+const void *acpi_find_table(const char *signature, uint64_t n);
 
 #endif
