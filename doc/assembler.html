@@ -51,6 +51,9 @@ instead.</li>
 Get its address with <code>lea rax, [.name]</code>.</li>
 <li>Instructions for whole numbers and the system are there, but none for floating point, SSE or AVX, because the
 kernel does not save those registers.</li>
+<li>Several instructions can share a line. <code>;</code> and <code>\</code> start a comment.</li>
+<li>A bad memory access or a division by zero is reported as in Forth. Ctrl-C stops the code, unless it has turned
+interrupts off with <code>cli</code>.</li>
 </ul>
 
 <h2>How the assembler works</h2>

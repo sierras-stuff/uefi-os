@@ -43,6 +43,8 @@ commands:</p>
 <tr><td><code>make doc</code></td><td>Only checks these pages and makes the copy of the source</td></tr>
 <tr><td><code>make clean</code></td><td>Deletes everything that was built, but not <code>disk.img</code></td></tr>
 </table>
+<p>If the firmware files are not in <code>/usr/share/qemu</code>, pass their paths:
+<code>make run OVMF_CODE=... OVMF_VARS=...</code>. <code>build/kernel.elf</code> has the debug symbols.</p>
 <p>The build picks up new <code>.c</code> and <code>.asm</code> files by itself. A new <code>.fs</code> file also has to be
 listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a>. Includes start from <code>src/</code>, as in
 <code>#include "memory/paging.h"</code>.</p>

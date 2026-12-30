@@ -62,6 +62,10 @@ prompt with an empty stack.</p>
 </table>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
+<p>A line in the Forth window can have up to 200 characters, and a definition can span several lines. An
+error in another window closes that window and nothing else. If there is no usable display, there is only a
+text prompt on the serial port, which is the terminal that started QEMU. You can always type there too. If
+the kernel crashes, a report fills the screen.</p>
 
 <h2>Saving your work</h2>
 <p>The OS remembers each line you enter that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a
@@ -78,11 +82,15 @@ file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
 something, such as <code>5 count !</code>, are not saved, so put them in a definition if a
 program needs them. How this works is in <a href="files.html">Files and the disk</a>.</p>
 
+<p><code>make run</code> keeps the files in <code>disk.img</code>, which it creates if it is missing.
+<code>make run DISK=other.img</code> uses another image.</p>
+
 <h2>Editing files</h2>
 <p><code>edit name</code> opens a file, or starts a new one. Ctrl-S saves it. Ctrl-R runs it, and
 after an error the cursor is where that happened. The editor keeps its text when you close its
 window. <a href="words.html#discard"><code>discard</code></a> goes back to what is in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under another
-name.</p>
+name. <code>edit</code> alone goes back to the file that is open. If the file changes elsewhere while you edit
+it, the editor does not overwrite it.</p>
 
 <h2>Drawing an interface</h2>
 <p>An interface is a word that draws everything. <a href="words.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
@@ -120,8 +128,12 @@ end-code
 <li>The editor holds one file of up to 128 KiB, and cannot select, copy or undo.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
 format is our own.</li>
-<li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB.</li>
-<li>The desktop waits while a command runs, and shows its output when it is done.</li>
+<li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or
+NVMe.</li>
+<li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port
+only.</li>
+<li>The desktop waits while a command runs, and shows its output when it is done. A
+command that waits for a key shows nothing while it does.</li>
 <li>Reading or writing the wrong address can still crash the kernel, if the kernel uses that
 address.</li>
 </ul>
