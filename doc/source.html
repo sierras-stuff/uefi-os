@@ -194,13 +194,10 @@ similar widgets</td></tr>
 lines move:</p>
 <pre>&lt;a href="source/src/memory/memory.c.html#pages_alloc"&gt;</pre>
 <p>Everything in <code>doc/source/</code> is made by <a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a> and is not in git. That script also stops
-<code>make</code> and <code>make test</code> with an error if</p>
-<ul>
-<li>a link goes to a function, word or file that was renamed or removed,</li>
-<li>a source file is not mentioned on any page, or</li>
-<li>a word in <code>src/forth/words/</code>, <code>kernel.fs</code> or <code>core.fs</code> is missing from the
-<a href="words.html">word reference</a>.</li>
-</ul>
+<code>make</code> and <code>make test</code> with an error if a link goes to a function, word or file that was renamed or removed,
+a source file is not mentioned on any page, or
+a word in <code>src/forth/words/</code>, <code>kernel.fs</code> or <code>core.fs</code> is missing from the
+<a href="words.html">word reference</a>.</p>
 <p>It cannot tell whether the text is still true. A change to how something works needs a look at the page about it.
 Each page in the copy of the source says at the top where that file is described.</p>
 </main>

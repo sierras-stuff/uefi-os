@@ -37,17 +37,16 @@
 <p class="lead">How devices reach the kernel, and what happens when a program causes an exception.</p>
 
 <h2>Tables</h2>
-<p><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a> installs three tables that the CPU reads by itself:</p>
-<ul>
-<li>The <strong>GDT</strong> defines segments. In 64-bit mode they have little effect, but the CPU requires them.
+<p><a href="source/src/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a> installs three tables that the CPU reads by
+itself.</p>
+<p>The <strong>GDT</strong> defines segments. In 64-bit mode they have little effect, but the CPU requires them.
 <a href="source/src/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is in assembly because the code segment only
-changes with a jump.</li>
-<li>The <strong>IDT</strong> has an entry for each of the
+changes with a jump.
+The <strong>IDT</strong> has an entry for each of the
 <a href="source/src/cpu/cpu.h.html#VECTOR_COUNT"><code>VECTOR_COUNT</code></a> interrupt vectors in use: 0 to 31 are
 exceptions, 32 is the timer, and those above are devices. The last one is for calls from <a href="processes.html">user
-mode</a>.</li>
-<li>The <strong>TSS</strong> has the addresses of the stacks for interrupts.</li>
-</ul>
+mode</a>.
+The <strong>TSS</strong> has the addresses of the stacks for interrupts.</p>
 
 <h2>From an interrupt to C</h2>
 <p>Each vector starts at a small piece of code in <a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a>, which pushes the number of the

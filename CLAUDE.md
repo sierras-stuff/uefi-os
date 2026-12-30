@@ -9,8 +9,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - No Comma splices
 - Professional language in comments and docs
 - Avoid use of phrasing like "not x, not y, but z"
-- No personal language such as "we", "you" and "I" in docs
+- No personal language such as "we", "you" and "I" in comments and docs
 - Docs describe the OS. They do not advertise it
+- No unnecessary bulleted lists. A list is for steps, or for items that a reader looks up one by one
 
 ## Commands
 

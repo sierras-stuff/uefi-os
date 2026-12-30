@@ -157,11 +157,9 @@ something has happened.</li>
 </ul>
 
 <h2>What they cannot tell</h2>
-<ul>
-<li>How something looks. The tests read some pixels, but a person has to judge whether the desktop looks right.</li>
-<li>Whether it works on real hardware. They only know the devices of QEMU.</li>
-<li>Whether the real mouse and keyboard work, because the tests go around their drivers.</li>
-</ul>
+<p>The tests read some pixels, but a person has to judge whether the desktop looks right.
+They only know the devices of QEMU, so they do not show whether the OS works on real hardware.
+They also go around the drivers of the mouse and the keyboard, so these have to be tried by hand.</p>
 <p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
 interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
 <pre>make test ACCEL=tcg

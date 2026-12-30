@@ -174,19 +174,17 @@ system's own words are in lists, too. To use the parts that widgets are made of,
 ' ten start-task drop                counts while the prompt accepts input</pre>
 <p><a href="words.html#start-task"><code>start-task</code></a> leaves a number that stands for the task. <a href="words.html#stop-task"><code>stop-task</code></a> takes it to end the task early, and
 <a href="words.html#tasks"><code>tasks</code></a> shows the numbers of all. An error ends only the task that it happens in.</p>
-<ul>
-<li><strong>Ctrl-C</strong> stops only what was started at the prompt. The exception is a task that does not let anything
-else run for half a second: Ctrl-C stops that task instead.</li>
-<li><strong>Shared variables.</strong> If several tasks change the same ones, begin the words that do so with
-<a href="words.html#alone"><code>alone</code></a>. Until such a word ends, no other task runs, so keep it short:
+<p><strong>Ctrl-C</strong> stops only what was started at the prompt. The exception is a task that does not let anything
+else run for half a second: Ctrl-C stops that task instead.</p>
+<p><strong>Shared variables.</strong> If several tasks change the same ones, begin the words that do so with
+<a href="words.html#alone"><code>alone</code></a>. Until such a word ends, no other task runs, so keep it short:</p>
 <pre>variable apples  variable pears
-: swap-one alone -1 apples +! 1 pears +! ;</pre></li>
-<li><strong>Defining words.</strong> Only one task at a time can add to a wordlist. Give a task that defines words a list
+: swap-one alone -1 apples +! 1 pears +! ;</pre>
+<p><strong>Defining words.</strong> Only one task at a time can add to a wordlist. Give a task that defines words a list
 of its own, by entering it before <code>start-task</code>. Such words are not part of the program that <code>save</code>
-writes.</li>
-<li><strong>Keys</strong> are for what was started at the prompt. A task that waits for one gets it only after
-<code>this-task key-task !</code> in the task.</li>
-</ul>
+writes.</p>
+<p><strong>Keys</strong> are for what was started at the prompt. A task that waits for one gets it only after
+<code>this-task key-task !</code> in the task.</p>
 
 <h2 id="editing">Editing files</h2>
 <p><code>edit name</code> opens a file, or starts a new one. The menus File, Edit and Search of the window have all its

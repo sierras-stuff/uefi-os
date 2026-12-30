@@ -40,13 +40,13 @@ firmware, tells the firmware to stop, and carries on as the kernel.</p>
 <h2>Building an EFI program without an EFI compiler</h2>
 <p>EFI programs are Windows-style PE files, which GNU <code>ld</code> does not write directly. So the
 build makes a position-independent ELF file and lets <code>objcopy</code> convert it.
-<a href="source/linker.ld.html"><code>linker.ld</code></a> places each section where the PE file will have it. Two details matter:</p>
-<ul>
-<li>The firmware may load the program at any address. A pointer in initialised data is wrong until
-the real address is added to it, which <a href="source/src/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.</li>
-<li>The PE file must say that it can be moved, so <a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a> contains a
-<code>.reloc</code> section that has no effect.</li>
-</ul>
+<a href="source/linker.ld.html"><code>linker.ld</code></a> places each section where the PE file will have it. Two details
+matter.</p>
+<p>First, the firmware may load the program at any address. A pointer in initialised data is wrong until
+the real address is added to it, which <a href="source/src/boot/boot.c.html#relocate"><code>relocate</code></a> does before anything else.
+Second, the PE file must say that it can be moved, so
+<a href="source/src/cpu/entry.asm.html"><code>src/cpu/entry.asm</code></a> contains a
+<code>.reloc</code> section that has no effect.</p>
 
 <h2>In the firmware's hands</h2>
 <p>The firmware calls <a href="source/src/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
@@ -100,12 +100,11 @@ which one it was, but uses other names for disks than the OS.</li>
 <p>A part that nothing after it uses can be left out: remove its lines from <code>load.fs</code>. Everything needs the files in
 <code>system/</code> and <code>assembler/</code>. Without the web viewer, for example, only the word
 <code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
-<p>There are two places to change these files:</p>
-<ul>
-<li><strong>In <code>src/forth</code></strong>, followed by <code>make run</code>. This is the one that lasts.</li>
-<li><strong>In the OS</strong>, to try something: after <code>allow-writing 1:</code>, <code>edit 1:forth/load.fs</code> can save the file, and <code>reboot</code> uses it. The
-change stays in <code>build/boot.img</code> until <code>make</code> creates that again, which it does when something in <code>src/</code> has changed.</li>
-</ul>
+<p>There are two places to change these files.</p>
+<p>A change in <code>src/forth</code>, followed by <code>make run</code>, is permanent.
+A change can also be tried in the OS: after <code>allow-writing 1:</code>, <code>edit 1:forth/load.fs</code> can save the
+file, and <code>reboot</code> uses it. The
+change stays in <code>build/boot.img</code> until <code>make</code> creates that again, which it does when something in <code>src/</code> has changed.</p>
 <h3>When something is wrong</h3>
 <p>After an error, <a href="source/src/forth/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. A <code>load.fs</code> that includes nothing is an error too. If the prompt is there by then
 (<a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a>), it works with what has been loaded. Otherwise the system halts with the message on the

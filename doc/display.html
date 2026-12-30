@@ -39,14 +39,11 @@
 <h2>The console</h2>
 <p>All text goes through <a href="source/src/display/console.c.html#console_put"><code>console_put</code></a> in <a href="source/src/display/console.c.html"><code>src/display/console.c</code></a>
 (<a href="source/src/display/console.h.html"><code>src/display/console.h</code></a>). The serial port always gets a copy. The rest depends on
-<a href="source/src/display/console.c.html#console_capture"><code>console_capture</code></a>:</p>
-<ul>
-<li>While capturing, text goes to the <strong>transcript</strong>, the last 512 lines in memory
+<a href="source/src/display/console.c.html#console_capture"><code>console_capture</code></a>. While capturing, text goes to the <strong>transcript</strong>, the last 512 lines in memory
 (<a href="source/src/display/transcript.c.html"><code>src/display/transcript.c</code></a>,
 <a href="source/src/display/transcript.h.html"><code>src/display/transcript.h</code></a>). The Forth window shows them.
-Capturing is on from the start, so the messages from booting are at the top of that window.</li>
-<li>Otherwise it goes straight to the screen, as after <a href="words.html#console"><code>console</code></a>.</li>
-</ul>
+Capturing is on from the start, so the messages from booting are at the top of that window.
+Otherwise it goes straight to the screen, as after <a href="words.html#console"><code>console</code></a>.</p>
 <p>Reading the screen's memory is very slow on real hardware. The console therefore remembers in
 <a href="source/src/display/console.c.html#cells"><code>cells</code></a> what is where, and compares with that when it scrolls.</p>
 <p><a href="source/src/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel

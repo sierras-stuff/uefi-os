@@ -83,12 +83,10 @@ devices, <a href="source/src/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_
 <li>In all other cases, <a href="source/src/cpu/cpu.c.html#leave"><code>leave</code></a> makes the interrupt return to where the kernel went to user mode, so <code>cpu_run_user_mode</code>
 is like a function that returns with the reason. The loop in <a href="source/src/forth/process.c.html#run"><code>run</code></a> looks at that.</li>
 </ol>
-<ul>
-<li><strong>An exception</strong> goes back to the process, which reports it with the same code as the kernel (<a href="source/src/forth/process.c.html#report_exception"><code>report_exception</code></a>). There, <code>catch</code> works
-as usual. If the process causes another one before it could report the first, it has destroyed its own copy, and the kernel gives up.</li>
-<li><strong>Ctrl-C</strong> can stop a process anywhere, also in a loop in machine code.</li>
-<li><strong>A call</strong> (<code>int 48</code>) asks for a service, or says that the word has ended.</li>
-</ul>
+<p>An exception goes back to the process, which reports it with the same code as the kernel (<a href="source/src/forth/process.c.html#report_exception"><code>report_exception</code></a>). There, <code>catch</code> works
+as usual. If the process causes another one before it could report the first, it has destroyed its own copy, and the kernel gives up.
+Ctrl-C can stop a process anywhere, also in a loop in machine code.
+A call (<code>int 48</code>) asks for a service, or says that the word has ended.</p>
 <p>A process is not a <a href="forth.html#tasks">task</a>. It runs only while a task waits for a word in it, and no other task gets a turn until then.</p>
 
 <h2 id="services">Services</h2>
@@ -125,20 +123,16 @@ choices, and another word. The kernel asks, and then runs that word with the ans
 </pre>
 <p><a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a> does this for all processes, one after the other (<a href="source/src/forth/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about what was defined at the prompt
 (<a href="source/src/forth/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no desktop.</p>
-<ul>
-<li>No process ends before all have agreed. Cancel in the last question therefore leaves everything as it was, except that
-some texts may have been saved.</li>
-<li>If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.</li>
-<li>A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).</li>
-<li>Only the process that has just got a signal can ask, so others cannot open dialogs.</li>
-</ul>
+<p>No process ends before all have agreed. Cancel in the last question therefore leaves everything as it was, except that
+some texts may have been saved.
+If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.
+A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/forth/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
+Only the process that has just got a signal can ask, so others cannot open dialogs.</p>
 
-<h2>What it does not do</h2>
-<ul>
-<li>It protects the system from mistakes. A process can use every service, so it can print and use up memory.</li>
-<li>Words cannot take addresses in one place and use them in the other, except for those of the dictionary, where both have a copy.</li>
-<li>The machine code of a word made with <code>code</code> runs in user mode, but if it calls a service directly instead of being called by a definition, that fails.</li>
-</ul>
+<h2>Limits</h2>
+<p>User mode protects the system from mistakes. A process can use every service, so it can print and use up memory.
+Words cannot take addresses in one place and use them in the other, except for those of the dictionary, where both have a copy.
+The machine code of a word made with <code>code</code> runs in user mode, but if it calls a service directly instead of being called by a definition, that fails.</p>
 </main>
 </body>
 </html>

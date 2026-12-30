@@ -41,14 +41,12 @@ tables decide what may be done with each.</p>
 <p><a href="source/src/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> hands out physical memory in pages of 4 KiB, and <a href="source/src/memory/memory.c.html#pages_free"><code>pages_free</code></a>
 takes them back. <a href="source/src/memory/memory.c.html"><code>src/memory/memory.c</code></a> keeps one bit per page, which is set when the page is in
 use. The bitmap for 1 GiB takes 32 KiB.</p>
-<ul>
-<li><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a> marks everything as used, and then frees what the firmware's memory map
-lists as free. That way, gaps in the map are never handed out.</li>
-<li>Several pages are always consecutive, because devices need that. The search takes the first gap
-that is large enough, and skips 64 used pages at a time.</li>
-<li><a href="source/src/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.</li>
-<li>The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid.</li>
-</ul>
+<p><a href="source/src/memory/memory.c.html#memory_init"><code>memory_init</code></a> marks everything as used, and then frees what the firmware's memory map
+lists as free. That way, gaps in the map are never handed out.
+Several pages are always consecutive, because devices need that. The search takes the first gap
+that is large enough, and skips 64 used pages at a time.
+<a href="source/src/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.
+The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid.</p>
 <p>There is no <code>malloc</code>. Code that needs small pieces divides up pages, as the Forth dictionary does. Programs in
 Forth use <a href="words.html#pages"><code>pages</code></a> and
 <a href="words.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use, since freeing the

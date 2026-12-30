@@ -123,11 +123,9 @@ part.</p>
 <a href="source/src/forth/words/macros.asm.html#NAME"><code>NAME</code></a> collects the names.</p>
 
 <h3>What is lost</h3>
-<ul>
-<li>Comments and the names of labels. Characters appear as numbers, as do most constants in assembly.</li>
-<li>Which of two names an instruction had: <code>jz</code> appears as <code>je</code>.</li>
-<li>Data between instructions appears as instructions too, or as <code>db</code>.</li>
-</ul>
+<p>Comments and the names of labels are lost. Characters appear as numbers, as do most constants in assembly.
+An instruction with two names appears under one of them, such as <code>je</code> for <code>jz</code>.
+Data between instructions appears as instructions too, or as <code>db</code>.</p>
 </main>
 </body>
 </html>

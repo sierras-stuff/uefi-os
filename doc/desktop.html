@@ -65,12 +65,10 @@ its contents noticing. The drawing words, such as <a href="words.html#box"><code
 <h2>The desktop</h2>
 <p>The folder <code>src/forth/gui/</code> is one interface that draws several: <a href="source/src/forth/gui/apps.fs.html#apps"><code>apps</code></a> is a list of words that each draw a window, from the
 bottom to the top. <a href="words.html#open-window"><code>open-window</code></a> adds one.</p>
-<ul>
-<li><a href="source/src/forth/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words.html#catch"><code>catch</code></a>. One that causes an error is closed, and the others go on. Whatever it left on
-the stack is removed.</li>
-<li><a href="source/src/forth/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top, after all have been drawn.</li>
-<li><a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</li>
-</ul>
+<p><a href="source/src/forth/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words.html#catch"><code>catch</code></a>. One that causes an error is closed, and the others go on. Whatever it left on
+the stack is removed.
+<a href="source/src/forth/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top, after all have been drawn.
+<a href="source/src/forth/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
 <h3>The menu bar</h3>
 <p><a href="source/src/forth/gui/menu.fs.html"><code>src/forth/gui/menu.fs</code></a> has a list of <a href="source/src/forth/gui/menu.fs.html#applications"><code>applications</code></a>. Each is a word, a name, and a second word that starts the first
 (<a href="source/src/forth/gui/menu.fs.html#register"><code>register</code></a>). <a href="words.html#window-app"><code>window-app</code></a> registers a word that draws a window, which is only shown.
@@ -101,18 +99,16 @@ the widgets below do not react. That window does not exist. It is the address of
 as at the
 text prompt, because that has the user's stack, the current wordlist and the program. So the desktop goes on while a command
 runs.</p>
-<ul>
-<li><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui/apps.fs.html#job"><code>job</code></a>. In the first
+<p><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui/apps.fs.html#job"><code>job</code></a>. In the first
 task, <a href="source/src/forth/gui/desktop.fs.html#run-desktop"><code>run-desktop</code></a> waits for that, and <a href="source/src/forth/gui/desktop.fs.html#run-job"><code>run-job</code></a> runs it and keeps errors from ending the desktop. There is
-only one job at a time.</li>
-<li><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window gives them to it
+only one job at a time.</p>
+<p><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window gives them to it
 (<a href="source/src/forth/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). What it has not read when it
 ends goes to the text field, so the user can type ahead
-(<a href="source/src/forth/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</li>
-<li><strong>The screen.</strong> A command can run an interface itself. Then <a href="words.html#run-ui"><code>run-ui</code></a> puts its task in
+(<a href="source/src/forth/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</p>
+<p><strong>The screen.</strong> A command can run an interface itself. Then <a href="words.html#run-ui"><code>run-ui</code></a> puts its task in
 <a href="words.html#ui-task"><code>ui-task</code></a>, and <a href="source/src/forth/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until it is over. Each frame is drawn under
-<a href="words.html#alone"><code>alone</code></a>, so the two never mix.</li>
-</ul>
+<a href="words.html#alone"><code>alone</code></a>, so the two never mix.</p>
 <h3>Errors</h3>
 <p>If the task of the desktop fails,
 <a href="source/src/forth/gui/desktop.fs.html#keep-desktop"><code>keep-desktop</code></a> starts another one. If the new task
@@ -173,18 +169,16 @@ to the last one, and then replaces that part in one step.</p>
 <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> says at the end which of the two
 was pressed. Unlike a question, they do not block other work.</p>
 <h3>Files</h3>
-<ul>
-<li><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job
+<p><a href="source/src/forth/editor/files.fs.html#ed-run"><code>ed-run</code></a> makes evaluating the text a job
 (<a href="source/src/forth/editor/files.fs.html#ed-job"><code>ed-job</code></a>). The definitions in it have to end up in the
 kernel, so the kernel copies the text and runs the copy
 (<a href="source/src/forth/editor/files.fs.html#fetch-text"><code>fetch-text</code></a>). While that runs, it receives the
 typed keys. After an error, <a href="source/src/forth/editor/files.fs.html#show-error"><code>show-error</code></a> moves the
 cursor to it, using
-<a href="words.html#error-place"><code>error-place</code></a>.</li>
-<li><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</li>
-<li>Opening and saving under a name need an answer from the user, and opening needs another process. So the process asks for a job by its number (<a href="source/src/forth/editor/files.fs.html#start-file-job"><code>start-file-job</code></a>). The jobs are <a href="source/src/forth/editor/commands.fs.html#open-job"><code>open-job</code></a> and
-<a href="source/src/forth/editor/commands.fs.html#save-as-job"><code>save-as-job</code></a>. After an error, they ask again.</li>
-</ul>
+<a href="words.html#error-place"><code>error-place</code></a>.</p>
+<p><a href="source/src/forth/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that the file has not changed elsewhere since it was opened, and then writes it.</p>
+<p>Opening and saving under a name need an answer from the user, and opening needs another process. So the process asks for a job by its number (<a href="source/src/forth/editor/files.fs.html#start-file-job"><code>start-file-job</code></a>). The jobs are <a href="source/src/forth/editor/commands.fs.html#open-job"><code>open-job</code></a> and
+<a href="source/src/forth/editor/commands.fs.html#save-as-job"><code>save-as-job</code></a>. After an error, they ask again.</p>
 <p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. <a href="source/src/forth/editor/commands.fs.html#ed-signal"><code>ed-signal</code></a> asks what to do with a text that is not saved, and
 <a href="source/src/forth/editor/commands.fs.html#ed-answered"><code>ed-answered</code></a> does it. If saving fails, the error is the next question, with a field for another name.</p>
 <p>A window that has nothing to save closes at once (<a href="source/src/forth/editor/commands.fs.html#ask-or-close"><code>ask-or-close</code></a>). Otherwise the question is a job for the first task (<a href="source/src/forth/editor/commands.fs.html#close-job"><code>close-job</code></a>),
@@ -203,16 +197,14 @@ get anywhere. Every operation that can fail runs under
 Run types the command that loads the file in the Forth window.</p>
 
 <h2 id="web">The page viewer</h2>
-<p>The folder <code>src/forth/web/</code> has three steps, one in each file:</p>
-<ul>
-<li><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> gets a page from a server over a <a href="network.html#connections">connection</a>.
-<a href="source/src/forth/web/fetch.fs.html#follow-link"><code>follow-link</code></a> makes a full address out of a link, which can leave out what it has in common with the page it is on.</li>
-<li><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up what
+<p>The folder <code>src/forth/web/</code> has three steps, one in each file.</p>
+<p><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a> gets a page from a server over a <a href="network.html#connections">connection</a>.
+<a href="source/src/forth/web/fetch.fs.html#follow-link"><code>follow-link</code></a> makes a full address out of a link, which can leave out what it has in common with the page it is on.</p>
+<p><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a> makes lines of text out of HTML. It goes through the page once (<a href="source/src/forth/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/forth/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up what
 a tag does. A line such as <code>' break-line for-tags: br</code> says which word that is. There is no tree of elements as in a real browser, so mistakes in a page can only change how it looks. All characters are in one block of
-memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</li>
-<li><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
-page stays until the new one has arrived, and after an error.</li>
-</ul>
+memory, and a line is a part of it. A second block has a number for each character, which says to what link it belongs.</p>
+<p><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a> shows the lines. A <a href="forth.html#tasks">task</a> of its own fetches the page (<a href="source/src/forth/web/window.fs.html#load-task"><code>load-task</code></a>), so the desktop goes on. The old
+page stays until the new one has arrived, and after an error.</p>
 </main>
 </body>
 </html>

@@ -61,8 +61,7 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
 That is also how the <a href="tests.html">tests</a> type.</p>
-<ul>
-<li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
+<p><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
 Which task reads them is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/forth/system/keys.fs.html#key%3F"><code>key?</code></a>), and
 <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C sets
@@ -70,40 +69,37 @@ Which task reads them is decided by the <a href="forth.html#tasks">tasks</a>
 program reads the queue. The editor needs it as a key for copying, and sets
 <a href="source/src/drivers/input.c.html#input_takes_control_c"><code>input_takes_control_c</code></a>. Ctrl-C then goes in
 the queue. If it is still there half a second later, the next one interrupts again
-(<a href="source/src/drivers/input.c.html#control_c_is_character"><code>control_c_is_character</code></a>).</li>
-<li><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
-(<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</li>
-<li><a href="source/src/drivers/keyboard.c.html"><code>src/drivers/keyboard.c</code></a> turns the codes of keys into characters (<a href="source/src/drivers/keyboard.h.html"><code>src/drivers/keyboard.h</code></a>).
+(<a href="source/src/drivers/input.c.html#control_c_is_character"><code>control_c_is_character</code></a>).</p>
+<p><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
+(<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</p>
+<p><a href="source/src/drivers/keyboard.c.html"><code>src/drivers/keyboard.c</code></a> turns the codes of keys into characters (<a href="source/src/drivers/keyboard.h.html"><code>src/drivers/keyboard.h</code></a>).
 Keys such as the arrows become control characters, listed in <a href="source/src/drivers/keyboard.c.html#EDITING_KEY_COUNT"><code>editing_keys</code></a>. Most are the
 ones that Unix command lines use, and they also work over the serial port. With Shift, 128 is added
 (<a href="source/src/drivers/input.h.html#SHIFTED"><code>SHIFTED</code></a>), so that the editor can select. The serial port drops such codes, because there they would be parts of
-characters that are not ASCII.</li>
-<li><a href="source/src/drivers/mouse.c.html"><code>src/drivers/mouse.c</code></a> puts together messages of three bytes, or four if there is a wheel
+characters that are not ASCII.</p>
+<p><a href="source/src/drivers/mouse.c.html"><code>src/drivers/mouse.c</code></a> puts together messages of three bytes, or four if there is a wheel
 (<a href="source/src/drivers/mouse.h.html"><code>src/drivers/mouse.h</code></a>).
 <a href="source/src/drivers/ps2.c.html#enable_wheel"><code>enable_wheel</code></a> sends the sequence after which a mouse
-reports that it has one.</li>
-<li><a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> drives the first serial port (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>). If the queue is full,
-it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> has made room.</li>
-</ul>
+reports that it has one.</p>
+<p><a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> drives the first serial port (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>). If the queue is full,
+it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> has made room.</p>
 
 <h2>The disk</h2>
 <p><a href="source/src/forth/system/sata.fs.html"><code>src/forth/system/sata.fs</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and
 waits for it. Neither another task nor Ctrl-C can come in between, because of
 <a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would otherwise continue with a command whose
 result is no longer expected.</p>
-<ul>
-<li><a href="source/src/forth/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/forth/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.</li>
-<li>The <a href="files.html#data-disk">data disk</a> is the one that starts with the signature <code>UEFIOSFS</code>.
+<p><a href="source/src/forth/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/forth/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.
+The <a href="files.html#data-disk">data disk</a> is the one that starts with the signature <code>UEFIOSFS</code>.
 <a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a>
-creates an image with it.</li>
-<li><a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
-disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.</li>
-<li><a href="source/src/forth/system/sata.fs.html#run-command"><code>run-command</code></a> writes a command to memory and tells the controller to fetch it. All data passes through
+creates an image with it.
+<a href="source/src/forth/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to other disks, so those in a computer are safe from mistakes. The exceptions are the
+disk with the <a href="files.html#shared-folder">shared folder</a>, which has a mark of its own, and those that <a href="source/src/forth/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
+<a href="source/src/forth/system/sata.fs.html#run-command"><code>run-command</code></a> writes a command to memory and tells the controller to fetch it. All data passes through
 <a href="source/src/forth/system/sata.fs.html#drive-buffer"><code>drive-buffer</code></a>, so callers can use any address. A controller that can only reach the first 4 GiB is not used if
-the buffer is above that.</li>
-<li><a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
-of their own. For other disks, <a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a> does that when it is needed.</li>
-</ul>
+the buffer is above that.
+<a href="source/src/forth/system/sata.fs.html#disk-write"><code>disk-write</code></a> ends with a command to flush, because disks otherwise keep recent writes in memory
+of their own. For other disks, <a href="source/src/forth/system/sata.fs.html#drive-flush"><code>drive-flush</code></a> does that when it is needed.</p>
 <p>Disks work with sectors of 512 bytes. The <a href="files.html">files</a> are a layer above that.</p>
 
 <h2>Turning off</h2>

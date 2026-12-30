@@ -84,11 +84,9 @@ hello
 s close-udp</pre>
 <p>To answer it, run this on the computer with QEMU, and type a line when the text appears:
 <code>nc -u -l 5000</code> (some versions want <code>nc -u -l -p 5000</code>).</p>
-<ul>
-<li>Messages can get lost, so <a href="words.html#receive-udp"><code>receive-udp</code></a> has a time after which it gives up. Up to 8 wait in a socket.</li>
-<li>The text stays where it is until the next message is read from that socket.</li>
-<li>Close the socket in the end, also after an error (see <a href="words.html#catch"><code>catch</code></a>). Otherwise it keeps its port and 16 KiB of memory.</li>
-</ul>
+<p>Messages can get lost, so <a href="words.html#receive-udp"><code>receive-udp</code></a> has a time after which it gives up. Up to 8 wait in a socket.
+The text stays where it is until the next message is read from that socket.
+Close the socket in the end, also after an error (see <a href="words.html#catch"><code>catch</code></a>). Otherwise it keeps its port and 16 KiB of memory.</p>
 
 <h2 id="connections">Connections</h2>
 <p>With TCP, two programs send each other text of any length. Nothing gets lost, and all arrives in order. This fetches a web page
