@@ -48,13 +48,8 @@
 
 \ The windows
 
-\ A field would take the focus if nothing has it. Only the Forth window may do that.
-: dialog-field ( field x y width -- )
-  focus >r  focus 0= if editor-frame to focus then
-  text-field drop
-  r> 0= focus editor-frame = and if 0 to focus then ;
 : draw-find-field ( x y width -- )
-  >r >r >r focus find-field r> r> r> dialog-field
+  >r >r >r focus find-field r> r> r> dialog-field drop
   find-field <> focus find-field = and if       \ it was clicked
     selection drop to find-from  false to find-fresh then ;
 : draw-status ( y -- ) >r ed-status count 36 min 16 r> label ;
@@ -66,13 +61,13 @@
   104 draw-status ;
 : draw-replace-dialog ( -- )
   s" Find" 16 24 label  144 16 464 draw-find-field
-  s" Replace" 16 64 label  replace-field 144 56 464 dialog-field
+  s" Replace" 16 64 label  replace-field 144 56 464 dialog-field drop
   s" Next" 16 100 100 32 button if find-next then
   s" Replace" 126 100 144 32 button if replace-next then
   s" Replace all" 280 100 208 32 button if replace-all then
   144 draw-status ;
 : draw-line-dialog ( -- )
-  s" Line" 16 24 label  line-field 144 16 160 dialog-field
+  s" Line" 16 24 label  line-field 144 16 160 dialog-field drop
   s" Go" 320 16 80 32 button if go-to-line then ;
 
 : dialog-kind ( -- title length height xt )
@@ -81,10 +76,7 @@
     replace-dialog of s" Replace" 172 ['] draw-replace-dialog endof
     line-dialog    of s" Go to line" 64 ['] draw-line-dialog endof
   endcase ;
-\ CLOSED must keep what it says about the window of the text.
 : draw-ed-dialog ( -- )
   ed-dialog no-dialog = if exit then
-  closed >r false to closed
-  dialog-kind >r title-height + dialog-place window-height !
-  dialog-place window  r> execute
-  closed if close-ed-dialog then  r> to closed ;
+  dialog-kind swap title-height + dialog-place window-height !
+  dialog-place swap inner-window if close-ed-dialog then ;

@@ -43,6 +43,12 @@ end-structure window-size
   rx to origin-x  ry title-height + to origin-y
   s" x" rw 28 - -28 24 24 button if true to closed then ;
 
+\ A dialog that an application draws after its own window. CLOSED must keep what it says about that one.
+: inner-window ( title length window xt -- closed? ) \ The word draws what is in it.
+  closed { place xt closed? }
+  false to closed  place window  xt execute
+  closed  closed? to closed ;
+
 \ An example. Run it with: ui-demo
 
 180 160 440 330 window: controls

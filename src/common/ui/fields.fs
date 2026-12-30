@@ -102,3 +102,10 @@ clip-size 4096 / pages constant clipboard
     accent-colour
     field-cursor @ field-scroll - char-size * rx + 7 + ry 5 + 2 22 box
   then ;
+
+\ A field in a dialog of an application. A field takes the focus if nothing has it, and only the one of the
+\ Forth window should do that.
+: dialog-field ( field x y width -- entered? )
+  focus >r  r@ 0= if -1 to focus then
+  text-field
+  r> 0= focus -1 = and if 0 to focus then ;

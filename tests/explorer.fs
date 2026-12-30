@@ -155,7 +155,7 @@ true canvas
   explorer-window  false to mouse-pressed false to mouse-released ;
 : draw-with ( pressed? released? -- ) explorer-frame draw-on ;
 : at ( x y -- ) explorer-frame cell+ @ + title-height + swap explorer-frame @ + swap mouse! ;
-: click-row ( row -- ) 20 * list-top 20 + + 60 swap at true false draw-with ;
+: click-row ( row -- ) 20 * bar-height 20 + + 60 swap at true false draw-with ;
 s" 3:" go-to
 0 to last-click 3 click-row
 T{ fx-selected s" 3:" path? -> 3 true }T
@@ -180,28 +180,45 @@ T{ fx-disks? -> true }T
 in-go 1 choose-item
 T{ fx-path c@ fx-disks? s" fig" shows 0< -> 0 false false }T
 
-\ The field for a query: Find leads there, and Enter back to the list with the result.
+\ The dialog for a query. Enter shows the result in the list and closes it.
 : type-in ( key -- ) to ui-key false false draw-with 0 to ui-key ;
 : type-text ( text length -- ) bounds ?do i c@ type-in loop ;
+: found? ( text length -- flag ) fx-query count text= ;
 in-search 0 choose-item
-T{ focus fx-field = -> true }T
+T{ focus fx-field = fx-dialog 0<> -> true true }T
 s" colour=green" type-text
-T{ fx-field field-text s" colour=green" text= fx-query c@ -> true 0 }T
+T{ fx-field field-text s" colour=green" text= s" " found? -> true true }T
 key-enter type-in
-T{ fx-count focus fx-path = s" 3 files found" status? -> 3 true true }T
-\ Keys go to the list now. Ctrl-F leads back to the field, and Down to the list again.
-key-down type-in
-T{ fx-selected fx-field field-text s" colour=green" text= -> 1 true }T
-key-find type-in char x type-in
-T{ focus fx-field = fx-field field-text s" colour=greenx" text= fx-count -> true true 3 }T
-key-down type-in
-T{ focus fx-path = fx-selected -> true 1 }T
-\ When all files are shown again, the field is empty.
-in-search 1 choose-item  false false draw-with
-T{ fx-query c@ fx-field field-text nip fx-count 3 > -> 0 0 true }T
-\ A click moves the keys to the field as well.
-200 bar-height 20 + at true false draw-with
-T{ focus fx-field = -> true }T
+T{ fx-count focus fx-path = s" 3 files found" status? fx-dialog -> 3 true true 0 }T
+\ It begins with the query that is shown, stays open if nothing is found, and Esc leaves the list as it is.
+key-find type-in
+T{ fx-field field-text s" colour=green" text= fx-dialog 0<> -> true true }T
+char x type-in key-enter type-in
+T{ s" colour=greenx" found? fx-count focus fx-field = fx-dialog 0<> -> true 0 true true }T
+key-backspace type-in key-enter type-in
+T{ fx-count fx-dialog -> 3 0 }T
+key-find type-in key-escape type-in
+T{ fx-dialog focus fx-path = s" colour=green" found? -> 0 true true }T
+\ The list can be used while it is open, and Esc closes it there, too.
+key-find type-in  0 to last-click 1 click-row
+T{ fx-selected focus fx-path = fx-dialog 0<> -> 1 true true }T
+key-escape type-in
+T{ fx-dialog -> 0 }T
+\ Its buttons and its x belong to a window of its own. The place of a press counts there.
+: in-dialog-at ( x y -- ) fx-dialog-place window-y @ + title-height + swap fx-dialog-place window-x @ + swap mouse! ;
+: press-dialog ( x y -- ) in-dialog-at false true fx-dialog-place draw-on ;
+key-find type-in char s type-in char w type-in  60 76 press-dialog
+T{ fx-dialog fx-query count s" colour=greensw" text= -> ' draw-find true }T
+160 76 press-dialog
+T{ fx-dialog focus fx-path = closed -> 0 true false }T
+key-find type-in  fx-dialog-place window-width @ 16 - -16 press-dialog
+T{ fx-dialog closed -> 0 false }T
+\ The desktop raises the window that was pressed, also if that is the dialog.
+key-find type-in  100 90 in-dialog-at true false fx-dialog-place draw-on
+T{ current-window fx-dialog-place = -> true }T
+key-escape type-in
+in-search 1 choose-item
+T{ s" " found? fx-count 3 > -> true true }T
 fx-path to focus
 \ The window makes a new list when a file has come.
 s" " go-to
@@ -279,7 +296,7 @@ key-find type-key
 T{ focus fx-field = -> true }T
 : type-query s" colour=green" bounds ?do i c@ false false frame-with loop key-enter false false frame-with ;
 type-query
-T{ ' fx-count value-of fx-query text-of s" colour=green" text= focus fx-path = -> 3 true true }T
+T{ ' fx-count value-of fx-query text-of s" colour=green" text= focus fx-path = ' fx-dialog value-of -> 3 true true 0 }T
 key-backspace type-key
 T{ fx-query text-of nip ' fx-count value-of 3 > -> 0 true }T
 \ A file that comes from elsewhere appears in the next frame.

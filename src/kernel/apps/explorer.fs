@@ -1,4 +1,4 @@
-\ What the kernel does for the file explorer, whose window has a process (user/explorer.fs)
+\ What the kernel does for the file explorer, whose window has a process (user/explorer/window.fs)
 
 : open-file ( path length -- ) open-text show-editor ;
 : open-file-for ( path length -- ) borrow open-file ;

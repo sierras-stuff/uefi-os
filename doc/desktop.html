@@ -202,7 +202,7 @@ cursor to it, using
 because the task of the desktop cannot wait for an answer that it has to draw itself.</p>
 
 <h2>The file explorer</h2>
-<p><a href="source/src/user/explorer.fs.html"><code>src/user/explorer.fs</code></a> has the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/common/ui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory and sorts them. That happens when another folder is opened, and
+<p><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a> has the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/common/ui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory and sorts them. That happens when another folder is opened, and
 when a file
 has changed (<a href="source/src/kernel/system/sata.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is shown in the same way as a folder, so
@@ -212,9 +212,10 @@ get anywhere. Every operation that can fail runs under
 <a href="source/src/common/ui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. Run
 types the command that loads the file in the Forth window.</p>
 <p>A query is a third kind of list. <a href="source/src/common/ui/file-list.fs.html#search-for"><code>search-for</code></a> keeps it in <code>fx-query</code>, and <a href="source/src/common/ui/folders.fs.html#read-found"><code>read-found</code></a>
-gets the <a href="data.html#attributes">files that fit</a>. Their names need no disk, so opening, copying and deleting work as in a folder. Going anywhere else ends the query, and
-<a href="source/src/user/explorer.fs.html#draw-field"><code>draw-field</code></a> then empties the field.</p>
-<p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. There, <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
+gets the <a href="data.html#attributes">files that fit</a>. Their names need no disk, so opening, copying and deleting work as in a folder. Going anywhere else ends the query.</p>
+<p>The query comes from a dialog in <a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a>. As in the editor, the process draws it after the window
+(<a href="source/src/common/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
+<p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. There, <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
 What needs other windows is a <a href="processes.html#services">service</a> of the kernel:
 <a href="source/src/kernel/apps/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/kernel/apps/explorer.fs.html#run-file"><code>run-file</code></a> pass a file on to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>
 <p>The process ends with the window. Before that, <a href="source/src/kernel/apps/explorer.fs.html#keep-place"><code>keep-place</code></a> has told the kernel which folder was shown, so the next window begins there.</p>

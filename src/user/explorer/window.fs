@@ -1,0 +1,78 @@
+\ Keys
+
+: fx-key ( key -- ) \ for the list
+  fx-sure over key-enter = and if drop ['] (delete) try exit then
+  fx-quiet  dup list-key if drop exit then
+  case
+    key-home      of 0 fx-select endof
+    key-end       of fx-count fx-select endof
+    key-enter     of true to fx-open-next endof
+    key-run       of ['] (run) try endof
+    key-delete    of ['] (delete) try endof
+    key-backspace of go-up endof
+    key-find      of start-finding endof
+    key-switch    of show-forth endof
+  endcase ;
+: send-keys ( -- )
+  ui-key key-escape =  fx-dialog 0<> and  focus fx-path = in-dialog? or and if
+    close-fx-dialog  0 to ui-key  exit
+  then
+  fx-path key-for? if ui-key fx-key  0 to ui-key exit then
+  in-dialog? if ui-key fx-dialog-keys execute then ;
+
+\ The menus
+
+: fx-press ( key -- ) fx-quiet fx-path to focus fx-key ;    \ as if it had been typed
+: copy-chosen ( -- ) fx-quiet ['] (copy) try ;
+: fx-close    ( -- ) true to closed ;
+: show-data   ( -- ) s" data:" go-to ;
+: go-data     ( -- ) ['] show-data try ;
+: show-shared ( -- ) s" shared:" go-to ;
+: go-shared   ( -- ) ['] show-shared try ;
+: show-all    ( -- ) s" " go-to ;
+
+items: fx-file-items
+  key-enter      presses: Open|Enter
+  key-run        presses: Run|Ctrl-R
+  ' copy-chosen  runs: Copy
+  key-delete     presses: Delete|Del
+  ' fx-close     runs: Close
+items: fx-go-items
+  key-backspace  presses: Up|Backspace
+  ' go-data      runs: Data disk
+  ' go-shared    runs: Shared folder
+  ' go-to-disks  runs: All disks
+  key-switch     presses: Forth window|Ctrl-W
+items: fx-search-items
+  key-find       presses: Find...|Ctrl-F
+  ' show-all     runs: Show all files
+
+\ The window: the menus, the list, and a message
+
+: draw-menus ( -- )
+  explorer-frame window-width @ menu-bar
+  s" File" menu if fx-file-items ['] fx-press menu-items then
+  s" Go" menu if fx-go-items ['] fx-press menu-items then
+  s" Search" menu if fx-search-items ['] fx-press menu-items then ;
+
+: note-place ( -- ) \ tells the kernel when it is another one
+  fx-path count start-path count text=  fx-disks? start-disks? =  and if exit then
+  fx-path count start-path place-text  fx-disks? to start-disks?
+  fx-path count fx-other count fx-disks? keep-place ;
+
+: explorer-window ( -- )
+  fx-title explorer-frame window  send-keys
+  bar-height +to origin-y  focus fx-path = draw-list if fx-path to focus then
+  fx-dialog 0= if fx-status count 12 fx-height 22 + label then  bar-height negate +to origin-y
+  draw-menus
+  fx-open-next if false to fx-open-next ['] (open) try then
+  note-place  draw-fx-dialog ;
+
+: begin-explorer ( -- )
+  fx-init  0 to fx-dialog
+  start-path count fx-path place-text  start-disks? to fx-disks?  refresh ;
+: show-explorer ( -- )
+  ['] begin-explorer ['] explorer-window open-prepared  fx-path to focus ;
+' show-explorer ' execute s" Files" register
+
+export show-explorer

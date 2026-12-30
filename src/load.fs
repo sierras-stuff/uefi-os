@@ -26,6 +26,6 @@ include kernel/ui/main.fs
 include kernel/gui/main.fs
 
 include user/editor/main.fs
-include user/explorer.fs
+include user/explorer/main.fs
 include user/web/main.fs
 include user/clock.fs
