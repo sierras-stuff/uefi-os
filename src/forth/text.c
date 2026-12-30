@@ -75,7 +75,7 @@ WORD(w_s_quote)
     if (compiling) {
         comma((cell)&word_string_run);
         comma(length);
-        char *copy = (char *)here;
+        char *copy = (char *)current_list->here;
         allot(length);
         memcpy(copy, text, length);
         align_here();

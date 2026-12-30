@@ -72,7 +72,7 @@ text first: with a word called <code>a-b</code>, that is what <code>a-b</code> m
 <li><code>end-code</code> fills in the distances with <a href="source/src/forth/asm.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/forth/dictionary.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. For that moment the memory is writable, and nothing in it can run.</li>
 </ol>
-<p>The address is known from the start (<a href="source/src/forth/words.asm.html#code-origin"><code>code-origin</code></a>), so distances to the kernel are right although the code is
+<p><a href="source/src/forth/dictionary.c.html#find_code_room"><code>find_code_room</code></a> makes sure in advance that there is room. So the address is known from the start (<a href="source/src/forth/words.asm.html#code-origin"><code>code-origin</code></a>), so distances to the kernel are right although the code is
 put together elsewhere.</p>
 
 <h2>Calling Forth from assembly</h2>

@@ -40,7 +40,9 @@ for a key would show its question.</p>
 <p>For this, a command has to run as a <strong>task</strong> of its own. Each task needs its own
 kernel stack, two Forth stacks, list of <a href="words.html#catch"><code>catch</code></a>es, and
 place in the source text. Those are now variables that exist once, declared in
-<a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>.</p>
+<a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. The first part is done: words are in a tree of
+<a href="forth.html">wordlists</a>. Each task can have a current one of its own, and a program that ends can be removed
+with all its words.</p>
 <ul>
 <li><strong>When to switch.</strong> Only between two words of a definition, where
 <a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> already looks for Ctrl-C, and while <a href="words.html#key"><code>key</code></a> or <a href="words.html#ms"><code>ms</code></a>
@@ -49,7 +51,7 @@ the drivers need no locks.</li>
 <li><strong>What is hard.</strong> Deciding which task gets the keys and Ctrl-C. Recovering from
 an error in one task without ending the other, since <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a> and
 <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a> know only one stack. Two tasks that define words at the same time,
-which should probably not be allowed.</li>
+which can only be allowed in different wordlists.</li>
 <li><strong>What stays.</strong> A loop in machine code would still stop the desktop, until Ctrl-C.</li>
 </ul>
 <p>Steps that can each be tested:</p>

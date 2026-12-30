@@ -4,6 +4,8 @@
 \ calls it again and again. Nothing remembers the buttons between calls: BUTTON
 \ draws one and returns true if it was just clicked. See UI-DEMO at the end.
 
+wordlist ui-words
+
 \ Colours
 
 $20303c value desktop-colour
@@ -355,3 +357,7 @@ variable clicks  variable fancy  variable amount
 
 : draw-demo draw-controls draw-picture ;
 : ui-demo ['] draw-demo run-ui ;
+
+public origin-x origin-y frame line ui-key close-ui run-ui label button
+public checkbox slider scrollbar progress field: field-text clear-field
+public set-field text-field window: window ui-demo

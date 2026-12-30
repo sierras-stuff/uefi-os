@@ -13,6 +13,8 @@
 \ its place in executable memory, whose address, CODE-ORIGIN, is known from the
 \ start.
 
+wordlist asm-words
+
 \ ---- Lists of names, each with a value. The assembler does not put its names
 \ in the dictionary. A node has a link, the value and the counted name.
 
@@ -700,3 +702,5 @@ variable ins-name  variable ins-length
 : code ( "name" -- )
   0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at !
   ['] assemble start-code ;
+
+public code

@@ -39,6 +39,7 @@
 <li><a href="#comparing-words">Comparing</a></li>
 <li><a href="#memory-words">Memory</a></li>
 <li><a href="#defining-words-words">Defining words</a></li>
+<li><a href="#wordlists-words">Wordlists</a></li>
 <li><a href="#control-structures-words">Control structures</a></li>
 <li><a href="#text-and-numbers-words">Text and numbers</a></li>
 <li><a href="#errors-words">Errors</a></li>
@@ -170,6 +171,18 @@
 <tr id="immediate"><td><a href="source/src/forth/words.asm.html#immediate"><code>immediate</code></a></td><td><code>--</code></td><td>Makes the newest word run even while compiling</td></tr>
 <tr id="compile-only"><td><a href="source/src/forth/words.asm.html#compile-only"><code>compile-only</code></a></td><td><code>--</code></td><td>Makes it an error to use the newest word outside of a definition</td></tr>
 <tr id="code"><td><a href="source/src/forth/asm.fs.html#code"><code>code</code></a></td><td><code>"name" --</code></td><td>Start a definition in assembly, up to <code>end-code</code></td></tr>
+</table>
+<h2 id="wordlists-words">Wordlists</h2>
+<p><a href="using.html#wordlists">Using the OS</a> shows an example.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="wordlist"><td><a href="source/src/forth/words.asm.html#wordlist"><code>wordlist</code></a></td><td><code>"name" --</code></td><td>Make a wordlist inside the current one, and enter it. Its name enters it again</td></tr>
+<tr id="end-wordlist"><td><a href="source/src/forth/words.asm.html#end-wordlist"><code>end-wordlist</code></a></td><td><code>--</code></td><td>Go back to the list around it</td></tr>
+<tr id="forth"><td><a href="source/src/forth/dictionary.c.html#dictionary_init"><code>forth</code></a></td><td><code>--</code></td><td>Go to the outermost list</td></tr>
+<tr id="export"><td><a href="source/src/forth/words.asm.html#export"><code>export</code></a></td><td><code>"names" --</code></td><td>Move words, up to the end of the line, to the list around this one</td></tr>
+<tr id="public"><td><a href="source/src/forth/words.asm.html#public"><code>public</code></a></td><td><code>"names" --</code></td><td>The same, but to the outermost list</td></tr>
+<tr id="forget"><td><a href="source/src/forth/words.asm.html#forget"><code>forget</code></a></td><td><code>"name" --</code></td><td>Remove a wordlist with all its words and the lists in it, and free the memory</td></tr>
+<tr id="wordlists"><td><a href="source/src/forth/words.asm.html#wordlists"><code>wordlists</code></a></td><td><code>--</code></td><td>Show the tree and how much memory each list uses</td></tr>
 </table>
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>
@@ -328,7 +341,7 @@
 <h2 id="looking-at-the-system-words">Looking at the system</h2>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
-<tr id="words"><td><a href="source/src/forth/words.asm.html#words"><code>words</code></a></td><td><code>--</code></td><td>List all words</td></tr>
+<tr id="words"><td><a href="source/src/forth/words.asm.html#words"><code>words</code></a></td><td><code>--</code></td><td>List the words that can be used now, by wordlist</td></tr>
 <tr id="see"><td><a href="source/src/forth/see.fs.html#see"><code>see</code></a></td><td><code>"name" --</code></td><td>Show how a word is defined</td></tr>
 <tr id="see-word"><td><a href="source/src/forth/see.fs.html#see-word"><code>see-word</code></a></td><td><code>xt --</code></td><td>The same, but leave it in <code>see-text</code></td></tr>
 <tr id="see-text"><td><a href="source/src/forth/see.fs.html#see-text"><code>see-text</code></a></td><td><code>-- text length</code></td><td></td></tr>
@@ -338,7 +351,11 @@
 <tr id="execute"><td><a href="source/src/forth/words.asm.html#execute"><code>execute</code></a></td><td><code>xt --</code></td><td>Run it</td></tr>
 <tr id="code-of"><td><a href="source/src/forth/words.asm.html#code-of"><code>code-of</code></a></td><td><code>xt -- address length</code></td><td>Its machine code</td></tr>
 <tr id="word-kind"><td><a href="source/src/forth/words.asm.html#word-kind"><code>word-kind</code></a></td><td><code>xt -- n</code></td><td>How it is defined. <code>see.fs</code> has names for the numbers</td></tr>
-<tr id="newest"><td><a href="source/src/forth/words.asm.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last</td></tr>
+<tr id="newest"><td><a href="source/src/forth/words.asm.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last in the current wordlist</td></tr>
+<tr id="current-wordlist"><td><a href="source/src/forth/words.asm.html#current-wordlist"><code>current-wordlist</code></a></td><td><code>-- wordlist</code></td><td>The list that new words go to</td></tr>
+<tr id="enter-wordlist"><td><a href="source/src/forth/words.asm.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it the current one</td></tr>
+<tr id="next-wordlist"><td><a href="source/src/forth/words.asm.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
+<tr id="word-exists?"><td><a href="source/src/forth/words.asm.html#word-exists%3F"><code>word-exists?</code></a></td><td><code>xt -- flag</code></td><td>Whether it is a word in any list</td></tr>
 </table>
 <h2 id="extending-the-interpreter-words">Extending the interpreter</h2>
 <p>Mostly used by the system itself.</p>

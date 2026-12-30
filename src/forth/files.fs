@@ -8,6 +8,8 @@
 \   52  size in bytes (32 bits)
 \   56  checksum of the contents (32 bits)
 
+wordlist file-words
+
 128 constant max-files
 64 constant entry-size
 47 constant max-name
@@ -130,7 +132,11 @@ create current-file max-name 1+ allot    \ what the program was saved as
 
 : view    ( "name" -- ) parse-name read-file cr 2dup type free-file ;
 : program ( -- ) cr program-text type ;
-: new     ( -- ) clear-program 0 current-file c! 0 to saved-length ;
+\ A new program starts in the outermost wordlist, as it will when it is loaded.
+\ Going there is no reason to have the line NEW in the program.
+: new ( -- )
+  definition-changes @ forth definition-changes !
+  clear-program 0 current-file c! 0 to saved-length ;
 : program-changed? ( -- flag ) program-text nip saved-length <> ;
 
 \ Without a name, saves to the same file as before.
@@ -175,3 +181,6 @@ false value all-saved                    \ before loading
   s" startup" file-exists? 0= if exit then
   true to loading s" startup" ['] load-file catch false to loading
   if 2drop ." The file startup did not finish." cr then ;
+
+public write-file file-exists? read-file free-file delete-file files view
+public program new save delete load run-startup

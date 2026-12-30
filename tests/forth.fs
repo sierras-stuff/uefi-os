@@ -285,6 +285,12 @@ T{ $123456 100 520 100 520 line 100 520 at 101 520 at $123456 = -> $123456 false
 T{ $abcdef 300 500 20 10 frame 300 500 at 319 509 at 310 505 at $abcdef = -> $abcdef $abcdef false }T
 true canvas
 T{ $654321 900 700 pixel 900 700 at $654321 = show 900 700 at -> false $654321 }T
+\ The inner words of the desktop are in lists of their own. LOOK-INSIDE goes there
+\ without becoming a part of the program.
+file-words ui-words gui-words editor-words
+current-wordlist forth constant inner-words
+: look-inside definition-changes @ inner-words enter-wordlist definition-changes ! ;
+look-inside
 \ Pretend that the mouse was pressed at one place and is now at another.
 : mouse! to mouse-y to mouse-x to press-y to press-x ;
 : click mouse! true to mouse-released s" b" 100 100 50 30 button false to mouse-released ;
@@ -317,6 +323,7 @@ variable frames
 new
 gui
 \ In the window now.
+look-inside
 6 7 * .
 \ expect: 6 7 * . 42  ok
 : twice
@@ -336,11 +343,21 @@ drop
 \ expect: That window has been closed.
 100 ms
 T{ app-count frames @ 0> ' faulty opened? -> 2 true false }T
+\ Forgetting a wordlist closes the windows that its words draw.
+forth wordlist drawings
+: drawing ;  ' drawing open-window
+look-inside
+T{ app-count -> 3 }T
+forth forget drawings look-inside
+100 ms
+\ expect: That window has been closed.
+T{ app-count -> 2 }T
 gui
 \ expect: gui The GUI is already running.
 new
 : from-window 77 ;
 save window-file
+look-inside
 T{ program-changed? -> false }T
 console
 T{ canvas? ui-running depth start @ - -> false false 2 }T
@@ -353,6 +370,7 @@ console
 T{ in-desktop @ canvas? -> 0 false }T
 
 \ Files
+forth
 : text$ s" The quick brown fox" ;
 T{ text$ s" fox" write-file s" FOX" read-file 2dup text$ text= -rot free-file -> true }T
 T{ s" " s" empty" write-file s" empty" read-file dup -rot free-file -> 0 }T
@@ -384,7 +402,7 @@ text$ s" " write-file
 \ expect: error: cannot read from the disk
 \ Damage a file behind the back of the file system.
 s" oops" s" bad" write-file
-s" oopz" s" bad" existing entry-start l@ disk-write
+look-inside s" oopz" s" bad" existing entry-start l@ disk-write forth
 view bad
 \ expect: error: the file is damaged
 delete bad
@@ -427,7 +445,18 @@ save
 s" 3 constant three" s" startup" write-file
 : self s" load self" ; self s" self" write-file
 
+\ A program with a wordlist, for after the restart
+new
+wordlist basket-words
+: melon 6 ;
+: melons melon * ;
+export melons
+end-wordlist
+save baskets
+new
+
 \ The editor
+look-inside
 : keys over + swap ?do i c@ ed-key loop ;
 s" notes" ed-open
 s" : two" keys key-enter ed-key s" 2 ;" keys
@@ -448,6 +477,7 @@ T{ ed-evaluate two -> 2 }T
 \ Neither the editor nor SAVE may overwrite what the other wrote.
 new
 load notes
+look-inside
 key-end ed-key char ! ed-key ed-store
 : three 3 ;
 save
@@ -473,9 +503,11 @@ shutdown
 \ expect:   the text in the editor, notes
 discard
 new
+look-inside
 T{ program-changed? ed-changed may-stop? -> false false true }T
 
 \ SEE: the text it shows has to define the same word again.
+forth asm-words see-words
 create see-copy 4000 allot
 : again-from-see ( xt -- ) see-word see-text tuck see-copy swap move see-copy swap evaluate ;
 : same-text? ( xt -- flag ) \ also after defining it from that text
@@ -496,7 +528,8 @@ T{ -5 see1 0 see1 9 see1 -> -1 0 1 }T
 T{ see2 5 see3 4 see3 -> 99 6 2 }T
 T{ ' see7 again-from-see newest immediate? -> true }T
 \ Every word that is part of the system can be shown.
-: see-all newest begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
+: see-list @ begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
+: see-all 0 begin next-wordlist dup while dup see-list repeat drop ;
 T{ see-all -> }T
 code see9 ( n -- n ) .a: dec rax
   jnz .a
@@ -523,6 +556,70 @@ see catch
 \ expect: \ catch is written in C. See src/forth.
 see not-a-word
 \ expect: error: not-a-word is not defined
+
+\ Wordlists
+forth
+wordlist one
+: secret 1 ;
+: shown secret 1+ ;
+: shared 10 ;
+wordlist two
+: deep-secret shown 1+ ;
+: shared 20 ;
+T{ secret shown deep-secret shared -> 1 2 3 20 }T
+public deep-secret
+export shared
+end-wordlist
+T{ secret shared deep-secret -> 1 20 3 }T
+export shown
+code one-code mov eax, 11 dpush rax ret end-code
+export one-code
+export nothing-here
+\ expect: error: nothing-here is not in this wordlist
+forget one
+\ expect: error: one is in use; leave it first
+end-wordlist
+T{ shown deep-secret one-code -> 2 3 11 }T
+secret
+\ expect: error: secret is not defined
+shared
+\ expect: error: shared is not defined
+end-wordlist
+\ expect: error: this is the outermost wordlist
+\ After an error, the current list is what it was before the line.
+one nonsense7
+\ expect: error: nonsense7 is not defined
+T{ current-wordlist forth current-wordlist = -> true }T
+T{ s" one nonsense8" ' evaluate catch nip nip current-wordlist forth current-wordlist = -> -1 true }T
+\ expect: error: nonsense8 is not defined
+: in-between one ;
+T{ in-between secret forth -> 1 }T
+\ Forgetting takes the exported words along and gives back all the memory.
+T{ ' shown word-exists? ' deep-secret forget one word-exists? -> true false }T
+shown
+\ expect: error: shown is not defined
+deep-secret
+\ expect: error: deep-secret is not defined
+forget dup
+\ expect: error: dup is not a wordlist
+forget forth
+\ expect: error: forth is in use; leave it first
+: make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
+T{ pages-free make-lists pages-free = -> true }T
+wordlist busy
+: suicide s" forget busy" evaluate ;
+: caught ['] suicide catch ;
+export suicide caught
+end-wordlist
+suicide
+\ expect: error: busy has a word that is running
+T{ caught -> -1 }T
+\ expect: error: busy has a word that is running
+: half [ wordlist inside ] ;
+\ expect: error: already in a definition; end it with ;
+inside
+\ expect: error: inside is not defined
+forget busy
 
 \ Mistakes must be reported and must leave a working prompt.
 drop

@@ -1,6 +1,8 @@
 \ A text editor in a window. It holds one file, and keeps it when the window is
 \ closed, so closing never loses anything.
 
+wordlist editor-words
+
 131072 constant ed-size
 22 constant ed-rows
 64 constant ed-columns
@@ -257,3 +259,7 @@ create ed-title max-name 20 + allot
 
 : shutdown ( -- ) may-stop? if (shutdown) then ;
 : reboot   ( -- ) may-stop? if (reboot) then ;
+
+public edit discard edit-as shutdown reboot
+
+forth

@@ -29,6 +29,10 @@ WORD_DOES       equ 16
 WORD_LENGTH     equ 16          ; the same field, for machine code
 WORD_FLAGS      equ 36
 WORD_BODY       equ 40
+WORDLIST_LATEST equ 0           ; offsets in struct wordlist
+WORDLIST_HERE   equ 8
+WORDLIST_END    equ 16
+WORDLIST_CODE   equ 24
 
 ; Offsets in struct framebuffer, boot.h
 FB_WIDTH        equ 8
@@ -61,13 +65,14 @@ section .text
 
 ; State of the interpreter, see internal.h
 EXTERN forth_sp, forth_rp, forth_ip, stack_base
-EXTERN latest, here, dictionary_end, code_here
+EXTERN current_list
 EXTERN compiling, base, definition_changes, display
 EXTERN source, source_length, source_position, error_place
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in the C files of this folder
 EXTERN check_interrupted, fail, throw, allot, align_here, comma
+EXTERN enter_wordlist, next_wordlist, word_exists
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print, print_number, read_key, read_line, add_to_program
 
@@ -178,7 +183,9 @@ section .text
 ; rdi.
 ;
 ; The registers are saved in forth_sp, forth_rp and forth_ip while C runs. It can
-; get back here through a word like CATCH, so forth_ip has to survive that.
+; get back here through a word like CATCH, so forth_ip has to survive that. It is
+; also put on the return stack, only so that FORGET finds all the definitions
+; there that have yet to go on.
 global execute:function hidden
 execute:
     push rbx
@@ -191,6 +198,8 @@ execute:
     xor ebx, ebx
     mov rbp, [forth_sp]
     mov r12, [forth_rp]
+    mov rax, [forth_ip]
+    rpush rax
     call [rdi + WORD_CODE]
     jmp .check
 .next:
@@ -202,6 +211,7 @@ execute:
 .check:
     test rbx, rbx
     jnz .next
+    add r12, 8
     mov [forth_sp], rbp
     mov [forth_rp], r12
     pop qword [forth_ip]
@@ -234,6 +244,7 @@ run_user:
     push rbx
     push r12
     mov [forth_rp], r12         ; for call_forth
+    mov [forth_ip], rbx
     ccall [rdi + WORD_BODY]
     cld
     pop r12
@@ -268,6 +279,13 @@ global run_created:function hidden
 run_created:
     add rdi, WORD_BODY
     dpush rdi
+    ret
+
+; Enters the wordlist that the word is the name of.
+global run_wordlist:function hidden
+run_wordlist:
+    mov rdi, [rdi + WORD_BODY]
+    ccall enter_wordlist
     ret
 
 run_does:
@@ -578,7 +596,15 @@ CODE %1, %2
 END_CODE
 %endmacro
 
-VALUE "here", here, here
+%macro IN_WORDLIST 3            ; name, label, offset
+CODE %1, %2
+    mov rax, [current_list]
+    mov rax, [rax + %3]
+    dpush rax
+    ret
+END_CODE
+%endmacro
+IN_WORDLIST "here", here, WORDLIST_HERE
 
 CODE "allot", allot
     dpop rdi
@@ -598,7 +624,8 @@ CODE ",", comma
 END_CODE
 
 CODE "c,", c_comma
-    mov r13, [here]
+    mov rax, [current_list]
+    mov r13, [rax + WORDLIST_HERE]
     mov edi, 1
     ccall allot
     dpop rax
@@ -607,8 +634,9 @@ CODE "c,", c_comma
 END_CODE
 
 CODE "unused", unused
-    mov rax, [dictionary_end]
-    sub rax, [here]
+    mov rcx, [current_list]
+    mov rax, [rcx + WORDLIST_END]
+    sub rax, [rcx + WORDLIST_HERE]
     dpush rax
     ret
 END_CODE
@@ -641,7 +669,39 @@ CODE "constant", constant
     ret
 END_CODE
 
+; ---- Wordlists
+
+CWORD "wordlist", w_wordlist
+CWORD "end-wordlist", w_end_wordlist
+CWORD "export", w_export
+CWORD "public", w_public
+CWORD "forget", w_forget
 CWORD "words", w_words
+CWORD "wordlists", w_wordlists
+VALUE "current-wordlist", current_wordlist, current_list
+
+CODE "enter-wordlist", enter_wordlist   ; wordlist --
+    dpop rdi
+    ccall enter_wordlist
+    ret
+END_CODE
+
+; Goes through all of them. 0 stands for the start and the end. The first cell of
+; a wordlist is its newest word.
+CODE "next-wordlist", next_wordlist     ; wordlist | 0 -- wordlist | 0
+    mov rdi, [rbp]
+    ccall next_wordlist
+    mov [rbp], rax
+    ret
+END_CODE
+
+CODE "word-exists?", word_exists        ; xt -- flag
+    mov rdi, [rbp]
+    ccall word_exists
+    flag
+    mov [rbp], rax
+    ret
+END_CODE
 
 ; ---- Compiling
 
@@ -695,7 +755,7 @@ END_CODE
 
 CWORD "start-code", w_start_code
 CWORD "finish-code", w_finish_code
-VALUE "code-origin", code_origin, code_here
+IN_WORDLIST "code-origin", code_origin, WORDLIST_CODE
 
 ; Returns in ecx what kind of word rax is. SEE has names for the numbers.
 word_kind:
@@ -706,7 +766,7 @@ word_kind:
     cmp r8, [rdx + rcx * 8 - 8]
     je .done
     inc ecx
-    cmp ecx, 7
+    cmp ecx, 8
     jb .next
     xor ecx, ecx                ; built in, written in assembly
 .done:
@@ -714,6 +774,7 @@ word_kind:
 [section .data]
 align 8
 kinds: dq run_user, run_definition, run_constant, run_created, run_does, run_c
+    dq run_wordlist
 __?SECT?__
 
 CODE "word-kind", word_kind     ; xt -- n
@@ -723,7 +784,7 @@ CODE "word-kind", word_kind     ; xt -- n
     ret
 END_CODE
 
-VALUE "newest", newest, latest
+IN_WORDLIST "newest", newest, WORDLIST_LATEST
 VALUE "(kernel-names)", kernel_names, all_names
 
 ; Returns the address of the machine code of the word in rax.
@@ -760,7 +821,8 @@ END_CODE
 
 ; Ends the definition that contains it. The newest word will do the rest of it.
 INNER "(does>)", does_run, COMPILE_ONLY
-    mov rax, [latest]
+    mov rax, [current_list]
+    mov rax, [rax + WORDLIST_LATEST]
     lea rcx, [run_does]
     mov [rax + WORD_CODE], rcx
     mov [rax + WORD_DOES], rbx
@@ -769,7 +831,8 @@ END_CODE
 
 %macro SET_FLAG 3               ; name, label, flag
 CODE %1, %2
-    mov rax, [latest]
+    mov rax, [current_list]
+    mov rax, [rax + WORDLIST_LATEST]
     or dword [rax + WORD_FLAGS], %3
     inc qword [definition_changes]
     ret
@@ -789,7 +852,8 @@ CODE "]", right_bracket
 END_CODE
 
 CODE "recurse", recurse, IMMEDIATE | COMPILE_ONLY
-    mov rdi, [latest]
+    mov rdi, [current_list]
+    mov rdi, [rdi + WORDLIST_LATEST]
     ccall comma
     ret
 END_CODE
@@ -1503,6 +1567,7 @@ last_built_in: dq previous
     NAME run_constant
     NAME run_created
     NAME run_does
+    NAME run_wordlist
     NAME loop_step
     NAME same_text
     NAME word_kind

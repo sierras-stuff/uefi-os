@@ -141,6 +141,7 @@ static _Noreturn void prompt(void)
     for (;;) {
         cell length = read_line(line, sizeof(line));
 
+        line_wordlist = current_list;
         interpret_line(line, length);
         kprintf(compiling ? " compiled\n" : " ok\n");
     }
@@ -154,6 +155,8 @@ _Noreturn void restart(void)
     sp = stack_base;
     rp = return_base;
     ip = NULL;
+    if (line_wordlist)          /* The program does not have the failed line. */
+        current_list = line_wordlist;
     if (in_desktop)
         RUN("run-desktop");
     leave_graphics();

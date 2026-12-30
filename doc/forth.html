@@ -39,15 +39,37 @@ one has compiled.</p>
 <em>xt</em>: what <a href="words.html#%27"><code>&#x27;</code></a> returns.</p>
 <table>
 <tr><th>Offset</th><th>Field</th><th>Contents</th></tr>
-<tr><td>0</td><td><code>previous</code></td><td>The word defined before this one, so that all form a list</td></tr>
+<tr><td>0</td><td><code>previous</code></td><td>The word defined before this one in the same wordlist</td></tr>
 <tr><td>8</td><td><code>code</code></td><td>Address of the machine code that runs it</td></tr>
 <tr><td>16</td><td>one of several</td><td>Length of the code or definition, where the part after <a href="words.html#does%3E"><code>does&gt;</code></a> is, or a C function</td></tr>
 <tr><td>24</td><td><code>name</code>, <code>length</code></td><td>The name</td></tr>
 <tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate</td></tr>
 <tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
 </table>
-<p>The dictionary only grows. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> starts at the newest word, so a new definition hides an older one
-of the same name. Words that already use the old one keep it.</p>
+
+<h2>The tree of wordlists</h2>
+<p>The dictionary is a tree. Each <a href="source/src/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them. New
+words go to the current list. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> looks there first, from the newest word on, then in the list around
+it, and so on up to the outermost one, <code>forth</code>. Lists beside or inside the current one are not
+searched. A new definition hides an older one of the same name, and words that already use the old one keep it.</p>
+<p>The system is divided in the same way. Each file lists at its end the words that are for everyone,
+and <a href="words.html#public"><code>public</code></a> moves these to <code>forth</code>:</p>
+<pre>forth                       words.asm, core.fs, and all public words
+  asm-words                 asm.fs
+    see-words               see.fs, which uses the lists of the assembler
+  file-words                files.fs
+    ui-words                ui.fs
+      gui-words             gui.fs
+        editor-words        editor.fs</pre>
+<p>A list grows until <a href="source/src/forth/dictionary.c.html#w_forget"><code>w_forget</code></a> removes it, with all lists inside it. That gives back its memory,
+and takes out the words that it had exported to other lists. It refuses while a definition from there has yet to go on,
+which it can tell from the return stack. It does not
+look for other uses: running code written in assembly is not noticed, and a word elsewhere that calls a forgotten one will fail when it runs.</p>
+<p>The assembler and <code>see</code> can be removed in this way with <code>forget asm-words</code>, until the next
+start. The files and the desktop cannot, because <a href="source/src/forth/gui.fs.html#forget"><code>forget</code></a> itself has a part there, which closes
+the windows of forgotten words.</p>
+<p>Machine code is in one separate area, as it must not be writable. A list takes a block of 64 KiB of it
+when it first needs one (<a href="source/src/forth/dictionary.c.html#find_code_room"><code>find_code_room</code></a>).</p>
 
 <h2>Reading text: the outer interpreter</h2>
 <p><a href="source/src/forth/forth.c.html#interpret"><code>interpret</code></a> takes the next word of the text and looks it up. If it exists, it runs. If not, it has to
@@ -108,16 +130,16 @@ every start, so words you add there are part of the OS.</li>
 read even an item that it only drops.</p>
 <p>All errors end in <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
 <a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>
-goes back to the desktop or to the prompt.</p>
+goes back to the desktop or to the prompt. The current wordlist is again what it was before.</p>
 
 <h2>Remembering the program</h2>
 <p><a href="source/src/forth/forth.c.html#interpret_line"><code>interpret_line</code></a> runs a line that was typed. If the dictionary has changed afterwards
-(<a href="source/src/forth/dictionary.c.html#definition_changes"><code>definition_changes</code></a> counts that), the line defined something and is added to the program that
+(<a href="source/src/forth/dictionary.c.html#definition_changes"><code>definition_changes</code></a> counts that, and entering another wordlist), the line defined something and is added to the program that
 <a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
 
 <h2>Sizes</h2>
-<p>Each stack has room for 2048 numbers, the dictionary has 16 MiB, and the program and the area for machine code
-have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/dictionary.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
+<p>Each stack has room for 2048 numbers, the outermost wordlist has 16 MiB and each other one 1 MiB. The program and
+the area for machine code have 1 MiB each. They are set by <a href="source/src/forth/forth.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/dictionary.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
 </main>
 </body>
 </html>

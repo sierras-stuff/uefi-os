@@ -5,6 +5,11 @@ load tester
 load fruit
 T{ apples @ more three -> 0 1 3 }T
 T{ 8 apples ! apple-tree 0 apples ! -> 8 }T
+load baskets
+T{ 2 melons -> 12 }T
+melon
+\ expect: error: melon is not defined
+forget basket-words
 load window-file
 T{ from-window -> 77 }T
 T{ s" big" read-file over @ -rot free-file -> 9 }T

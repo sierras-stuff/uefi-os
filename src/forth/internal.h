@@ -33,7 +33,25 @@ struct word {
     uint32_t flags;
     cell body[];
 };
+
+/* A list of words, with memory of its own for what they contain. The lists form a
+ * tree. A name is looked for in the current list, then in its parent, and so on,
+ * so words in other branches are out of the way. A branch can be forgotten,
+ * which frees its memory. */
+struct wordlist {
+    struct word *latest;
+    uint8_t *here, *end;
+    uint8_t *code_here, *code_end;  /* in the area for machine code */
+    uint8_t *start;
+    struct wordlist *parent, *first_child, *next_sibling;
+    const struct word *name;    /* The word that enters it */
+};
+
 /* words.asm uses these. */
+_Static_assert(offsetof(struct wordlist, latest) == 0, "layout");
+_Static_assert(offsetof(struct wordlist, here) == 8, "layout");
+_Static_assert(offsetof(struct wordlist, end) == 16, "layout");
+_Static_assert(offsetof(struct wordlist, code_here) == 24, "layout");
 _Static_assert(offsetof(struct word, code) == 8, "layout");
 _Static_assert(offsetof(struct word, does) == 16, "layout");
 _Static_assert(offsetof(struct word, flags) == 36, "layout");
@@ -51,7 +69,7 @@ _Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
 void execute(struct word *w);
 bool same_text(const char *a, cell length_a, const char *b, cell length_b);
 extern const uint8_t run_definition[], run_constant[], run_created[],
-                     run_user[];
+                     run_user[], run_wordlist[];
 extern struct word word_exit, word_literal_run, word_string_run;
 extern struct word *const last_built_in;
 
@@ -108,14 +126,16 @@ _Noreturn void fail(const char *message);
 _Noreturn void fail_name(const char *name, cell length, const char *message);
 void check_interrupted(void);       /* Only if Ctrl-C was typed. */
 
+/* Makes every CATCH that would go back to one list go back to another. */
+void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new);
+
 /* Reports a CPU exception as an error. */
 _Noreturn void on_fault(const struct fault *fault);
 
 /* ---- dictionary.c */
 
-extern struct word *latest;
-extern uint8_t *here, *dictionary_end;
-extern uint8_t *code_here;          /* in the area for machine code */
+extern struct wordlist *current_list;   /* New words go here. */
+extern struct wordlist *line_wordlist;  /* The current one before this line */
 extern ucell definition_changes;    /* Counts additions to the dictionary. */
 extern cell compiling;              /* STATE */
 extern struct word *assembler;      /* If set, reads the source instead of us. */
@@ -125,6 +145,12 @@ void allot(cell size);
 void align_here(void);
 void comma(cell value);
 void create_parsed(const void *code);
+void enter_wordlist(struct wordlist *list);
+
+/* Goes through the whole tree, parents first. NULL stands for the start and the
+ * end. */
+struct wordlist *next_wordlist(const struct wordlist *list);
+bool word_exists(const struct word *w);
 struct word *find(const char *name, cell length);
 void forget_unfinished_definition(void);
 

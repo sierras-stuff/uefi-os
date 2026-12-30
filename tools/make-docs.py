@@ -69,9 +69,9 @@ C_KEYWORDS = set("""auto bool break case char const continue default do double
 # These take the next word as it is, whatever it means otherwise.
 TAKES_NAME = {":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "create", "variable", "constant", "value", "field:", "window:",
-              "buffer:", "code", "see"}
+              "buffer:", "code", "see", "wordlist", "forget"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
-           "buffer:", "code"}
+           "buffer:", "code", "wordlist"}
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
 
 

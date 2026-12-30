@@ -4,6 +4,9 @@
 \ the like are gone, so SEE works out where they must have been. Machine code is
 \ disassembled to the syntax that CODE accepts. Comments cannot be recovered.
 
+\ It needs the lists of the assembler, so its words are inside of those.
+wordlist see-words
+
 \ ---- The text is collected in a buffer first.
 
 65536 constant max-see
@@ -31,10 +34,18 @@ create see-buffer max-see allot
 \ What WORD-KIND returns
 0 constant kind-built-in   1 constant kind-code      2 constant kind-forth
 3 constant kind-constant   4 constant kind-created   5 constant kind-does
-6 constant kind-c
+6 constant kind-c          7 constant kind-wordlist
 
-: known-xt? ( n -- flag )
-  newest begin dup while 2dup = if 2drop true exit then @ repeat nip ;
+\ Goes through the words of all wordlists, whether they are in use or not. Each
+\ word starts with a link to the one before it.
+0 value walked-list
+: skip-empty ( xt | 0 -- xt | 0 ) \ to the next list, at the end of one
+  begin dup 0= while
+    drop walked-list next-wordlist dup to walked-list
+    dup 0= if exit then @
+  repeat ;
+: first-word ( -- xt ) 0 to walked-list 0 skip-empty ;
+: next-word ( xt -- xt | 0 ) @ skip-empty ;
 
 : out-flags ( xt -- )
   dup immediate? if s"  immediate" out then
@@ -224,12 +235,12 @@ false value new-line-due
   else s" s" out-quoted then next-item ;
 
 : constant-of ( address -- xt | 0 ) \ if it is where a constant is kept
-  40 - dup known-xt? if
+  40 - dup word-exists? if
     dup word-kind kind-constant = 0= if drop 0 then
   else drop 0 then ;
 : show-literal ( item -- item )
   dup target over next-item                          \ item n next
-  over known-xt? if
+  over word-exists? if
     dup x-compile, follows? 2 pick immediate? 0= and if
       swap s" postpone" out-name nip next-item exit
     then
@@ -314,10 +325,10 @@ false value new-line-due
 
 \ Words made with a word that uses DOES>. That contains the code they run.
 : maker ( address -- xt | 0 )
-  newest begin dup while
+  first-word begin dup while
     dup word-kind kind-forth = if
       2dup dup >body swap body-end within if nip exit then
-    then @
+    then next-word
   repeat nip ;
 : out-hex ( n -- ) base @ >r hex n>text s" 0x" out out r> base ! ;
 : see-does ( xt -- )
@@ -360,7 +371,7 @@ create code-map max-code 32 + allot
     drop 2drop false 0
   endcase ;
 : owner ( address -- xt | 0 )
-  newest begin dup while 2dup owns? if nip exit then @ repeat nip ;
+  first-word begin dup while 2dup owns? if nip exit then next-word repeat nip ;
 \ Names in the kernel: a list of link, address, name and length
 : kernel-name ( address -- text length true | false )
   (kernel-names) begin dup while
@@ -713,8 +724,13 @@ create code-map max-code 32 + allot
       s" create " out dup word-name out
       s"   \ Its data is at " out dup >body out-hex
       s" . The first cell is " out >body @ n>text out endof
+    kind-wordlist of clear-text
+      s" wordlist " out word-name out endof
     drop clear-text s" \ " out word-name out
     s"  is written in C. See src/forth." out 0
   endcase ;
 
 : see ( "name" -- ) ' see-word cr see-text type cr ;
+
+public see-text see-word see
+forth

@@ -39,6 +39,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word` in `internal.h` must match the offsets in `words.asm`.
+- The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file after core has its
+  own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
   files. Older words keep the old one.
 
