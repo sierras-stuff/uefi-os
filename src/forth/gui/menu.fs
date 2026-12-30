@@ -16,6 +16,10 @@ create applications max-applications application-size * allot
     2dup i application-title text= if 2drop i unloop exit then
   loop 2drop -1 ;
 
+\ Fills in an entry of a menu.
+: fill-entry ( xt starter title length entry -- )
+  >r  r@ 2 cells + place-text  r@ cell+ !  r> ! ;
+
 \ One with the same name is replaced, so that a program can be loaded again.
 : register ( xt starter title length -- )
   alone  dup 1 max-title 1+ within 0=
@@ -24,8 +28,7 @@ create applications max-applications application-size * allot
     drop application-count dup max-applications =
     abort" there are too many applications"
     1 +to application-count
-  then application >r
-  r@ 2 cells + place-text  r@ cell+ !  r> ! ;
+  then application fill-entry ;
 
 \ The rest of the line, without blanks around it
 : rest-of-line ( -- text length )
@@ -56,40 +59,60 @@ create applications max-applications application-size * allot
   application-count application application-size erase ;  \ so that FORGET can free it
 : drop-app ( "title" -- ) rest-of-line unregister part-of-program ;
 
+\ A second menu is for the computer itself. Its entries look the same, but programs do not
+\ change them.
+
+2 constant max-system-entries
+create system-entries max-system-entries application-size * allot
+0 value system-count
+: system-command ( xt title length -- )
+  ['] start-command -rot
+  system-count application-size * system-entries + fill-entry
+  1 +to system-count ;
+
 \ The menu bar. It is drawn after all windows and acts like one that is always on top.
 \ The number that stands for it among the windows is the address of the list.
 
 28 constant bar-height
 24 constant row-height
 max-title 2 + text-width constant menu-width
-false value menu-open
+0 value menu-open                        \ the entries of the open menu, or 0
+0 value menu-count                       \ how many these are
+0 value menu-x
 
 : on-top ( -- ) mouse-x mouse-y inside? if applications to top-so-far then ;
-: menu-title ( -- )
-  s" Applications"  0 0 2 pick 2 + text-width bar-height place
-  mouse-pressed hover? and if menu-open 0= to menu-open then
-  menu-open if pressed-colour rect box else
-    hover? if hover-colour rect box then then
-  text-colour centred ;
+: menu-title ( entries count title length x -- )
+  0 2 pick 2 + text-width bar-height place
+  mouse-pressed hover? and if
+    3 pick menu-open = if 0 else 3 pick then to menu-open
+  then
+  3 pick menu-open = if
+    2 pick to menu-count  rx to menu-x  pressed-colour rect box
+  else hover? if hover-colour rect box then then
+  text-colour centred 2drop ;
 
 \ Letting go of the mouse chooses, so both clicking twice and dragging work.
-: start-application ( n -- )
-  false to menu-open
-  application dup @ swap cell+ @ catch if drop then ;
+: start-entry ( entry -- )
+  0 to menu-open  dup @ swap cell+ @ catch if drop then ;
 : menu-row ( n -- )
-  0 over row-height * bar-height + menu-width row-height place
+  menu-x over row-height * bar-height + menu-width row-height place
+  application-size * menu-open +
   hover? if hover-colour else field-colour then rect box
-  dup application-title text-colour rx char-size + ry 4 + draw-text
-  mouse-released hover? and if start-application else drop then ;
+  dup 2 cells + count text-colour rx char-size + ry 4 + draw-text
+  mouse-released hover? and if start-entry else drop then ;
 : draw-menu ( -- )
-  0 bar-height menu-width application-count row-height * place on-top
-  rect  application-count 0 ?do i menu-row loop
+  menu-x bar-height menu-width menu-count row-height * place on-top
+  rect
+  \ Choosing an entry closes the menu.
+  menu-count 0 ?do menu-open if i menu-row then loop
   rect! edge-colour rect frame ;
 
 : draw-menu-bar ( -- )
   applications to current-window  0 to origin-x  0 to origin-y
-  mouse-pressed press-window applications <> and if false to menu-open then
+  mouse-pressed press-window applications <> and if 0 to menu-open then
   0 0 screen-width bar-height place on-top
   window-colour rect box
   edge-colour 0 bar-height 1- screen-width 1 box
-  menu-title  menu-open if draw-menu then ;
+  applications application-count s" Applications" 0 menu-title
+  system-entries system-count s" System" 14 text-width menu-title
+  menu-open if draw-menu then ;

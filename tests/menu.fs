@@ -43,16 +43,32 @@ true canvas
 : frame-with ( pressed? released? -- ) to mouse-released to mouse-pressed draw-menu-bar false to mouse-pressed false to mouse-released ;
 : on-bar applications to top-window applications to press-window ;
 : press-bar on-bar 20 10 20 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar menu-open press-bar menu-open -> true false }T
+T{ press-bar menu-open applications = press-bar menu-open -> true 0 }T
 \ Letting go on an entry starts it. A window opens, or comes to the top.
 : choose ( title length -- ) press-bar find-application row-height * bar-height + 5 + 20 swap 2dup mouse! false true frame-with ;
 0 to raise-word
 s" Snake" choose
-T{ raise-word ' snake = menu-open raised -> true false raised }T
+T{ raise-word ' snake = menu-open raised -> true 0 raised }T
 \ A press anywhere else closes the menu.
 press-bar
 0 to press-window 600 400 600 400 mouse! true false frame-with
-T{ menu-open -> false }T
+T{ menu-open -> 0 }T
+\ The second menu turns the computer off or restarts it. Pressing the other title goes
+\ from one menu to the other.
+: press-system on-bar 240 10 240 10 mouse! true false frame-with false true frame-with ;
+T{ press-bar press-system menu-open system-entries = menu-count -> true 2 }T
+: choose-system ( row -- ) row-height * bar-height + 5 + 240 swap 2dup mouse! false true frame-with ;
+T{ 0 choose-system menu-open job @ ' run-started = started ' reboot = -> 0 true true }T
+0 job !
+T{ press-system 1 choose-system started ' shutdown = -> true }T
+0 job !
+T{ press-system press-bar menu-open applications = press-bar menu-open -> true 0 }T
+\ With unsaved work, the first time only warns.
+: unsaved ;
+started execute
+\ expect: Not saved yet:
+forth new
+look-inside
 \ No window can be dragged behind the bar.
 50 50 200 100 window: w
 bar-height to top-edge 0 to mouse-y w drag-window

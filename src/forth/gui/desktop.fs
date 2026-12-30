@@ -7,7 +7,7 @@ false value copies
 false value desktop-works                \ whether it was drawn since it started
 : draw-desktop ( -- )
   bar-height to top-edge
-  menu-open ui-key 27 = and if false to menu-open  0 to ui-key then
+  menu-open ui-key 27 = and if 0 to menu-open  0 to ui-key then
   false to copies  0 to app-index  -1 to raised
   begin app-index app-count < while app-index run-app repeat
   raise-app  draw-menu-bar  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;

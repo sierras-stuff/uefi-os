@@ -77,7 +77,9 @@ the stack is removed.</li>
 <p><a href="source/src/forth/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> comes after all windows and acts like one that is always on top, so the windows below do not react to
 the mouse. Windows cannot be dragged behind it
 (<a href="source/src/forth/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
-<p>The list counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
+<p>The entries of the menu System are a list of their own, <a href="source/src/forth/gui/menu.fs.html#system-entries"><code>system-entries</code></a>. They run
+<a href="words.html#reboot"><code>reboot</code></a> and <a href="words.html#shutdown"><code>shutdown</code></a> as commands, so these warn about unsaved work as usual.</p>
+<p>The list of applications counts as a use of the word. After <a href="words.html#forget"><code>forget</code></a>, the application still works, until
 <a href="words.html#drop-app"><code>drop-app</code></a> takes it off the menu.</p>
 <h3>Two tasks</h3>
 <p>A <a href="forth.html#tasks">task</a> of its own draws the desktop (<a href="source/src/forth/gui/desktop.fs.html#desktop-main"><code>desktop-main</code></a>). What you enter runs in the first task, as at the

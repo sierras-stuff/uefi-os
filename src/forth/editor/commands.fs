@@ -43,5 +43,9 @@
 : shutdown ( -- ) may-stop? if (shutdown) then ;
 : reboot   ( -- ) may-stop? if (reboot) then ;
 
+\ On the menu, they are commands like any other, so the Forth window shows the warning.
+' reboot s" Restart" system-command
+' shutdown s" Shut down" system-command
+
 public edit discard edit-as shutdown reboot
 
