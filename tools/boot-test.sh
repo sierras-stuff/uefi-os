@@ -42,7 +42,9 @@ type_tests() {
     wait_for '^and again' || return
     # Ctrl-C in the desktop does not end it.
     printf 'gui\n'
-    sleep 0.5
+    printf 'cr ." the desktop answers"\n'
+    wait_for '^the desktop answers' || return
+    sleep 1
     printf '\033\003'
     sleep 0.5
     printf 'cr ." the desktop is still there:" canvas? .\n'
@@ -86,6 +88,7 @@ run() {
 
     wait_for '^starts with the desktop:-1' || fail "it did not start the desktop"
     wait_for '^and again' || fail "Ctrl-C did not stop machine code"
+    wait_for '^the desktop answers' || fail "the desktop did not answer"
     wait_for '^the desktop is still there:-1' || fail "Ctrl-C ended the desktop"
 
     # QEMU ends by itself when the OS turns the computer off.

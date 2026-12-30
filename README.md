@@ -38,7 +38,7 @@ $ff8000 100 300 200 50 box           draws (colour x y width height)
 ```
 
 Numbers are decimal unless they start with `$` (hexadecimal) or `%` (binary).
-`words` lists every word, `.s` shows the stack, and Ctrl-C stops a running
+`words` lists every word, `see` shows how one is defined, `.s` shows the stack, and Ctrl-C stops a running
 program. A mistake, even a bad memory access, returns you to the prompt and
 clears the stack. Programs can handle errors themselves with `catch` and `throw`.
 
@@ -124,7 +124,45 @@ floating point, SSE or AVX: the kernel does not save those registers. A bad
 memory access or a division by zero is reported as in Forth, and Ctrl-C stops
 the code, unless it has turned interrupts off with `cli`.
 
-`' name code-of dump` shows the bytes. The assembler is `src/forth/asm.fs`.
+`see name` shows the instructions, and `' name code-of dump` only the bytes. The
+assembler is `src/forth/asm.fs`.
+
+### Looking at words
+
+`see name` shows how a word is defined, whether it is yours or part of the
+system. A word in Forth appears as Forth:
+
+```
+see abs
+: abs dup 0< if negate then ;
+```
+
+A word in assembly appears as instructions, with the bytes of each one:
+
+```
+see dup
+code dup
+  mov rax, [rbp]                  ; 488b4500
+  dpush rax                       ; 488d6df848894500
+  ret                             ; c3
+end-code
+```
+
+For constants, variables and words made with `does>`, it shows the value, or
+where the data is and the code that runs. A few words are written in C, and `see`
+only says so.
+
+The text is worked out from the compiled word, so it can differ from what was
+typed:
+
+- Comments and the names of labels are gone. Characters appear as numbers, and
+  so do most constants in assembly.
+- Some instructions have two names: `jz` appears as `je`. Data between
+  instructions appears as instructions too, or as `db`.
+- An unusual mix of jumps may appear with other words that do the same.
+
+`see-word ( xt -- )` leaves the text in `see-text ( -- text length )` instead of
+printing it. All of this is in `src/forth/see.fs`.
 
 ### Hardware
 

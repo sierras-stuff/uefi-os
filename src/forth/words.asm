@@ -26,7 +26,7 @@ COMPILE_ONLY    equ 2
 IS_CODE         equ 8
 WORD_CODE       equ 8           ; offsets in struct word
 WORD_DOES       equ 16
-WORD_LENGTH     equ 16          ; the same field, if IS_CODE
+WORD_LENGTH     equ 16          ; the same field, for machine code
 WORD_FLAGS      equ 36
 WORD_BODY       equ 40
 
@@ -35,27 +35,51 @@ FB_WIDTH        equ 8
 FB_HEIGHT       equ 12
 FB_STRIDE       equ 16
 
+; Names of functions and variables that SEE shows. Each has a link, the address,
+; and the address and length of the name.
+%define previous_name 0
+%macro NAME 1
+    %defstr %%text %1
+    %strlen %%length %%text
+[section .rodata]
+%%string: db %%text
+[section .data]
+align 8
+%%entry: dq previous_name, %1, %%string, %%length
+    %xdefine previous_name %%entry
+__?SECT?__
+%endmacro
+%macro EXTERN 1-*
+  %rep %0
+    extern %1
+    NAME %1
+    %rotate 1
+  %endrep
+%endmacro
+
+section .text
+
 ; State of the interpreter, in forth.c
-extern forth_sp, forth_rp, forth_ip, stack_base
-extern latest, here, dictionary_end, code_here
-extern compiling, base, definition_changes, display
-extern source, source_length, source_position, error_place
-extern in_desktop, program, program_length, program_finished, line_is_in_program
+EXTERN forth_sp, forth_rp, forth_ip, stack_base
+EXTERN latest, here, dictionary_end, code_here
+EXTERN compiling, base, definition_changes, display
+EXTERN source, source_length, source_position, error_place
+EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in forth.c
-extern check_interrupted, fail, throw, allot, align_here, comma
-extern create_parsed, find, parse, parse_name, parse_word, parse_number
-extern print, print_number, read_key, read_line, add_to_program
+EXTERN check_interrupted, fail, throw, allot, align_here, comma
+EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
+EXTERN print, print_number, read_key, read_line, add_to_program
 
 ; Functions elsewhere in the kernel
-extern input_interrupted, input_ready
-extern console_put, console_clear, console_capture
-extern transcript_line, transcript_count
-extern graphics_box, graphics_text, graphics_use_canvas
-extern graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
-extern uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
-extern map_device, disk_sectors, disk_read, disk_write
-extern acpi_power_off, cpu_reset, memmove
+EXTERN input_interrupted, input_ready
+EXTERN console_put, console_clear, console_capture
+EXTERN transcript_line, transcript_count
+EXTERN graphics_box, graphics_text, graphics_use_canvas
+EXTERN graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
+EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
+EXTERN map_device, disk_sectors, disk_read, disk_write
+EXTERN acpi_power_off, cpu_reset, memmove
 
 TRANSCRIPT_COLUMNS equ 64       ; transcript.h
 
@@ -130,7 +154,7 @@ end_%[current]:
 ; The same for a word that uses rbx or r12. Users' code may have changed those, so
 ; it cannot call such a word directly.
 %macro INNER 2-3 0
-    HEADER %1, %2, %3, do_%2, 0
+    HEADER %1, %2, %3, do_%2, end_%2 - do_%2
     %xdefine current %2
 section .text
 align 16
@@ -673,6 +697,35 @@ CWORD "start-code", w_start_code
 CWORD "finish-code", w_finish_code
 VALUE "code-origin", code_origin, code_here
 
+; Returns in ecx what kind of word rax is. SEE has names for the numbers.
+word_kind:
+    lea rdx, [kinds]
+    mov r8, [rax + WORD_CODE]
+    mov ecx, 1
+.next:
+    cmp r8, [rdx + rcx * 8 - 8]
+    je .done
+    inc ecx
+    cmp ecx, 7
+    jb .next
+    xor ecx, ecx                ; built in, written in assembly
+.done:
+    ret
+[section .data]
+align 8
+kinds: dq run_user, run_definition, run_constant, run_created, run_does, run_c
+__?SECT?__
+
+CODE "word-kind", word_kind     ; xt -- n
+    mov rax, [rbp]
+    call word_kind
+    mov [rbp], rcx
+    ret
+END_CODE
+
+VALUE "newest", newest, latest
+VALUE "(kernel-names)", kernel_names, all_names
+
 ; Returns the address of the machine code of the word in rax.
 code_address:
     lea rdx, [run_user]
@@ -687,8 +740,9 @@ code_address:
 ; The machine code of a word, for example for DUMP
 CODE "code-of", code_of         ; xt -- address length
     mov rax, [rbp]
-    test dword [rax + WORD_FLAGS], IS_CODE
-    jz .not_code
+    call word_kind
+    cmp ecx, 2
+    jae .not_code
     mov r13, [rax + WORD_LENGTH]
     call code_address
     mov [rbp], rax
@@ -1442,5 +1496,18 @@ section .data
 global last_built_in:data hidden
 align 8
 last_built_in: dq previous
+
+    NAME execute
+    NAME call_forth
+    NAME run_definition
+    NAME run_constant
+    NAME run_created
+    NAME run_does
+    NAME loop_step
+    NAME same_text
+    NAME word_kind
+    NAME code_address
+    NAME kinds
+all_names: dq previous_name
 
 section .note.GNU-stack progbits noalloc noexec nowrite

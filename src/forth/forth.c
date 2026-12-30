@@ -41,7 +41,7 @@ struct word {
     const void *code;
     union {
         cell *does;             /* The definition after DOES>, if any */
-        cell code_length;       /* If IS_CODE */
+        cell code_length;       /* Of machine code, or of a definition */
         void (*function)(void); /* For a word in C */
     };
     const char *name;
@@ -510,6 +510,7 @@ WORD(w_semicolon)
     if (sp != sp_before)
         fail("unfinished IF, DO, BEGIN or similar in this definition");
     comma((cell)&word_exit);
+    latest->code_length = here - (uint8_t *)latest->body;
     latest->flags &= ~HIDDEN;
     defining = false;
     compiling = false;

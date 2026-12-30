@@ -463,6 +463,55 @@ discard
 new
 T{ program-changed? ed-changed may-stop? -> false false true }T
 
+\ SEE: the text it shows has to define the same word again.
+create see-copy 4000 allot
+: again-from-see ( xt -- ) see-word see-text tuck see-copy swap move see-copy swap evaluate ;
+: same-text? ( xt -- flag ) \ also after defining it from that text
+  dup again-from-see see-word see-text tuck see-copy swap move
+  newest see-word see-text rot see-copy swap text= ;
+: see1 dup 0< if drop -1 else 0> if 1 else 0 then then ;
+: see2 0 begin 1+ dup 10 < while dup 5 = if drop 99 exit then repeat ;
+: see3 0 swap 0 ?do i 7 = if leave then i + dup 50 > if unloop exit then 2 +loop ;
+: see4 case 1 of ." one" endof 2 of s" two" type endof 3 + 0 endcase ;
+: see5 dup 0= abort" zero" 100 swap begin 2dup > while 2/ repeat drop ;
+: see6 create , does> @ + ;
+: see7 dup if 1- recurse then ; immediate
+: see8 begin dup 100 > 0= while 2* dup 64 = until 1+ then ;
+T{ ' see1 same-text? ' see2 same-text? ' see3 same-text? -> true true true }T
+T{ ' see4 same-text? ' see5 same-text? ' see6 same-text? -> true true true }T
+T{ ' see7 same-text? ' see8 same-text? -> true true }T
+T{ -5 see1 0 see1 9 see1 -> -1 0 1 }T
+T{ see2 5 see3 4 see3 -> 99 6 2 }T
+T{ ' see7 again-from-see newest immediate? -> true }T
+\ Every word that is part of the system can be shown.
+: see-all newest begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
+T{ see-all -> }T
+code see9 ( n -- n ) .a: dec rax
+  jnz .a
+  mov rcx, [rbp+rax*8-300]
+  call see1
+  lock add byte [rcx], 5
+  ret end-code
+T{ ' see9 same-text? -> true }T
+see see1
+\ expect: : see1 dup 0< if drop -1 else 0> if 1 else 0 then then ;
+see see9
+\ expect: .1:
+\ expect:   dec rax                         ; 48ffc8
+\ expect:   jne .1                          ; 75fb
+\ expect:   call see1                       ; e807000000
+\ expect: end-code
+see bl
+\ expect: 32 constant bl
+5 see6 plus5  see plus5
+\ expect:   @ + ;
+: see10 case bl of 1 endof 2 swap endcase ;  see see10
+\ expect: : see10 case bl of 1 endof 2 swap endcase ;
+see catch
+\ expect: \ catch is written in C. See src/forth/forth.c.
+see not-a-word
+\ expect: error: not-a-word is not defined
+
 \ Mistakes must be reported and must leave a working prompt.
 drop
 \ expect: error: stack underflow
