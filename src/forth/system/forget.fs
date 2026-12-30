@@ -39,32 +39,39 @@ false value found                        \ a word that has yet to be searched
   dup word-flags in-use-flag and if drop exit then
   in-use-flag swap set-flags  true to found ;
 
-: word-around ( address list -- word | 0 ) \ the word that has the address in it
-  begin @ dup while
-    2dup word-start - over word-size u< if nip exit then
-  repeat nip ;
+: word-around { address list | word -- word | 0 } \ the word that has the address in it
+  list @ to word
+  begin word while
+    address word word-start - word word-size u< if word exit then
+    word @ to word
+  repeat 0 ;
 \ An address is that of a word if it is anywhere in it. If it has to be exact, only that of
 \ the word itself or of its body counts.
 : check-address ( address exact? -- )
   over lowest highest within 0= if 2drop exit then
-  first-forgotten begin dup while        \ address exact? list
-    2 pick over in-list? if
-      2 pick swap word-around            \ address exact? word
-      dup 0= if 2drop drop exit then
-      swap if 2dup =  2 pick 2 pick >body = or  0= if 2drop exit then then
-      use-word drop exit
-    then list-sibling @
-  repeat 2drop drop ;
+  { address exact? | list word }
+  first-forgotten to list
+  begin list while
+    address list in-list? if
+      address list word-around to word
+      word 0= if exit then
+      exact? if address word = address word >body = or 0= if exit then then
+      word use-word exit
+    then list list-sibling @ to list
+  repeat ;
 
 : in-code? ( address word -- flag ) \ or in the two bytes that END-CODE adds
   dup >body @ swap >does @ 2 + bounds swap within ;
 : check-code-address ( address -- )
   dup code-area - code-area-size u< 0= if drop exit then
-  first-forgotten begin dup while        \ address list
-    dup begin @ dup while                \ address list word
-      dup code-word? if 2 pick over in-code? if dup use-word then then
-    repeat drop list-sibling @
-  repeat 2drop ;
+  { address | list word }
+  first-forgotten to list
+  begin list while
+    list to word
+    begin word @ to word  word while
+      word code-word? if address word in-code? if word use-word then then
+    repeat list list-sibling @ to list
+  repeat ;
 
 \ Searches data. An address may be at any place, for example after a byte. But the end of one
 \ number and the start of the next can easily look like an address, too. So at odd places
@@ -88,24 +95,23 @@ false value found                        \ a word that has yet to be searched
   dup check-both  dup 1+ check-both  dup 2 + check-both  4 + check-both ;
 : search-code ( word -- )
   dup code-word? 0= if drop exit then
-  dup >body @ swap >does @ over +        \ address end
-  begin over 4 + over u> 0= while
-    over 8 + over u> 0= if over @ check-both then
-    over l@ false check-address  over search-distance  swap 1+ swap
-  repeat 2drop ;
+  dup >body @ swap >does @ over + { place end }
+  begin place 4 + end u> 0= while
+    place 8 + end u> 0= if place @ check-both then
+    place l@ false check-address  place search-distance  1 +to place
+  repeat ;
 
 \ What one task uses. Returns false if we do not know.
 \
 \ The return stack has the definitions that have yet to go on, and the texts that are being
 \ interpreted. The kernel stack is full of old addresses that mean nothing, so there we only
 \ look for machine code to return to.
-: search-kernel-stack ( task address -- known? )
+: search-kernel-stack { task address -- known? }
   \ Machine code of the user may have moved to a stack of its own.
-  2dup swap dup task-kernel-guard @ swap task-kernel-top @ within
-  0= if 2drop false exit then
-  swap task-kernel-top @ search-for-code true ;
-: search-stacks ( task sp rp -- )
-  2 pick task-return-base @ search  swap task-stack-base @ search ;
+  address task task-kernel-guard @ task task-kernel-top @ within 0= if false exit then
+  address task task-kernel-top @ search-for-code true ;
+: search-stacks { task sp rp -- }
+  rp task task-return-base @ search  sp task task-stack-base @ search ;
 : search-state ( task -- )
   dup task-source @ false check-address
   dup task-error-place @ false check-address
@@ -115,10 +121,10 @@ false value found                        \ a word that has yet to be searched
 : search-this-task ( -- known? )
   this-task kernel-sp search-kernel-stack 0= if false exit then
   this-task sp-before rp-before search-stacks  this-task search-state true ;
-: search-task ( task -- known? )
-  dup dup task-kernel-sp @ search-kernel-stack 0= if drop false exit then
-  dup dup task-sp @ over task-rp @ search-stacks
-  dup task-ip @ false check-address  search-state true ;
+: search-task { task -- known? }
+  task task task-kernel-sp @ search-kernel-stack 0= if false exit then
+  task task task-sp @ task task-rp @ search-stacks
+  task task-ip @ false check-address  task search-state true ;
 : search-tasks ( -- known? )
   search-this-task 0= if false exit then
   this-task begin task-next @ dup this-task <> while
@@ -132,10 +138,10 @@ false value found                        \ a word that has yet to be searched
       dup begin @ dup while dup search-code repeat drop
     then
   repeat drop ;
-: search-word ( word -- ) \ without the link to another word, which is not a use
-  searched-flag over set-flags
-  dup >does @ false check-address
-  dup >body over word-start 2 pick word-size + search  search-code ;
+: search-word { word -- } \ without the link to another word, which is not a use
+  searched-flag word set-flags
+  word >does @ false check-address
+  word >body  word word-start word word-size +  search  word search-code ;
 : search-found ( -- )
   begin found while
     false to found
@@ -157,32 +163,34 @@ false value found                        \ a word that has yet to be searched
   repeat drop ;
 
 create pages-used list-pages allot       \ whether something is in use on each
-: mark-pages ( list -- )
+: mark-pages { list | word -- }
   pages-used list-pages erase
-  dup @ 0<> pages-used c!                \ the first page has the list itself
-  dup begin @ dup while                  \ list word
-    2dup word-start swap - 4096 /        \ first page
-    over word-start 2 pick word-size + 1- 3 pick - 4096 /
-    1+ swap ?do true pages-used i + c! loop
-  repeat 2drop ;
+  list @ 0<> pages-used c!               \ the first page has the list itself
+  list to word
+  begin word @ to word  word while
+    word word-start word word-size + 1- list - 4096 / 1+
+    word word-start list - 4096 / ?do true pages-used i + c! loop
+  repeat ;
 : freed-bit ( page list -- mask address ) \ whether we have freed it before
   list-freed over 64 / cells +  1 rot 63 and lshift swap ;
-: free-page ( page list -- )
-  over pages-used + c@ if 2drop exit then
-  2dup freed-bit 2dup @ and if 2drop 2drop exit then
-  dup @ rot or swap !
-  swap 4096 * + 1 free-pages ;
+: free-page { page list | address mask -- }
+  pages-used page + c@ if exit then
+  page list freed-bit to address to mask
+  address @ mask and if exit then
+  mask address +!                        \ the bit was 0
+  page 4096 * list + 1 free-pages ;
 \ The first page goes last, because it says which ones are free already.
 : free-unused-pages ( list -- )
   dup mark-pages  0 list-pages 1- do i over free-page -1 +loop drop ;
 
 : sweep ( -- )
-  root-list list-sibling begin dup @ ?dup while          \ link list
-    dup drop-unused  dup free-code-blocks
-    dup @ if nip dup list-sibling swap else
-      2dup list-sibling @ swap ! then    \ nothing is left of it
-    free-unused-pages
-  repeat drop ;
+  root-list list-sibling { link | list }
+  begin link @ to list  list while
+    list drop-unused  list free-code-blocks
+    list @ if list list-sibling to link else
+      list list-sibling @ link ! then    \ nothing is left of it
+    list free-unused-pages
+  repeat ;
 : free-forgotten ( -- )
   undisturbed  sp@ to sp-before  rp@ to rp-before
   find-range  highest 0= if exit then
@@ -199,30 +207,34 @@ create pages-used list-pages allot       \ whether something is in use on each
 \ Puts the words of a branch back in the lists whose memory they are in, from the last to
 \ the first. EXPORT may have put them anywhere.
 variable gathered  0 gathered !
-: gather-from ( branch list -- )
-  begin dup @ ?dup while                 \ branch link word
-    dup home dup if 3 pick in-branch? then if
-      dup @ 2 pick !  gathered @ over !  gathered !
-    else nip then
-  repeat 2drop ;
+: gather-from { branch link | word -- }
+  begin link @ to word  word while
+    word home dup if branch in-branch? then if
+      word @ link !  gathered @ word !  word gathered !
+    else word to link then
+  repeat ;
 : put-back ( word -- )
-  dup home begin 2dup @ u< while @ repeat  dup @ 2 pick !  ! ;
+  dup home { word link }
+  begin word link @ u< while link @ to link repeat
+  link @ word !  word link ! ;
 : gather-words ( branch -- )
   0 begin next-wordlist dup while 2dup gather-from repeat 2drop
   begin gathered @ ?dup while dup @ gathered !  put-back repeat ;
 
 : set-sizes ( list -- ) \ each word goes on to the name of the next
-  dup list-here @ swap begin @ dup while \ end word
-    tuck word-start - size-shift lshift over set-flags  dup word-start swap
-  repeat 2drop ;
-: detach ( list -- )
-  dup list-child @ begin ?dup while dup list-sibling @ swap recurse repeat
-  dup set-sizes
-  dup root-list replace-in-catch
-  dup first-task task-line-list @ = if root-list first-task task-line-list ! then
-  0 over list-name @ >body !             \ definitions may still have this word
-  0 over list-name !  0 over list-parent !  0 over list-child !
-  first-forgotten over list-sibling !  root-list list-sibling ! ;
+  dup list-here @ { word end }
+  begin word @ to word  word while
+    end word word-start - size-shift lshift word set-flags  word word-start to end
+  repeat ;
+: detach { list | child -- }
+  list list-child @ to child
+  begin child while child list-sibling @  child recurse  to child repeat
+  list set-sizes
+  list root-list replace-in-catch
+  list first-task task-line-list @ = if root-list first-task task-line-list ! then
+  0 list list-name @ >body !             \ definitions may still have this word
+  0 list list-name !  0 list list-parent !  0 list list-child !
+  first-forgotten list list-sibling !  list root-list list-sibling ! ;
 : unlink-list ( list -- )
   dup list-parent @ list-child begin 2dup @ <> while @ list-sibling repeat
   swap list-sibling @ swap ! ;
@@ -230,14 +242,15 @@ variable gathered  0 gathered !
 \ ---- The command
 
 : refuse ( word text length -- ) rot word-name 2swap error-about ;
-: check-forgettable ( word -- )
-  dup wordlist-name? 0= if s" is not a wordlist" refuse then
-  dup >body @                            \ word branch
-  dup system-list = if drop s" is needed by the system" refuse then
-  current-wordlist over in-branch? if drop s" is in use; leave it first" refuse then
-  this-task begin task-next @ dup this-task <> while
-    dup task-list @ 2 pick in-branch? if 2drop s" is in use by another task" refuse then
-  repeat 2drop drop ;
+: check-forgettable { word | branch other -- }
+  word wordlist-name? 0= if word s" is not a wordlist" refuse then
+  word >body @ to branch
+  branch system-list = if word s" is needed by the system" refuse then
+  current-wordlist branch in-branch? if word s" is in use; leave it first" refuse then
+  this-task to other
+  begin other task-next @ to other  other this-task <> while
+    other task-list @ branch in-branch? if word s" is in use by another task" refuse then
+  repeat ;
 : others-define? ( -- flag )
   this-task begin task-next @ dup this-task <> while
     dup task-defining @ if drop true exit then

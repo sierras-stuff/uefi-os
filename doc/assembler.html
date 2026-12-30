@@ -114,7 +114,7 @@ part.</p>
 
 <h3>Machine code</h3>
 <p><a href="source/src/forth/see/machine-code.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first finds out where jumps go, so that the second can put labels there.
-<a href="source/src/forth/see/machine-code.fs.html#decode-main"><code>decode-main</code></a> handles most instructions. Those without operands come from the assembler's own list
+<a href="source/src/forth/see/machine-code.fs.html#opcodes"><code>opcodes</code></a> is a table for most instructions. A line such as <code>$84 $85 shows test place-reg</code> has the first and the last opcode, the name, and the word that shows the operands. Those without operands come from the assembler's own list
 (<a href="source/src/forth/see/machine-code.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, for which
 <a href="source/src/forth/words/macros.asm.html#NAME"><code>NAME</code></a> collects the names.</p>
 

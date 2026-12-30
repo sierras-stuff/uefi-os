@@ -89,6 +89,10 @@ variable prefix                         \ a byte that some opcodes start with
 variable mnemonics  0 mnemonics !
 variable writer
 : written-by ( "name" -- ) ' writer ! ;
+structure                                \ the value of a name in the list
+  cell: ins-parameter
+  cell: ins-writer
+drop
 : ins ( parameter "name" -- )
   align here swap , writer @ ,  parse-name mnemonics add-name ;
 

@@ -8,7 +8,7 @@ variable ins-name  variable ins-length
 
 : find-instruction ( name length -- parameter xt )
   2dup ins-length ! ins-name !
-  2dup mnemonics find-name if nip nip dup @ swap cell+ @ exit then
+  2dup mnemonics find-name if nip nip dup ins-parameter @ swap ins-writer @ exit then
   s" j" starts-with if 1 condition-after if
     nip nip ['] write-jump-if exit then then
   s" set" starts-with if 3 condition-after if

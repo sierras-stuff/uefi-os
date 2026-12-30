@@ -75,6 +75,8 @@ code see11 db $0f, $20, $00, $c3 end-code  see see11
 code see12 db $0f, $22, $00, $c3 end-code  see see12
 \ expect:   db 15                           ; 0f
 \ expect:   and al, [rax]                   ; 2200
+code see18 db $0f, $20, $0d, $00, $c3 end-code  see see18
+\ expect:   db 15                           ; 0f
 
 \ Words that cannot be shown
 see catch

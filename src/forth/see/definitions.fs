@@ -104,46 +104,49 @@ create item-map max-cells allot
 
 \ An IF or WHILE does not need a THEN of its own if it jumps to just after an
 \ ELSE or REPEAT. If more than one does, that goes with the last of them.
-: later-if? ( item end -- flag ) \ is there one with the same target?
-  over target >r swap next-item
-  begin 2dup u> while
-    dup forward-if? if dup target r@ = if r> drop 2drop true exit then then
-    next-item
-  repeat 2drop r> drop false ;
-: taken? ( if-item -- flag )
-  dup target 16 -                                    \ item end
-  2dup u< 0= if 2drop false exit then
-  dup x-branch item-is? 0= if 2drop false exit then
-  dup leave-jump? if 2drop false exit then
-  dup forward? 0= if 2dup target u< if 2drop false exit then then
-  later-if? 0= ;
+: later-if? { item end | goal -- flag } \ is there one with the same target?
+  item target to goal
+  begin item next-item to item  item end u< while
+    item forward-if? if item target goal = if true exit then then
+  repeat false ;
+: taken? { item | end -- flag }
+  item target 16 - to end
+  item end u< 0= if false exit then
+  end x-branch item-is? 0= if false exit then
+  end leave-jump? if false exit then
+  end forward? 0= if item end target u< if false exit then then
+  item end later-if? 0= ;
 
 \ An IF that jumps out of a BEGIN loop has to be a WHILE.
-: while? ( if-item -- flag )
-  dup next-item begin dup items-end u< while         \ item other
-    dup jump? if dup forward? 0= if
-      2dup target u< 0= if 2dup swap target u< if 2drop true exit then then
-    then then next-item
-  repeat 2drop false ;
+: while? { item | other -- flag }
+  item next-item to other
+  begin other items-end u< while
+    other jump? if other forward? 0= if
+      item other target u< 0=  other item target u< and if true exit then
+    then then other next-item to other
+  repeat false ;
 
-: repeat? ( branch-item -- flag ) \ or else AGAIN
-  items-start begin 2dup u> while
-    dup forward-if? if
-      2dup target 16 - = if dup taken? if 2drop true exit then then
-    then next-item
-  repeat 2drop false ;
+: repeat? { branch | item -- flag } \ or else AGAIN
+  items-start to item
+  begin item branch u< while
+    item forward-if? if
+      item target 16 - branch = if item taken? if true exit then then
+    then item next-item to item
+  repeat false ;
 
 : targeted? ( address -- flag )
   dup in-items? if item-flags c@ 2 and 0<> else drop false then ;
+: set-item-flag ( flag address -- ) item-flags dup c@ rot or swap c! ;
 : map-items ( -- )
+  { | item }
   items-end items-start - 8 / max-cells > abort" this word is too long to show"
   item-map max-cells erase
-  items-start begin dup items-end u< while
-    dup item-flags dup c@ 1 or swap c!
-    dup jump? if dup target in-items? if
-      dup target item-flags dup c@ 2 or swap c! then then
-    next-item
-  repeat drop ;
+  items-start to item
+  begin item items-end u< while
+    1 item set-item-flag
+    item jump? if item target in-items? if 2 item target set-item-flag then then
+    item next-item to item
+  repeat ;
 \ Whether an item is a certain word, and always follows the one before it.
 : follows? ( address xt -- flag )
   over targeted? if 2drop false else item-is? then ;
@@ -151,43 +154,50 @@ create item-map max-cells allot
 \ ABORT" is IF, a text, ERROR and THEN.
 : abort? ( if-item -- flag )
   dup 16 + x-text follows? 0= if drop false exit then
-  dup 16 + next-item                                 \ item error-item
-  dup x-error follows? if cell+ swap target = else 2drop false then ;
+  { item | error }
+  item 16 + next-item to error
+  error x-error follows?  item target error cell+ = and ;
 
 \ OF is OVER = IF DROP. ENDOF is ELSE, and ENDCASE is DROP and a THEN for each
 \ ENDOF. So all of a CASE jump to one address, its end.
 : of-else ( over-item -- item ) 16 + target 16 - ;
 : maybe-of-end ( item -- address | 0 ) \ if it looks like an OF
   dup x-over item-is? 0= if drop 0 exit then
-  dup 8 + x-= follows?  over 16 + x-0branch follows? and
-  over 32 + x-drop follows? and 0= if drop 0 exit then
-  dup 16 + forward? 0= if drop 0 exit then
-  of-else dup x-branch item-is? 0= if drop 0 exit then
-  dup forward? 0= if drop 0 exit then
-  target dup 8 - x-drop item-is? 0= if drop 0 then ;
+  { item | end }
+  item 8 + x-= follows?  item 16 + x-0branch follows? and
+  item 32 + x-drop follows? and 0= if 0 exit then
+  item 16 + forward? 0= if 0 exit then
+  item of-else to end
+  end x-branch item-is? 0= if 0 exit then
+  end forward? 0= if 0 exit then
+  end target to end
+  end 8 - x-drop item-is? if end else 0 then ;
 \ TAKEN? is slow, so it comes last.
 : of-end ( item -- address | 0 ) \ if it can be an OF
   dup maybe-of-end dup if swap 16 + taken? 0= if drop 0 then else nip then ;
-: first-of ( end -- item | 0 )
-  items-start begin 2dup u> while
-    dup maybe-of-end 2 pick = if dup of-end if nip exit then then
-    next-item
-  repeat 2drop 0 ;
-: of-with-else ( branch-item -- item | 0 )
-  items-start begin 2dup u> while
-    dup maybe-of-end if dup of-else 2 pick = if
-      dup of-end if nip exit then then then
-    next-item
-  repeat 2drop 0 ;
+: first-of { end | item -- item | 0 }
+  items-start to item
+  begin item end u< while
+    item maybe-of-end end = if item of-end if item exit then then
+    item next-item to item
+  repeat 0 ;
+: of-with-else { branch | item -- item | 0 }
+  items-start to item
+  begin item branch u< while
+    item maybe-of-end if item of-else branch = if
+      item of-end if item exit then then then
+    item next-item to item
+  repeat 0 ;
 \ It is no CASE if there is another jump to its end from inside.
-: ends-case? ( address -- flag )
-  dup first-of dup 0= if nip exit then               \ end item
-  begin 2dup u> while
-    dup jump? if 2dup target = if
-      dup @ x-branch = if dup of-with-else else dup taken? then
-      0= if 2drop false exit then
-    then then next-item
-  repeat 2drop true ;
+: ends-case? { end | item -- flag }
+  end first-of to item
+  item 0= if false exit then
+  begin item end u< while
+    item jump? if item target end = if
+      item @ x-branch = if item of-with-else else item taken? then
+      0= if false exit then
+    then then item next-item to item
+  repeat true ;
 \ Each part of a long CASE asks this about the same address, so keep the answer.
 0 value asked-end  false value asked-answer
 : case-end? ( address -- flag )
@@ -201,20 +211,23 @@ create item-map max-cells allot
 
 : thens-at ( address -- n )
   dup targeted? 0= if drop 0 exit then
-  0 items-start begin dup items-end u< while         \ address n item
-    dup jump? if dup forward? if dup target 3 pick = if
-      dup @ x-0branch = if dup taken? over abort? or else
-      dup leave-jump? over endof? or then
-      0= if swap 1+ swap then
-    then then then next-item
-  repeat drop nip ;
+  { address | n item }
+  items-start to item
+  begin item items-end u< while
+    item jump? if item forward? if item target address = if
+      item @ x-0branch = if item taken? item abort? or
+      else item leave-jump? item endof? or then
+      0= if 1 +to n then
+    then then then item next-item to item
+  repeat n ;
 : begins-at ( address -- n )
   dup targeted? 0= if drop 0 exit then
-  0 items-start begin dup items-end u< while
-    dup jump? if dup forward? 0= if dup target 3 pick = if
-      swap 1+ swap
-    then then then next-item
-  repeat drop nip ;
+  { address | n item }
+  items-start to item
+  begin item items-end u< while
+    item jump? if item forward? 0= if item target address = if 1 +to n then then then
+    item next-item to item
+  repeat n ;
 
 \ Layout: a short definition fits in one line. Others get a line for each part.
 64 constant see-width
@@ -234,11 +247,12 @@ false value new-line-due
   out-token 1 +to depth-of-lines true to new-line-due ;
 : out-closing ( text length -- )
   -1 +to depth-of-lines true to new-line-due out-token true to new-line-due ;
-: out-name ( xt text length -- ) \ a word that takes the name of another
-  dup 3 pick word-name nip + 1+ start-token  out bl out-char word-name out ;
+: out-name { xt text length -- } \ a word that takes the name of another
+  xt word-name nip length + 1+ start-token  text length out  bl out-char  xt word-name out ;
 : out-quote ( -- ) [char] " out-char ;
-: out-quoted ( text length text length -- ) \ and one that takes a text, like S"
-  dup 3 pick + 3 + start-token out out-quote bl out-char out out-quote ;
+: out-quoted { quoted size name length -- } \ and one that takes a text, like S"
+  size length + 3 + start-token
+  name length out out-quote  bl out-char  quoted size out out-quote ;
 
 : item-text ( text-item -- text length ) cell+ dup cell+ swap @ ;
 : show-text ( item -- item )
@@ -250,21 +264,18 @@ false value new-line-due
   0 >body - dup word-exists? if
     dup word-kind kind-constant = 0= if drop 0 then
   else drop 0 then ;
-: show-literal ( item -- item )
-  dup target over next-item                          \ item n next
-  over word-exists? if
-    dup x-compile, follows? 2 pick immediate? 0= and if
-      swap s" postpone" out-name nip next-item exit
-    then
-    swap s" [']" out-name nip exit
+: show-literal { item | n next -- item }
+  item target to n  item next-item to next
+  n word-exists? if
+    next x-compile, follows?  n immediate? 0= and if
+      n s" postpone" out-name  next next-item exit then
+    n s" [']" out-name  next exit
   then
-  over constant-of if
-    dup x-! follows? if
-      swap constant-of s" to" out-name nip next-item exit then
-    dup x-+! follows? if
-      swap constant-of s" +to" out-name nip next-item exit then
+  n constant-of if
+    next x-! follows? if n constant-of s" to" out-name  next next-item exit then
+    next x-+! follows? if n constant-of s" +to" out-name  next next-item exit then
   then
-  swap n>text out-token nip ;
+  n n>text out-token  next ;
 
 : constant-item? ( address -- flag )
   dup item? if @ word-kind kind-constant = else drop false then ;
@@ -296,50 +307,50 @@ false value new-line-due
   text length out  bl out-char  item value-name out ;
 
 0 value seen                             \ the word that SEE is about
-: show-item ( item -- item )
-  dup thens-at  0 ?do s" then" out-closing loop
-  dup begins-at 0 ?do s" begin" out-opening loop
-  dup case-value? if s" case" out-opening then
-  dup of? if
-    dup first-of? if dup after-value? 0= if s" case" out-opening then then
-    s" of" out-opening 40 + exit
+: show-item { item -- item }
+  item thens-at  0 ?do s" then" out-closing loop
+  item begins-at 0 ?do s" begin" out-opening loop
+  item case-value? if s" case" out-opening then
+  item of? if
+    item first-of? if item after-value? 0= if s" case" out-opening then then
+    s" of" out-opening  item 40 + exit
   then
-  dup @ case
-    x-literal of show-literal exit endof
-    x-text    of show-text exit endof
+  item @ case
+    x-literal of item show-literal exit endof
+    x-text    of item show-text exit endof
     x-0branch of
-      dup abort? if
-        16 + dup item-text s" abort" out-quoted next-item next-item exit then
-      dup forward? 0= if s" until" out-closing else
-      dup while? if s" while" out-token true to new-line-due
+      item abort? if
+        item 16 + item-text s" abort" out-quoted  item 16 + next-item next-item exit then
+      item forward? 0= if s" until" out-closing else
+      item while? if s" while" out-token true to new-line-due
       else s" if" out-opening then then
     endof
     x-branch of
-      dup forward? if
-        dup endof? if s" endof" out-closing else
+      item forward? if
+        item endof? if s" endof" out-closing else
         s" else" out-closing 1 +to depth-of-lines then else
-      dup repeat? if s" repeat" else s" again" then out-closing then
+      item repeat? if s" repeat" else s" again" then out-closing then
     endof
     x-drop of
-      dup next-item case-end? if s" endcase" out-closing else s" drop" out-token then
+      item next-item case-end? if s" endcase" out-closing else s" drop" out-token then
     endof
     x-do of s" do" out-opening endof
     x-?do of s" ?do" out-opening endof
     x-loop of s" loop" out-closing endof
     x-+loop of s" +loop" out-closing endof
-    x-locals of dup show-names endof
-    x-local of dup value-name out-token endof
-    x-to-local of dup s" to" out-value endof
-    x-+to-local of dup s" +to" out-value endof
+    x-locals of item show-names endof
+    x-local of item value-name out-token endof
+    x-to-local of item s" to" out-value endof
+    x-+to-local of item s" +to" out-value endof
     x-exit of s" exit" out-token endof
     x-drop-locals of endof               \ DOES> compiles it
     x-does of true to new-line-due s" does>" out-token endof
     x-unloop of
-      dup leave? if s" leave" out-token next-item else s" unloop" out-token then
+      item leave? if s" leave" out-token  item next-item to item else s" unloop" out-token then
     endof
     seen of s" recurse" out-token endof
     dup immediate? if dup s" postpone" out-name else dup word-name out-token then
-  endcase next-item ;
+  endcase  item next-item ;
 
 \ Shows the items up to the EXIT that ; put at the end.
 : show-items ( -- )
@@ -361,17 +372,18 @@ false value new-line-due
   see-length see-width > if true to several-lines definition-text else drop then ;
 
 \ Words made with a word that uses DOES>. That contains the code they run.
-: maker ( address -- xt | 0 )
-  first-word begin dup while
-    dup word-kind kind-forth = if
-      2dup dup >body swap body-end within if nip exit then
-    then next-word
-  repeat nip ;
+: maker { address | xt -- xt | 0 }
+  first-word to xt
+  begin xt while
+    xt word-kind kind-forth = if
+      address xt >body xt body-end within if xt exit then
+    then xt next-word to xt
+  repeat 0 ;
 : out-hex ( n -- ) base @ >r hex n>text s" 0x" out out r> base ! ;
-: see-does ( xt -- )
+: see-does { xt | code -- }
   0 to seen clear-text
-  dup >does @ dup maker                               \ xt code maker
-  s" \ " out 2 pick word-name out s"  was made with " out dup word-name out
-  s" . Its data is at " out 2 pick >body out-hex s" . It runs:" out
-  body-end to items-end to items-start  0 to asked-end
-  true to several-lines show-items out-flags ;
+  xt >does @ to code
+  s" \ " out xt word-name out  s"  was made with " out code maker word-name out
+  s" . Its data is at " out xt >body out-hex  s" . It runs:" out
+  code to items-start  code maker body-end to items-end  0 to asked-end
+  true to several-lines show-items  xt out-flags ;
