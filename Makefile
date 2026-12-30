@@ -15,7 +15,7 @@ B := build
 CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
           -ffreestanding -fpie -fvisibility=hidden -mno-red-zone \
           -mgeneral-regs-only -fno-stack-protector -fcf-protection=none \
-          -fno-asynchronous-unwind-tables -MMD -MP
+          -fno-asynchronous-unwind-tables -fwrapv -MMD -MP
 
 OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*.c)) \
         $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*.asm))
@@ -53,6 +53,8 @@ $(B)/%.o: src/%.c Makefile | $(B)
 
 $(B)/%.asm.o: src/%.asm Makefile | $(B)
 	$(NASM) -f elf64 -g -o $@ $<
+
+$(B)/core.asm.o: src/core.fs
 
 $(B)/vars.fd: | $(B)
 	cp $(OVMF_VARS) $@

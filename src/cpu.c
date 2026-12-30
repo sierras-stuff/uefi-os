@@ -3,7 +3,14 @@
 #include "cpu.h"
 
 enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
-enum { VECTOR_BREAKPOINT = 3, VECTOR_DOUBLE_FAULT = 8, VECTOR_PAGE_FAULT = 14 };
+enum {
+    VECTOR_NMI = 2,
+    VECTOR_BREAKPOINT = 3,
+    VECTOR_DOUBLE_FAULT = 8,
+    VECTOR_PAGE_FAULT = 14,
+    VECTOR_MACHINE_CHECK = 18,
+};
+enum { FLAG_ALWAYS_SET = 1 << 1, FLAG_INTERRUPTS = 1 << 9 };
 
 struct table_register {
     uint16_t limit;
@@ -31,13 +38,14 @@ struct idt_entry {
 };
 
 /* entry.asm */
-extern const uint8_t stack_guard[4096];
+extern const uint8_t stack_guard[4096], stack_top[];
 extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
 void interrupt_dispatch(struct interrupt_frame *frame);
 
 static void (*handlers[VECTOR_COUNT])(void);
+static void (*fault_handler)(const struct fault *);
 static struct idt_entry idt[256];
 static struct tss tss;
 static uint8_t double_fault_stack[16 * 1024] __attribute__((aligned(16)));
@@ -96,6 +104,25 @@ void cpu_set_interrupt_handler(unsigned vector, void (*handler)(void))
     handlers[vector] = handler;
 }
 
+void cpu_set_fault_handler(void (*handler)(const struct fault *))
+{
+    fault_handler = handler;
+}
+
+void cpu_reset(void)
+{
+    interrupts_off();
+    outb(0x64, 0xfe);           /* Ask the keyboard controller to do it. */
+    for (int i = 0; i < 100000; i++)
+        inb(0x64);              /* Give it time. */
+
+    /* If that did not work: with no interrupt table, an exception makes the
+     * CPU give up and reset. */
+    struct table_register none = { 0, 0 };
+    __asm__ volatile("lidt %0; int3" : : "m"(none));
+    cpu_halt();
+}
+
 void cpu_halt(void)
 {
     for (;;)
@@ -117,6 +144,34 @@ static const char *exception_name(uint64_t vector)
                                                      : "reserved";
 }
 
+/* Arranges for the fault handler to run when the interrupt returns. */
+static bool recover(struct interrupt_frame *f, uint64_t address)
+{
+    static struct fault fault;
+    bool stack_overflow = f->vector == VECTOR_DOUBLE_FAULT &&
+        address - (uint64_t)stack_guard < sizeof(stack_guard);
+
+    if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS))
+        return false;
+    /* These mean that the hardware or the kernel is in trouble. */
+    if (f->vector == VECTOR_NMI || f->vector == VECTOR_MACHINE_CHECK ||
+        (f->vector == VECTOR_DOUBLE_FAULT && !stack_overflow))
+        return false;
+
+    fault.name = stack_overflow ? "kernel stack overflow"
+                                : exception_name(f->vector);
+    fault.is_page_fault = f->vector == VECTOR_PAGE_FAULT;
+    fault.address = address;
+
+    f->rip = (uint64_t)fault_handler;
+    f->rdi = (uint64_t)&fault;
+    f->rsp = (uint64_t)stack_top - 8;   /* As if it had been called. */
+    f->rbp = 0;
+    f->rflags = FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
+    fault_handler = NULL;
+    return true;
+}
+
 void interrupt_dispatch(struct interrupt_frame *f)
 {
     if (f->vector >= VECTOR_TIMER) {
@@ -131,11 +186,14 @@ void interrupt_dispatch(struct interrupt_frame *f)
         return;
     }
 
+    uint64_t address;       /* of the last page fault */
+    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    if (recover(f, address))
+        return;
+
     kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
             f->vector, exception_name(f->vector), f->error);
 
-    uint64_t address;       /* of the last page fault */
-    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
     if (f->vector == VECTOR_PAGE_FAULT)
         kprintf("faulting address %p\n", (void *)address);
     /* The CPU cannot report a page fault without a stack to report it on, so

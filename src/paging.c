@@ -179,3 +179,9 @@ void *map_device(uint64_t address, uint64_t size)
     load_root();
     return (void *)address;
 }
+
+void unmap_page(void *page)
+{
+    map((uint64_t)page, (uint64_t)page + PAGE_SIZE, 0);
+    load_root();
+}

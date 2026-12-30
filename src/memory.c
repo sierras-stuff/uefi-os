@@ -132,17 +132,25 @@ void *pages_alloc(uint64_t count)
     return NULL;
 }
 
-void pages_free(void *address, uint64_t count)
+bool pages_in_use(const void *address, uint64_t count)
 {
     uint64_t page = (uint64_t)address / PAGE_SIZE;
 
     if ((uint64_t)address % PAGE_SIZE || page < FIRST_PAGE ||
         page > page_count || count > page_count - page)
-        panic("pages_free: not an allocated address");
+        return false;
     for (uint64_t i = 0; i < count; i++)
         if (!is_used(page + i))
-            panic("pages_free: page is already free");
+            return false;
+    return true;
+}
 
+void pages_free(void *address, uint64_t count)
+{
+    uint64_t page = (uint64_t)address / PAGE_SIZE;
+
+    if (!pages_in_use(address, count))
+        panic("pages_free: those pages are not allocated");
     mark_free(page, count);
     if (page < search_start)
         search_start = page;

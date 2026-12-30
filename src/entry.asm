@@ -21,6 +21,16 @@ enter_kernel:
     call kernel_main
     ud2
 
+; void restart_stack(void (*function)(void))
+; Forgets everything on the kernel stack, then calls a function that must not
+; return.
+global restart_stack:function hidden
+restart_stack:
+    lea rsp, [stack_top]
+    xor ebp, ebp
+    call rdi
+    ud2
+
 ; void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
 ;               uint16_t tss)
 global load_gdt:function hidden
@@ -108,6 +118,7 @@ global stack_guard:data hidden
 stack_guard:
     resb 4096
     resb 64 * 1024
+global stack_top:data hidden
 stack_top:
 
 ; PE base relocation block with two no-op entries.

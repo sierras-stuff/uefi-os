@@ -1,6 +1,7 @@
 #ifndef CPU_H
 #define CPU_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* Stack contents built by the CPU and the stubs in entry.asm. */
@@ -15,6 +16,25 @@ struct interrupt_frame {
 void cpu_init(void);
 
 _Noreturn void cpu_halt(void);
+
+/* Restarts the computer. */
+_Noreturn void cpu_reset(void);
+
+/* entry.asm. Empties the kernel stack and calls a function that must not
+ * return. */
+_Noreturn void restart_stack(void (*function)(void));
+
+struct fault {
+    const char *name;
+    bool is_page_fault;
+    uint64_t address;           /* What a page fault was trying to access. */
+};
+
+/* Sets a function to recover from the next CPU exception, instead of halting.
+ * It starts on an empty kernel stack and must not return. It is used only
+ * once, so that a fault during recovery halts, and only for faults that happen
+ * while interrupts are on, which excludes interrupt handlers. */
+void cpu_set_fault_handler(void (*handler)(const struct fault *));
 
 /* Interrupt vectors. The CPU reserves the first 32 for exceptions. */
 enum {

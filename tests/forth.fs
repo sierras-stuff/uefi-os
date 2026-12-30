@@ -1,0 +1,135 @@
+\ Typed into the prompt by "make test". Each T{ code -> results }T compares the
+\ stack that the code leaves with the results.
+variable failures  variable tests  variable start  variable got  create saved 256 allot
+: T{ depth start ! 1 tests +! ;
+: -> depth start @ - got ! got @ 0 ?do saved i cells + ! loop ;
+: failed 1 failures +! cr ." wrong result in test " tests @ . ;
+: }T depth start @ - got @ <> if failed else true got @ 0 ?do swap saved i cells + @ = and loop 0= if failed then then begin depth start @ > while drop repeat ;
+
+\ Stack and arithmetic
+T{ 1 2 swap -> 2 1 }T
+T{ 1 2 over -> 1 2 1 }T
+T{ 1 2 3 rot -> 2 3 1 }T
+T{ 1 2 3 -rot -> 3 1 2 }T
+T{ 1 2 nip -> 2 }T
+T{ 1 2 tuck -> 2 1 2 }T
+T{ 1 2 3 4 2swap -> 3 4 1 2 }T
+T{ 1 2 3 4 2over -> 1 2 3 4 1 2 }T
+T{ 5 6 7 2 pick -> 5 6 7 5 }T
+T{ 0 ?dup 5 ?dup -> 0 5 5 }T
+T{ 7 -3 + 7 -3 - 7 -3 * -> 4 10 -21 }T
+T{ -7 2 / -7 2 mod 17 5 /mod -> -3 -1 2 3 }T
+T{ 4000000000000000000 6 8 */ -> 3000000000000000000 }T
+T{ 7 10 4 */mod -> 2 17 }T
+T{ -5 abs 3 9 min 3 9 max -> 5 3 9 }T
+T{ 1 63 lshift 1 64 lshift -1 63 rshift -8 2/ -> $-8000000000000000 0 1 -4 }T
+T{ 12 10 and 12 10 or 12 10 xor 0 invert -> 8 14 6 -1 }T
+T{ 1 2 < 2 1 < 1 2 > -1 1 u< 3 3 = 3 3 <> -> true false false false true false }T
+T{ 5 1 10 within 10 1 10 within 1 1 10 within -> true false true }T
+T{ $ff %101 #12 -$1 'A' -> 255 5 12 -1 65 }T
+T{ hex ff decimal -> 255 }T
+
+\ Control structures
+: sign dup 0< if drop -1 else 0> if 1 else 0 then then ;
+T{ -5 sign 0 sign 9 sign -> -1 0 1 }T
+: sum 0 swap 1+ 0 ?do i + loop ;
+T{ 10 sum 0 sum -> 55 0 }T
+: none 0 0 ?do i loop ;
+T{ none -> }T
+: down 0 10 do i -5 +loop ;
+T{ down -> 10 5 0 }T
+: up 10 0 do i 4 +loop ;
+T{ up -> 0 4 8 }T
+: nested 2 0 do 2 0 do j 10 * i + loop loop ;
+T{ nested -> 0 1 10 11 }T
+: find-7 100 0 do i 7 = if i leave then i 50 = if 99 leave then loop ;
+T{ find-7 -> 7 }T
+: early 10 0 do i 3 = if i unloop exit then loop 99 ;
+T{ early -> 3 }T
+: gcd begin ?dup while tuck mod repeat ;
+T{ 48 36 gcd -> 12 }T
+: count-up 0 begin 1+ dup 5 = until ;
+T{ count-up -> 5 }T
+: name case 1 of 10 endof 2 of 20 endof 30 swap endcase ;
+T{ 1 name 2 name 3 name -> 10 20 30 }T
+: factorial dup 1 > if dup 1- recurse * then ;
+T{ 20 factorial -> 2432902008176640000 }T
+
+\ Defining words, compiling, memory and strings
+: array create cells allot does> swap cells + ;
+5 array squares
+: fill-squares 5 0 do i dup * i squares ! loop ;
+fill-squares
+T{ 4 squares @ 2 squares @ -> 16 4 }T
+5 value v
+: set-v to v ;
+T{ v 6 to v v 7 set-v v 1 +to v v -> 5 6 7 8 }T
+: unless postpone 0= postpone if ; immediate
+: test-unless unless 1 else 2 then ;
+T{ 0 test-unless 1 test-unless -> 1 2 }T
+: star [char] * ; : seven [ 3 4 + ] literal ; : tick-dup ['] dup ;
+T{ star seven 9 tick-dup execute 9 ' dup execute -> 42 7 9 9 9 9 }T
+: greeting s" hello" ;
+T{ greeting nip greeting drop c@ -> 5 104 }T
+T{ s" 2 3 +" evaluate -> 5 }T
+create bytes 1 c, 2 c, 3 c, align
+T{ bytes 1+ c@ bytes w@ -> 2 $201 }T
+create area 16 allot
+T{ area 16 $ab fill area l@ area 8 + @ -> $abababab $-5454545454545455 }T
+T{ bytes area 3 move area 2 + c@ -> 3 }T
+T{ 3 area ! 4 area +! area @ -> 7 }T
+: multi ( a comment )
+  1 2 \ another comment
+  + ;
+T{ multi -> 3 }T
+T{ 1 2 depth -> 1 2 start @ 2 + }T
+
+\ The system
+T{ uptime 100 ms uptime swap - 100 120 within -> true }T
+T{ pages-free 3 pages dup 0= swap 3 free-pages swap pages-free = -> false true }T
+T{ $ff0000 5 6 pixel screen 6 screen-stride * 5 + 4 * + l@ -> $ff0000 }T
+T{ $ff0000 900 700 pixel page screen 700 screen-stride * 900 + 4 * + l@ $ff0000 = -> false }T
+T{ 1 -1 0 pixel 1 0 screen-height pixel -> }T
+
+\ Mistakes must be reported and must leave a working prompt.
+drop
+\ expect: error: stack underflow
+: forever begin 1 again ; forever
+\ expect: error: stack overflow
+: endless recurse 1 ; endless
+\ expect: error: return stack overflow
+: unbalanced r> r> r> r> ; unbalanced
+\ expect: error: return stack underflow
+0 @
+\ expect: error: cannot access address $0
+1 0 /
+\ expect: error: divide error
+-1 execute
+\ expect: error: cannot access address $7
+nonsense
+\ expect: error: nonsense is not defined
+if
+\ expect: error: if only works inside a definition
+: open if ;
+\ expect: error: unfinished IF, DO, BEGIN or similar in this definition
+open
+\ expect: error: open is not defined
+: broken nonsense2 ;
+\ expect: error: nonsense2 is not defined
+: again-and-again s" again-and-again" evaluate ; again-and-again
+\ expect: error: kernel stack overflow
+$200000 5000000 allot allot
+1 allot 100000000 allot
+\ expect: error: dictionary full
+0 1 free-pages
+\ expect: error: those pages are not allocated
+99 base ! 1 .
+\ expect: error: BASE must be from 2 to 36; it is now 10
+] nonsense3
+T{ 20 factorial -> 2432902008176640000 }T
+T{ depth start @ - state @ -> 0 0 }T
+
+\ Output
+cr -42 . 42 5 .r -1 1 .r space hex 255 decimal . 1 2 .s 2drop
+\ expect: -42    42-1 597 <2> 1 2  ok
+: report cr failures @ if failures @ . ." TESTS FAILED" else tests @ . ." tests passed" then cr ; report

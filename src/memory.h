@@ -1,6 +1,7 @@
 #ifndef MEMORY_H
 #define MEMORY_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "boot.h"
@@ -22,6 +23,9 @@ void *pages_alloc(uint64_t count);
 /* Returns pages to the allocator. `count` may cover all or part of an earlier
  * allocation. Freeing a page that is already free is a panic. */
 void pages_free(void *address, uint64_t count);
+
+/* Whether these are valid pages that are not free. */
+bool pages_in_use(const void *address, uint64_t count);
 
 uint64_t pages_available(void);
 

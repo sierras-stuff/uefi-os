@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "console.h"
 #include "cpu.h"
@@ -95,9 +96,13 @@ void console_erase(void)
 
 void console_clear(void)
 {
-    for (uint32_t r = 0; r < rows; r++)
-        for (uint32_t c = 0; c < columns; c++)
-            set_cell(r, c, ' ');
+    if (!fb.pixels)
+        return;
+    /* Every pixel, because programs can draw outside of the text. */
+    for (uint32_t y = 0; y < fb.height; y++)
+        for (uint32_t x = 0; x < fb.width; x++)
+            fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
+    memset(cells, ' ', sizeof(cells));
     row = column = 0;
 }
 
@@ -117,13 +122,7 @@ void console_init(const struct framebuffer *framebuffer)
     columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;
     rows = fb.height / LINE_HEIGHT < MAX_ROWS ? fb.height / LINE_HEIGHT
                                               : MAX_ROWS;
-
-    for (uint32_t y = 0; y < fb.height; y++)
-        for (uint32_t x = 0; x < fb.width; x++)
-            fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
-    for (uint32_t r = 0; r < rows; r++)
-        for (uint32_t c = 0; c < columns; c++)
-            cells[r][c] = ' ';
+    console_clear();
 }
 
 static void put_number(uint64_t value, bool negative, unsigned base,

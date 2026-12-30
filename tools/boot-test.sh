@@ -1,30 +1,54 @@
 #!/bin/sh
-# Boots the OS without a display and checks that it reaches the end of
-# kernel_main. Usage: boot-test.sh LOG QEMU-FLAGS...
+# Boots the OS without a display, types tests/forth.fs into it over the serial
+# port, and checks what comes back. Usage: boot-test.sh LOG QEMU-FLAGS...
+tests=$(dirname "$0")/../tests/forth.fs
 log=$1
 shift
-rm -f "$log"
+: >"$log"
 
-"${QEMU:-qemu-system-x86_64}" "$@" -display none -monitor none \
-    -serial "file:$log" &
+# Waits up to 30 seconds for a line that matches a pattern.
+wait_for() {
+    tries=0
+    while ! grep -q "$1" "$log"; do
+        # Exception reports and kernel panics end with this line.
+        grep -q '^System halted' "$log" && return 1
+        [ $tries -lt 300 ] || return 1
+        sleep 0.1
+        tries=$((tries + 1))
+    done
+}
+
+type_tests() {
+    wait_for '^Forth is ready' || return
+    cat "$tests"
+    wait_for '^[0-9]* \(tests passed\|TESTS FAILED\)' || return
+    # Ctrl-C has to stop an endless loop.
+    printf ': spin begin again ;\nspin\n'
+    sleep 0.5
+    printf '\003'
+    wait_for '^stopped' || return
+    printf 'cr ." still alive"\n'
+    wait_for '^still alive'
+}
+
+fail() {
+    echo "FAIL: $1. Full output: $log"
+    tail -n 20 "$log"
+    exit 1
+}
+
+type_tests | "${QEMU:-qemu-system-x86_64}" "$@" -display none -monitor none \
+    -serial stdio >"$log" 2>"$log.errors" &
 qemu=$!
 trap 'kill $qemu 2>/dev/null' EXIT
 
-tries=0
-while [ $tries -lt 60 ]; do
-    if grep -q '^Ready\.' "$log" 2>/dev/null; then
-        echo "PASS: booted to the kernel"
-        exit 0
-    fi
-    # An exception report ends with this line.
-    if grep -q '^System halted' "$log" 2>/dev/null; then
-        break
-    fi
-    kill -0 $qemu 2>/dev/null || break
-    sleep 0.5
-    tries=$((tries + 1))
-done
+wait_for '^Forth is ready' || fail "did not boot"
+wait_for '^[0-9]* tests passed' || fail "Forth tests did not pass"
+sed -n 's/^\\ expect: //p' "$tests" | while IFS= read -r expected; do
+    tr -d '\r' <"$log" | grep -qxF -- "$expected" ||
+        { echo "missing: $expected"; exit 1; }
+done || fail "an expected line did not appear"
+wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
 
-echo "FAIL: the kernel did not report ready. Serial output:"
-cat "$log"
-exit 1
+echo "PASS: $(tr -d '\r' <"$log" | grep '^[0-9]* tests passed')," \
+     "errors and Ctrl-C handled"
