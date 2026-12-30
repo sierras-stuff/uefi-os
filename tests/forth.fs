@@ -115,6 +115,111 @@ T{ $ff0000 5 6 pixel screen 6 screen-stride * 5 + 4 * + l@ -> $ff0000 }T
 T{ $ff0000 900 700 pixel page screen 700 screen-stride * 900 + 4 * + l@ $ff0000 = -> false }T
 T{ 1 -1 0 pixel 1 0 screen-height pixel -> }T
 
+\ Words in assembly
+code asm-square ( n -- n*n ) dpop rax  imul rax, rax  dpush rax  ret end-code
+T{ 12 asm-square -> 144 }T
+\ Over several lines, with labels in both directions and comments.
+code asm-gcd ( a b -- gcd )
+  dpop rcx              ; a comment
+  dpop rax              \ another
+.next:
+  test rcx, rcx
+  jz .done              ; forward
+  xor edx, edx
+  div rcx
+  mov rax, rcx
+  mov rcx, rdx
+  jmp .next
+.done: dpush rax
+  ret
+end-code
+T{ 48 36 asm-gcd 17 5 asm-gcd -> 12 1 }T
+: use-gcd 1000 0 do 48 36 asm-gcd drop loop 270 192 asm-gcd ;
+T{ use-gcd -> 6 }T
+\ Variables, constants, other code, data in the code, and names with a dash.
+variable asm-count  5 constant five-5  8 value cell-8
+code asm-bump add qword [asm-count], five-5-1  inc qword [asm-count] ret end-code
+T{ 10 asm-count ! asm-bump asm-bump asm-count @ -> 20 }T
+code asm-twice call asm-bump  mov rax, asm-count  add qword [rax], cell-8 * 10  jmp asm-bump end-code
+T{ asm-count @ asm-twice asm-count @ swap - -> 90 }T
+\ A value is read when the code is assembled, not when it runs.
+T{ 9 to cell-8 asm-twice asm-count @ -> 200 }T
+code asm-prime ( n -- prime ) mov rax, [rbp]  lea rdx, [.primes]  movzx eax, byte [rdx+rax]
+  mov [rbp], rax  ret
+.primes: db 2, 3, 5, 7
+  dw $1234
+end-code
+T{ 0 asm-prime 3 asm-prime 4 asm-prime -> 2 7 $34 }T
+code asm-table mov eax, [.data + 4]  dpush rax ret .data: dd 1, 0xabc end-code
+T{ asm-table -> $abc }T
+\ Every register except the stack pointers may be changed.
+code asm-trash mov rbx, -1 mov r12, rbx mov r13, rbx mov r14, rbx mov r15, rbx mov rdi, rbx std ret end-code
+T{ 1 asm-trash 2 -> 1 2 }T
+T{ s" code asm-seven mov eax, 7 dpush rax ret end-code asm-seven" evaluate -> 7 }T
+T{ ' asm-square code-of nip ' asm-square code-of drop c@ -> 21 $48 }T
+\ Names of instructions mean the same as before in Forth.
+T{ 12 10 and 0 or -> 8 }T
+T{ 1 2 asm-square + -> 5 }T
+\ Mistakes in the text. None of them leaves a definition open.
+code asm-bad mov rax, ebx
+\ expect: error: the operands have different sizes
+code asm-bad mov ax, bl
+\ expect: error: the operands have different sizes
+code asm-bad inc [rax]
+\ expect: error: say byte, word, dword or qword to give the size
+code asm-bad jmp .nowhere end-code
+\ expect: error: .nowhere is not defined
+code asm-bad .a: .a:
+\ expect: error: .a is already defined
+code asm-bad frob rax
+\ expect: error: frob is not an instruction
+code asm-bad again: ret
+\ expect: error: again: is not a label; labels start with a dot
+code asm-bad mov rax, dup
+\ expect: error: dup cannot be used as an operand
+code asm-bad mov rax,
+\ expect: error: an operand is missing
+code asm-bad add al, 256
+\ expect: error: the number is too big
+code asm-bad mov rax, [rbx + rcx*3]
+\ expect: error: a register can only be multiplied by 1, 2, 4 or 8
+code asm-bad mov rax, .x
+\ expect: error: get the address of a label with lea, as in lea rax, [.name]
+code asm-bad mov [rax], [rbx]
+\ expect: error: say byte, word, dword or qword to give the size
+code asm-bad mov qword [rax], [rbx]
+\ expect: error: this instruction does not take these operands
+code asm-bad ret rax
+\ expect: error: rax is not an instruction
+asm-bad
+\ expect: error: asm-bad is not defined
+' dup code-of
+\ expect: error: that word is not written in assembly
+\ Mistakes while it runs
+code asm-null xor eax, eax mov rax, [rax] ret end-code
+T{ ' asm-null catch -> -1 }T
+\ expect: error: cannot access address $0
+asm-square
+\ expect: error: stack underflow
+code asm-divide xor ecx, ecx div rcx ret end-code asm-divide
+\ expect: error: divide error
+code asm-endless nop end-code asm-endless
+\ expect: error: invalid opcode
+code asm-deep call .again .again: call .again end-code asm-deep
+\ expect: error: kernel stack overflow
+code asm-modify lea rax, [.x] mov byte [rax], 0 .x: ret end-code
+T{ ' asm-modify catch -> -1 }T
+\ expect some error: it contains the address
+T{ 7 asm-square -> 49 }T
+\ Interrupts must not need room on the kernel stack. This waits for some with
+\ the stack pointer close to the end of it.
+code asm-edge ( room -- ) dpop rdx  mov rbx, rsp  mov rax, rbx  and rax, -4096
+  lea rsp, [rax + rdx - 0xf000]
+  mov ecx, 100000000
+.wait: dec ecx  jnz .wait
+  mov rsp, rbx  ret end-code
+T{ 16 asm-edge 192 asm-edge 5 -> 5 }T
+
 \ Graphics. "at" reads a pixel of the screen.
 : at screen-stride * + 4 * screen + l@ ;
 T{ -1234 n>text swap c@ -> 5 45 }T
@@ -237,9 +342,15 @@ variable apples
 2 basket . drop
 : now! 7 ;
 immediate
+code apple-tree ( -- n )
+  mov rax, [apples]
+  dpush rax
+  ret
+end-code
+T{ apple-tree -> 5 }T
 T{ basket -> 10 }T
 save fruit
-: expected s" variable apples: basket ( -- n )  \ a comment  apples @ 2 *  ;: now! 7 ;immediate" ;
+: expected s" variable apples: basket ( -- n )  \ a comment  apples @ 2 *  ;: now! 7 ;immediatecode apple-tree ( -- n )  mov rax, [apples]  dpush rax  retend-code" ;
 : without-newlines 0 -rot over + swap ?do i c@ 10 <> if i c@ over big + c! 1+ then loop big swap ;
 T{ s" fruit" read-file 2dup without-newlines expected text= -rot free-file -> true }T
 new

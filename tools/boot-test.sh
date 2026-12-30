@@ -1,6 +1,7 @@
 #!/bin/sh
 # Boots the OS without a display, types tests into it over the serial port, and
-# checks what comes back, and shuts it down. A second start checks that saved files are still there.
+# checks what comes back, and shuts it down. A second start checks that saved
+# files are still there.
 # Usage: boot-test.sh LOG QEMU-FLAGS...
 directory=$(dirname "$0")/../tests
 first_log=$1
@@ -30,6 +31,12 @@ type_tests() {
     wait_for '^stopped' || return
     printf 'cr ." still alive"\n'
     wait_for '^still alive' || return
+    # And one in machine code, which never gets back to the interpreter.
+    printf 'code hang .x: jmp .x end-code\nhang\n'
+    sleep 0.5
+    printf '\003'
+    printf 'cr ." and again"\n'
+    wait_for '^and again' || return
     printf 'new\nshutdown\n'
 }
 
@@ -64,9 +71,11 @@ run() {
     done || fail "an expected line did not appear"
     # An error that nobody expected may have skipped the rest of a test.
     [ "$(grep -c '^error: ' "$log")" = \
-      "$(grep -c '^\\ expect: error: ' "$tests")" ] ||
+      "$(grep -c '^\\ expect: error: \|^\\ expect some error' "$tests")" ] ||
         fail "there were unexpected errors: $(grep '^error: ' "$log")"
     wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
+
+    wait_for '^and again' || fail "Ctrl-C did not stop machine code"
 
     # QEMU ends by itself when the OS turns the computer off.
     (sleep 10; kill "$qemu") >/dev/null 2>&1 &

@@ -4,6 +4,7 @@ T{ 1 -> 1 }T
 load tester
 load fruit
 T{ apples @ more three -> 0 1 3 }T
+T{ 8 apples ! apple-tree 0 apples ! -> 8 }T
 load window-file
 T{ from-window -> 77 }T
 T{ s" big" read-file over @ -rot free-file -> 9 }T

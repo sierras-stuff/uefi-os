@@ -180,6 +180,13 @@ void *map_device(uint64_t address, uint64_t size)
     return (void *)address;
 }
 
+void set_executable(void *pages, uint64_t count, bool executable)
+{
+    map((uint64_t)pages, (uint64_t)pages + count * PAGE_SIZE,
+        executable ? PRESENT : PRESENT | WRITABLE | NO_EXECUTE);
+    load_root();
+}
+
 void unmap_page(void *page)
 {
     map((uint64_t)page, (uint64_t)page + PAGE_SIZE, 0);

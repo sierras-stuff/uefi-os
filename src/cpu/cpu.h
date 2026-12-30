@@ -37,6 +37,11 @@ struct fault {
  * interrupt handlers. */
 void cpu_set_fault_handler(void (*handler)(const struct fault *));
 
+/* Lets the fault handler also run when *stop is set while the CPU is in a range
+ * of code. Such code can then be stopped without having to check for it. */
+void cpu_set_stoppable_code(const void *start, uint64_t size,
+                            const volatile bool *stop);
+
 /* Interrupt vectors. The CPU reserves the first 32 for exceptions. */
 enum {
     VECTOR_TIMER = 32,

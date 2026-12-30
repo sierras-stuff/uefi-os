@@ -46,6 +46,10 @@ void interrupt_dispatch(struct interrupt_frame *frame);
 
 static void (*handlers[VECTOR_COUNT])(void);
 static void (*fault_handler)(const struct fault *);
+static struct {
+    uint64_t start, size;
+    const volatile bool *stop;
+} stoppable;
 static struct idt_entry idt[256];
 static struct tss tss;
 
@@ -123,6 +127,14 @@ void cpu_set_fault_handler(void (*handler)(const struct fault *))
     fault_handler = handler;
 }
 
+void cpu_set_stoppable_code(const void *start, uint64_t size,
+                            const volatile bool *stop)
+{
+    stoppable.start = (uint64_t)start;
+    stoppable.size = size;
+    stoppable.stop = stop;
+}
+
 void cpu_reset(void)
 {
     interrupts_off();
@@ -170,6 +182,15 @@ static void divert(struct interrupt_frame *f, const struct fault *fault)
     fault_handler = NULL;
 }
 
+static void stop_code(struct interrupt_frame *f)
+{
+    static const struct fault fault = { "stopped", false, 0 };
+
+    if (fault_handler && stoppable.stop && *stoppable.stop &&
+        f->rip - stoppable.start < stoppable.size)
+        divert(f, &fault);
+}
+
 static bool is_stack_overflow(const struct interrupt_frame *f, uint64_t address)
 {
     return f->vector == VECTOR_PAGE_FAULT &&
@@ -205,6 +226,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
             handlers[f->vector]();
         if (f->vector != VECTOR_SPURIOUS)
             apic_end_interrupt();
+        stop_code(f);
         return;
     }
     if (f->vector == VECTOR_BREAKPOINT) {

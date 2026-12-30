@@ -82,6 +82,43 @@ The editor keeps its text when its window or the GUI is closed. `discard` goes
 back to what is in the file, and `edit-as name` continues under another name. If
 the file changes elsewhere while you edit it, the editor does not overwrite it.
 
+### Words in assembly
+
+Between `code name` and `end-code` you write x86-64 instructions instead of
+Forth, with the syntax of NASM. The new word works like any other:
+
+```
+code sum-to ( n -- sum )
+  dpop rcx              ; take n from the stack of Forth
+  xor eax, eax
+.next:                  ; labels start with a dot
+  add rax, rcx
+  dec rcx
+  jnz .next
+  dpush rax             ; leave the result
+  ret
+end-code
+100 sum-to .                         prints 5050
+```
+
+- `rbp` points to the top of the Forth stack, which grows down in steps of 8
+  bytes. `dpop` and `dpush` move a 64-bit register from and to it. You can also
+  use `[rbp]`, `[rbp+8]` and so on.
+- End with `ret`, with `rsp` as it was. All other registers are free to use.
+- The names of constants and `value`s stand for their value at that moment, and
+  those of variables for their address: `inc qword [count]`. `call` and `jmp`
+  accept labels and other words in assembly, but not words written in Forth.
+- `db`, `dw`, `dd` and `dq` put data in the code. It is read-only. Get its
+  address with `lea rax, [.name]`.
+- Several instructions can share a line. `;` and `\` start a comment.
+
+Most instructions for whole numbers and the system are there, but none for
+floating point, SSE or AVX: the kernel does not save those registers. A bad
+memory access or a division by zero is reported as in Forth, and Ctrl-C stops
+the code, unless it has turned interrupts off with `cli`.
+
+`' name code-of dump` shows the bytes. The assembler is `src/forth/asm.fs`.
+
 ### Hardware
 
 These words reach the system itself:
@@ -205,9 +242,14 @@ by a bitmap with one bit per page. The bitmap is built from the firmware's
 memory map. The first MiB is never handed out.
 
 RAM and the framebuffer are mapped at their physical addresses, using 2 MiB
-pages where possible. Kernel code is read-only and nothing else is executable.
+pages where possible. Kernel code is read-only and nothing else is executable,
+except words written in assembly.
 Page 0 is unmapped to catch NULL pointers, and so is the page below the kernel
-stack to catch overflows.
+stack to catch overflows. Interrupts and exceptions use stacks of their own, so
+that they work even when that one is full.
+
+Words in assembly go in an area that is made writable only while `end-code`
+copies them there, and cannot run during that time.
 
 The firmware's own page tables are in memory it used while booting. Once ours
 are active, `memory_reclaim` gives that memory to the allocator.

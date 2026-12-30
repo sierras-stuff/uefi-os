@@ -6,7 +6,10 @@
  * an execution token.
  *
  * Words and data that the user defines go in the dictionary, which only grows.
- * The rest of the language is in core.fs. */
+ * The rest of the language is in core.fs.
+ *
+ * Words defined in assembly run machine code from a separate area, because
+ * memory is never both writable and executable. asm.fs is the assembler. */
 #include <stdarg.h>
 #include <stdbool.h>
 #include <string.h>
@@ -47,8 +50,14 @@ enum {
     STACK_PAGES = 4,
     DICTIONARY_PAGES = 4096,
     PROGRAM_PAGES = 256,
+    CODE_PAGES = 256,
+    CODE_ALIGNMENT = 16,
     LINE_SIZE = 256,
 };
+
+/* call.asm. Runs machine code with the given data stack, and returns what the
+ * stack pointer is afterwards. */
+cell *call_code(const void *code, cell *sp);
 
 /* core.asm */
 extern const char core_start[], core_end[];
@@ -57,6 +66,7 @@ static const struct framebuffer *display;
 
 static struct word *latest;
 static uint8_t *dictionary, *dictionary_end, *here;
+static uint8_t *code_area, *code_here;      /* Machine code */
 
 /* Both stacks grow down, between unmapped pages. Running off either end causes
  * a page fault, so that no word needs to check. */
@@ -67,6 +77,7 @@ static cell **ip;               /* The next cell to run in a definition. */
 
 static cell compiling;          /* STATE */
 static cell base = 10;
+static struct word *assembler;  /* If set, reads the source instead of us. */
 
 /* The text being interpreted */
 static const char *source;
@@ -135,6 +146,7 @@ static void forget_unfinished_definition(void)
     }
     defining = false;
     compiling = false;
+    assembler = NULL;
 }
 
 /* Returns to the innermost CATCH, or to the prompt if there is none. */
@@ -215,9 +227,11 @@ static bool in_page_at(uint64_t address, const cell *end)
     return address / PAGE_SIZE == (uint64_t)end / PAGE_SIZE;
 }
 
-/* Runs on a separate stack after an exception. */
+/* Runs on a separate stack after an exception, or after Ctrl-C in machine
+ * code. */
 static _Noreturn void on_fault(const struct fault *fault)
 {
+    check_interrupted();
     if (fault->is_page_fault) {
         if (in_page_below(fault->address, stack_limit))
             fail("stack overflow");
@@ -373,6 +387,10 @@ static bool parse_number(const char *s, cell length, cell *value)
     if (length && (*s == '$' || *s == '#' || *s == '%')) {
         radix = *s == '$' ? 16 : *s == '#' ? 10 : 2;
         s++, length--;
+    } else if (length > 2 && s[0] == '0' && lower(s[1]) == 'x' &&
+               radix < 34) {    /* otherwise X is a digit */
+        radix = 16;
+        s += 2, length -= 2;
     }
     if (length && *s == '-') {
         negative = true;
@@ -448,6 +466,12 @@ static void run_does(struct word *self)
     push((cell)self->body);
     rpush((cell)ip);
     ip = (cell **)self->does;
+}
+
+/* The body has the address of the machine code, and its length. */
+static void run_code(struct word *self)
+{
+    sp = call_code((void *)self->body[0], sp);
 }
 
 /* Runs a word to completion. A definition saves the NULL in `ip` as its return
@@ -639,6 +663,55 @@ WORD(w_semicolon)
     compiling = false;
 }
 
+/* START-CODE ( xt "name" -- ) begins a word in machine code. Until FINISH-CODE,
+ * the given word gets to read the source. */
+WORD(w_start_code)
+{
+    if (defining)
+        fail("already in a definition; end it with ;");
+
+    struct word *w = (struct word *)pop();
+    here_before = here;
+    latest_before = latest;
+    defining = true;
+    create_parsed(run_code);
+    latest->flags |= HIDDEN;
+    compiling = true;
+    assembler = w;
+}
+
+/* FINISH-CODE ( address length -- ) */
+WORD(w_finish_code)
+{
+    static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
+    cell length = pop();
+    const void *code = (const void *)pop();
+
+    if (!assembler)
+        fail("there is no code to end");
+    /* The trap catches code that does not return. */
+    if ((ucell)length + sizeof(trap) + CODE_ALIGNMENT >
+        (ucell)(code_area + CODE_PAGES * PAGE_SIZE - code_here))
+        fail("there is no room for more machine code");
+
+    comma((cell)code_here);
+    comma(length);
+
+    set_executable(code_area, CODE_PAGES, false);
+    memcpy(code_here, code, length);
+    memcpy(code_here + length, trap, sizeof(trap));
+    set_executable(code_area, CODE_PAGES, true);
+
+    code_here += length + sizeof(trap);
+    code_here += -(ucell)code_here % CODE_ALIGNMENT;
+    latest->flags &= ~HIDDEN;
+    defining = false;
+    compiling = false;
+    assembler = NULL;
+}
+WORD(w_code_origin) { push((cell)code_here); }
+UNARY(w_is_code, -(cell)(((struct word *)a)->code == run_code))
+
 WORD(w_does_run)
 {
     latest->code = run_does;
@@ -762,6 +835,35 @@ WORD(w_parse_name)
     push((cell)name);
     push(length);
 }
+WORD(w_source) { push((cell)source); push(source_length); }
+
+/* TEXT>N ( text length -- n true | false ) */
+WORD(w_text_to_number)
+{
+    cell length = pop(), value;
+    bool valid = parse_number((const char *)pop(), length, &value);
+
+    if (valid)
+        push(value);
+    push(-(cell)valid);
+}
+
+/* WORD-VALUE ( name length -- n true | false ) gives the value of a constant,
+ * the address of a variable, or the address of machine code. */
+WORD(w_word_value)
+{
+    cell length = pop();
+    const struct word *w = find((const char *)pop(), length);
+
+    if (w && (w->code == run_constant || w->code == run_code))
+        push(w->body[0]);
+    else if (w && w->code == run_created)
+        push((cell)w->body);
+    else
+        w = NULL;
+    push(-(cell)(w != NULL));
+}
+
 /* Compares two texts, taking upper and lower case as the same. */
 WORD(w_text_equal)
 {
@@ -990,6 +1092,12 @@ static void interpret(void)
     cell length;
 
     for (;;) {
+        if (assembler) {
+            execute(assembler);
+            if (assembler)      /* It has read everything. */
+                return;
+        }
+
         const char *name = parse_name(&length);
         if (!length)
             return;
@@ -1086,6 +1194,22 @@ WORD(w_error)
     kprintf("\n");
     throw(THROW_ERROR);
 }
+/* ERROR-ABOUT ( name length message length -- ) */
+WORD(w_error_about)
+{
+    cell length = pop();
+    const char *message = (const char *)pop();
+    cell name_length = pop();
+    const char *name = (const char *)pop();
+
+    begin_error();
+    kprintf("error: ");
+    print(name, name_length);
+    kprintf(" ");
+    print(message, length);
+    kprintf("\n");
+    throw(THROW_ERROR);
+}
 WORD(w_abort)    { throw(THROW_ERROR); }
 
 /* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
@@ -1169,6 +1293,8 @@ static struct word primitives[] = {
     C("(literal)", w_literal_run), IC("literal", w_literal),
     C("branch", w_branch), C("0branch", w_zero_branch),
     P("execute", w_execute), P("compile,", w_compile_comma),
+    P("start-code", w_start_code), P("finish-code", w_finish_code),
+    P("code-origin", w_code_origin), P("code?", w_is_code),
     IC("does>", w_does), C("(does>)", w_does_run),
     P("immediate", w_immediate), P("compile-only", w_compile_only),
     I("[", w_left_bracket), P("]", w_right_bracket),
@@ -1182,6 +1308,8 @@ static struct word primitives[] = {
     P("char", w_char), I("s\"", w_s_quote), C("(s\")", w_string_run),
     P("state", w_state), P("base", w_base), P(">in", w_to_in),
     P("parse-name", w_parse_name), P("text=", w_text_equal),
+    P("source", w_source), P("text>n", w_text_to_number),
+    P("word-value", w_word_value), P("error-about", w_error_about),
     P("error", w_error), P("interpret-line", w_interpret_line),
     P("program-text", w_program_text), P("clear-program", w_clear_program),
     P("add-to-program", w_add_to_program),
@@ -1278,6 +1406,13 @@ void forth_start(const struct boot_info *info)
     program = pages_alloc(PROGRAM_PAGES);
     if (!program)
         panic("forth: out of memory");
+
+    code_area = code_here = pages_alloc(CODE_PAGES);
+    if (!code_area)
+        panic("forth: out of memory");
+    set_executable(code_area, CODE_PAGES, true);
+    cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
+                           &input_interrupted);
 
     for (int i = 0; i < PRIMITIVE_COUNT; i++) {
         primitives[i].previous = latest;
