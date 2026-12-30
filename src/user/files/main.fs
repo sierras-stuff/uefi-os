@@ -10,4 +10,5 @@ include user/files/catalog.fs
 include user/files/blocks.fs
 include user/files/index.fs
 include user/files/data.fs
+include user/files/query.fs
 include user/files/server.fs

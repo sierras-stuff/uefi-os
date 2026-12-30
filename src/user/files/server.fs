@@ -79,19 +79,20 @@ mail-size buffer: reply
     place listed-name item-name c@ 1+ + to place  next to at
   repeat reply place over - 0 ;
 \ The place to go on is the number of a file here.
+: list-matches ( -- text length next )
+  0 number max-files min 0 max reply { file place | record }
+  begin file next-match to file  file max-files < while
+    file record-of to record
+    record pairs-of pair-value nip listed-name 1+ place +  reply mail-size + >
+    if reply place over - file exit then
+    record record-size @ place listed-size !  false place listed-folder? !
+    record pairs-of pair-value place listed-name place-text
+    place listed-name count + to place  1 +to file
+  repeat reply place over - 0 ;
 : data-for-list ( -- text length next )
   open-data  1 data-after without-disk nip abort" the data disk has no folders"
-  0 number reply { file place | record }
-  begin file max-files u< while
-    file record-of to record
-    record if
-      record pairs-of pair-value nip listed-name 1+ place +  reply mail-size + >
-      if reply place over - file exit then
-      record record-size @ place listed-size !  false place listed-folder? !
-      record pairs-of pair-value place listed-name place-text
-      place listed-name count + to place
-    then 1 +to file
-  repeat reply place over - 0 ;
+  s" " prepare-query list-matches ;
+: for-query ( -- text length next ) open-data  1 data-after prepare-query list-matches ;
 
 \ Changes begin with nothing in memory. So after an error, there is no folder with entries that are not
 \ on the disk.
@@ -126,6 +127,35 @@ mail-size buffer: reply
 \ As requests are done in their order, this only waits for those before it.
 : for-wait ( -- text length n ) 0 no-text ;
 
+\ The answer consists of names and values, with the length in front of each.
+0 value reply-end
+: put-attribute ( name length value length -- )
+  2swap reply-end place-text  reply-end count + to reply-end
+  reply-end place-text  reply-end count + to reply-end ;
+: put-known { name length size date time -- }
+  reply to reply-end
+  s" name" name length put-attribute    s" size" size n>text put-attribute
+  s" date" date n>text put-attribute  s" time" time n>text put-attribute ;
+: whole-reply ( -- text length n ) reply reply-end over - 0 ;
+: for-attributes ( -- text length n )
+  0 data-after find-named 0= abort" there is no file of that name"
+  item-name count item-bytes l@  item-date w@ readable-date  item-time w@ readable-time  put-known
+  whole-reply ;
+: data-for-attributes ( -- text length n )
+  0 data-after without-disk data-find dup 0= abort" there is no file of that name"
+  { record | pair }
+  record pairs-of to pair
+  pair pair-value  record size-of  record date-of  record time-of  put-known
+  record record-pairs w@ 1 ?do
+    pair next-pair to pair  pair pair-name pair pair-value put-attribute
+  loop whole-reply ;
+\ The number is the length of the name. The settings come after it.
+: for-set ( -- text length n )
+  1 data-after 0 number { text length size }
+  size 0 length 1+ within 0= abort" that request is too short"
+  text size data-name? 0= abort" only files on the data disk can have attributes of their own"
+  text size without-disk  text length size /string  data-set  0 no-text ;
+
 \ In the order of common/files/requests.fs: how many numbers come before the name, the word for FAT
 \ disks, and that for the data disk
 create file-words-for
@@ -135,6 +165,9 @@ create file-words-for
   5 , ' for-write ,  ' data-for-write ,
   0 , ' for-delete , ' data-for-delete ,
   0 , ' for-wait ,   ' for-wait ,
+  0 , ' for-attributes , ' data-for-attributes ,
+  1 , ' for-set ,    ' for-set ,
+  1 , ' for-query ,  ' for-query ,
 : do-file-request ( code -- text length n )
   dup 0 file-requests within 0= abort" the server for files knows no such request"
   3 cells * file-words-for +
@@ -149,6 +182,7 @@ create file-words-for
     dup changed-code <> if throw then  2drop
   again ;
 : run-file-server ( -- )
+  decimal                                \ for the numbers in texts
   0 to folder-text  forget-disks         \ They are copies of what the kernel had.
   ['] file-reply serve-messages ;
 

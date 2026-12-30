@@ -104,7 +104,8 @@ folder 1:                            lists another disk
 copy 1:forth/load.fs                 copies a file from there
 copy 1:forth/load.fs docs/           the same, to a folder</pre>
 <p><a href="words.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
-<code>data:</code> is the <a href="data.html">data disk</a>, which has no folders.
+<code>data:</code> is the <a href="data.html">data disk</a>, which has no folders. Its files
+can have <a href="data.html#attributes">attributes</a>, by which <code>find</code> finds them.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS arrive in the folder when QEMU ends, after <code>shutdown</code> or when its window is closed.
 Files added to the folder while QEMU runs are not visible until the next <code>make run</code>. A

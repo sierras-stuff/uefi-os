@@ -3,7 +3,8 @@
 \ place of the code.
 
 0 enum: files-find files-read files-list files-write files-delete files-wait
-6 constant file-requests
+6 enum: files-attributes files-set files-query
+9 constant file-requests
 -2 constant any-file                     \ for FILES-WRITE; other numbers are stamps
 
 255 constant max-path                    \ the longest name of a file on any disk

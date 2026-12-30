@@ -5,6 +5,7 @@
 0 value file-records                     \ for each number of a file, the address of its record, or 0
 0 value max-files
 0 value file-count
+0 value candidates                       \ a byte for each file, for query.fs
 0 value first-free                       \ No lower number is free.
 : record-place ( file -- address ) cells file-records + ;
 : record-of ( file -- record | 0 ) record-place @ ;

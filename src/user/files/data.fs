@@ -55,6 +55,7 @@
   area area-bytes area-number area-sector data-drive drive-read
   area-bytes record-header / to max-files
   max-files 1+ cells data-memory to file-records \ The last one stays 0.
+  max-files data-memory to candidates
   disk-blocks data-memory to block-map  contents-start to next-block
   chain-count cells data-memory to chains  0 to free-entries
   read-records
@@ -88,6 +89,7 @@
   1 area-number - write-area-header ;
 
 : use-record { | file record -- } \ the one at LOG-END
+  -1 to marked-length
   area log-end + to record  record record-file l@ to file
   file record-of if
     file drop-entries  file record-of ['] release-blocks each-place  -1 +to file-count

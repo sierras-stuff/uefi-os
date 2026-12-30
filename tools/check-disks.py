@@ -27,6 +27,8 @@ SHARED = {
 }
 # What tests/data.fs leaves on the data disk
 DATA = {"letter": b"Bye", "big": BIG, "last": b"the end"}
+# And tests/attributes.fs
+PAIRS = {"t-one": [("name", "t-one"), ("set", "t1"), ("kind", "text"), ("year", "3"), ("pages", "10")]}
 OLD = {"change me": b"not changed\n", "delete me": b"not deleted\n"}
 
 
@@ -64,6 +66,9 @@ def main():
         wanted = DATA if "== data ==" in log else {}
         wrong += [f"test-data.img: {name} is wrong" for name, data in wanted.items()
                   if name not in disk.files or disk.read(name) != data]
+        wanted = PAIRS if "== attributes ==" in log else {}
+        wrong += [f"test-data.img: the attributes of {name} are wrong" for name, pairs in wanted.items()
+                  if name not in disk.files or disk.files[name].pairs != pairs]
     if written:
         shared = folder / "test-shared"
         old = next(iter((folder / "test-shared.old").glob("*")), folder / "none")

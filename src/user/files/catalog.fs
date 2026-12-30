@@ -53,8 +53,9 @@ sector-bytes buffer: a-sector
 0 value next-stamp
 0 value log-end                          \ where the next record goes
 false value data-ready
+-1 value marked-length                   \ of the last query, or -1 after a change; see query.fs
 : drop-catalog ( -- )
-  false to data-ready
+  false to data-ready  -1 to marked-length
   max-kept 0 do i nth-kept dup kept-memory @ if drop-kept else drop then loop ;
 : area-bytes ( -- n ) area-blocks block-bytes * ;
 : contents-start ( -- block ) area-blocks 2* 1+ ;

@@ -22,4 +22,11 @@
 : copy ( "from" "to" -- )
   file-name file-name 2dup folder-name? if in-folder then copy-file ;
 
-export files folder disks view copy
+\ Files on the data disk, by what is known about them
+: .attribute ( attribute length value length -- )
+  2swap dup >r type  12 r> - 1 max spaces  type cr ;
+: attributes ( "name" -- ) file-name cr ['] .attribute each-attribute ;
+: set  ( "name" "settings" -- ) file-name 10 parse 2swap set-attributes ;
+: find ( "query" -- ) 10 parse cr ['] .file each-found ;
+
+export files folder disks view copy attributes set find

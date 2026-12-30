@@ -47,13 +47,13 @@
     text listed-name count  text listed-size @  text listed-folder? @  xt execute
     bytes +to text  bytes negate +to length
   repeat ;
-: each-file ( folder length xt -- ) \ xt: name length size folder? --
-  alone 0 { folder length xt at | next }
+: each-entry { text length xt kind | at next -- } \ KIND is a request that answers with a list.
   begin
-    at 1 folder length files-list ask-files to next  xt take-entries
+    at 1 text length kind ask-files to next  xt take-entries
   next while
     next at > 0= abort" the list of the folder is damaged"  next to at
   repeat ;
+: each-file ( folder length xt -- ) alone files-list each-entry ;   \ xt: name length size folder? --
 
 \ Reads the name of a file from the source. One with blanks has to be in quotes.
 : file-name ( "name" -- text length )

@@ -84,6 +84,9 @@ kernel, which has looked for them when the system started.</p>
 <tr><td><code>files-list</code></td><td>As many entries of a folder as fit in a message, and where to go on</td></tr>
 <tr><td><code>files-write</code></td><td>Writes a whole file, up to 256 MiB, from shared memory</td></tr>
 <tr><td><code>files-delete</code></td><td>Deletes a file</td></tr>
+<tr><td><code>files-attributes</code></td><td>All <a href="data.html#attributes">attributes</a> of a file. On a FAT disk, these are its name, size, date and time</td></tr>
+<tr><td><code>files-set</code></td><td>Changes attributes on the data disk</td></tr>
+<tr><td><code>files-query</code></td><td>As <code>files-list</code>, for the files of the data disk that fit a query</td></tr>
 <tr><td><code>files-wait</code></td><td>Comes when all requests before it are done. <code>shutdown</code> waits for that</td></tr>
 </table>
 <p><a href="source/src/common/files/files.fs.html#read-once"><code>read-once</code></a> asks for the size, allocates memory, and copies the parts there. The program can use this copy, and the server cannot reach it.
