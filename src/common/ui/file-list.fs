@@ -1,7 +1,8 @@
 \ A list of the files in a folder, for the file explorer and for dialogs.
 \
 \ It shows one folder at a time, as a list in memory. Around the disks, there is
-\ one more folder that does not exist anywhere: the list of the disks.
+\ one more folder that does not exist anywhere: the list of the disks. The files
+\ that a query has found are a list as well.
 \
 \ The explorer has its list in a process and the dialogs have theirs in the kernel. All else is
 \ the same.
@@ -23,10 +24,12 @@
 
 create fx-path max-path 1+ allot         \ what is shown; empty for the main disk
 false value fx-disks?                    \ or the list of the disks
+100 constant max-query
+create fx-query max-query 1+ allot       \ or the files that fit this, if it is not empty
 0 value fx-selected                      \ number of the entry
 variable fx-top                          \ the first one that is visible
 0 value fx-changes                       \ DISK-CHANGES when the list was made
-false value fx-sure                      \ the next click on Delete does it
+false value fx-sure                      \ Enter deletes the file, after the question whether to
 create fx-status 65 allot                \ a message
 
 \ The dialogs use the values above in the kernel. The process of the explorer has copies of them, but
@@ -34,12 +37,12 @@ create fx-status 65 allot                \ a message
 : fx-init ( -- )
   fx-limit fx-entry-size * 4096 / 1+ pages to fx-entries
   fx-limit cells 4096 / 1+ pages to fx-order
-  0 fx-path c!  0 fx-status c!  false to fx-disks?
+  0 fx-path c!  0 fx-query c!  0 fx-status c!  false to fx-disks?
   0 to fx-count  0 to fx-selected  0 fx-top !  false to fx-sure ;
 fx-init
 
 \ The message under the list, until the next key, click or folder
-: fx-quiet ( -- ) 0 fx-status c! ;
+: fx-quiet ( -- ) 0 fx-status c!  false to fx-sure ;    \ That is only true while the question is shown.
 : fx-say ( text length -- ) 64 min fx-status place-text ;
 
 \ Folders come first, and then everything goes by the name.
@@ -73,7 +76,9 @@ fx-init
 \ Making the list
 
 : (list) ( -- )
-  fx-disks? if fx-entries read-disks else fx-path count fx-entries read-folder then to fx-count
+  fx-disks? if fx-entries read-disks else
+    fx-query c@ if fx-query count fx-entries read-found else fx-path count fx-entries read-folder then
+  then to fx-count
   fx-count 0 ?do i fx-entry-size * fx-entries + i cells fx-order + ! loop
   fx-disks? 0= if sort-entries then ;
 
@@ -103,9 +108,18 @@ create fx-other max-path 1+ allot  0 fx-other c!
   at-start? 0= if [char] / fx-other append-char then ;
 
 : go-to ( path length -- )
-  plain-name fx-path place-text  false to fx-disks?  0 to fx-selected  fx-quiet refresh
+  plain-name fx-path place-text  0 fx-query c!  false to fx-disks?  0 to fx-selected  fx-quiet refresh
   remember-folder ;
-: go-to-disks ( -- ) true to fx-disks?  0 to fx-selected  fx-quiet refresh ;
+\ A query is for the data disk. The names that it finds need no disk, so the path is empty.
+: search-for ( query length -- )
+  -trailing max-query min  s" " go-to
+  dup 0= if 2drop exit then
+  fx-query place-text  refresh
+  fx-status c@ if exit then              \ an error
+  fx-count fx-limit = if s" only the first of many files are shown" fx-say exit then
+  fx-count n>text fx-status place-text
+  fx-count 1 = if s"  file" else s"  files" then fx-status append-text  s"  found" fx-status append-text ;
+: go-to-disks ( -- ) 0 fx-query c!  true to fx-disks?  0 to fx-selected  fx-quiet refresh ;
 
 \ The path of a file in the folder that is shown
 create fx-file max-path 1+ allot
@@ -118,6 +132,7 @@ create fx-file max-path 1+ allot
 
 : go-up ( -- )
   fx-disks? if exit then
+  fx-query c@ if s" " go-to exit then    \ to all files
   at-start? if go-to-disks exit then
   fx-path count name-start               \ after the last / or :
   dup if dup fx-path + c@ [char] / = if 1- then then  fx-path 1+ swap go-to ;
@@ -188,5 +203,8 @@ create fx-label 80 allot
 
 : fx-title ( -- text length )
   fx-disks? if s" Files: all disks" exit then
+  fx-query c@ if
+    s" Found: " fx-label place-text  fx-query count 60 min fx-label append-text  fx-label count exit
+  then
   s" Files: " fx-label place-text  on-main-disk? if main-disk fx-label append-text then
   fx-path count 60 min fx-label append-text  fx-label count ;

@@ -209,8 +209,11 @@ has changed (<a href="source/src/kernel/system/sata.fs.html#disk-changes"><code>
 <a href="source/src/common/ui/file-list.fs.html#go-up"><code>go-up</code></a> and
 <a href="source/src/common/ui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
 get anywhere. Every operation that can fail runs under
-<a href="source/src/common/ui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button
-Run types the command that loads the file in the Forth window.</p>
+<a href="source/src/common/ui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. Run
+types the command that loads the file in the Forth window.</p>
+<p>A query is a third kind of list. <a href="source/src/common/ui/file-list.fs.html#search-for"><code>search-for</code></a> keeps it in <code>fx-query</code>, and <a href="source/src/common/ui/folders.fs.html#read-found"><code>read-found</code></a>
+gets the <a href="data.html#attributes">files that fit</a>. Their names need no disk, so opening, copying and deleting work as in a folder. Going anywhere else ends the query, and
+<a href="source/src/user/explorer.fs.html#draw-field"><code>draw-field</code></a> then empties the field.</p>
 <p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. There, <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
 What needs other windows is a <a href="processes.html#services">service</a> of the kernel:
 <a href="source/src/kernel/apps/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/kernel/apps/explorer.fs.html#run-file"><code>run-file</code></a> pass a file on to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>

@@ -26,16 +26,17 @@ T{ fx-count ordered? -> 150 true }T
 s" 3:" go-to
 : choose ( name length -- ) shows fx-select ;
 : path? ( text length -- flag ) fx-path count text= ;
-s" docs" choose  key-enter fx-key
-s" letters" choose  key-enter fx-key
+: enter-key key-enter fx-key  false to fx-open-next ['] (open) try ;    \ as the window does it
+s" docs" choose  enter-key
+s" letters" choose  enter-key
 T{ s" 3:docs/letters" path? s" first.txt" shows -> true 0 }T
 key-backspace fx-key
 T{ s" 3:docs" path? -> true }T
 key-backspace fx-key key-backspace fx-key key-backspace fx-key
 T{ fx-disks? s" shared" shows 0> s" sixteen" shows 0> -> true true true }T
-s" sixteen" choose  key-enter fx-key
+s" sixteen" choose  enter-key
 T{ s" sixteen:" path? s" kind.txt" shows 0> -> true true }T
-go-to-disks s" data" choose key-enter fx-key
+go-to-disks s" data" choose enter-key
 T{ fx-path c@ fx-disks? s" pear" shows 0< -> 0 false false }T
 s" shared:docs" go-to
 T{ s" shared:docs" path? s" read me.txt" shows 0< fx-title s" Files: shared:docs" text= -> true false true }T
@@ -77,7 +78,7 @@ T{ s" 2:docs/pear" file-exists? -> true }T
 ' (delete) try
 T{ s" 2:docs/pear" file-exists? s" pear" shows -> false -1 }T
 
-\ The list follows what happens to the files. Deleting needs two clicks in a row.
+\ The list follows what happens to the files. Deleting needs a second step.
 s" " go-to
 s" kind.txt" choose
 ' (delete) try
@@ -88,8 +89,35 @@ s" kind.txt" choose ' (delete) try ' (delete) try
 T{ s" kind.txt" file-exists? s" kind.txt" shows fx-sure -> false -1 false }T
 T{ disk-changes fx-changes = s" x" s" plum" write-file disk-changes fx-changes = -> true false }T
 
+\ A query shows the files of the data disk that fit, by their names. The list follows the disk here, too.
+set pear colour=green taste=sweet
+set apple colour=green
+set fig colour=blue
+s" 2:docs" go-to  s"  colour=green " search-for
+T{ fx-count s" Apple" 0 shown? s" pear" 1 shown? s" 2 files found" status? -> 2 true true true }T
+T{ fx-title s" Found:  colour=green" text= fx-path c@ fx-selected -> true 0 0 }T
+set fig colour=green
+T{ disk-changes fx-changes = refresh fx-count -> false 3 }T
+s" colour=green taste~SWE" search-for
+T{ fx-count s" 1 file found" status? s" pear" choose chosen-file s" pear" text= -> 1 true true }T
+s" colour=red" search-for
+T{ fx-count s" 0 files found" status? -> 0 true }T
+\ After an error, there are no files, and no number either. The error itself is tested on the desktop, below.
+s" a-name-that-is-much-too-long-for-it=1" search-for
+\ expect: error: the name of an attribute is too long
+T{ fx-count s" 0 files found" status? -> 0 false }T
+\ Going up shows all files again, and so does an empty query. Any other folder ends the query as well.
+s" colour=green" search-for  key-backspace fx-key
+T{ fx-query c@ fx-path c@ fx-disks? s" plum" shows 0< -> 0 0 false false }T
+s" colour=green" search-for  s"   " search-for
+T{ fx-query c@ s" plum" shows 0< -> 0 false }T
+s" colour=green" search-for  s" 2:" go-to
+T{ fx-query c@ s" kind.txt" shows 0< -> 0 false }T
+s" colour=green" search-for  go-to-disks
+T{ fx-query c@ s" sixteen" shows 0< -> 0 false }T
+
 \ A folder that cannot be read, and an empty list
-s" 2:" go-to  s" circle" choose  key-enter fx-key
+s" 2:" go-to  s" circle" choose  enter-key
 \ expect: error: the folder is damaged
 T{ fx-count fx-selected -> 0 0 }T
 ' (copy) try
@@ -98,12 +126,12 @@ key-backspace fx-key
 T{ s" 2:" path? fx-count 0> -> true true }T
 
 \ Opening a file shows it in the editor. What is not text stays out of it.
-s" kind.txt" choose  key-enter fx-key
+s" kind.txt" choose  enter-key
 T{ ed-text ed-length s" This is FAT12." nip min s" This is FAT12." text= -> true }T
-s" 1:efi/boot" go-to key-enter fx-key
+s" 1:efi/boot" go-to enter-key
 \ expect: error: that file is too large to edit
 here 4 erase here 4 s" zeros" write-file
-s" " go-to s" zeros" choose key-enter fx-key
+s" " go-to s" zeros" choose enter-key
 \ expect: error: that is not a text file
 delete zeros
 
@@ -122,12 +150,12 @@ look-inside
 \ The window with the mouse: a click selects, and a second one soon after opens.
 true canvas
 : mouse! ( x y -- ) 2dup to press-y to press-x to mouse-y to mouse-x ;
-: draw-with ( pressed? released? -- )
-  to mouse-released to mouse-pressed
-  explorer-frame to top-window explorer-frame to press-window
+: draw-on ( pressed? released? window -- )
+  dup to top-window to press-window  to mouse-released to mouse-pressed
   explorer-window  false to mouse-pressed false to mouse-released ;
+: draw-with ( pressed? released? -- ) explorer-frame draw-on ;
 : at ( x y -- ) explorer-frame cell+ @ + title-height + swap explorer-frame @ + swap mouse! ;
-: click-row ( row -- ) 20 * 20 + 60 swap at true false draw-with ;
+: click-row ( row -- ) 20 * list-top 20 + + 60 swap at true false draw-with ;
 s" 3:" go-to
 0 to last-click 3 click-row
 T{ fx-selected s" 3:" path? -> 3 true }T
@@ -138,26 +166,63 @@ T{ s" 3:docs" path? -> true }T
 \ Below the last entry, there is nothing to select.
 0 to last-click 9 click-row
 T{ fx-selected -> 0 }T
-\ The button Up
-: press-up 40 fx-rows 20 * 40 + at false true draw-with ;
-press-up
-T{ s" 3:" path? -> true }T
+\ The menus. An open one is a window of its own (menus.fs).
+3 text-width constant in-file  8 text-width constant in-go  14 text-width constant in-search
+: open-menu ( x -- ) 14 at true false draw-with false true draw-with ;
+: item-place ( x n -- x y ) 24 * bar-height + 12 + ;
+: choose-item ( x n -- ) over open-menu  item-place at  false true explorer-frame 1+ draw-on ;
+in-go 0 choose-item
+T{ s" 3:" path? open-bar -> true 0 }T
+in-go 2 choose-item
+T{ s" shared:" path? -> true }T
+in-go 3 choose-item
+T{ fx-disks? -> true }T
+in-go 1 choose-item
+T{ fx-path c@ fx-disks? s" fig" shows 0< -> 0 false false }T
+
+\ The field for a query: Find leads there, and Enter back to the list with the result.
+: type-in ( key -- ) to ui-key false false draw-with 0 to ui-key ;
+: type-text ( text length -- ) bounds ?do i c@ type-in loop ;
+in-search 0 choose-item
+T{ focus fx-field = -> true }T
+s" colour=green" type-text
+T{ fx-field field-text s" colour=green" text= fx-query c@ -> true 0 }T
+key-enter type-in
+T{ fx-count focus fx-path = s" 3 files found" status? -> 3 true true }T
+\ Keys go to the list now. Ctrl-F leads back to the field, and Down to the list again.
+key-down type-in
+T{ fx-selected fx-field field-text s" colour=green" text= -> 1 true }T
+key-find type-in char x type-in
+T{ focus fx-field = fx-field field-text s" colour=greenx" text= fx-count -> true true 3 }T
+key-down type-in
+T{ focus fx-path = fx-selected -> true 1 }T
+\ When all files are shown again, the field is empty.
+in-search 1 choose-item  false false draw-with
+T{ fx-query c@ fx-field field-text nip fx-count 3 > -> 0 0 true }T
+\ A click moves the keys to the field as well.
+200 bar-height 20 + at true false draw-with
+T{ focus fx-field = -> true }T
+fx-path to focus
 \ The window makes a new list when a file has come.
 s" " go-to
 s" x" s" quince" write-file
 T{ s" quince" shows false false draw-with s" quince" shows 0< -> -1 false }T
 \ That must not wipe away what the button Copy has to say.
 s" 2:" go-to s" lower.txt" choose
-: press-copy 340 fx-rows 20 * 40 + at false true draw-with false false draw-with ;
-press-copy
+in-file 2 choose-item false false draw-with
 T{ s" copied to data:" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
+\ Close, which the desktop does after the frame
+T{ in-file 4 choose-item closed false to closed -> true }T
 false canvas page
 
 \ An error is shown in the window as well. That comes from the output of the desktop.
 gui
 s" 2:" go-to  s" circle" choose  ' (copy) try  s" that is a folder" status? .
 \ expect: error: that is a folder
+\ expect: -1  ok
+s" a-name-that-is-much-too-long-for-it=1" search-for  s" the name of an attribute is too long" status? .
+\ expect: error: the name of an attribute is too long
 \ expect: -1  ok
 console
 
@@ -168,11 +233,11 @@ true canvas
 : value-of ( xt -- n ) >body inside ;
 : text-of ( address -- text length ) 256 host host-process @ from-process drop count ;
 : path-is ( text length -- flag ) fx-path text-of text= ;
-: frame-with ( key pressed? released? -- )
-  to mouse-released to mouse-pressed to ui-key
-  explorer-frame to top-window explorer-frame to press-window
+: frame-on ( key pressed? released? window -- )
+  dup to top-window to press-window  to mouse-released to mouse-pressed to ui-key
   begin-hosts host host-process @ wait-for-process host show-host
   0 to ui-key  false to mouse-pressed false to mouse-released ;
+: frame-with ( key pressed? released? -- ) explorer-frame frame-on ;
 : type-key ( key -- ) fx-path to focus  false false frame-with ;
 s" " start-path place-text  false to start-disks?  s" 3:" go-to
 show-explorer
@@ -189,24 +254,38 @@ T{ s" TWELVE:DOCS" path-is start-path count s" TWELVE:DOCS" text= -> true true }
 : status-is ( text length -- flag ) fx-status text-of text= ;
 s" 2:" ' explorer-window find-host host-process @ mail 2 0 ' go-to ' explorer-window find-host host-process @ in-process
 key-home type-key
-: press-in ( x y -- ) at 0 true false frame-with 0 false true frame-with ;
-340 fx-rows 20 * 40 + press-in
+: item-in ( x n -- ) \ chooses it from a menu
+  over 14 at 0 true false frame-with 0 false true frame-with
+  item-place at 0 false true explorer-frame 1+ frame-on ;
+in-file 2 item-in
 \ expect: error: that is a folder
 \ Copying, and then deleting the copy
 : choose-in ( name length -- )
   host host-process @ mail 2 0 ['] choose host host-process @ in-process ;
-s" kind.txt" choose-in  340 fx-rows 20 * 40 + press-in
+s" kind.txt" choose-in  in-file 2 item-in
 T{ s" kind.txt" file-exists? -> true }T
 s" " host host-process @ mail 2 0 ' go-to host host-process @ in-process
-s" kind.txt" choose-in  : press-delete 440 fx-rows 20 * 40 + press-in ;
-press-delete
+s" kind.txt" choose-in  in-file 3 item-in
 T{ s" kind.txt" file-exists? ' fx-sure value-of -> true true }T
-press-delete
+\ Holding the key down only repeats the question. Other keys take it back.
+key-delete type-key key-delete type-key
+T{ s" kind.txt" file-exists? ' fx-sure value-of -> true true }T
+key-down type-key
+T{ ' fx-sure value-of fx-status text-of nip s" kind.txt" file-exists? -> false 0 true }T
+s" kind.txt" choose-in  key-delete type-key  key-enter type-key
 T{ s" kind.txt" file-exists? -> false }T
+\ A query there
+key-find type-key
+T{ focus fx-field = -> true }T
+: type-query s" colour=green" bounds ?do i c@ false false frame-with loop key-enter false false frame-with ;
+type-query
+T{ ' fx-count value-of fx-query text-of s" colour=green" text= focus fx-path = -> 3 true true }T
+key-backspace type-key
+T{ fx-query text-of nip ' fx-count value-of 3 > -> 0 true }T
 \ A file that comes from elsewhere appears in the next frame.
 T{ ' fx-count value-of  s" x" s" zebra" write-file  0 false false frame-with  ' fx-count value-of swap - -> 1 }T
 \ Run leaves a command for the Forth window, which gets the keys.
-s" zebra" choose-in  240 fx-rows 20 * 40 + press-in
+s" zebra" choose-in  in-file 1 item-in
 T{ job @ ' run-command = focus command = history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
 0 job !
 \ Open starts an editor, which needs a process as well.

@@ -33,35 +33,86 @@ include kernel/apps/explorer.fs
     fx-file count fx-say
   then ;
 
-\ Deleting takes two clicks, as it cannot be undone.
+\ Deleting cannot be undone, so it takes a second key. That is another one, as a key that is held down
+\ repeats itself.
 : (delete) ( -- )
   chosen-file check-writable
-  fx-sure 0= if 2drop true to fx-sure s" click again to delete it" fx-say exit then
+  fx-sure 0= if 2drop true to fx-sure s" Enter deletes it, any other key does not" fx-say exit then
   delete-program refresh  s" deleted" fx-say ;
 
 \ Keys
 
-: fx-key ( key -- )
+max-query field: fx-field                \ for a query
+: start-query ( -- ) fx-field to focus ;
+: fx-key ( key -- ) \ for the list
+  fx-sure over key-enter = and if drop ['] (delete) try exit then
   fx-quiet  dup list-key if drop exit then
   case
     key-home      of 0 fx-select endof
     key-end       of fx-count fx-select endof
-    key-enter     of ['] (open) try endof
+    key-enter     of true to fx-open-next endof
+    key-run       of ['] (run) try endof
+    key-delete    of ['] (delete) try endof
     key-backspace of go-up endof
+    key-find      of start-query endof
     key-switch    of show-forth endof
   endcase ;
+: field-key ( key -- ) \ those that a field has no use for
+  case
+    key-down      of fx-path to focus endof
+    key-switch    of show-forth endof
+    drop exit
+  endcase  0 to ui-key ;
+: send-keys ( -- )
+  fx-path key-for? if ui-key fx-key  0 to ui-key exit then
+  fx-field key-for? if ui-key field-key then ;
 
-\ The window
+\ The menus
 
-224 90 fx-columns text-width 56 + fx-height 126 + window: explorer-frame
+: fx-press ( key -- ) fx-quiet fx-path to focus fx-key ;    \ as if it had been typed
+: copy-chosen ( -- ) fx-quiet ['] (copy) try ;
+: fx-close    ( -- ) true to closed ;
+: show-data   ( -- ) s" data:" go-to ;
+: go-data     ( -- ) ['] show-data try ;
+: show-shared ( -- ) s" shared:" go-to ;
+: go-shared   ( -- ) ['] show-shared try ;
+: show-all    ( -- ) s" " go-to ;
 
-: draw-buttons ( -- )
-  s" Up"      10 fx-height 22 +  80 32 button if go-up then
-  s" Open"   100 fx-height 22 + 100 32 button if true to fx-open-next then
-  s" Run"    210 fx-height 22 +  80 32 button if ['] (run) try then
-  s" Copy"   300 fx-height 22 + 100 32 button if ['] (copy) try then
-  fx-sure if s" Sure?" else s" Delete" then
-  410 fx-height 22 + 120 32 button if ['] (delete) try then ;
+items: fx-file-items
+  key-enter      presses: Open|Enter
+  key-run        presses: Run|Ctrl-R
+  ' copy-chosen  runs: Copy
+  key-delete     presses: Delete|Del
+  ' fx-close     runs: Close
+items: fx-go-items
+  key-backspace  presses: Up|Backspace
+  ' go-data      runs: Data disk
+  ' go-shared    runs: Shared folder
+  ' go-to-disks  runs: All disks
+  key-switch     presses: Forth window|Ctrl-W
+items: fx-search-items
+  key-find       presses: Find...|Ctrl-F
+  ' show-all     runs: Show all files
+
+\ The window: the menus, the field, the list, and a message
+
+bar-height 42 + constant list-top        \ what is above the list
+224 90 fx-columns text-width 56 + fx-height list-top + 80 + window: explorer-frame
+
+: draw-menus ( -- )
+  explorer-frame window-width @ menu-bar
+  s" File" menu if fx-file-items ['] fx-press menu-items then
+  s" Go" menu if fx-go-items ['] fx-press menu-items then
+  s" Search" menu if fx-search-items ['] fx-press menu-items then ;
+
+false value fx-searched                  \ The field has the query that is shown.
+: draw-field ( -- )
+  \ When the list shows something else, the old query must not stay there.
+  fx-searched fx-query c@ 0= and if fx-field clear-field false to fx-searched then
+  s" Find" 14 bar-height 18 + label
+  fx-field 14 5 text-width + bar-height 10 + fx-columns 5 - text-width text-field if
+    fx-field field-text search-for  fx-query c@ 0<> to fx-searched  fx-path to focus
+  then ;
 
 : note-place ( -- ) \ tells the kernel when it is another one
   fx-path count start-path count text=  fx-disks? start-disks? =  and if exit then
@@ -70,14 +121,16 @@ include kernel/apps/explorer.fs
 
 : explorer-window ( -- )
   fx-title explorer-frame window
-  fx-path key-for? if ui-key fx-key  0 to ui-key then
-  focus fx-path = draw-list if fx-path to focus then  draw-buttons
-  fx-status count 12 fx-height 64 + label
+  send-keys draw-field
+  list-top +to origin-y  focus fx-path = draw-list if fx-path to focus then
+  fx-status count 12 fx-height 22 + label  list-top negate +to origin-y
+  draw-menus
   fx-open-next if false to fx-open-next ['] (open) try then
   note-place ;
 
 : begin-explorer ( -- )
-  fx-init  start-path count fx-path place-text  start-disks? to fx-disks?  refresh ;
+  fx-init  fx-field clear-field  false to fx-searched
+  start-path count fx-path place-text  start-disks? to fx-disks?  refresh ;
 : show-explorer ( -- )
   ['] begin-explorer ['] explorer-window open-prepared  fx-path to focus ;
 ' show-explorer ' execute s" Files" register
