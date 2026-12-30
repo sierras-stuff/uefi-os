@@ -15,7 +15,7 @@ structure
   cell: service-in                       \ how many numbers that takes
   cell: service-out                      \ and how many it returns
 end-structure service-size
-96 constant max-services
+128 constant max-services
 max-services service-size table: nth-service
 0 value service-count
 
@@ -94,15 +94,29 @@ $4000000 constant max-borrow
 : answer ( text length -- address length )
   check-mail  caller process-mail @ mail-size + caller to-process ;
 
-\ Carrying out a service, which can itself run another process
+\ Carrying out a service, which can itself run another process. A service that cannot do its work yet
+\ says NOT-YET. The numbers are then still on the stack of the process, and the same is tried again
+\ until it works. So such a service must not have changed anything before that. For IN-PROCESS, the
+\ kernel waits here, and other processes go on. A process that was started waits on its own.
 
+-100 constant not-yet-code
+: not-yet ( -- ) not-yet-code throw ;
 : carry-out { word | does -- }
   word find-service to does
   does service-in @ take-numbers  does service-does @ execute  does service-out @ give-numbers ;
+: try-service { process word | old-caller old-count sp thrown -- done? }
+  caller to old-caller  borrowed-count to old-count  process process-sp @ to sp
+  process to caller  word ['] carry-out catch dup to thrown if drop then
+  old-count return-borrowed  old-caller to caller
+  thrown not-yet-code = if sp process process-sp ! false exit then
+  thrown throw true ;
 : handle-call ( process word -- )
-  alone  caller borrowed-count { process word old-caller old-count }
-  process to caller  word ['] carry-out catch
-  old-count return-borrowed  old-caller to caller  throw ;
+  alone { process word }
+  false process process-not-yet !        \ also after an error
+  begin process word try-service 0= while
+    process process-started @ if true process process-not-yet ! exit then
+    help-processes
+  repeat ;
 ' handle-call call-handler !
 
 \ Making and using a process
@@ -147,6 +161,8 @@ create service-code runs-in-kernel ,
 2 0 ' free-caller-pages service-by free-pages
 : report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
 4 0 ' report-borrowed service-by (report)
+: sleep-for-caller ( time -- ) uptime > if not-yet then ;
+1 0 ' sleep-for-caller service-by sleep-until
 
 \ Signals. The kernel tells a process that something is about to happen, and the process
 \ decides what to do. A process says with ON-SIGNAL which of its words that is for:
@@ -161,6 +177,7 @@ create service-code runs-in-kernel ,
 1 0 ' on-signal-for service-by on-signal
 : send-signal { signal process | does -- flag } \ true from one without a word for signals
   process process-signal @ to does  does 0= if true exit then
+  process process-server @ if true exit then             \ It never has time for this.
   signal 1 1 does process in-process ;
 
 \ Instead of an answer, it can have the user asked, as the kernel can wait and a process cannot.
@@ -193,7 +210,8 @@ false value asked-name
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
-export process in-process start-in-process safely service service-by no-service borrow lend answer mail
+export process in-process start-in-process safely service service-by not-yet no-service
+export borrow lend answer mail check-mail mail-size
 export service-memory
 export from-process keep-text to-caller caller process-signal
 export processes stop-signal close-signal on-signal ask-user send-signal

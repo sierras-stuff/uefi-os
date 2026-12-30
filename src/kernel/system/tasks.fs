@@ -31,8 +31,9 @@
     task-next @ dup this-task =
   until drop cr ;
 
-\ Between the words of this loop, Ctrl-C can stop it.
-: ms ( n -- ) uptime begin 2dup uptime swap - > while wait-turn repeat 2drop ;
+\ Between the words of this loop, Ctrl-C can stop it. In a process, SLEEP-UNTIL is a service.
+: sleep-until ( time -- ) begin dup uptime > while wait-turn repeat drop ;
+: ms ( n -- ) uptime + sleep-until ;
 
 forth-list move-words ms
-export task-exists? tasks
+export task-exists? tasks sleep-until

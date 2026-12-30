@@ -17,6 +17,7 @@
 <li><a href="memory.html">Memory</a></li>
 <li><a href="cpu.html">Processor and interrupts</a></li>
 <li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
@@ -245,6 +246,7 @@
 <tr id="end-process"><td><a href="source/src/kernel/system/schedule.fs.html#end-process"><code>end-process</code></a></td><td><code>process --</code></td><td>End it, even if it runs, and free its memory</td></tr>
 <tr id="service"><td><a href="source/src/kernel/system/processes.fs.html#service"><code>service</code></a></td><td><code>in out "name" --</code></td><td>For processes made from now on, the kernel runs this word when they use it. Only for words that take no addresses</td></tr>
 <tr id="service-by"><td><a href="source/src/kernel/system/processes.fs.html#service-by"><code>service-by</code></a></td><td><code>in out xt "name" --</code></td><td>The same, but the kernel runs another word with the same numbers</td></tr>
+<tr id="not-yet"><td><a href="source/src/kernel/system/processes.fs.html#not-yet"><code>not-yet</code></a></td><td><code>--</code></td><td>In a service: the work cannot be done yet. The kernel tries the same service again later</td></tr>
 <tr id="no-service"><td><a href="source/src/kernel/system/processes.fs.html#no-service"><code>no-service</code></a></td><td><code>xt process --</code></td><td>From now on, this process runs the word itself</td></tr>
 <tr id="borrow"><td><a href="source/src/kernel/system/processes.fs.html#borrow"><code>borrow</code></a></td><td><code>address length -- text length</code></td><td>In a service: copy a text from the process. The copy is gone after the service</td></tr>
 <tr id="service-memory"><td><a href="source/src/kernel/system/processes.fs.html#service-memory"><code>service-memory</code></a></td><td><code>length -- address</code></td><td>In a service: memory that is freed when the service is done</td></tr>
@@ -266,6 +268,33 @@
 <tr id="process-pages"><td><a href="source/src/common/language/functions.fs.html#process-pages"><code>process-pages</code></a></td><td><code>n process -- address | 0</code></td><td>Give a process empty pages of memory</td></tr>
 <tr id="free-process-pages"><td><a href="source/src/common/language/functions.fs.html#free-process-pages"><code>free-process-pages</code></a></td><td><code>address n process --</code></td><td>Take them back</td></tr>
 </table>
+
+<h2 id="server-words">Servers</h2>
+<p><a href="servers.html">Servers and drivers</a> explains them.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="server:"><td><a href="source/src/kernel/system/servers.fs.html#server%3A"><code>server:</code></a></td><td><code>&quot;name&quot; &quot;main&quot; --</code></td><td>Define a server. The name returns it, and the main word runs in its process</td></tr>
+<tr id="uses-ports"><td><a href="source/src/kernel/system/servers.fs.html#uses-ports"><code>uses-ports</code></a></td><td><code>first count --</code></td><td>The server defined last may use these ports. It can have four ranges</td></tr>
+<tr id="uses-interrupt"><td><a href="source/src/kernel/system/servers.fs.html#uses-interrupt"><code>uses-interrupt</code></a></td><td><code>irq --</code></td><td>It gets this interrupt</td></tr>
+<tr id="uses-device"><td><a href="source/src/kernel/system/servers.fs.html#uses-device"><code>uses-device</code></a></td><td><code>address bytes --</code></td><td>It can use the registers of a device in memory</td></tr>
+<tr id="ask-server"><td><a href="source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a></td><td><code>text length code server -- text length code</code></td><td>Send a message, and wait for the answer, or throw the error that the server had. The text stays until the next message</td></tr>
+<tr id="tell-server"><td><a href="source/src/common/system/servers.fs.html#tell-server"><code>tell-server</code></a></td><td><code>text length code server --</code></td><td>Send a message that gets no answer</td></tr>
+<tr id="start-server"><td><a href="source/src/kernel/system/servers.fs.html#start-server"><code>start-server</code></a></td><td><code>server --</code></td><td>Start it, if it does not run</td></tr>
+<tr id="stop-server"><td><a href="source/src/kernel/system/servers.fs.html#stop-server"><code>stop-server</code></a></td><td><code>server --</code></td><td>End its process</td></tr>
+<tr id="watch-server"><td><a href="source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a></td><td><code>server --</code></td><td>Start one that gets interrupts, and have a task attend to servers</td></tr>
+<tr id="serve-messages"><td><a href="source/src/common/system/servers.fs.html#serve-messages"><code>serve-messages</code></a></td><td><code>xt --</code></td><td>In a server: run the word, <code>text length code -- text length code</code>, for each message, and send back what it returns</td></tr>
+<tr id="serve-message"><td><a href="source/src/common/system/servers.fs.html#serve-message"><code>serve-message</code></a></td><td><code>xt --</code></td><td>The same for one message</td></tr>
+<tr id="wait-message"><td><a href="source/src/kernel/system/messages.fs.html#wait-message"><code>wait-message</code></a></td><td><code>-- text length code</code></td><td>In a server: wait for the next message. The text stays until the next service that returns one</td></tr>
+<tr id="message?"><td><a href="source/src/kernel/system/messages.fs.html#message%3F"><code>message?</code></a></td><td><code>-- flag</code></td><td>In a server: whether there is one</td></tr>
+<tr id="answer-message"><td><a href="source/src/kernel/system/messages.fs.html#answer-message"><code>answer-message</code></a></td><td><code>text length code --</code></td><td>In a server: answer the message that came last</td></tr>
+<tr id="refuse-message"><td><a href="source/src/kernel/system/messages.fs.html#refuse-message"><code>refuse-message</code></a></td><td><code>code --</code></td><td>In a server: throw this error where somebody waits for the answer. It has to be greater than 0, or it becomes -1</td></tr>
+<tr id="wait-interrupt"><td><a href="source/src/kernel/system/servers.fs.html#wait-interrupt"><code>wait-interrupt</code></a></td><td><code>-- n</code></td><td>In a server: wait for interrupts of its device, and return how many there were</td></tr>
+<tr id="interrupts"><td><a href="source/src/kernel/system/servers.fs.html#interrupts"><code>interrupts</code></a></td><td><code>-- n</code></td><td>The same without waiting</td></tr>
+<tr id="wait-event"><td><a href="source/src/kernel/system/messages.fs.html#wait-event"><code>wait-event</code></a></td><td><code>-- n</code></td><td>In a server: wait for interrupts or a message. 0 means that there is a message</td></tr>
+<tr id="share-pages"><td><a href="source/src/kernel/system/sharing.fs.html#share-pages"><code>share-pages</code></a></td><td><code>n server -- address</code></td><td>Allocate pages that the server can use, too, at the same address</td></tr>
+<tr id="unshare-memory"><td><a href="source/src/kernel/system/sharing.fs.html#unshare-memory"><code>unshare-memory</code></a></td><td><code>address --</code></td><td>Give them back</td></tr>
+</table>
+
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>
 <table class="words">

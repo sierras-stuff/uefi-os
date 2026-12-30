@@ -59,7 +59,7 @@ EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_co
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process
 EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, w_copy_to_process, w_copy_from_process
-EXTERN w_process_pages, w_free_process_pages
+EXTERN w_process_pages, w_free_process_pages, w_allow_ports, w_allow_device, w_share_pages, w_unshare_pages
 
 ; Functions elsewhere in the kernel
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase

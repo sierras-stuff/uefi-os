@@ -15,8 +15,11 @@
 216 offset: process-finished             \ whether FINISH-PROCESS can get the results
 224 offset: process-since                \ since when it has run or could go on, in milliseconds
 232 offset: process-processor            \ the last one that had it
+240 offset: process-started              \ whether START-IN-PROCESS has started its word
+248 offset: process-not-yet              \ whether its last service has to be tried again
+256 offset: process-server               \ for servers.fs
 
-0 enum: state-free state-ready state-running state-stopped state-held
+0 enum: state-free state-ready state-running state-stopped state-held state-waiting
 
 10 constant slice-ms                     \ how long one can run if others wait
 
@@ -35,14 +38,19 @@
 
 \ ---- On the first processor, after a process has stopped
 
+\ A process whose service is not done yet has to wait. The next ATTEND tries the same again.
 : attend ( process -- )
   { process }
   state-held process process-state !
   process ['] (attend-process) catch     \ ended? 0, or an item and the error
   dup if nip process end-run exit then drop
-  if 0 process end-run else
-    uptime process process-since !  state-ready process process-state !
-  then ;
+  if 0 process end-run exit then
+  process process-not-yet @ if state-waiting process process-state ! exit then
+  uptime process process-since !  state-ready process process-state ! ;
+: attend-waiting ( -- )
+  first-process @ begin dup while
+    dup process-state @ state-waiting = if dup attend then
+  process-next @ repeat drop ;
 
 \ ---- Giving processors to those that could go on
 
@@ -68,7 +76,7 @@
 
 : schedule ( -- )
   alone
-  begin state-stopped find-state ?dup while attend repeat
+  begin state-stopped find-state ?dup while attend repeat  attend-waiting
   begin
     state-ready find-state dup if dup free-processor else 0 then
   ?dup while run-on-other repeat
@@ -76,6 +84,10 @@
 \ The same, for when nothing else has to be done here
 : schedule-here ( -- )
   alone schedule  state-ready find-state ?dup if run-here then ;
+: nothing-runs? ( -- flag ) \ whether only an interrupt can change something for the processes
+  state-ready find-state  state-running find-state or  state-stopped find-state or 0= ;
+\ For a loop that waits for a process
+: help-processes ( -- ) schedule-here  nothing-runs? if wait-turn then  check-stop ;
 
 \ ---- Waiting for a process, and ending it
 
@@ -84,7 +96,7 @@
     dup process-exists? 0= abort" there is no such process"
   dup process-state @ while
     dup process-state @ state-held = abort" the process is running"
-    schedule-here check-stop
+    help-processes
   repeat drop ;
 
 : stop-run { process -- } \ if something runs there
@@ -93,9 +105,18 @@
       process process-processor @ interrupt-processor
     repeat
   then
-  process process-state @ dup state-ready = swap state-stopped = or if -1 process end-run then ;
+  process process-state @ case
+    state-free of endof  state-held of endof  -1 process end-run
+  endcase ;
+\ What the kernel has kept for a process has to go with it: servers.fs, sharing.fs.
+4 cells buffer: when-ended  0 value when-ended-count
+: when-process-ends ( xt -- ) \ process --
+  when-ended-count cells when-ended + !  1 +to when-ended-count ;
 : end-process ( process -- )
-  alone dup process-exists? if dup stop-run then  (end-process) ;
+  alone dup process-exists? if
+    dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
+  then (end-process) ;
 
-export process-exists? process-next process-ready process-state process-finished schedule schedule-here
+export process-server help-processes process-exists? process-next process-ready process-state
+export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

@@ -1,0 +1,190 @@
+\ Messages: how processes and the kernel talk to servers. A message has a text of up to 2048 bytes and a
+\ code, which says what it is about, and so does its answer. The kernel keeps messages in memory that only
+\ it can reach, so nobody can change one on its way.
+\
+\ The words for others are ASK-SERVER and TELL-SERVER, in common/system/servers.fs.
+
+0 enum: message-free message-sent message-taken message-answered message-refused message-kept
+structure
+  cell: message-state
+  cell: message-from                     \ a process, or a task of the kernel, or 0
+  cell: message-to                       \ a process, or 0 once that has ended
+  cell: message-code                     \ later that of the answer, or an error
+  cell: message-length
+  cell: message-number                   \ They are counted, so that the oldest comes first.
+  cell: message-wanted                   \ whether somebody waits for an answer
+  mail-size bytes: message-text
+end-structure message-bytes
+32 constant max-messages
+8 constant max-unread                    \ from one sender
+max-messages message-bytes * 4096 / 1+ pages constant messages
+messages max-messages message-bytes * erase
+0 value message-count
+: nth-message ( n -- message ) message-bytes * messages + ;
+
+: free-message ( message -- ) message-free swap message-state ! ;
+: oldest-to { process state | message found -- message | 0 }
+  max-messages 0 do
+    i nth-message to message
+    message message-state @ state =  message message-to @ process = and if
+      found 0= if message to found then
+      message message-number @ found message-number @ < if message to found then
+    then
+  loop found ;
+: unread-from { sender -- n }
+  0 max-messages 0 do
+    i nth-message dup message-state @ message-sent =  swap message-from @ sender = and if 1+ then
+  loop ;
+
+\ Nobody waits for the answer any more. If the server is working on it, its answer frees the message.
+: forget-message ( message -- )
+  dup message-state @ message-taken = if false swap message-wanted ! else free-message then ;
+: free-place ( -- message | 0 )
+  max-messages 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
+\ Those of tasks that were stopped while they waited, and answers that tasks have read
+: free-lost ( -- )
+  max-messages 0 do
+    i nth-message dup message-state @ message-kept =
+    over message-from @ dup process-exists? swap task-exists? or 0= or if forget-message else drop then
+  loop ;
+
+\ ---- Sending. This returns 0 if there is no room for now.
+
+: post { text length kind server wanted sender | message -- message | 0 }
+  length 0 mail-size 1+ within 0= abort" that message is too long"
+  server start-server
+  server server-process @ sender = abort" a server cannot ask itself"
+  sender unread-from max-unread = if 0 exit then
+  free-place to message
+  message 0= if free-lost free-place to message then
+  message 0= if 0 exit then
+  sender message message-from !  server server-process @ message message-to !
+  kind message message-code !  wanted message message-wanted !
+  text message message-text length move  length message message-length !
+  1 +to message-count  message-count message message-number !
+  message-sent message message-state !  message ;
+
+\ Whether the answer is there. A server that has ended does not give any.
+: settled? ( message -- flag )
+  dup message-state @ dup message-answered = swap message-refused = or if drop true exit then
+  dup message-to @ alive? if drop false exit then
+  free-message  true abort" the server has ended" ;
+: read-answer ( message -- text length code ) \ or the error that the server had
+  dup message-state @ message-refused = if dup free-message message-code @ throw then
+  message-kept over message-state !
+  dup message-text over message-length @ rot message-code @ ;
+
+\ In the kernel. Tasks and the desktop would wait forever for a server that hangs, so there is a limit.
+\ The text of the answer stays until the next message.
+5000 value answer-patience
+: await { message | end -- }
+  uptime answer-patience + to end
+  begin message settled? 0= while
+    uptime end > if
+      message message-to @ process-server @ stop-server  message free-message
+      true abort" the server does not answer"
+    then help-processes
+  repeat ;
+: await-answer ( message -- text length code )
+  dup ['] await catch ?dup if nip swap forget-message throw then read-answer ;
+
+\ A message without an answer has to reach the server also while nothing else calls SCHEDULE, and so
+\ does an interrupt. This task sees to that. It starts when the first server needs it.
+0 value server-task
+: server-busy? { server | process -- flag }
+  server server-process @ to process
+  process alive? 0= if false exit then
+  process process-state @ state-waiting <>  process message-sent oldest-to 0<> or
+  server server-irq @ dup 0< if drop else irqs-pending 0<> or then ;
+: servers-busy? ( -- flag )
+  alone false server-count 0 ?do i nth-server server-busy? or loop ;
+: attend-servers ( -- ) begin servers-busy? if schedule-here then wait-turn again ;
+: need-server-task ( -- )
+  server-task dup if task-exists? then 0= if ['] attend-servers start-task to server-task then ;
+: watch-server ( server -- ) \ starts one that gets interrupts, and keeps attending to it
+  start-server need-server-task ;
+
+: post-message ( text length code server wanted? -- message )
+  alone dup 0= if need-server-task then
+  this-task post dup 0= abort" too many messages are waiting" ;
+
+\ ---- For processes. Each waits for one answer at a time. When it asks again, for example after
+\ Ctrl-C, the old message is of no use.
+
+: forget-asked { process | message -- }
+  max-messages 0 do
+    i nth-message to message
+    message message-from @ process =  message message-state @ message-free <> and
+    message message-wanted @ and if message forget-message then
+  loop ;
+: post-for ( address length code server wanted? -- message )
+  { address length kind server wanted }
+  wanted if caller forget-asked then
+  address length check-mail borrow  kind server wanted caller post
+  dup 0= if drop not-yet then ;
+: check-message { message -- message }
+  message messages - message-bytes /mod 0 max-messages within  swap 0= and
+  if message message-from @ caller =  message message-state @ message-free <> and else false then
+  0= abort" there is no such message"  message ;
+: await-answer-for ( message -- address length code )
+  check-message dup settled? 0= if not-yet then
+  dup >r read-answer >r answer r>  r> free-message ;
+5 1 ' post-for service-by post-message
+1 3 ' await-answer-for service-by await-answer
+
+\ ---- For servers
+
+: wait-message ( -- text length code ) true abort" only a server gets messages" ;
+: message? ( -- flag ) wait-message ;
+: answer-message ( text length code -- ) wait-message ;
+: refuse-message ( code -- ) wait-message ;
+
+: end-message ( state message -- ) \ if somebody still waits for the answer
+  dup message-wanted @ if message-state ! else nip free-message then ;
+\ 0 would be no error, and the kernel uses some of the negative numbers for itself.
+: refuse { error message -- }
+  error 0> 0= if -1 to error then
+  error message message-code !  message-refused message end-message ;
+: taken-message ( -- message | 0 ) caller message-taken oldest-to ;
+: message?-for ( -- flag ) caller-server drop  caller message-sent oldest-to 0<> ;
+\ The text stays until the next service that returns one.
+: wait-message-for ( -- address length code )
+  caller-server drop  caller drop-old
+  taken-message ?dup if -1 swap refuse then              \ it has not answered the last one
+  caller message-sent oldest-to  dup 0= if drop not-yet then
+  message-taken over message-state !
+  dup message-text over message-length @ answer  rot message-code @ ;
+: current-message ( -- message ) taken-message dup 0= abort" there is no message to answer" ;
+: answer-message-for ( address length code -- )
+  current-message { address length kind message }
+  address length check-mail borrow  dup message message-length !  message message-text swap move
+  kind message message-code !  message-answered message end-message ;
+: refuse-message-for ( code -- ) current-message refuse ;
+0 3 ' wait-message-for service-by wait-message
+0 1 ' message?-for service-by message?
+3 0 ' answer-message-for service-by answer-message
+1 0 ' refuse-message-for service-by refuse-message
+
+\ Waits for either: an interrupt, or a message, and then returns 0
+: wait-event ( -- interrupts ) wait-interrupt ;
+: wait-event-for ( -- n )
+  caller-irq dup irqs-pending if take-irqs exit then
+  message?-for if drop 0 exit then  caller drop-old  allow-irq not-yet ;
+0 1 ' wait-event-for service-by wait-event
+
+: drop-messages { process | message -- } \ of a process that ends
+  max-messages 0 do
+    i nth-message to message
+    message message-state @ message-free <> if
+      message message-to @ process = if
+        0 message message-to !
+        message message-wanted @ 0= if message free-message then
+      then
+      message message-from @ process = if
+        0 message message-from !  message message-wanted @ if message forget-message then
+      then
+    then
+  loop ;
+' drop-messages when-process-ends
+
+export post-message await-answer wait-message message? answer-message refuse-message wait-event watch-server

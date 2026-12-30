@@ -29,6 +29,7 @@ enum process_state {
     PROCESS_RUNNING,            /* A processor has it. */
     PROCESS_STOPPED,            /* The first processor has to look at why. */
     PROCESS_HELD,               /* It is doing that, or a task waits for the process. */
+    PROCESS_WAITING,            /* It has called a service that has to be tried again. */
 };
 
 struct process {
@@ -41,6 +42,10 @@ struct process {
     cell finished;              /* FINISH-PROCESS can get the results. */
     /* Only for schedule.fs: since when it is in this state, and which processor had it last */
     cell since, processor;
+    /* Only for Forth: whether START-IN-PROCESS has started the word, whether the last service has to
+     * be tried again, and the server that it is, or 0 (servers.fs) */
+    cell started, not_yet, server;
+    struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
     bool recovering;            /* It has not reported its last exception yet. */
@@ -57,6 +62,7 @@ _Static_assert(offsetof(struct process, signal_word) == 184, "layout");
 _Static_assert(offsetof(struct process, ready) == 192, "layout");
 _Static_assert(offsetof(struct process, next) == 200, "layout");
 _Static_assert(offsetof(struct process, processor) == 232, "layout");
+_Static_assert(offsetof(struct process, server) == 256, "layout");
 
 bool user_mode;
 
@@ -310,7 +316,7 @@ static cell run(struct process *p)
     cell code;
 
     do {
-        exit = cpu_run_user_mode(&p->frame, p->space, false);
+        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, false);
     } while (!attend_process(p, &exit, &code));
     return code;
 }
@@ -381,6 +387,7 @@ WORD(w_run_process)
     cell results[MOST_ARGUMENTS], failed, code;
 
     p->state = PROCESS_HELD;
+    p->started = false;
     push((cell)p);
     push((cell)&word_w_go_on);
     w_catch();
@@ -402,10 +409,12 @@ WORD(w_start_process)
 
     p->out = out;
     p->finished = false;
+    p->started = true;
     p->state = PROCESS_READY;
 }
 
-/* (ATTEND-PROCESS) ( process -- ended? ) does what a process that was started has stopped for. */
+/* (ATTEND-PROCESS) ( process -- ended? ) does what a process that was started has stopped for. If
+ * the service could not do its work yet, this can be called again, as nothing has changed. */
 WORD(w_attend_process)
 {
     struct process *p = (struct process *)pop();
@@ -458,7 +467,7 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
 /* Any processor can call this. It returns when something interrupts the process. */
 void process_run_slice(struct process *p)
 {
-    p->exit = cpu_run_user_mode(&p->frame, p->space, true);
+    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, true);
     /* From then on, the first processor uses the rest, so the compiler must not move this up. */
     __asm__ volatile("" : : : "memory");
     p->state = PROCESS_STOPPED;
@@ -501,4 +510,45 @@ WORD(w_free_process_pages)
 
     if (!space_free_pages(p->space, pop(), count))
         fail("those pages are not allocated");
+}
+
+/* ALLOW-PORTS ( first count n process -- ) lets a process use ports. N is the number of the range. */
+WORD(w_allow_ports)
+{
+    struct process *p = checked(pop());
+    ucell n = pop(), count = pop(), first = pop();
+
+    if (n >= MOST_PORT_RANGES || first > 0xffff || count > 0xffff || first + count > 0x10000)
+        fail("there are no such ports");
+    p->ports[n] = (struct port_range){ first, count };
+}
+
+/* ALLOW-DEVICE ( address n process -- ) lets it use pages with registers of a device. */
+WORD(w_allow_device)
+{
+    struct process *p = checked(pop());
+    ucell count = pop(), address = pop();
+
+    if (address % PAGE_SIZE || !space_map_device(p->space, address, count))
+        fail("the process has other memory there");
+}
+
+/* (SHARE-PAGES) ( n process other -- address | 0 ) allocates pages that both can use, and the
+ * kernel. OTHER can be 0. */
+WORD(w_share_pages)
+{
+    cell address = pop();
+    struct process *other = address ? checked(address) : NULL;
+    struct process *p = checked(pop());
+
+    push((cell)space_shared_pages(p->space, other ? other->space : NULL, pop()));
+}
+
+/* UNSHARE-PAGES ( address n process -- ) takes them from one process, which must not be running. */
+WORD(w_unshare_pages)
+{
+    struct process *p = checked(pop());
+    ucell count = pop();
+
+    space_unmap(p->space, (void *)pop(), count);
 }

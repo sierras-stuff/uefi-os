@@ -49,6 +49,10 @@ c-word: copy-to-process w_copy_to_process
 c-word: copy-from-process w_copy_from_process
 c-word: process-pages w_process_pages
 c-word: free-process-pages w_free_process_pages
+c-word: allow-ports w_allow_ports
+c-word: allow-device w_allow_device
+c-word: (share-pages) w_share_pages
+c-word: unshare-pages w_unshare_pages
 
 \ Memory for machine code, and what FORGET needs
 kernel' code_area @ constant code-area

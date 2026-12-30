@@ -87,6 +87,9 @@ struct cpu_tables {
     uint8_t stacks[STACK_COUNT - 1][16 * 1024] __attribute__((aligned(16)));
     uint64_t gdt[sizeof(segments) / sizeof(segments[0])];
     struct tss tss;
+    /* A bit for each port, which is 0 if user mode may use it. The CPU reads two bytes at a time, so
+     * there has to be one more. It expects all of this right behind the TSS. */
+    uint8_t closed_ports[65536 / 8 + 1];
     /* For user mode */
     struct interrupt_frame user_frame;
     struct user_exit user_exit;
@@ -96,6 +99,8 @@ struct cpu_tables {
     void (*recovery)(void *argument, uint64_t vector, uint64_t address);
     void *recovery_argument, *recovery_stack;
 };
+_Static_assert(offsetof(struct cpu_tables, closed_ports) ==
+               offsetof(struct cpu_tables, tss) + sizeof(struct tss), "layout");
 static CPU_BSS struct cpu_tables first_tables;
 
 uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
@@ -103,12 +108,13 @@ uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
 void cpu_reset_tables(struct cpu_tables *t)
 {
     uint64_t base = (uint64_t)&t->tss;
-    uint64_t limit = sizeof(t->tss) - 1;
+    uint64_t limit = sizeof(t->tss) + sizeof(t->closed_ports) - 1;
 
     memset(&t->tss, 0, sizeof(t->tss));
     for (int i = 0; i < STACK_COUNT - 1; i++)
         t->tss.ist[i] = (uint64_t)(t->stacks[i] + sizeof(t->stacks[i]));
     t->tss.iomap_base = sizeof(t->tss);
+    memset(t->closed_ports, 0xff, sizeof(t->closed_ports));
 
     memcpy(t->gdt, segments, sizeof(segments));
     t->gdt[3] = limit | (base & 0xffffff) << 16 | 0x89ull << 40 |
@@ -298,7 +304,22 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
     return true;
 }
 
-struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space, bool once)
+static void open_ports(struct cpu_tables *t, const struct port_range *ranges, bool open)
+{
+    for (int i = 0; i < MOST_PORT_RANGES; i++)
+        for (uint32_t n = 0; n < ranges[i].count; n++) {
+            uint16_t port = ranges[i].first + n;
+            uint8_t bit = 1 << port % 8;
+
+            if (open)
+                t->closed_ports[port / 8] &= ~bit;
+            else
+                t->closed_ports[port / 8] |= bit;
+        }
+}
+
+struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space,
+                                   const struct port_range *ports, bool once)
 {
     struct cpu_tables *t = current_tables();
     bool first = t == &first_tables;
@@ -314,7 +335,9 @@ struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space, b
     /* A process works the same on every processor, so it must not find the mark of the others.
      * interrupt_dispatch puts that back. */
     __asm__ volatile("mov %0, %%fs" : : "r"(DATA_SELECTOR));
+    open_ports(t, ports, true);
     enter_user_mode(&t->user_frame, t->user_tables, &t->kernel_sp);
+    open_ports(t, ports, false);
     *f = t->user_frame;
     if (first)                  /* On the others, they are only on while there is no work. */
         interrupts_on();

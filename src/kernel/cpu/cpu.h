@@ -81,12 +81,21 @@ struct user_exit {
     uint64_t address;           /* For page faults */
 };
 
+/* Ports of devices. A count of 0 means none. */
+enum { MOST_PORT_RANGES = 4 };
+struct port_range {
+    uint16_t first, count;
+};
+
 /* Runs code in user mode, where the CPU refuses everything that could disturb the
  * kernel. It starts with the registers in the frame, and with the page tables of
  * space_new(). Returns when it calls the kernel, causes an exception, or has to stop
  * for the condition of cpu_set_stoppable_code(). With ONCE, and always on other processors, any
- * interrupt ends it. The frame then has its registers. */
-struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space, bool once);
+ * interrupt ends it. The frame then has its registers.
+ *
+ * It can use the ports in MOST_PORT_RANGES ranges, and no others. */
+struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space,
+                                   const struct port_range *ports, bool once);
 
 /* The stack on which fault handlers run. A process has one at the same address. */
 extern uint8_t recovery_stack[RECOVERY_STACK_SIZE];

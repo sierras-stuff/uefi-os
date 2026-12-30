@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servers and drivers - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>Servers and drivers</h1>
+<p class="lead">How a process can work for others and use devices, so that a driver does not have to be a part of the kernel.</p>
+
+<h2>A server</h2>
+<p>An error in the kernel can damage everything. An error in a <a href="processes.html">process</a> cannot, so code that does not need the kernel is better
+off in one. A <strong>server</strong> is a process that others can ask for something. This one adds up the characters of a text:</p>
+<pre>
+: add-up ( text length code -- text length sum ) drop  2dup 0 -rot bounds ?do i c@ + loop ;
+: run-adder ['] add-up serve-messages ;
+server: adder run-adder
+
+s" abc" 0 adder ask-server . 2drop        prints 294
+</pre>
+<p><a href="words.html#server%3A"><code>server:</code></a> defines it, with the word that runs in its process. The process is made when somebody asks for the first time. <a href="words.html#ask-server"><code>ask-server</code></a> sends a text and
+a number, the code, and waits for an answer, which has the same form. <a href="words.html#serve-messages"><code>serve-messages</code></a> runs a word for each message, and what that returns is the
+answer. The word for asking is the same in the kernel and in a process, and a server can ask others.</p>
+<p>An error in <code>add-up</code> is reported, and then thrown by <code>ask-server</code>, as if the word had run there. The server goes on with the next message.
+If the whole process ends, whoever waits gets the error <q>the server has ended</q>, and the next question starts it again. All that it has kept in its variables is lost
+then.</p>
+<p><a href="words.html#tell-server"><code>tell-server</code></a> does not wait, and gets no answer.</p>
+
+<h2 id="messages">Messages</h2>
+<p><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a> keeps the messages in memory that only the kernel can reach. Each has up to 2048 bytes of text. The server gets a copy, so nothing can change
+while it looks at it, and it does not learn any address of the kernel. Servers and messages that a process names are checked first (<a href="source/src/kernel/system/servers.fs.html#check-server"><code>check-server</code></a>, <a href="source/src/kernel/system/messages.fs.html#check-message"><code>check-message</code></a>).</p>
+<table>
+<tr><th>State</th><th>Meaning</th></tr>
+<tr><td><code>message-sent</code></td><td>The server has not seen it yet. It gets the oldest first</td></tr>
+<tr><td><code>message-taken</code></td><td>The server works on it</td></tr>
+<tr><td><code>message-answered</code>, <code>message-refused</code></td><td>The answer or an error is there, and the sender can get it</td></tr>
+<tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. The memory can be used again when it is needed</td></tr>
+</table>
+<p>There is room for 32 messages, and one sender can have 8 that have not been read. After that, a process has to wait with the next one, and in the kernel it is an error.
+The kernel waits 5 seconds for an answer at most, because the desktop would stand still. Then it ends the server.</p>
+
+<h2 id="waiting">Waiting</h2>
+<p>A service runs on the first processor, and nothing else happens there until it is done. So it must not wait. If it cannot do its work yet, it says
+<a href="words.html#not-yet"><code>not-yet</code></a> instead. <a href="source/src/kernel/system/processes.fs.html#handle-call"><code>handle-call</code></a> then leaves the numbers on the stack of the process, and its state becomes <code>state-waiting</code>. Each time
+<a href="words.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again:</p>
+<pre>
+: sleep-for-caller ( time -- ) uptime > if not-yet then ;
+1 0 ' sleep-for-caller service-by sleep-until
+</pre>
+<p>That is all it takes for <code>ms</code> to work in a process without using a processor. The condition is in one place, and nobody has to wake the process up. Such a service must not
+have changed anything before it says <code>not-yet</code>, as it will run again from the beginning. A try takes a few microseconds.</p>
+<p>If the word was started with <code>in-process</code>, the kernel waits in <code>handle-call</code>, and runs other processes meanwhile.</p>
+
+<h2 id="devices">Devices</h2>
+<p>In user mode, the processor refuses all ports and all memory of devices. Lines after <code>server:</code> say what this server may use:</p>
+<pre>
+server: ticker run-ticker
+  $70 2 uses-ports                       the ports $70 and $71
+  8 uses-interrupt
+  $fec00000 4096 uses-device             registers in memory
+</pre>
+<p>These words change a table of the kernel, so a process cannot use them to get more.</p>
+<p><strong>Ports.</strong> The processor looks into a table with a bit for each port, which is behind the TSS. <a href="source/src/kernel/cpu/cpu.c.html#open_ports"><code>open_ports</code></a> opens the ports of a process
+just before it runs, and closes them afterwards. After that, <code>port-c@</code> and the other words work as in the kernel, without calling it.</p>
+<p><strong>Registers in memory.</strong> <a href="source/src/kernel/forth/process.c.html#w_allow_device"><code>w_allow_device</code></a> adds the pages to the page tables of the process, uncached and at the same address.</p>
+<p><strong>Interrupts.</strong> A process cannot run in the middle of something else. So the kernel only counts the interrupts (<a href="source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and
+<a href="words.html#wait-interrupt"><code>wait-interrupt</code></a> returns how many have come since the last time, once there are any. Some devices ask until their driver has done something, and
+would interrupt the computer without end before the process can run. The kernel turns such a line off, and on again when the process waits for the next interrupt.
+<a href="words.html#wait-event"><code>wait-event</code></a> waits for interrupts and messages, whichever comes first:</p>
+<pre>
+: run-ticker begin wait-event ?dup if more-ticks then
+  message? if ['] ticks-reply serve-message then again ;
+</pre>
+<p>Processes only go on while some word calls <code>schedule</code>. At the text prompt, nothing does. For servers with an interrupt, <a href="words.html#watch-server"><code>watch-server</code></a> starts a
+task that does it when an interrupt or a message has come (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts it as well.</p>
+
+<h2 id="shared">Shared memory</h2>
+<p>A message is too small for a picture or a part of a disk. <a href="words.html#share-pages"><code>share-pages</code></a> allocates memory that the server and whoever calls it can both use, at the
+same address. A message can then say where something is:</p>
+<pre>
+: ask-with-pages ( -- )
+  4 adder share-pages { block }
+  block 4 4096 * fill-it                 the server can read this now
+  here 0 block adder ask-server 2drop drop
+  block unshare-memory ;
+</pre>
+<p>After <a href="words.html#unshare-memory"><code>unshare-memory</code></a>, or when the process that made it has ended, the server keeps the memory until it waits for its next message
+(<a href="source/src/kernel/system/sharing.fs.html#drop-old"><code>drop-old</code></a>), as it may still be using it. Then the memory is freed. Both sides can change the memory at any moment. Whoever does not trust the other one has to copy a
+value before checking it.</p>
+
+<h2>Limits</h2>
+<p>A device that writes to memory on its own, such as a disk or a network card, can reach all of it, and only does what its driver says. A mistake in such a driver can therefore still
+damage the kernel. A server gets no <a href="processes.html#signals">signals</a>, so it is not asked before the computer is turned off.</p>
+</main>
+</body>
+</html>

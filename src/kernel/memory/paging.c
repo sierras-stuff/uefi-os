@@ -216,6 +216,8 @@ static uint64_t flags_for(enum space_use use)
     case SPACE_OWN:       return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED;
     case SPACE_GUARD:     return PRESENT | NO_EXECUTE | OWNED;
     case SPACE_GIVEN:     return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED | GIVEN;
+    case SPACE_SHARED:    return PRESENT | USER | WRITABLE | NO_EXECUTE;
+    case SPACE_DEVICE:    return PRESENT | USER | WRITABLE | NO_EXECUTE | UNCACHED;
     }
     return 0;
 }
@@ -296,13 +298,15 @@ static bool is_unused(uint64_t *space, const uint8_t *pages, uint64_t count)
     return true;
 }
 
-void *space_pages(uint64_t *space, uint64_t count, enum space_use use)
+/* Allocates empty pages that no copy in the spaces is in the way of. OTHER can be NULL. */
+static void *suitable_pages(uint64_t *space, uint64_t *other, uint64_t count)
 {
     uint8_t *unsuitable[8];
     int tries = 0;
     uint8_t *pages;
 
-    while ((pages = pages_alloc(count)) && !is_unused(space, pages, count)) {
+    while ((pages = pages_alloc(count)) &&
+           !(is_unused(space, pages, count) && (!other || is_unused(other, pages, count)))) {
         unsuitable[tries++] = pages;
         pages = NULL;
         if (tries == 8)
@@ -310,12 +314,48 @@ void *space_pages(uint64_t *space, uint64_t count, enum space_use use)
     }
     while (tries)
         pages_free(unsuitable[--tries], count);
-    if (!pages)
-        return NULL;
     /* The program must not see what was there before. */
-    memset(pages, 0, count * PAGE_SIZE);
-    space_map(space, pages, pages, count, use);
+    if (pages)
+        memset(pages, 0, count * PAGE_SIZE);
     return pages;
+}
+
+void *space_pages(uint64_t *space, uint64_t count, enum space_use use)
+{
+    void *pages = suitable_pages(space, NULL, count);
+
+    if (pages)
+        space_map(space, pages, pages, count, use);
+    return pages;
+}
+
+void *space_shared_pages(uint64_t *space, uint64_t *other, uint64_t count)
+{
+    void *pages = suitable_pages(space, other, count);
+
+    if (pages) {
+        space_map(space, pages, pages, count, SPACE_SHARED);
+        if (other)
+            space_map(other, pages, pages, count, SPACE_SHARED);
+    }
+    return pages;
+}
+
+void space_unmap(uint64_t *space, const void *address, uint64_t count)
+{
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t *entry = page_entry(space, (uint64_t)address + i * PAGE_SIZE);
+        if (entry)
+            *entry = 0;
+    }
+}
+
+bool space_map_device(uint64_t *space, uint64_t address, uint64_t count)
+{
+    if (!is_unused(space, (const uint8_t *)address, count))
+        return false;
+    space_map(space, (void *)address, (void *)address, count, SPACE_DEVICE);
+    return true;
 }
 
 bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count)

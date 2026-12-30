@@ -36,6 +36,8 @@ enum space_use {
     SPACE_OWN,                  /* Writable, and freed with the space */
     SPACE_GUARD,                /* Touching it causes a fault. Freed as well */
     SPACE_GIVEN,                /* The same, but the program can give it back earlier. */
+    SPACE_SHARED,               /* Writable. Whoever maps it also has to free it. */
+    SPACE_DEVICE,               /* Registers of a device, uncached */
 };
 
 /* Returns NULL if there is not enough memory. */
@@ -52,6 +54,12 @@ bool space_copy_pages(uint64_t *space, const void *address, uint64_t count);
 
 /* Allocates empty pages for a space, which are at the same address for the kernel. */
 void *space_pages(uint64_t *space, uint64_t count, enum space_use use);
+/* The same for two spaces, as SPACE_SHARED. The second can be NULL. */
+void *space_shared_pages(uint64_t *space, uint64_t *other, uint64_t count);
+/* Takes pages out of a space, without freeing them. It must not be running. */
+void space_unmap(uint64_t *space, const void *address, uint64_t count);
+/* False if the space already has something there */
+bool space_map_device(uint64_t *space, uint64_t address, uint64_t count);
 /* Only for SPACE_GIVEN. False if these are not such pages. */
 bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count);
 

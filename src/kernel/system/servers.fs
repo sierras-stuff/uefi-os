@@ -1,0 +1,90 @@
+\ Servers: processes that work for others. A driver in user mode is one. This file has what the kernel
+\ knows about them, starts them, and gives them the devices that they may use. How others talk to them is
+\ in messages.fs.
+\
+\   server: clock-driver run-clock-driver
+\     $70 2 uses-ports
+\
+\ defines one. RUN-CLOCK-DRIVER runs in its process, and usually never ends. Only code of the kernel can say
+\ what a server may use, and only before it starts. What nobody has named stays closed to it.
+
+4 constant max-port-ranges               \ MOST_PORT_RANGES in cpu.h
+structure
+  cell: server-main                      \ the word that it runs
+  cell: server-process                   \ or 0
+  cell: server-irq                       \ or -1
+  cell: server-device                    \ the address of its registers, and how many pages these are
+  cell: server-device-pages
+  cell: server-port-count
+  max-port-ranges 16 * bytes: server-ports
+end-structure server-size
+32 constant max-servers
+max-servers server-size table: nth-server
+0 value server-count
+
+\ The name returns the address of its part of the table, which is the same in every process. The kernel
+\ checks it before using it.
+: server: ( "name" "main" -- )
+  server-count max-servers = abort" there are too many servers"
+  server-count nth-server dup constant  '
+  over server-main !  -1 swap server-irq !  1 +to server-count ;
+: check-server { server -- server }
+  server 0 nth-server - server-size /mod 0 server-count within
+  swap 0= and 0= abort" that is no server"  server ;
+
+\ What the last one may use
+: last-server ( -- server )
+  server-count 0= abort" there is no server"  server-count 1- nth-server ;
+: uses-ports ( first count -- )
+  last-server { first count server }
+  server server-port-count @ max-port-ranges = abort" a server can only have 4 ranges of ports"
+  server server-ports server server-port-count @ 16 * +
+  first over !  count swap cell+ !  1 server server-port-count +! ;
+: uses-interrupt ( irq -- )
+  dup 0 irq-count within 0= abort" there is no such interrupt"  last-server server-irq ! ;
+\ The registers must not be in a page with anything else. A device that writes to memory on its own can
+\ reach all of it, whatever its driver is allowed to do.
+: uses-device ( address bytes -- )
+  last-server { address bytes server }
+  address server server-device !  bytes 4095 + 4096 / server server-device-pages ! ;
+
+: alive? ( process | 0 -- flag ) dup if process-state @ state-free <> then ;
+: give-devices { server process -- }
+  server server-port-count @ 0 ?do
+    server server-ports i 16 * + dup @ swap cell+ @  i process allow-ports
+  loop
+  server server-device-pages @ ?dup if server server-device @ swap process allow-device then
+  server server-irq @ dup 0< if drop else keep-irq then ;
+
+\ A server that has ended, for example after an error, is started again when somebody needs it.
+: start-server ( server -- )
+  alone check-server dup server-process @ alive? if drop exit then
+  dup server-process @ ?dup if end-process then
+  process { server new }
+  server new process-server !  new server server-process !
+  server new give-devices
+  0 0 server server-main @ new start-in-process ;
+: stop-server ( server -- )
+  check-server server-process @ ?dup if end-process then ;
+: server-ended ( process -- )
+  process-server @ ?dup if
+    0 over server-process !  server-irq @ dup 0< if drop else disconnect-irq then
+  then ;
+' server-ended when-process-ends
+
+: caller-server ( -- server )
+  caller process-server @ dup 0= abort" this process is not a server" ;
+
+\ ---- Interrupts. These words only work in a server.
+
+: interrupts ( -- n ) true abort" only a server can wait for interrupts" ;
+: wait-interrupt ( -- n ) interrupts ;
+: caller-irq ( -- irq )
+  caller-server server-irq @ dup 0< abort" this server has no interrupt" ;
+: interrupts-for ( -- n ) caller-irq dup allow-irq take-irqs ;
+: wait-interrupt-for ( -- n ) \ how many have come since the last time
+  caller-irq dup irqs-pending if take-irqs else allow-irq not-yet then ;
+0 1 ' interrupts-for service-by interrupts
+0 1 ' wait-interrupt-for service-by wait-interrupt
+
+export server: uses-ports uses-interrupt uses-device start-server stop-server interrupts wait-interrupt

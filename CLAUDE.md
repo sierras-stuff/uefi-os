@@ -41,7 +41,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks and processes; `net`; `files`;
   `ui` windows of processes; `gui` the desktop; `apps` and `editor` the kernel's side of applications.
-- `src/common`: `language`, `assembler`, `see`, `ui`. `src/user`: `editor`, `web`, and small applications.
+- `src/common`: `language`, `system` (talking to servers), `assembler`, `see`, `ui`. `src/user`: `editor`, `web`, and small applications.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
@@ -79,6 +79,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
+- A driver should be a server in user mode if it can (`kernel/system/servers.fs`, `doc/servers.html`): `server:` defines it, lines such as `uses-ports` say
+  what it may use, and others call `ask-server`. A service must not wait. It says `not-yet`, before it has changed anything, and runs again later.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so

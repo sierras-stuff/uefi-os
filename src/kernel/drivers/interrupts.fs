@@ -7,8 +7,17 @@
 
 14 constant irq-count                    \ those of the first PCs, which the drivers here use
 irq-count cells buffer: irq-words
-: run-irq ( irq -- ) cells irq-words + @ execute ;
+0 value current-irq                      \ for a word that several interrupts run
+: run-irq ( irq -- ) dup to current-irq  cells irq-words + @ execute ;
 ' run-irq kernel' interrupt_word !       \ C calls this one for all of them.
+
+\ Where the interrupt controllers have the line of each device, to turn it off and on
+structure
+  cell: line-address
+  cell: line-register
+  cell: line-route
+end-structure line-size
+irq-count line-size table: irq-line
 
 \ I/O APICs collect the interrupts of devices and send them to the processor. An ACPI table lists
 \ them, in entries of different types.
@@ -32,11 +41,13 @@ drop
 : io-apic@ ( register address -- n ) tuck l!  16 + l@ ;
 : io-apic! ( n register address -- ) tuck l!  16 + l! ;
 : input-count ( address -- n ) 1 swap io-apic@  16 rshift 255 and 1+ ;
-: try-io-apic { entry input route | address -- flag }    \ whether it is the one with this input
+: try-io-apic { entry input route irq | address -- flag } \ whether it is the one with this input
   input entry io-apic-first l@ - to input  input 0< if false exit then
   entry io-apic-address l@ 32 map-device to address
   input address input-count >= if false exit then
   this-cpu 24 lshift  17 input 2* +  address io-apic!    \ who gets it
+  address irq irq-line line-address !  16 input 2* + irq irq-line line-register !
+  route irq irq-line line-route !
   route  16 input 2* +  address io-apic!  true ;
 
 $2000 constant active-low  $8000 constant level-triggered
@@ -55,8 +66,41 @@ $2000 constant active-low  $8000 constant level-triggered
     then
   i +entry +loop
   entries ?do
-    i entry-type c@ io-apic-entry = if i input route try-io-apic if exit then then
+    i entry-type c@ io-apic-entry = if i input route irq try-io-apic if exit then then
   i +entry +loop
   true abort" no interrupt controller handles a device" ;
 
 run-directly
+
+\ Turning a line off keeps an interrupt from coming again. This can interrupt another word that uses
+\ the controller, so it leaves the choice of the register as it was.
+$10000 constant line-off
+: set-line { bits irq | line address register -- }
+  irq irq-line to line  line line-address @ to address  address 0= if exit then
+  address l@ to register
+  line line-route @ bits or  line line-register @  address io-apic!  register address l! ;
+: line-level? ( irq -- flag ) irq-line line-route @ level-triggered and 0<> ;
+: ignore-irq ( -- ) ;
+: disconnect-irq ( irq -- ) dup line-off swap set-line  ['] ignore-irq swap cells irq-words + ! ;
+
+\ ---- Interrupts for a process (kernel/system/servers.fs). It cannot run in the middle of something else, so
+\ they are only counted until it looks. A device whose line is level-triggered goes on asking until its
+\ driver has done something, so the line stays off until the process waits for the next one.
+
+structure
+  cell: irq-arrived                      \ Only the interrupt writes this,
+  cell: irq-taken                        \ and only the process this.
+  cell: irq-is-off
+end-structure irq-state-size
+irq-count irq-state-size table: irq-state
+: count-irq ( -- )
+  1 current-irq irq-state irq-arrived +!
+  current-irq line-level? if
+    true current-irq irq-state irq-is-off !  line-off current-irq set-line then ;
+: irqs-pending ( irq -- n ) irq-state dup irq-arrived @ swap irq-taken @ - ;
+: take-irqs ( irq -- n ) dup irqs-pending  dup rot irq-state irq-taken +! ;
+: allow-irq ( irq -- ) \ the next one
+  dup irq-state irq-is-off @ if false over irq-state irq-is-off !  0 over set-line then drop ;
+: keep-irq ( irq -- ) dup irq-state irq-state-size erase  ['] count-irq swap connect-irq ;
+
+export connect-irq disconnect-irq keep-irq irqs-pending take-irqs allow-irq irq-count

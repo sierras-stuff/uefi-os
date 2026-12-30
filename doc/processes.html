@@ -17,6 +17,7 @@
 <li><a href="memory.html">Memory</a></li>
 <li><a href="cpu.html">Processor and interrupts</a></li>
 <li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
@@ -106,15 +107,16 @@ adder wait-for-process  adder finish-process .
 <tr><td><code>state-ready</code></td><td>It could go on, and waits for a processor</td></tr>
 <tr><td><code>state-running</code></td><td>A processor runs it</td></tr>
 <tr><td><code>state-stopped</code></td><td>It has called a service, caused an exception, ended, or was interrupted. The first processor has to look at that</td></tr>
+<tr><td><code>state-waiting</code></td><td>It has called a service that cannot be done yet, such as <code>ms</code>. See <a href="servers.html#waiting">Waiting</a></td></tr>
 <tr><td><code>state-held</code></td><td>The first processor is doing that, or a task waits for the process with <code>in-process</code></td></tr>
 </table>
-<p>All decisions are made on the first processor, in <a href="words.html#schedule"><code>schedule</code></a>. It first does what the stopped processes need (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>), and then gives free processors to those that
+<p>All decisions are made on the first processor, in <a href="words.html#schedule"><code>schedule</code></a>. It first does what the stopped processes need (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>), looks whether the waiting ones can go on, and then gives free processors to those that
 are ready, beginning with the one that has waited longest. Such a processor runs <a href="source/src/kernel/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>. It only
 goes to user mode, and at the first interrupt or exception it notes the reason, marks the process as stopped, and wakes the first processor. So services still run one at a time on the first processor, and
 the dictionary and the drivers need no locks.</p>
 <p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> sends an interrupt to the one that has run longest, once that is 10 milliseconds. This works for loops in machine code as well.
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
-<p>Nothing happens to the processes while no word calls <code>schedule</code>. The desktop calls it all the time, and so does every word that waits for a process. Work from
+<p>Nothing happens to the processes while no word calls <code>schedule</code>. The desktop calls it all the time, and so does every word that waits for a process. <a href="servers.html">Servers</a> can have a task for it. Work from
 <a href="words.html#run-on"><code>run-on</code></a> comes first: it interrupts a process that has the processor (<a href="source/src/kernel/drivers/processors.fs.html#vacate"><code>vacate</code></a>), and that one goes on elsewhere.</p>
 <p>What a processor needs during an interrupt has to be in the page tables of the process that it runs. That is why
 <a href="source/src/kernel/forth/process.c.html#process_add_tables"><code>process_add_tables</code></a> adds the <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables">tables of the processor</a> before it runs a process for the first time.</p>
@@ -135,6 +137,8 @@ is only for words that take no addresses.</p>
 <p>A word that needs the kernel but is not in the table tries to work with the copy, and accesses a device or memory that
 does not exist there. This is reported as an error and has no effect on the system.</p>
 
+<p>A process can also offer something to others, and use devices: see <a href="servers.html">Servers and drivers</a>.</p>
+
 <h2 id="signals">Signals</h2>
 <p>A process has its own work, such as a text that is not saved. When the computer is turned off, only the process knows what has to happen
 with that. So <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a> first send every process a signal, and it decides:</p>
@@ -145,7 +149,7 @@ with that. So <a href="words.html#shutdown"><code>shutdown</code></a> and <a hre
 <p><a href="words.html#on-signal"><code>on-signal</code></a> says which word gets the signals. Its flag is the answer: true
 if the system may stop, false if not. A process without such a word always agrees.
 <a href="words.html#send-signal"><code>send-signal</code></a> runs the word and returns the flag.</p>
-<p>A process cannot wait for the user, because nothing else runs until it returns. Instead of answering, the word can call <a href="words.html#ask-user"><code>ask-user</code></a> with a question, the
+<p>The kernel waits for the answer, so the process cannot wait for the user itself. Instead of answering, the word can call <a href="words.html#ask-user"><code>ask-user</code></a> with a question, the
 choices, and another word. The kernel asks, and then runs that word with the answer. This one returns the flag, or asks again:</p>
 <pre>
 : answered ( name length choice -- flag ) nip nip  0= ;
