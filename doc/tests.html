@@ -40,7 +40,7 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
-<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. For each file there
+<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them. For each file there
 is one line, and one for each problem with the place to look at:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
 FAIL stack          21 tests    0 lines of output   0.1 s
@@ -83,6 +83,7 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows and text fields, with a mouse that is only pretended</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
 <tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, a full disk, and damage on the disk</td></tr>
+<tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
 <tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, saving, and warnings before something is lost</td></tr>
 <tr><th>Tasks</th><th></th></tr>

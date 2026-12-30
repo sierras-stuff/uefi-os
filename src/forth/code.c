@@ -15,6 +15,10 @@ enum {
     CODE_BLOCK_PAGES = 16,
     CODE_PAGES = CODE_BLOCKS * CODE_BLOCK_PAGES,
     CODE_ALIGNMENT = 16,
+    /* Where code begins in a block. FORGET looks for addresses at every byte of the
+     * data. At the start of a block, they could be as round as $180000, which is
+     * also what it finds two bytes before a cell with the number $18. */
+    CODE_START = 0x5d0,
     LONGEST_CODE = 16384,       /* MAX-CODE in assembler/code.fs */
 };
 static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
@@ -56,8 +60,9 @@ static void find_code_room(void)
         if (block_owner[i])
             continue;
         block_owner[i] = list;
-        list->code_here = code_area + i * CODE_BLOCK_PAGES * PAGE_SIZE;
-        list->code_end = list->code_here + CODE_BLOCK_PAGES * PAGE_SIZE;
+        uint8_t *block = code_area + i * CODE_BLOCK_PAGES * PAGE_SIZE;
+        list->code_here = block + CODE_START;
+        list->code_end = block + CODE_BLOCK_PAGES * PAGE_SIZE;
         return;
     }
     fail("there is no room for more machine code");

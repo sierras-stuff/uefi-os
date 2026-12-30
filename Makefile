@@ -12,6 +12,10 @@ OVMF_VARS ?= /usr/share/qemu/edk2-i386-vars.fd
 # "make clean" leaves it alone.
 DISK ?= disk.img
 
+# The files in this folder are on a disk in the OS, which can read them but not change
+# them. Its name there is "shared:".
+SHARED ?= shared
+
 B := build
 
 # No SSE (interrupt handlers do not save it) and no red zone (interrupts would
@@ -37,7 +41,7 @@ ACCEL ?= tcg
 QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none -no-reboot \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
-             -drive format=raw,file=fat:rw:$(B)/esp
+             -drive format=raw,file.driver=vvfat,file.rw=on,file.label=BOOT,file.dir=$(B)/esp
 
 EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 
@@ -45,17 +49,24 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 all: $(EFI) doc
 
 run: $(EFI) $(B)/vars.fd $(DISK)
-	$(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) -serial stdio
+	mkdir -p $(SHARED)
+	$(QEMU) $(QEMUFLAGS) -drive format=raw,file=$(DISK) \
+	    -drive format=raw,snapshot=on,file.driver=vvfat,file.label=SHARED,file.dir=$(SHARED) \
+	    -serial stdio
 
 $(DISK):
 	tools/make-disk.sh $@
+
+COMMA := ,
 
 # TESTS="files editor" runs only these files of tests/.
 test: $(EFI) $(B)/vars.fd doc
 	rm -f $(B)/test-disk.img
 	tools/make-disk.sh $(B)/test-disk.img 1M
+	tools/make-fat.py $(B)
 	tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
-	    -drive format=raw,file=$(B)/test-disk.img
+	    -drive format=raw,file=$(B)/test-disk.img \
+	    $(foreach N,12 16 32,-drive format=raw$(COMMA)file=$(B)/fat$(N).img)
 
 # Checks the pages in doc/ against the source, which they link to, and makes
 # doc/source/ from it.

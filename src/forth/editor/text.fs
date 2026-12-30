@@ -11,7 +11,7 @@ clip-size constant ed-size               \ so that all of it can be copied
 64 constant ed-columns
 
 ed-size buffer: ed-text
-create ed-name max-name 1+ allot  0 ed-name c!
+create ed-name max-path 1+ allot  0 ed-name c!
 create ed-status 65 allot  0 ed-status c!   \ a message, until the next change
 
 0 value ed-length

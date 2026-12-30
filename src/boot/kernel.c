@@ -66,8 +66,8 @@ void kernel_main(const struct boot_info *info)
     kprintf("timer: running\n");
 
     disk_init();
-    if (disk_sectors())
-        kprintf("disk: %lu KiB\n", disk_sectors() / 2);
+    if (our_disk_sectors())
+        kprintf("disk: %lu KiB\n", our_disk_sectors() / 2);
     else
         kprintf("disk: none\n");
 

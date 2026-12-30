@@ -85,9 +85,9 @@ false value ed-run-next                  \ run the text after drawing
 
 \ The window
 
-create ed-title max-name 20 + allot
+create ed-title 60 allot
 : title-text ( -- text length )
-  ed-name count ed-title place-text
+  ed-name c@ if ed-name count 47 min else s" new file" then ed-title place-text
   ed-changed if
     s"  (changed)" ed-title count + swap move  ed-title c@ 10 + ed-title c!
   then ed-title count ;

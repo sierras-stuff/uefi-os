@@ -89,12 +89,18 @@ enum {
     TIMEOUT_MS = 5000,
     BUFFER_PAGES = 16,
     BUFFER_SECTORS = BUFFER_PAGES * 4096 / SECTOR_SIZE,
+    DISK_LIMIT = 9,             /* A name of a file has one digit for it. */
 };
 
-static volatile struct port *port;      /* The one that our disk is on. */
-static struct command_memory *memory;
+struct disk {
+    volatile struct port *port;
+    struct command_memory *memory;
+    uint64_t sectors;
+};
+static struct disk disks[DISK_LIMIT];
+static unsigned count;                  /* how many there are */
+static const struct disk *ours;         /* The only one that we write to */
 static uint8_t *buffer;                 /* All data passes through here. */
-static uint64_t sectors;
 
 static bool wait_until_clear(volatile uint32_t *reg, uint32_t bits)
 {
@@ -115,8 +121,11 @@ static bool stop(volatile struct port *p)
     return wait_until_clear(&p->command, PORT_RECEIVING);
 }
 
-static void start(volatile struct port *p)
+static void start(const struct disk *disk)
 {
+    volatile struct port *p = disk->port;
+    struct command_memory *memory = disk->memory;
+
     p->command_list = (uint64_t)memory->list;
     p->command_list_high = (uint64_t)memory->list >> 32;
     p->received = (uint64_t)memory->received;
@@ -128,8 +137,11 @@ static void start(volatile struct port *p)
 }
 
 /* Runs a command that transfers `count` sectors to or from the buffer. */
-static bool run(uint8_t command, uint64_t sector, uint32_t count)
+static bool run(const struct disk *disk, uint8_t command, uint64_t sector,
+                uint32_t count)
 {
+    volatile struct port *port = disk->port;
+    struct command_memory *memory = disk->memory;
     uint8_t request[4 * REQUEST_SIZE] = {
         0x27,                           /* This is a request to the disk, */
         0x80,                           /* with a command. */
@@ -174,30 +186,24 @@ static bool run(uint8_t command, uint64_t sector, uint32_t count)
 
     /* Restarting the port makes it accept commands again. */
     if (stop(port))
-        start(port);
+        start(disk);
     return false;
 }
 
-/* Checks whether the disk on a port is ours. If so, it is ready for use. */
-static bool try_port(volatile struct port *p)
+/* Whether the disk works. If so, it is ready for use, and the buffer has its first
+ * sector. */
+static bool try_disk(struct disk *disk)
 {
-    port = p;
-    start(port);
-    if (!run(ATA_IDENTIFY, 0, 1))
+    start(disk);
+    if (!run(disk, ATA_IDENTIFY, 0, 1))
         return false;
 
     const uint16_t *identity = (const uint16_t *)buffer;
     /* Bit 12 is only meaningful if bits 15 and 14 are 01. */
     if ((identity[106] & 0xd000) == 0x5000)
         return false;                   /* The sectors are not 512 bytes. */
-    uint64_t size;
-    memcpy(&size, &identity[100], sizeof(size));
-
-    if (!size || !run(ATA_READ, 0, 1) ||
-        memcmp(buffer, signature, sizeof(signature) - 1))
-        return false;
-    sectors = size;
-    return true;
+    memcpy(&disk->sectors, &identity[100], sizeof(disk->sectors));
+    return disk->sectors && run(disk, ATA_READ, 0, 1);
 }
 
 void disk_init(void)
@@ -208,16 +214,16 @@ void disk_init(void)
         return;
     volatile struct controller *ahci = map_device(address, AHCI_SIZE);
 
-    memory = pages_alloc(1);
-    buffer = pages_alloc(BUFFER_PAGES);
-    if (!memory || !buffer)
+    /* A page for the commands of each disk, and the buffer */
+    uint8_t *pages = pages_alloc(DISK_LIMIT + BUFFER_PAGES);
+    if (!pages)
         panic("disk: out of memory");
     /* Some controllers can only reach the first 4 GiB of memory. */
     if (!(ahci->capabilities & CAN_ADDRESS_64_BITS) &&
-        ((uint64_t)(memory + 1) > 1ull << 32 ||
-         (uint64_t)buffer + BUFFER_PAGES * PAGE_SIZE > 1ull << 32))
+        (uint64_t)pages + (DISK_LIMIT + BUFFER_PAGES) * PAGE_SIZE > 1ull << 32)
         return;
-    memset(memory, 0, sizeof(*memory));
+    memset(pages, 0, DISK_LIMIT * PAGE_SIZE);
+    buffer = pages + DISK_LIMIT * PAGE_SIZE;
 
     ahci->control |= CONTROL_AHCI_MODE;
 
@@ -227,33 +233,52 @@ void disk_init(void)
         if ((ahci->ports_present >> i & 1) && stop(&ahci->ports[i]))
             usable |= 1u << i;
 
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < 32 && count < DISK_LIMIT; i++) {
         volatile struct port *p = &ahci->ports[i];
 
         if (!(usable >> i & 1) || (p->sata_status & 0xf) != 3 ||
             p->device_type != DEVICE_IS_DISK)
             continue;
-        if (try_port(p))
-            return;
-        stop(p);
+        struct disk *disk = &disks[count];
+        *disk = (struct disk){
+            .port = p, .memory = (void *)(pages + count * PAGE_SIZE),
+        };
+        if (!try_disk(disk)) {
+            stop(p);
+            continue;
+        }
+        if (!ours && !memcmp(buffer, signature, sizeof(signature) - 1))
+            ours = disk;
+        count++;
     }
 }
 
-uint64_t disk_sectors(void)
+unsigned disk_count(void)
 {
-    return sectors;
+    return count;
 }
 
-static bool on_disk(uint64_t size, uint64_t sector)
+uint64_t disk_sectors(unsigned number)
 {
-    return sector <= sectors && size <= (sectors - sector) * SECTOR_SIZE;
+    return number < count ? disks[number].sectors : 0;
+}
+
+uint64_t our_disk_sectors(void)
+{
+    return ours ? ours->sectors : 0;
+}
+
+static bool on_disk(const struct disk *disk, uint64_t size, uint64_t sector)
+{
+    return sector <= disk->sectors &&
+           size <= (disk->sectors - sector) * SECTOR_SIZE;
 }
 
 /* Copies through the buffer, as much at a time as fits in it. */
-static bool transfer(uint8_t command, uint8_t *at, uint64_t size,
-                     uint64_t sector)
+static bool transfer(const struct disk *disk, uint8_t command, uint8_t *at,
+                     uint64_t size, uint64_t sector)
 {
-    if (!on_disk(size, sector))
+    if (!disk || !on_disk(disk, size, sector))
         return false;
     while (size) {
         uint64_t part = size < BUFFER_SECTORS * SECTOR_SIZE
@@ -264,7 +289,7 @@ static bool transfer(uint8_t command, uint8_t *at, uint64_t size,
             memcpy(buffer, at, part);
             memset(buffer + part, 0, count * SECTOR_SIZE - part);
         }
-        if (!run(command, sector, count))
+        if (!run(disk, command, sector, count))
             return false;
         if (command == ATA_READ)
             memcpy(at, buffer, part);
@@ -275,15 +300,21 @@ static bool transfer(uint8_t command, uint8_t *at, uint64_t size,
     return true;
 }
 
-bool disk_read(void *to, uint64_t size, uint64_t sector)
+bool disk_read(void *to, uint64_t size, uint64_t sector, unsigned number)
 {
-    return transfer(ATA_READ, to, size, sector);
+    return number < count &&
+           transfer(&disks[number], ATA_READ, to, size, sector);
 }
 
-bool disk_write(const void *from, uint64_t size, uint64_t sector)
+bool our_disk_read(void *to, uint64_t size, uint64_t sector)
+{
+    return transfer(ours, ATA_READ, to, size, sector);
+}
+
+bool our_disk_write(const void *from, uint64_t size, uint64_t sector)
 {
     /* Writing does not change the data, so dropping the const is safe. Disks
      * keep writes in memory of their own until told otherwise. */
-    return transfer(ATA_WRITE, (uint8_t *)from, size, sector) &&
-           sectors && run(ATA_FLUSH, 0, 0);
+    return transfer(ours, ATA_WRITE, (uint8_t *)from, size, sector) &&
+           run(ours, ATA_FLUSH, 0, 0);
 }

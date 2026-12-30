@@ -77,7 +77,8 @@ EXTERN graphics_box, graphics_text, graphics_use_canvas
 EXTERN graphics_canvas_in_use, graphics_show, mouse_state, mouse_wheel
 EXTERN input_takes_control_c
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
-EXTERN map_device, disk_sectors, disk_read, disk_write
+EXTERN map_device, disk_count, disk_sectors, disk_read
+EXTERN our_disk_sectors, our_disk_read, our_disk_write
 EXTERN acpi_power_off, cpu_reset, memmove
 
 TRANSCRIPT_COLUMNS equ 64       ; transcript.h

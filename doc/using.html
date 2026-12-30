@@ -88,6 +88,17 @@ program needs them. How this works is in <a href="files.html">Files and the disk
 <p><code>make run</code> keeps the files in <code>disk.img</code>, which it creates if it is missing.
 <code>make run DISK=other.img</code> uses another image.</p>
 
+<h2 id="shared">Files from the computer that runs QEMU</h2>
+<p>Put them in the folder <code>shared</code> before <code>make run</code>. In the OS, they are on a FAT disk of that name:</p>
+<pre>folder shared:                       lists what is there
+view shared:notes.txt
+load shared:games/snake.fs
+copy shared:notes.txt                copies it to your own disk
+view "shared:my notes.txt"           a name with blanks needs quotes</pre>
+<p><a href="words.html#disks"><code>disks</code></a> lists all FAT disks. Each has a number, which can stand for the name, as in <code>1:</code>.
+FAT disks can only be read, and QEMU does not notice files that you add while it runs. The folder can have up to
+500 MB. <code>make run SHARED=other</code> uses another one.</p>
+
 <h2 id="wordlists">Putting words away</h2>
 <p>A larger program can keep its words in a <strong>wordlist</strong> of its own. Those inside can use each other
 and everything outside, but from outside only the exported ones are visible:</p>
@@ -179,7 +190,7 @@ end-code
 <li>The editor holds one file of up to 128 KiB, and cannot search. You cannot copy from
 the output in the Forth window.</li>
 <li>The computer that runs QEMU cannot read the files in <code>disk.img</code>, because the
-format is our own.</li>
+format is our own. FAT disks can only be read.</li>
 <li>Only SATA disks, and PS/2 keyboards (with a US layout) and mice work. There is no USB or
 NVMe.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port

@@ -108,7 +108,7 @@ struct task {
     ucell definition_changes;   /* Counts what it changed in the dictionary. */
     cell alone;                 /* Above 0, no other task gets a turn. */
     cell leaves;                /* A variable of DO and LEAVE, see core.fs */
-    cell loading;               /* Whether a file is running, see files.fs */
+    cell loading;               /* Whether a file is running, see programs.fs */
 
     cell *stack_limit, *return_base, *return_limit;
     struct catcher *catcher;    /* The innermost CATCH, see errors.c */

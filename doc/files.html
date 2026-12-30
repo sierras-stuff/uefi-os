@@ -32,17 +32,21 @@
 </nav>
 <main>
 <h1>Files and the disk</h1>
-<p class="lead">The file system is small enough to describe completely: a signature, a directory, and the
-files. It is written in Forth, in <code>files.fs</code>.</p>
+<p class="lead">Your files are on a disk with a format of our own, which is small enough to describe completely: a
+signature, a directory, and the files. Disks in the FAT format can be read as well. All of this is Forth, in the folder
+<code>src/forth/files/</code>.</p>
+<p><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a> has the words for both kinds. <a href="source/src/forth/files/fat.fs.html#fat-path"><code>fat-path</code></a> decides by the name: if a FAT disk or its number stands before a
+colon, as in <code>shared:first.txt</code>, the file is there, and otherwise on our disk.</p>
 
-<h2>Layout</h2>
+<h2>Our disk</h2>
+<p>This is <a href="source/src/forth/files/our-disk.fs.html"><code>src/forth/files/our-disk.fs</code></a>.</p>
 <table>
 <tr><th>Sectors</th><th>Contents</th></tr>
 <tr><td>0</td><td>The signature <code>UEFIOSFS</code></td></tr>
-<tr><td>1 to 16</td><td>The <a href="source/src/forth/files.fs.html#directory"><code>directory</code></a>: 128 entries of 64 bytes</td></tr>
+<tr><td>1 to 16</td><td>The <a href="source/src/forth/files/our-disk.fs.html#directory"><code>directory</code></a>: 128 entries of 64 bytes</td></tr>
 <tr><td>17 and up</td><td>The files, each in consecutive sectors</td></tr>
 </table>
-<p>An <a href="source/src/forth/files.fs.html#entry"><code>entry</code></a> in the directory has:</p>
+<p>An <a href="source/src/forth/files/our-disk.fs.html#entry"><code>entry</code></a> in the directory has:</p>
 <table>
 <tr><th>Offset</th><th>Contents</th></tr>
 <tr><td>0</td><td>Length of the name in one byte, or 0 if the entry is free, and then the name of up to 47 characters</td></tr>
@@ -50,22 +54,40 @@ files. It is written in Forth, in <code>files.fs</code>.</p>
 <tr><td>52</td><td>Size in bytes</td></tr>
 <tr><td>56</td><td><a href="words.html#checksum"><code>checksum</code></a> of the contents</td></tr>
 </table>
-<p>There is no list of free sectors. <a href="source/src/forth/files.fs.html#find-place"><code>find-place</code></a> tries the first sector and moves behind any file that is in the
+<p>There is no list of free sectors. <a href="source/src/forth/files/our-disk.fs.html#find-place"><code>find-place</code></a> tries the first sector and moves behind any file that is in the
 way, until there is none. With 128 files that is fast enough. An empty disk needs no formatting beyond the signature,
 because zeros are free entries.</p>
 
 <h2>Writing safely</h2>
-<p><a href="source/src/forth/files.fs.html#write-file"><code>write-file</code></a> in <a href="source/src/forth/files.fs.html"><code>src/forth/files.fs</code></a> never writes over the old version. The new one goes to a free place, and
+<p><a href="source/src/forth/files/our-disk.fs.html#our-write"><code>our-write</code></a> never writes over the old version. The new one goes to a free place, and
 then one directory entry changes. An entry lies within one sector, which a disk writes completely or not at all. So
 after a crash, there is either the old version or the new one. The price is that the disk needs room for both.</p>
-<p><a href="source/src/forth/files.fs.html#read-file"><code>read-file</code></a> compares the checksum, and reports a damaged file instead of returning it. It returns the contents in
+<p><a href="source/src/forth/files/our-disk.fs.html#our-read"><code>our-read</code></a> compares the checksum, and reports a damaged file instead of returning it. It returns the contents in
 memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
+
+<h2>FAT disks</h2>
+<p>FAT is what nearly every system can read and write, so it is good for exchanging files. <a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a> reads it. Writing has to
+change several places on the disk, and losing power in between must not damage it, so that does not exist yet. The disk
+driver would not do it either: it <a href="devices.html">writes only to our disk</a>.</p>
+<ul>
+<li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks at all disks the first time that somebody needs a FAT disk. A disk
+consists of one volume, or has a table of up to four. The newer kind of partition table (GPT) is not supported.</li>
+<li><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, has for each
+cluster the number of the next one of the same file. <a href="source/src/forth/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows it, and reads clusters that lie next to each
+other in one go. <a href="source/src/forth/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</li>
+<li><strong>Three kinds.</strong> The numbers in the table have 12, 16 or 32 bits. Only the number of clusters tells which
+(<a href="source/src/forth/files/fat.fs.html#add-volume"><code>add-volume</code></a>).</li>
+<li><strong>Names.</strong> A file has a name of 8 and 3 characters. Longer ones were added later, in a way that old systems do not
+notice: they are in pieces, in entries before that of the file that look like something to skip.
+<a href="source/src/forth/files/fat.fs.html#add-piece"><code>add-piece</code></a> puts them together. The font only has ASCII, so other characters become question marks.</li>
+</ul>
+<p>Nothing on such a disk can be trusted. A chain can be too short, or a circle, so all numbers are checked before they are used.</p>
 
 <h2>Saving programs</h2>
 <p>What <a href="words.html#save"><code>save</code></a> writes is the text of the lines that defined something, not compiled code. <a href="words.html#load"><code>load</code></a> interprets it
 again. See <a href="forth.html">The Forth interpreter</a> for how lines are chosen.</p>
 <p>Two things protect your work. <code>save</code> refuses to replace a file that you did not load or save before, and a
-file that has changed since then (<a href="source/src/forth/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> warns once if there is something that is not
+file that has changed since then (<a href="source/src/forth/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> warns once if there is something that is not
 saved (<a href="source/src/forth/editor/commands.fs.html#may-stop%3F"><code>may-stop?</code></a>).</p>
 <p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/forth/words/tasks.asm.html#loading"><code>loading</code></a> keeps
 track of that.</p>

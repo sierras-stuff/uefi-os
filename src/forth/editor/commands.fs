@@ -7,7 +7,7 @@
 
 \ Without a name, returns to the file that is in the editor.
 : edit ( "name" -- )
-  parse-name dup if ed-open else
+  file-name dup if ed-open else
     2drop ed-name c@ 0= abort" which file? type edit and its name"
   then
   ['] forth-window in-desktop @ if drop else open-window then
@@ -19,7 +19,7 @@
   false to ed-changed ed-name count ed-load ;
 
 : edit-as ( "name" -- ) \ continues with the same text under another name
-  alone parse-name check-name
+  alone file-name check-name check-writable
   2dup file-exists? abort" that file exists already"
   ed-name place-text  -1 to ed-stamp  ed-touch ;
 

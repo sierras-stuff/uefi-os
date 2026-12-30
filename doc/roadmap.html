@@ -34,11 +34,10 @@
 <h1>Roadmap</h1>
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
-<h2>1. Files that other computers can read</h2>
-<p>The format of <code>disk.img</code> is our own, so getting a file in or out takes the serial port.
-With FAT, the computer that runs QEMU could open the same image. Reading is the simple half.
-Writing has to change several places on the disk, and losing power in between must not damage it. Our
-own format avoids that by <a href="files.html">replacing one sector</a>.</p>
+<h2>1. Writing to FAT disks</h2>
+<p><a href="files.html">Reading</a> them works, so files can get in. To get them out, the OS has to write. That changes
+several places on the disk: the data, both copies of the table, and the folder. The order has to be such that losing
+power in between only wastes some space, and damages nothing.</p>
 
 <h2>2. Networking</h2>
 <p><a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> finds only the first device of a kind, so a list of all devices comes

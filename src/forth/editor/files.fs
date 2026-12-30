@@ -8,6 +8,7 @@
   else
     >r 2dup read-file
     dup ed-size > if free-file true abort" that file is too large to edit" then
+    2dup 0 count-char if free-file true abort" that is not a text file" then
     2dup ed-text swap move  dup to ed-length  free-file  r> to ed-stamp
   then
   ed-name place-text
@@ -38,7 +39,8 @@ create line-feed 10 c,
   then ;
 
 : ed-store ( -- )
-  ed-name count file-stamp ed-stamp <>
+  ed-name c@ 0= abort" it has no name yet; use edit-as"
+  ed-name count check-writable file-stamp ed-stamp <>
   abort" the file was changed elsewhere; try edit-as"
   complete-text end-step
   ed-text ed-length ed-name count write-file

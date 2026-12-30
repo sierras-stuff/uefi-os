@@ -69,8 +69,8 @@ SCREEN "screen-width", screen_width, FB_WIDTH
 SCREEN "screen-height", screen_height, FB_HEIGHT
 SCREEN "screen-stride", screen_stride, FB_STRIDE
 
-; Sizes are in bytes, and the place on the disk is a sector number.
-RESULT "disk-size", disk_size, disk_sectors
+; Our disk. Sizes are in bytes, and the place on the disk is a sector number.
+RESULT "disk-size", disk_size, our_disk_sectors
 
 %macro DISK 4                   ; name, label, function, message
 CODE %1, %2                     ; address bytes sector --
@@ -85,8 +85,29 @@ CODE %1, %2                     ; address bytes sector --
     FAIL %4
 END_CODE
 %endmacro
-DISK "disk-read", disk_read, disk_read, "cannot read from the disk"
-DISK "disk-write", disk_write, disk_write, "cannot write to the disk"
+DISK "disk-read", our_disk_read_word, our_disk_read, "cannot read from the disk"
+DISK "disk-write", our_disk_write_word, our_disk_write, "cannot write to the disk"
+
+; All disks, by their number. These can only be read.
+RESULT "drives", drives, disk_count
+CODE "drive-size", drive_size   ; drive -- sectors
+    mov rdi, [rbp]
+    ccall disk_sectors
+    mov [rbp], rax
+    ret
+END_CODE
+CODE "drive-read", drive_read   ; address bytes sector drive --
+    dpop rcx
+    dpop rdx
+    dpop rsi
+    dpop rdi
+    ccall disk_read
+    test al, al
+    jz .failed
+    ret
+.failed:
+    FAIL "cannot read from that disk"
+END_CODE
 
 CODE "checksum", checksum       ; text length -- n, the FNV-1a hash
     dpop rcx

@@ -1,0 +1,68 @@
+\ Saving programs in files, and loading them. PROGRAM-TEXT holds the lines entered so far
+\ that define something.
+
+create current-file max-path 1+ allot    \ what the program was saved as
+0 current-file c!
+-1 value current-stamp                   \ FILE-STAMP of that
+0 value saved-length                     \ how much of the program is in files
+
+: current! ( name length -- )
+  2dup current-file place-text file-stamp to current-stamp ;
+: current? ( name length -- flag ) current-file count text= ;
+
+: program ( -- ) cr program-text type ;
+\ A new program starts in the outermost wordlist, as it will when it is loaded.
+\ Going there is no reason to have the line NEW in the program.
+: new ( -- )
+  definition-changes @ forth definition-changes !
+  clear-program 0 current-file c! 0 to saved-length ;
+: program-changed? ( -- flag ) program-text nip saved-length <> ;
+
+\ Without a name, saves to the same file as before.
+: save ( "name" -- )
+  alone file-name dup 0= if 2drop current-file count then
+  check-name check-writable
+  program-text nip 0= abort" there is no program to save"
+  2dup file-stamp dup -1 <> if
+    >r 2dup current? 0=
+    abort" that file exists already; load or delete it first"
+    r@ current-stamp <>
+    abort" that file was changed elsewhere; use another name"
+    r>
+  then drop
+  2dup program-text 2swap write-file
+  program-text nip to saved-length
+  current! ." saved " program-text nip . ." bytes" ;
+
+: delete ( "name" -- )
+  file-name 2dup delete-file  current? if 0 current-file c! then ;
+
+\ Files may load other files. Only the outermost becomes part of the program,
+\ because it contains the commands that load the others.
+: load-file ( name length -- )
+  read-file 2dup >r >r
+  loading @ >r true loading !
+  ['] evaluate catch
+  r> loading !  r> r>                         \ code text length
+  2 pick 0= loading @ 0= and if 2dup add-to-program then
+  free-file throw ;
+
+false value all-saved                    \ before loading
+: load ( "name" -- )
+  file-name check-name
+  this-task first-task <> if load-file exit then   \ not a part of the program
+  2dup current!
+  program-changed? 0= to all-saved
+  ['] load-file catch ?dup if 0 current-file c! throw then
+  all-saved if program-text nip to saved-length then ;
+
+\ Runs the file called "startup", if there is one, when the system starts.
+: run-startup ( -- )
+  disk-size 0= if exit then
+  s" startup" file-exists? 0= if exit then
+  true loading ! s" startup" ['] load-file catch false loading !
+  if 2drop ." The file startup did not finish." cr then ;
+
+public write-file file-exists? read-file free-file delete-file copy-file each-file
+public file-name files folder disks view copy
+public program new save delete load run-startup
