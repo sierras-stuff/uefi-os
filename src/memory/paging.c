@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <string.h>
 
 #include "boot/efi.h"
 #include "cpu/cpu.h"
@@ -11,21 +12,29 @@
 /* Page table entry bits */
 #define PRESENT      (1ul << 0)
 #define WRITABLE     (1ul << 1)
+#define USER         (1ul << 2)     /* User mode may use it. */
 #define UNCACHED     (1ul << 4)
 #define LARGE        (1ul << 7)     /* 2 MiB page, in a level 2 entry */
+/* The CPU ignores these two. */
+#define OWNED        (1ul << 9)     /* The memory is freed with the space. */
+#define GIVEN        (1ul << 10)    /* The program has asked for it. */
 #define NO_EXECUTE   (1ul << 63)
 #define ADDRESS_MASK 0x000ffffffffff000ul
 
 #define CR0_WRITE_PROTECT (1ul << 16)
 #define CR4_GLOBAL_PAGES  (1ul << 7)
 #define CR4_FIVE_LEVELS   (1ul << 12)
+/* These would keep the kernel away from pages of user mode. The code of the kernel is
+ * on such pages, as programs run words in it. */
+#define CR4_SMEP          (1ul << 20)
+#define CR4_SMAP          (1ul << 21)
 #define MSR_EFER          0xc0000080
 #define EFER_NO_EXECUTE   (1u << 11)
 
 /* linker.ld and entry.asm. All of these are page aligned. */
 #define IMAGE_SYMBOL extern __attribute__((visibility("hidden"))) uint8_t
 IMAGE_SYMBOL image_base[], text_start[], rodata_start[], data_start[];
-IMAGE_SYMBOL stack_guard[];
+IMAGE_SYMBOL stack_guard[], stack_top[], cpu_data_start[], cpu_data_end[], rela_start[];
 
 static uint64_t *root;
 static int levels;
@@ -76,7 +85,8 @@ static uint64_t *descend(uint64_t *entry)
         for (uint64_t i = 0; i < 512; i++)
             table[i] = (*entry & ~LARGE) + i * PAGE_SIZE;
 
-    *entry = (uint64_t)table | PRESENT | WRITABLE;
+    /* What counts is the entry for the page. The kernel sets USER in none of its own. */
+    *entry = (uint64_t)table | PRESENT | WRITABLE | USER;
     return table;
 }
 
@@ -168,7 +178,8 @@ void paging_init(const struct boot_info *info)
     /* Without this, the kernel itself could write to read-only pages. */
     __asm__ volatile("mov %0, %%cr0" : : "r"(cr0 | CR0_WRITE_PROTECT));
     /* Global pages would survive the switch, so drop any the firmware made. */
-    __asm__ volatile("mov %0, %%cr4" : : "r"(cr4 & ~CR4_GLOBAL_PAGES));
+    __asm__ volatile("mov %0, %%cr4" : : 
+                     "r"(cr4 & ~(CR4_GLOBAL_PAGES | CR4_SMEP | CR4_SMAP)));
     load_root();
 }
 
@@ -191,4 +202,186 @@ void unmap_page(void *page)
 {
     map((uint64_t)page, (uint64_t)page + PAGE_SIZE, 0);
     load_root();
+}
+
+/* ---- Address spaces for user mode */
+
+static uint64_t flags_for(enum space_use use)
+{
+    switch (use) {
+    case SPACE_KERNEL:    return PRESENT | WRITABLE | NO_EXECUTE;
+    case SPACE_CODE:      return PRESENT | USER;
+    case SPACE_READ_ONLY: return PRESENT | USER | NO_EXECUTE;
+    case SPACE_OWN:       return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED;
+    case SPACE_GUARD:     return PRESENT | NO_EXECUTE | OWNED;
+    case SPACE_GIVEN:     return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED | GIVEN;
+    }
+    return 0;
+}
+
+void space_map(uint64_t *space, const void *address, const void *memory,
+               uint64_t count, enum space_use use)
+{
+    for (uint64_t i = 0; i < count; i++) {
+        uint64_t at = (uint64_t)address + i * PAGE_SIZE;
+        uint64_t *table = space;
+
+        for (int level = levels; level > 1; level--)
+            table = descend(entry_for(table, at, level));
+        *entry_for(table, at, 1) = ((uint64_t)memory + i * PAGE_SIZE) | flags_for(use);
+    }
+}
+
+/* Returns the entry for a page, or NULL if there is no table for it. */
+static uint64_t *page_entry(uint64_t *space, uint64_t address)
+{
+    uint64_t *table = space;
+
+    /* The CPU does not accept others. These have no entry of their own, so they would
+     * look like some other address. */
+    if (address >> (12 + 9 * levels - 1))
+        return NULL;
+    for (int level = levels; level > 1; level--) {
+        uint64_t entry = *entry_for(table, address, level);
+        if (!(entry & PRESENT))
+            return NULL;
+        table = (uint64_t *)(entry & ADDRESS_MASK);
+    }
+    return entry_for(table, address, 1);
+}
+
+static uint64_t entry_or_none(uint64_t *space, uint64_t address)
+{
+    const uint64_t *entry = page_entry(space, address);
+    return entry ? *entry : 0;
+}
+
+bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
+                bool to_space)
+{
+    uint64_t needed = PRESENT | USER | (to_space ? WRITABLE : 0);
+    uint8_t *ours = memory;
+
+    if (address + length < address)
+        return false;
+    while (length) {
+        uint64_t entry = entry_or_none(space, address);
+        uint64_t offset = address % PAGE_SIZE, part = PAGE_SIZE - offset;
+
+        if ((entry & needed) != needed)
+            return false;
+        if (part > length)
+            part = length;
+        uint8_t *theirs = (uint8_t *)(entry & ADDRESS_MASK) + offset;
+        memcpy(to_space ? theirs : ours, to_space ? ours : theirs, part);
+        address += part;
+        ours += part;
+        length -= part;
+    }
+    return true;
+}
+
+/* A page of the kernel can later be at an address that has a copy in the space. */
+static bool is_unused(uint64_t *space, const uint8_t *pages, uint64_t count)
+{
+    for (uint64_t i = 0; i < count; i++)
+        if (entry_or_none(space, (uint64_t)pages + i * PAGE_SIZE) & PRESENT)
+            return false;
+    return true;
+}
+
+void *space_pages(uint64_t *space, uint64_t count, enum space_use use)
+{
+    uint8_t *unsuitable[8];
+    int tries = 0;
+    uint8_t *pages;
+
+    while ((pages = pages_alloc(count)) && !is_unused(space, pages, count)) {
+        unsuitable[tries++] = pages;
+        pages = NULL;
+        if (tries == 8)
+            break;
+    }
+    while (tries)
+        pages_free(unsuitable[--tries], count);
+    if (!pages)
+        return NULL;
+    /* What was there before is none of the program's business. */
+    memset(pages, 0, count * PAGE_SIZE);
+    space_map(space, pages, pages, count, use);
+    return pages;
+}
+
+bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count)
+{
+    if (address % PAGE_SIZE || !count)
+        return false;
+    for (uint64_t i = 0; i < count; i++)
+        if (!(entry_or_none(space, address + i * PAGE_SIZE) & GIVEN))
+            return false;
+    for (uint64_t i = 0; i < count; i++)
+        *page_entry(space, address + i * PAGE_SIZE) = 0;
+    pages_free((void *)address, count);
+    return true;
+}
+
+/* Every page belongs to the image or was copied from it, except for what the CPU needs,
+ * which stays the same but is out of reach. */
+static void map_image(uint64_t *space)
+{
+    space_map(space, text_start, text_start, (rodata_start - text_start) / PAGE_SIZE,
+              SPACE_CODE);
+    space_map(space, rodata_start, rodata_start, (data_start - rodata_start) / PAGE_SIZE,
+              SPACE_READ_ONLY);
+    space_map(space, cpu_data_start, cpu_data_start,
+              (cpu_data_end - cpu_data_start) / PAGE_SIZE, SPACE_KERNEL);
+}
+
+bool space_copy_pages(uint64_t *space, const void *address, uint64_t count)
+{
+    const uint8_t *from = address;
+
+    for (uint64_t i = 0; i < count; i++, from += PAGE_SIZE) {
+        void *copy = pages_alloc(1);
+        if (!copy)
+            return false;
+        memcpy(copy, from, PAGE_SIZE);
+        space_map(space, from, copy, 1, SPACE_OWN);
+    }
+    return true;
+}
+
+uint64_t *space_new(void)
+{
+    uint64_t *space = new_table();
+
+    map_image(space);
+    /* The stack of the kernel is left out. */
+    if (!space_copy_pages(space, cpu_data_end,
+                          (stack_guard - cpu_data_end) / PAGE_SIZE) ||
+        !space_copy_pages(space, stack_top, (rela_start - stack_top) / PAGE_SIZE)) {
+        space_free(space);
+        return NULL;
+    }
+    return space;
+}
+
+static void free_table(uint64_t *table, int level)
+{
+    for (int i = 0; i < 512; i++) {
+        void *below = (void *)(table[i] & ADDRESS_MASK);
+
+        if (!(table[i] & PRESENT))
+            continue;
+        if (level > 1)
+            free_table(below, level - 1);
+        else if (table[i] & OWNED)
+            pages_free(below, 1);
+    }
+    pages_free(table, 1);
+}
+
+void space_free(uint64_t *space)
+{
+    free_table(space, levels);
 }

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User mode - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>User mode</h1>
+<p class="lead">How words can run without being able to disturb the rest of the system.</p>
+
+<h2>What it is for</h2>
+<p>The processor has two modes that matter here. In kernel mode, code may do everything. In user mode, it can only use the memory that
+the page tables allow for it, and none of the instructions that control the computer. Commands at the prompt run in kernel mode, so that Forth
+can reach everything. A <strong>process</strong> is for words that do not need that:</p>
+<pre>
+: broken 0 $100000 ! ;
+safely broken              error: cannot access address $100000
+</pre>
+<p>In kernel mode, this would have changed memory that may belong to anything. <a href="words.html#safely"><code>safely</code></a> makes a process, runs one word in it and
+ends it. A process can also stay, and then keeps its variables:</p>
+<pre>
+variable apples
+: more ( n -- total ) apples +!  apples @ ;
+process constant shop
+5 1 1 ' more shop in-process .       prints 5: more takes one number and returns one
+5 1 1 ' more shop in-process .       prints 10
+apples @ .                           prints 0, as this is another copy
+shop end-process
+</pre>
+
+<h2>A copy of everything</h2>
+<p>A process has page tables of its own, which <a href="source/src/memory/paging.c.html#space_new"><code>space_new</code></a> makes. They have</p>
+<table>
+<tr><th>What</th><th>In the process</th></tr>
+<tr><td>Code and constants of the kernel, and words written with <code>code</code></td><td>The same memory. It can be read and run, but not changed</td></tr>
+<tr><td>Variables of the kernel, and all wordlists</td><td>A copy at the same addresses, as they were when the process was made. The process can change it</td></tr>
+<tr><td>Stacks, and memory from <code>pages</code></td><td>Its own</td></tr>
+<tr><td>What the processor needs during an interrupt</td><td>The same memory, but only the kernel can use it</td></tr>
+<tr><td>Everything else, such as devices and other memory from <code>pages</code></td><td>Not there</td></tr>
+</table>
+<p>As all addresses stay the same, words work in a process without being compiled for it: definitions, variables, <code>catch</code>, even
+<code>evaluate</code>. It also means that a process does not see what changes outside later. Words that are defined after it was made are
+unknown there. A copy takes about a megabyte and much less than a millisecond.</p>
+<p>The kernel never follows an address that a process gives it. <a href="source/src/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
+copies only what the process could have read or written itself.</p>
+
+<h2>Going there and back</h2>
+<ol>
+<li><a href="source/src/forth/process.c.html#w_run_process"><code>w_run_process</code></a> puts the numbers for the word on the stack of the process, and <a href="source/src/cpu/cpu.c.html#cpu_run_user_mode"><code>cpu_run_user_mode</code></a> goes to user mode
+with <code>iretq</code>, the instruction that ends an interrupt.</li>
+<li>Only an interrupt or an exception leads back. <a href="source/src/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> then switches to the page tables of the kernel. For the timer and
+devices, <a href="source/src/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a> does its work, and the process goes on.</li>
+<li>In all other cases, <a href="source/src/cpu/cpu.c.html#leave"><code>leave</code></a> makes the interrupt return to where the kernel went to user mode, so <code>cpu_run_user_mode</code>
+is like a function that returns with the reason. The loop in <a href="source/src/forth/process.c.html#run"><code>run</code></a> looks at that.</li>
+</ol>
+<ul>
+<li><strong>An exception</strong> goes back to the process, which reports it with the same code as the kernel (<a href="source/src/forth/process.c.html#report_exception"><code>report_exception</code></a>). There, <code>catch</code> works
+as usual. If the process causes another one before it could report the first, it has destroyed its own copy, and the kernel gives up.</li>
+<li><strong>Ctrl-C</strong> can stop a process anywhere, also in a loop in machine code.</li>
+<li><strong>A call</strong> (<code>int 48</code>) asks for a service, or says that the word has ended.</li>
+</ul>
+<p>A process is not a <a href="forth.html#tasks">task</a>. It runs only while a task waits for a word in it, and no other task gets a turn until then.</p>
+
+<h2 id="services">Services</h2>
+<p>Some words need the kernel: printing, files, the screen. The table in <a href="source/src/forth/system/processes.fs.html"><code>src/forth/system/processes.fs</code></a> says for each of them how many numbers it takes and returns, and which
+word the kernel runs for it:</p>
+<pre>
+0 1 service uptime
+: type-borrowed ( address length -- ) borrow type ;
+2 0 ' type-borrowed service-by type
+</pre>
+<p>In the copy that a process gets, <a href="source/src/forth/system/processes.fs.html#process"><code>process</code></a> replaces the code of these words with <a href="source/src/forth/words/processes.asm.html#runs-in-kernel"><code>runs-in-kernel</code></a>, which calls the
+kernel. So a definition that uses <code>type</code> does not have to know where it runs. <a href="source/src/forth/system/processes.fs.html#handle-call"><code>handle-call</code></a> finds the word in the table, takes the numbers from the stack of the process
+and runs the word. An error there is thrown in the process.</p>
+<p>An address must not be used as it is. <a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process and <a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a> gives it one. <code>service</code>, without <code>-by</code>,
+is only for words that take no addresses.</p>
+<p>A word that needs the kernel but is not in the table tries to do its work with the copy, and reaches a device or memory that is not there. That is an error, but does no harm.</p>
+
+<h2>What it does not do</h2>
+<ul>
+<li>It protects the system from mistakes. A process can use every service, so it can print and use up memory.</li>
+<li>Words cannot take addresses in one place and use them in the other, except for those of the dictionary, where both have a copy.</li>
+<li>The machine code of a word made with <code>code</code> runs in user mode, but if it calls a service directly instead of being called by a definition, that fails.</li>
+</ul>
+</main>
+</body>
+</html>

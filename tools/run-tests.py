@@ -21,7 +21,7 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining errors system assembler machine-code graphics
     widgets desktop menu files fat fat-write programs editor explorer see wordlists
-    forget tasks switching task-words network tcp web ctrl-c restart""".split()
+    forget tasks switching task-words processes network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
         "escape": "\33", "backspace": "\b"}
 

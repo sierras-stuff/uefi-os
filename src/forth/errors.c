@@ -1,4 +1,6 @@
 /* Errors: reporting them, and CATCH and THROW. */
+#include <string.h>
+
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "drivers/input.h"
@@ -33,6 +35,8 @@ _Noreturn void throw(cell code)
     cpu_set_fault_handler(on_fault);
 
     if (!task->catcher) {
+        if (user_mode)
+            leave_process(code);
         if (task == &main_task)
             restart_stack(restart);
         kprintf("the task has ended\n");
@@ -52,9 +56,8 @@ static void begin_error(void)
     kprintf("\n");
 }
 
-/* Reports "error: name message", or without a name if its length is 0. */
-static _Noreturn void report(const char *name, cell name_length,
-                             const char *message, cell length)
+static void print_error(const char *name, cell name_length, const char *message,
+                        cell length)
 {
     begin_error();
     kprintf("error: ");
@@ -64,6 +67,35 @@ static _Noreturn void report(const char *name, cell name_length,
     }
     print(message, length);
     kprintf("\n");
+}
+
+/* (REPORT) ( name length message length -- ) prints an error. */
+WORD(w_report)
+{
+    cell length = pop();
+    const char *message = (const char *)pop();
+    cell name_length = pop();
+
+    print_error((const char *)pop(), name_length, message, length);
+}
+
+/* Reports "error: name message", or without a name if its length is 0. */
+static _Noreturn void report(const char *name, cell name_length,
+                             const char *message, cell length)
+{
+    if (user_mode) {
+        /* The kernel has to print it, and THROW will forget what is on the stack. That
+         * may be full. */
+        task->error_place = task->source.text + task->source.position;
+        task->sp = task->stack_base;
+        push((cell)name);
+        push(name_length);
+        push((cell)message);
+        push(length);
+        execute(&word_w_report);
+    } else {
+        print_error(name, name_length, message, length);
+    }
     throw(THROW_ERROR);
 }
 
@@ -108,6 +140,21 @@ static bool in_page_at(uint64_t address, const cell *end)
     return address / PAGE_SIZE == (uint64_t)end / PAGE_SIZE;
 }
 
+static _Noreturn void fail_access(uint64_t address)
+{
+    static const char text[] = "cannot access address $";
+    char message[sizeof(text) + 16];
+    cell length = sizeof(text) - 1;
+    int digits = 1;
+
+    memcpy(message, text, length);
+    while (digits < 16 && address >> 4 * digits)
+        digits++;
+    while (digits--)
+        message[length++] = "0123456789abcdef"[address >> 4 * digits & 15];
+    report(NULL, 0, message, length);
+}
+
 /* Runs on a separate stack after an exception, or after Ctrl-C in machine
  * code. */
 _Noreturn void on_fault(const struct fault *fault)
@@ -122,9 +169,7 @@ _Noreturn void on_fault(const struct fault *fault)
             fail("return stack overflow");
         if (in_page_at(fault->address, task->return_base))
             fail("return stack underflow");
-        begin_error();
-        kprintf("error: cannot access address $%lx\n", fault->address);
-        throw(THROW_ERROR);
+        fail_access(fault->address);
     }
     fail(fault->name);
 }
@@ -205,7 +250,7 @@ WORD(w_throw)
     if (!code)
         return;
     /* Our own codes mean that the error was reported when it happened. */
-    if (!task->catcher && code != THROW_ERROR && code != THROW_INTERRUPTED) {
+    if (!task->catcher && !user_mode && code != THROW_ERROR && code != THROW_INTERRUPTED) {
         begin_error();
         kprintf("error: nothing caught %ld\n", (long)code);
     }

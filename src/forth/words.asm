@@ -28,6 +28,7 @@ default rel
 %include "src/forth/words/memory.asm"
 %include "src/forth/words/dictionary.asm"
 %include "src/forth/words/tasks.asm"
+%include "src/forth/words/processes.asm"
 %include "src/forth/words/compiling.asm"
 %include "src/forth/words/source.asm"
 %include "src/forth/words/output.asm"

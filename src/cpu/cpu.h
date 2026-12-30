@@ -12,6 +12,8 @@ struct interrupt_frame {
     uint64_t rip, cs, rflags, rsp, ss;
 };
 
+enum { RECOVERY_STACK_SIZE = 16 * 1024 };
+
 /* Installs our own segment and interrupt tables. */
 void cpu_init(void);
 
@@ -32,6 +34,8 @@ void switch_stack(uint64_t **old, uint64_t *new);
  * from other page faults. */
 void cpu_set_stack_guard(const void *page);
 
+const char *cpu_exception_name(uint64_t vector);
+
 struct fault {
     const char *name;
     bool is_page_fault;
@@ -50,12 +54,30 @@ void cpu_set_fault_handler(void (*handler)(const struct fault *));
 void cpu_set_stoppable_code(const void *start, uint64_t size,
                             const volatile bool *stop);
 
+/* What ended a stay in user mode */
+struct user_exit {
+    uint64_t vector;            /* An exception, VECTOR_CALL, or an interrupt */
+    uint64_t address;           /* For page faults */
+};
+
+/* Runs code in user mode, where the CPU refuses everything that could disturb the
+ * kernel. It starts with the registers in the frame, and with the page tables of
+ * space_new(). Returns when it calls the kernel, causes an exception, or has to stop
+ * for the condition of cpu_set_stoppable_code(). The frame then has its registers. */
+struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space);
+
+/* The stack on which fault handlers run. A process has one at the same address. */
+extern uint8_t recovery_stack[RECOVERY_STACK_SIZE];
+
 /* Interrupt vectors. The CPU reserves the first 32 for exceptions. */
 enum {
+    VECTOR_PROTECTION = 13,     /* also for what only the kernel may do */
+    VECTOR_PAGE_FAULT = 14,
     VECTOR_TIMER = 32,
     VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. */
     VECTOR_SPURIOUS = 47,
-    VECTOR_COUNT = 48,
+    VECTOR_CALL = 48,           /* User mode calls the kernel: int 48 */
+    VECTOR_COUNT = 49,
 };
 
 /* Handlers run with interrupts off. */

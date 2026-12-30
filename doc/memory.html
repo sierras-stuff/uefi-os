@@ -16,6 +16,7 @@
 <li><a href="boot.html">Booting</a></li>
 <li><a href="memory.html">Memory</a></li>
 <li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
@@ -67,6 +68,7 @@ different permissions.</p>
 <tr><td>Framebuffer and device registers, not cached</td><td>yes</td><td>yes</td><td></td></tr>
 <tr><td>Page 0, and the pages around stacks</td><td></td><td></td><td></td></tr>
 </table>
+<p>This is for the kernel. Each <a href="processes.html">process</a> has page tables of its own, with less in them.</p>
 <p>Everything else is not mapped, and touching it causes a page fault. Drivers call
 <a href="source/src/memory/paging.c.html#map_device"><code>map_device</code></a> to reach registers, <a href="source/src/memory/paging.c.html#set_executable"><code>set_executable</code></a> switches pages between code and
 data, and <a href="source/src/memory/paging.c.html#unmap_page"><code>unmap_page</code></a> makes the guard pages.</p>

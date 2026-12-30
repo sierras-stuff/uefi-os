@@ -6,7 +6,8 @@ extern kernel_main
 extern interrupt_dispatch
 
 ; Must match cpu.h.
-%define VECTOR_COUNT 48
+%define VECTOR_COUNT 49
+%define FRAME_CS 18 * 8            ; offset in struct interrupt_frame
 
 section .text
 
@@ -101,8 +102,21 @@ save_and_dispatch:
     push r14
     push r15
     cld
+    ; In user mode, other page tables are in use, which lack most of the kernel. These
+    ; stacks are in both.
+    test byte [rsp + FRAME_CS], 3
+    jz .dispatch
+    mov rax, [kernel_tables]
+    mov cr3, rax
+.dispatch:
     mov rdi, rsp
     call interrupt_dispatch
+restore_and_return:
+    test byte [rsp + FRAME_CS], 3
+    jz .restore
+    mov rax, [user_tables]
+    mov cr3, rax
+.restore:
     pop r15
     pop r14
     pop r13
@@ -120,6 +134,39 @@ save_and_dispatch:
     pop rax
     add rsp, 16             ; vector and error code
     iretq
+
+; void enter_user_mode(struct interrupt_frame *frame)
+; Goes on in user mode with the registers in the frame. Returns when interrupt_dispatch
+; makes its frame return to leave_user_mode. Interrupts have to be off.
+global enter_user_mode:function hidden
+enter_user_mode:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov [kernel_sp], rsp
+    mov rsp, rdi
+    jmp restore_and_return
+
+global leave_user_mode:function hidden
+leave_user_mode:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+
+section .bss.cpu nobits alloc noexec write align=8
+global kernel_tables:data hidden
+global user_tables:data hidden
+global kernel_sp:data hidden
+kernel_tables: resq 1
+user_tables: resq 1
+kernel_sp: resq 1
 
 section .data
 align 8

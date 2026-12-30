@@ -3,14 +3,21 @@
 #include "platform/apic.h"
 
 enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
+/* The 3 means user mode. */
+enum { USER_DATA_SELECTOR = 0x28 | 3, USER_CODE_SELECTOR = 0x30 | 3 };
 enum {
     VECTOR_NMI = 2,
     VECTOR_BREAKPOINT = 3,
     VECTOR_DOUBLE_FAULT = 8,
-    VECTOR_PAGE_FAULT = 14,
     VECTOR_MACHINE_CHECK = 18,
 };
 enum { FLAG_ALWAYS_SET = 1 << 1, FLAG_INTERRUPTS = 1 << 9 };
+/* The flags that programs may change: the results of arithmetic, and the direction */
+enum { USER_FLAGS = 0xcd5 };
+
+/* For data that the CPU needs while the page tables of user mode are in use */
+#define CPU_DATA __attribute__((section(".data.cpu")))
+#define CPU_BSS  __attribute__((section(".bss.cpu")))
 
 struct table_register {
     uint16_t limit;
@@ -43,6 +50,10 @@ extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
 void interrupt_dispatch(struct interrupt_frame *frame);
+void enter_user_mode(struct interrupt_frame *frame);
+void leave_user_mode(void);
+#define ENTRY_DATA extern __attribute__((visibility("hidden")))
+ENTRY_DATA uint64_t kernel_tables, user_tables, kernel_sp;
 
 static void (*handlers[VECTOR_COUNT])(void);
 static void (*fault_handler)(const struct fault *);
@@ -51,22 +62,26 @@ static struct {
     uint64_t start, size;
     const volatile bool *stop;
 } stoppable;
-static struct idt_entry idt[256];
-static struct tss tss;
+static CPU_BSS struct idt_entry idt[256];
+static CPU_BSS struct tss tss;
+static CPU_BSS struct interrupt_frame user_frame;
+static struct user_exit user_exit;
 
 /* Handlers do not run on the kernel stack, because that may be nearly full.
  * An exception can happen in an interrupt handler, and a serious problem in
  * either, so each of these has a stack of its own. */
 enum { STACK_SERIOUS = 1, STACK_EXCEPTION, STACK_INTERRUPT, STACK_COUNT };
-static uint8_t handler_stacks[STACK_COUNT - 1][16 * 1024]
+static CPU_BSS uint8_t handler_stacks[STACK_COUNT - 1][16 * 1024]
     __attribute__((aligned(16)));
-static uint8_t recovery_stack[16 * 1024] __attribute__((aligned(16)));
+uint8_t recovery_stack[RECOVERY_STACK_SIZE] __attribute__((aligned(16)));
 
-static uint64_t gdt[] = {
+static CPU_DATA uint64_t gdt[] = {
     0,
     0x00af9b000000ffff,     /* 64-bit kernel code */
     0x00cf93000000ffff,     /* kernel data */
     0, 0,                   /* TSS, filled in by gdt_init */
+    0x00cff3000000ffff,     /* data for user mode */
+    0x00affb000000ffff,     /* 64-bit code for user mode */
 };
 
 static void gdt_init(void)
@@ -104,7 +119,8 @@ static void idt_init(void)
             .offset_high = stub >> 32,
             .selector = CODE_SELECTOR,
             .ist = stack_for(i),
-            .type = 0x8e,   /* present, ring 0, interrupt gate */
+            /* An interrupt gate. Only one can be used by programs in user mode. */
+            .type = i == VECTOR_CALL ? 0xee : 0x8e,
         };
     }
 
@@ -161,7 +177,7 @@ void cpu_halt(void)
         __asm__ volatile("cli; hlt");
 }
 
-static const char *exception_name(uint64_t vector)
+const char *cpu_exception_name(uint64_t vector)
 {
     static const char *const names[] = {
         "divide error", "debug", "non-maskable interrupt", "breakpoint",
@@ -217,7 +233,7 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
         return false;
 
     fault.name = stack_overflow ? "kernel stack overflow"
-                                : exception_name(f->vector);
+                                : cpu_exception_name(f->vector);
     fault.is_page_fault = f->vector == VECTOR_PAGE_FAULT && !stack_overflow;
     fault.address = address;
 
@@ -225,14 +241,56 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
     return true;
 }
 
+struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space)
+{
+    struct user_exit result;
+
+    interrupts_off();
+    user_frame = *f;
+    user_frame.cs = USER_CODE_SELECTOR;
+    user_frame.ss = USER_DATA_SELECTOR;
+    user_frame.rflags = (f->rflags & USER_FLAGS) | FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
+    __asm__ volatile("mov %%cr3, %0" : "=r"(kernel_tables));
+    user_tables = (uint64_t)space;
+    enter_user_mode(&user_frame);
+    *f = user_frame;
+    result = user_exit;
+    interrupts_on();
+    return result;
+}
+
+/* Makes the interrupt return to where the kernel entered user mode. */
+static void leave(struct interrupt_frame *f, uint64_t address)
+{
+    user_frame = *f;
+    user_exit = (struct user_exit){ f->vector, address };
+    f->rip = (uint64_t)leave_user_mode;
+    f->cs = CODE_SELECTOR;
+    f->ss = DATA_SELECTOR;
+    f->rsp = kernel_sp;
+    f->rflags = FLAG_ALWAYS_SET;
+}
+
+static bool from_user_mode(const struct interrupt_frame *f)
+{
+    return f->cs & 3;
+}
+
 void interrupt_dispatch(struct interrupt_frame *f)
 {
+    if (f->vector == VECTOR_CALL) {
+        leave(f, 0);
+        return;
+    }
     if (f->vector >= VECTOR_TIMER) {
         if (handlers[f->vector])
             handlers[f->vector]();
         if (f->vector != VECTOR_SPURIOUS)
             apic_end_interrupt();
-        stop_code(f);
+        if (!from_user_mode(f))
+            stop_code(f);
+        else if (stoppable.stop && *stoppable.stop)
+            leave(f, 0);
         return;
     }
     if (f->vector == VECTOR_BREAKPOINT) {
@@ -242,12 +300,19 @@ void interrupt_dispatch(struct interrupt_frame *f)
 
     uint64_t address;       /* of the last page fault */
     __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    /* Whatever a program does wrong in user mode is no problem for the kernel. These
+     * two do not come from the program. */
+    if (from_user_mode(f) && f->vector != VECTOR_NMI &&
+        f->vector != VECTOR_MACHINE_CHECK) {
+        leave(f, address);
+        return;
+    }
     if (recover(f, address))
         return;
 
     console_show_report();
     kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
-            f->vector, exception_name(f->vector), f->error);
+            f->vector, cpu_exception_name(f->vector), f->error);
 
     if (f->vector == VECTOR_PAGE_FAULT)
         kprintf("faulting address %p\n", (void *)address);

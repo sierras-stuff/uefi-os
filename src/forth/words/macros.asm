@@ -66,7 +66,7 @@ section .text
 
 ; State of the interpreter, see internal.h
 EXTERN task, main_task, key_task, ui_task, display
-EXTERN in_desktop, program_length, program_finished, code_area
+EXTERN call_handler, in_desktop, program_length, program_finished, code_area
 
 ; Functions in the C files of this folder
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma

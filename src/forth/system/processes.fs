@@ -1,0 +1,135 @@
+\ Processes: words that run in user mode, where the processor does not let them disturb the
+\ rest of the system.
+\
+\ A process has a copy of the dictionary, as it was when the process was made. process.c does
+\ that, and switches to user mode. What this file adds is how a process reaches what it has no
+\ copy of. Some words, the services, are carried out by the kernel when a process uses them.
+\ The kernel must not trust it, so a service gets a text that has been copied from the process
+\ by a word that checks each address.
+
+ 64 offset: process-sp                   \ see struct process in process.c
+176 offset: process-mail
+
+\ The table of services
+
+ 0 offset: service-word
+ 8 offset: service-does                  \ the word that the kernel runs for it
+16 offset: service-in                    \ how many numbers that takes
+24 offset: service-out                   \ and how many it returns
+32 constant service-size
+64 constant max-services
+create services max-services service-size * allot
+0 value service-count
+: nth-service ( n -- service ) service-size * services + ;
+
+: add-service ( in out xt word -- )
+  alone service-count max-services = abort" there are too many services"
+  service-count nth-service  tuck service-word !  tuck service-does !
+  tuck service-out !  service-in !  1 +to service-count ;
+\ The kernel runs the word itself. That is only right for one that takes no addresses.
+: service ( in out "name" -- ) ' dup add-service ;
+\ It runs another one, which gets the same numbers.
+: service-by ( in out xt "name" -- ) ' add-service ;
+
+: find-service ( word -- service )
+  service-count 0 ?do
+    dup i nth-service service-word @ = if drop i nth-service unloop exit then
+  loop true abort" a process has called something that is no service" ;
+
+\ Moving numbers between its stack and ours. Both have the last one at the lowest address.
+
+0 value caller                           \ the process that a service works for
+16 cells buffer: numbers
+: take-numbers ( n -- i*x )
+  dup >r  caller process-sp @  numbers  rot cells caller copy-from-process
+  r@ cells caller process-sp +!
+  r> begin dup while 1- dup cells numbers + @ swap repeat drop ;
+: give-numbers ( j*x n -- )
+  dup >r  0 ?do i cells numbers + ! loop
+  r@ cells negate caller process-sp +!
+  numbers  caller process-sp @  r> cells  caller copy-to-process ;
+
+\ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy
+\ of ours, as READ-FILE does: the process has to free it.
+
+8 constant max-borrowed
+create borrowed max-borrowed 2 * cells allot
+0 value borrowed-count
+$4000000 constant max-borrow
+: text-pages ( length -- n ) 4095 + 4096 / 1 max ;
+: borrow ( address length -- text length )
+  dup 0 max-borrow within 0= abort" that text is too long for a service"
+  borrowed-count max-borrowed = abort" that is too much for a service"
+  dup text-pages dup pages dup 0= abort" there is not enough memory"
+  dup borrowed-count 2 * cells borrowed + !
+  swap borrowed-count 2 * 1+ cells borrowed + !  1 +to borrowed-count
+  swap 2dup >r >r  caller copy-from-process  r> r> ;
+: return-borrowed ( n -- ) \ all but the first n
+  begin borrowed-count over > while
+    -1 +to borrowed-count
+    borrowed-count 2 * cells borrowed + dup @ swap cell+ @ free-pages
+  repeat drop ;
+
+: to-process ( text length address process -- address length )
+  rot >r >r  tuck r> r@ swap copy-to-process  r> ;
+: lend ( text length -- address length )
+  dup text-pages caller process-pages dup 0= abort" there is not enough memory"
+  caller to-process ;
+
+\ The kernel can leave a short text for a process on a page of its own. The two halves are for
+\ what a word is started with, and for what a service returns. Each keeps only the last text.
+2048 constant mail-size
+: check-mail ( length -- length ) dup mail-size > abort" that text is too long" ;
+: mail ( text length process -- address length )
+  swap check-mail swap  dup process-mail @ swap to-process ;
+: answer ( text length -- address length )
+  check-mail  caller process-mail @ mail-size + caller to-process ;
+
+\ Carrying out a service, which can itself run another process
+
+: carry-out ( word -- )
+  find-service >r  r@ service-in @ take-numbers
+  r@ service-does @ execute  r> service-out @ give-numbers ;
+: handle-call ( process word -- )
+  alone  caller >r  borrowed-count >r  swap to caller
+  ['] carry-out catch
+  r> return-borrowed  r> to caller  throw ;
+' handle-call call-handler !
+
+\ Making and using a process
+
+create service-code runs-in-kernel ,
+: process ( -- process )
+  alone new-process
+  service-count 0 ?do
+    service-code  i nth-service service-word @ >code  8  3 pick copy-to-process
+  loop ;
+
+\ Runs a word there that takes and returns the given numbers of numbers. What it throws is
+\ thrown here. Until it ends, no other task gets a turn.
+: in-process ( i*x in out xt process -- j*x ) alone run-process ;
+
+\ Copies a text that the process has, into memory that FREE-FILE gives back
+: from-process ( address length process -- text length )
+  alone caller >r to caller
+  ['] borrow catch  r> to caller  throw
+  -1 +to borrowed-count ;                \ keep it
+
+: type-borrowed ( address length -- ) borrow type ;
+2 0 ' type-borrowed service-by type
+1 0 service emit
+0 0 service cr
+0 1 service uptime
+: caller-pages ( n -- address | 0 ) caller process-pages ;
+1 1 ' caller-pages service-by pages
+: free-caller-pages ( address n -- ) caller free-process-pages ;
+2 0 ' free-caller-pages service-by free-pages
+: report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
+4 0 ' report-borrowed service-by (report)
+
+\ Runs a word that nobody trusts. It cannot change anything outside, only print.
+: safely ( "name" -- )
+  ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
+
+public process in-process safely service service-by borrow lend answer mail
+public from-process

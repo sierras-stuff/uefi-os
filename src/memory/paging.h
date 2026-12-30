@@ -23,4 +23,39 @@ void set_executable(void *pages, uint64_t count, bool executable);
 /* Makes a page fault when touched. */
 void unmap_page(void *page);
 
+/* ---- Address spaces for user mode
+ *
+ * Each is a set of page tables of its own. It has the code of the kernel, which can be
+ * run and read, and a copy of its variables at the same addresses, as they are now.
+ * Nothing done there changes memory of the kernel. */
+
+enum space_use {
+    SPACE_KERNEL,               /* Only for the kernel, during an interrupt */
+    SPACE_CODE,
+    SPACE_READ_ONLY,
+    SPACE_OWN,                  /* Writable, and freed with the space */
+    SPACE_GUARD,                /* Touching it causes a fault. Freed as well */
+    SPACE_GIVEN,                /* The same, but the program can give it back earlier. */
+};
+
+/* Returns NULL if there is not enough memory. */
+uint64_t *space_new(void);
+void space_free(uint64_t *space);
+
+void space_map(uint64_t *space, const void *address, const void *memory,
+               uint64_t count, enum space_use use);
+
+/* Adds copies of pages, at the same addresses. */
+bool space_copy_pages(uint64_t *space, const void *address, uint64_t count);
+
+/* Allocates empty pages for a space, which are at the same address for the kernel. */
+void *space_pages(uint64_t *space, uint64_t count, enum space_use use);
+/* Only for SPACE_GIVEN. False if these are not such pages. */
+bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count);
+
+/* Copies between memory of the kernel and a space. False if the program itself could
+ * not have done that. */
+bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
+                bool to_space);
+
 #endif

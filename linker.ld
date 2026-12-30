@@ -14,6 +14,12 @@ SECTIONS
     /* .bss lives inside .data so that the PE file always reserves it. */
     .data   : ALIGN(4096) {
         data_start = .;
+        /* What the CPU needs at an interrupt, also when it comes in user mode. Programs
+         * there get copies of all other data, so this has pages of its own. */
+        cpu_data_start = .;
+        *(.data.cpu) *(.bss.cpu)
+        . = ALIGN(4096);
+        cpu_data_end = .;
         *(.data .data.*)
         *(.got .got.*)
         *(.bss .bss.*) *(COMMON)

@@ -84,7 +84,8 @@ void execute(struct word *w);
 bool same_text(const char *a, cell length_a, const char *b, cell length_b);
 extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
-extern struct word word_exit, word_literal_run, word_string_run;
+extern struct word word_exit, word_literal_run, word_string_run, word_w_report,
+                   word_leave_process, word_w_go_on;
 extern struct word *const last_built_in;
 
 /* ---- The state of the interpreter, and forth.c */
@@ -207,6 +208,10 @@ _Noreturn void throw(cell code);
 _Noreturn void fail(const char *message);
 _Noreturn void fail_name(const char *name, cell length, const char *message);
 
+/* The words CATCH and THROW */
+void w_catch(void);
+void w_throw(void);
+
 /* Stops this task if Ctrl-C was typed for it, unless that has to wait. */
 void check_interrupted(void);
 
@@ -237,6 +242,7 @@ void wait_for_code(void);
 /* ---- code.c */
 
 void code_init(void);
+enum { CODE_AREA_PAGES = 256 };             /* CODE_AREA_SIZE in macros.asm */
 extern uint8_t *code_area;                  /* All machine code of the user is here. */
 
 /* Gives back the blocks for machine code that have no word of the list. */
@@ -279,6 +285,14 @@ extern bool turn_owed;
 
 /* Set while the running task has to stop because of Ctrl-C */
 extern volatile bool stop_running;
+
+/* ---- process.c */
+
+/* False in the kernel, and true in the copy of this that each process has */
+extern bool user_mode;
+
+/* Ends what a process does for the kernel. 0 means that all went well. */
+_Noreturn void leave_process(cell code);
 
 /* ---- text.c */
 

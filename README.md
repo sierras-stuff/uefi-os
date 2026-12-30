@@ -4,7 +4,7 @@ A small x86-64 operating system that boots through UEFI, written in C, assembly
 and Forth as a learning project.
 
 It takes over the machine from the firmware and starts a graphical desktop with a
-Forth system, which is both its command line and its programming language. It has
+Forth system, which is both its command line and its programming language. It can run words in user mode. It has
 a file system, an editor, a file explorer, a simple web page viewer, an assembler and a disassembler. It reads and writes FAT disks,
 shares the folder `shared/` with your computer, and can use a network: messages, connections and names.
 

@@ -10,6 +10,7 @@ include system/tasks.fs
 include system/keys.fs
 include system/program.fs
 include system/power.fs
+include system/processes.fs
 include system/forget.fs
 
 include net/card.fs

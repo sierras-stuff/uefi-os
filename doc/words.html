@@ -16,6 +16,7 @@
 <li><a href="boot.html">Booting</a></li>
 <li><a href="memory.html">Memory</a></li>
 <li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
@@ -43,6 +44,7 @@
 <li><a href="#defining-words-words">Defining words</a></li>
 <li><a href="#wordlists-words">Wordlists</a></li>
 <li><a href="#tasks-words">Tasks</a></li>
+<li><a href="#process-words">Processes</a></li>
 <li><a href="#control-structures-words">Control structures</a></li>
 <li><a href="#text-and-numbers-words">Text and numbers</a></li>
 <li><a href="#errors-words">Errors</a></li>
@@ -207,6 +209,26 @@
 <tr id="this-task"><td><a href="source/src/forth/words/tasks.asm.html#this-task"><code>this-task</code></a></td><td><code>-- task</code></td><td>The one that is running</td></tr>
 <tr id="first-task"><td><a href="source/src/forth/words/tasks.asm.html#first-task"><code>first-task</code></a></td><td><code>-- task</code></td><td>The one that runs what you enter</td></tr>
 <tr id="task-exists?"><td><a href="source/src/forth/system/tasks.fs.html#task-exists%3F"><code>task-exists?</code></a></td><td><code>task -- flag</code></td><td>Whether it has not ended yet</td></tr>
+</table>
+<h2 id="process-words">Processes</h2>
+<p><a href="processes.html">User mode</a> explains them.</p>
+<table class="words">
+<tr><th>Word</th><th>Stack</th><th></th></tr>
+<tr id="safely"><td><a href="source/src/forth/system/processes.fs.html#safely"><code>safely</code></a></td><td><code>"name" --</code></td><td>Run a word in a process that ends with it, so that it cannot disturb the system</td></tr>
+<tr id="process"><td><a href="source/src/forth/system/processes.fs.html#process"><code>process</code></a></td><td><code>-- process</code></td><td>Make a process, with a copy of all words and variables</td></tr>
+<tr id="in-process"><td><a href="source/src/forth/system/processes.fs.html#in-process"><code>in-process</code></a></td><td><code>i*x in out xt process -- j*x</code></td><td>Run a word there. It takes IN numbers and returns OUT. No other task gets a turn until it ends</td></tr>
+<tr id="end-process"><td><a href="source/src/forth/words/processes.asm.html#end-process"><code>end-process</code></a></td><td><code>process --</code></td><td>End it and free its memory</td></tr>
+<tr id="service"><td><a href="source/src/forth/system/processes.fs.html#service"><code>service</code></a></td><td><code>in out "name" --</code></td><td>For processes made from now on, the kernel runs this word when they use it. Only for words that take no addresses</td></tr>
+<tr id="service-by"><td><a href="source/src/forth/system/processes.fs.html#service-by"><code>service-by</code></a></td><td><code>in out xt "name" --</code></td><td>The same, but the kernel runs another word with the same numbers</td></tr>
+<tr id="borrow"><td><a href="source/src/forth/system/processes.fs.html#borrow"><code>borrow</code></a></td><td><code>address length -- text length</code></td><td>In a service: copy a text from the process. The copy is gone after the service</td></tr>
+<tr id="lend"><td><a href="source/src/forth/system/processes.fs.html#lend"><code>lend</code></a></td><td><code>text length -- address length</code></td><td>In a service: give the process a copy, in memory that it has to free with <code>free-file</code></td></tr>
+<tr id="answer"><td><a href="source/src/forth/system/processes.fs.html#answer"><code>answer</code></a></td><td><code>text length -- address length</code></td><td>In a service: the same for a short text, which stays until the next one</td></tr>
+<tr id="mail"><td><a href="source/src/forth/system/processes.fs.html#mail"><code>mail</code></a></td><td><code>text length process -- address length</code></td><td>Give a process a short text, before running a word that needs it</td></tr>
+<tr id="from-process"><td><a href="source/src/forth/system/processes.fs.html#from-process"><code>from-process</code></a></td><td><code>address length process -- text length</code></td><td>Copy a text that a process has. <code>free-file</code> frees the copy</td></tr>
+<tr id="copy-to-process"><td><a href="source/src/forth/words/processes.asm.html#copy-to-process"><code>copy-to-process</code></a></td><td><code>from to length process --</code></td><td>Copy memory. TO is an address of the process, which it must be able to change</td></tr>
+<tr id="copy-from-process"><td><a href="source/src/forth/words/processes.asm.html#copy-from-process"><code>copy-from-process</code></a></td><td><code>from to length process --</code></td><td>The other way round</td></tr>
+<tr id="process-pages"><td><a href="source/src/forth/words/processes.asm.html#process-pages"><code>process-pages</code></a></td><td><code>n process -- address | 0</code></td><td>Give a process empty pages of memory</td></tr>
+<tr id="free-process-pages"><td><a href="source/src/forth/words/processes.asm.html#free-process-pages"><code>free-process-pages</code></a></td><td><code>address n process --</code></td><td>Take them back</td></tr>
 </table>
 <h2 id="control-structures-words">Control structures</h2>
 <p>These work only inside a definition.</p>
@@ -475,6 +497,10 @@
 <tr id="0branch"><td><a href="source/src/forth/words/compiling.asm.html#0branch"><code>0branch</code></a></td><td><code>flag --</code></td><td>The same if the flag is 0</td></tr>
 <tr id="leaves"><td><a href="source/src/forth/words/tasks.asm.html#leaves"><code>leaves</code></a></td><td><code>-- address</code></td><td>A variable for the <code>leave</code>s of a loop. Each task has its own</td></tr>
 <tr id="loading"><td><a href="source/src/forth/words/tasks.asm.html#loading"><code>loading</code></a></td><td><code>-- address</code></td><td>A variable that is true while a file is loaded. Each task has its own</td></tr>
+<tr id="new-process"><td><a href="source/src/forth/words/processes.asm.html#new-process"><code>new-process</code></a></td><td><code>-- process</code></td><td>A process in which services do not work yet. <code>process</code> uses this</td></tr>
+<tr id="run-process"><td><a href="source/src/forth/words/processes.asm.html#run-process"><code>run-process</code></a></td><td><code>i*x in out xt process -- j*x</code></td><td><code>in-process</code> without <code>alone</code></td></tr>
+<tr id="call-handler"><td><a href="source/src/forth/words/processes.asm.html#call-handler"><code>call-handler</code></a></td><td><code>-- address</code></td><td>A variable: the word that carries out services. It gets the process and the word called</td></tr>
+<tr id="runs-in-kernel"><td><a href="source/src/forth/words/processes.asm.html#runs-in-kernel"><code>runs-in-kernel</code></a></td><td><code>-- address</code></td><td>The machine code that services have in a process</td></tr>
 <tr id="end-loop"><td><a href="source/src/forth/core.fs.html#end-loop"><code>end-loop</code></a></td><td><code>... --</code></td><td>Used by <code>loop</code> and <code>+loop</code></td></tr>
 <tr id="start-code"><td><a href="source/src/forth/words/compiling.asm.html#start-code"><code>start-code</code></a></td><td><code>xt "name" --</code></td><td>Start a word in machine code. The xt reads the source</td></tr>
 <tr id="finish-code"><td><a href="source/src/forth/words/compiling.asm.html#finish-code"><code>finish-code</code></a></td><td><code>address length --</code></td><td>End it with this code</td></tr>

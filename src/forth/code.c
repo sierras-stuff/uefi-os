@@ -13,7 +13,7 @@
 enum {
     CODE_BLOCKS = 16,
     CODE_BLOCK_PAGES = 16,
-    CODE_PAGES = CODE_BLOCKS * CODE_BLOCK_PAGES,    /* CODE_AREA_SIZE in macros.asm */
+    CODE_PAGES = CODE_AREA_PAGES,
     CODE_ALIGNMENT = 16,
     /* Where code begins in a block. FORGET looks for addresses at every byte of the
      * data. At the start of a block, they could be as round as $180000, which is
@@ -24,7 +24,7 @@ enum {
 static const uint8_t trap[] = { 0x0f, 0x0b };       /* ud2 */
 enum { CODE_EXTRA = sizeof(trap) + CODE_ALIGNMENT };
 
-_Static_assert(CODE_PAGES * PAGE_SIZE == 0x100000, "layout");
+_Static_assert(CODE_PAGES == CODE_BLOCKS * CODE_BLOCK_PAGES, "layout");
 
 uint8_t *code_area;
 static struct wordlist *block_owner[CODE_BLOCKS];

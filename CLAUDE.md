@@ -50,6 +50,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   offsets in `words/macros.asm`, `system/wordlists.fs` and `system/tasks.fs`.
 - New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
   faults, or for every pixel. Forth that must not stop halfway begins with `undisturbed`.
+- Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
+  kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
+  address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
+- What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
