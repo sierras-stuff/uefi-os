@@ -2,6 +2,7 @@
 #include "console.h"
 #include "cpu.h"
 #include "memory.h"
+#include "paging.h"
 
 /* A quick check that the page allocator works on this machine. */
 static void test_pages(void)
@@ -41,6 +42,8 @@ void kernel_main(const struct boot_info *info)
     __asm__ volatile("int3");   /* Shows that exceptions reach us and return. */
 
     memory_init(info);
+    paging_init(info);
+    memory_reclaim(info);
     test_pages();
     kprintf("memory: %lu pages free (%lu MiB)\n", pages_available(),
             pages_available() * PAGE_SIZE >> 20);

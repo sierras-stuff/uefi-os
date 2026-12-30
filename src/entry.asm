@@ -98,7 +98,12 @@ interrupt_stubs:
 %endrep
 
 section .bss
-alignb 16
+; paging.c unmaps the guard page, so that a stack overflow faults instead of
+; overwriting other data.
+alignb 4096
+global stack_guard:data hidden
+stack_guard:
+    resb 4096
     resb 64 * 1024
 stack_top:
 

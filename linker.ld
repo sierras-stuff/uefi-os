@@ -8,11 +8,12 @@ SECTIONS
     image_base = .;
     . = 0x1000;     /* Room for the PE headers. */
 
-    .text   : ALIGN(4096) { *(.text .text.*) }
-    .rodata : ALIGN(4096) { *(.rodata .rodata.*) }
+    .text   : ALIGN(4096) { text_start = .; *(.text .text.*) }
+    .rodata : ALIGN(4096) { rodata_start = .; *(.rodata .rodata.*) }
 
     /* .bss lives inside .data so that the PE file always reserves it. */
     .data   : ALIGN(4096) {
+        data_start = .;
         *(.data .data.*)
         *(.got .got.*)
         *(.bss .bss.*) *(COMMON)

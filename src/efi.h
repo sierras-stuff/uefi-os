@@ -41,6 +41,9 @@ enum efi_memory_type {
     EFI_RUNTIME_SERVICES_CODE,
     EFI_RUNTIME_SERVICES_DATA,
     EFI_CONVENTIONAL_MEMORY,
+    EFI_UNUSABLE_MEMORY,
+    EFI_ACPI_RECLAIM_MEMORY,
+    EFI_ACPI_NVS_MEMORY,
 };
 
 /* Step through a memory map by its reported descriptor size, not by

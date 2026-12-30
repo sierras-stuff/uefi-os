@@ -30,6 +30,7 @@ struct idt_entry {
 };
 
 /* entry.asm */
+extern const uint8_t stack_guard[4096];
 extern const uint64_t interrupt_stubs[32];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
@@ -118,11 +119,17 @@ void interrupt_dispatch(struct interrupt_frame *f)
 
     kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
             f->vector, exception_name(f->vector), f->error);
-    if (f->vector == VECTOR_PAGE_FAULT) {
-        uint64_t address;
-        __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+
+    uint64_t address;       /* of the last page fault */
+    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    if (f->vector == VECTOR_PAGE_FAULT)
         kprintf("faulting address %p\n", (void *)address);
-    }
+    /* The CPU cannot report a page fault without a stack to report it on, so
+     * running into the guard page becomes a double fault. */
+    if (f->vector == VECTOR_DOUBLE_FAULT &&
+        address - (uint64_t)stack_guard < sizeof(stack_guard))
+        kprintf("the kernel stack overflowed\n");
+
     kprintf("rip %016lx  rsp %016lx  flags %lx\n", f->rip, f->rsp, f->rflags);
     kprintf("rax %016lx  rbx %016lx\n", f->rax, f->rbx);
     kprintf("rcx %016lx  rdx %016lx\n", f->rcx, f->rdx);

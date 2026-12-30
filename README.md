@@ -32,7 +32,8 @@ The loader and the kernel are one EFI program.
 3. `enter_kernel` in `src/entry.asm` switches to our own stack and calls
    `kernel_main` in `src/kernel.c`.
 4. The kernel starts the console, installs its own segment and interrupt tables
-   (`src/cpu.c`), and sets up the page allocator (`src/memory.c`).
+   (`src/cpu.c`), sets up the page allocator (`src/memory.c`), and
+   switches to its own page tables (`src/paging.c`).
 
 GNU ld is not used to write EFI files directly. The build links a
 position-independent ELF file laid out by `linker.ld`, and `objcopy` converts
@@ -42,14 +43,20 @@ it. `build/kernel.elf` keeps the debug symbols.
 
 `pages_alloc` and `pages_free` hand out physical memory in 4 KiB pages, tracked
 by a bitmap with one bit per page. The bitmap is built from the firmware's
-memory map and covers only memory marked as free there, above the first MiB.
+memory map. The first MiB is never handed out.
+
+RAM and the framebuffer are mapped at their physical addresses, using 2 MiB
+pages where possible. Kernel code is read-only and nothing else is executable.
+Page 0 is unmapped to catch NULL pointers, and so is the page below the kernel
+stack to catch overflows.
+
+The firmware's own page tables are in memory it used while booting. Once ours
+are active, `memory_reclaim` gives that memory to the allocator.
 
 ## Current limits
 
-- The firmware's page tables are still in use. They live in "boot services"
-  memory, so that memory must not be reused until we have our own.
-- The kernel stack is 64 KiB with no guard page: overflowing it silently
-  overwrites other data.
+- Device memory other than the framebuffer is not mapped, so drivers will need
+  a way to map it.
 - Hardware interrupts stay off, so there is no timer or keyboard yet.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

@@ -11,6 +11,10 @@
  * functions below. */
 void memory_init(const struct boot_info *info);
 
+/* Adds the memory that the firmware used before it handed over the machine.
+ * Its page tables are in there, so call this after paging_init. */
+void memory_reclaim(const struct boot_info *info);
+
 /* Returns `count` physically contiguous pages, or NULL if there is no such
  * run. The contents are whatever was there before. */
 void *pages_alloc(uint64_t count);

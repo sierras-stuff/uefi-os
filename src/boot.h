@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+struct efi_memory_descriptor;    /* efi.h */
+
 struct framebuffer {
     volatile uint32_t *pixels;  /* NULL when there is no usable display. */
     uint32_t width, height;
@@ -17,6 +19,16 @@ struct boot_info {
     uint64_t memory_map_size;
     uint64_t descriptor_size;
 };
+
+/* Returns an entry of the memory map, or NULL past the end. */
+static inline const struct efi_memory_descriptor *
+memory_map_entry(const struct boot_info *info, uint64_t index)
+{
+    uint64_t offset = index * info->descriptor_size;
+
+    return offset < info->memory_map_size
+               ? (const void *)(info->memory_map + offset) : NULL;
+}
 
 _Noreturn void kernel_main(const struct boot_info *info);
 

@@ -1,8 +1,8 @@
 /* Physical page allocator: one bit per page, set when the page is in use or
  * is not memory we may touch.
  *
- * Physical addresses are used directly as pointers, because the firmware's
- * page tables map all memory at its physical address. */
+ * Physical addresses are used directly as pointers, because both the
+ * firmware's page tables and ours map memory at its physical address. */
 #include <stdbool.h>
 
 #include "console.h"
@@ -37,44 +37,45 @@ static void mark_free(uint64_t page, uint64_t count)
         bitmap[page / 64] &= ~(1ull << (page % 64));
 }
 
-/* Gets the range of pages that map entry `index` lets us use, which is empty
- * for most kinds of memory. Returns false past the end of the map. */
-static bool usable_range(const struct boot_info *info, uint64_t index,
-                         uint64_t *start, uint64_t *end)
+/* Gets the pages of a memory map entry, leaving out those below FIRST_PAGE. */
+static void page_range(const struct efi_memory_descriptor *d,
+                       uint64_t *start, uint64_t *end)
 {
-    uint64_t offset = index * info->descriptor_size;
-    if (offset >= info->memory_map_size)
-        return false;
-
-    const struct efi_memory_descriptor *d =
-        (const void *)(info->memory_map + offset);
-
     *start = d->physical_start / PAGE_SIZE;
     *end = *start + d->pages;
     if (*start < FIRST_PAGE)
         *start = FIRST_PAGE;
-    if (d->type != EFI_CONVENTIONAL_MEMORY || *end < *start)
+    if (*end < *start)
         *end = *start;
-    return true;
+}
+
+/* Used by the firmware until it hands over the machine. */
+static bool is_boot_services(uint32_t type)
+{
+    return type == EFI_BOOT_SERVICES_CODE || type == EFI_BOOT_SERVICES_DATA;
 }
 
 void memory_init(const struct boot_info *info)
 {
+    const struct efi_memory_descriptor *d;
     uint64_t start, end;
 
-    for (uint64_t i = 0; usable_range(info, i, &start, &end); i++)
-        if (end > start && end > page_count)
+    /* Cover the memory that memory_reclaim adds later, too. */
+    for (uint64_t i = 0; (d = memory_map_entry(info, i)); i++) {
+        page_range(d, &start, &end);
+        if ((d->type == EFI_CONVENTIONAL_MEMORY ||
+             is_boot_services(d->type)) && end > page_count)
             page_count = end;
+    }
 
-    /* The bitmap itself goes in the first range with enough room. */
+    /* The bitmap itself goes in the first free range with enough room. */
     uint64_t words = (page_count + 63) / 64;
     uint64_t bitmap_pages = (words * 8 + PAGE_SIZE - 1) / PAGE_SIZE;
 
-    for (uint64_t i = 0; usable_range(info, i, &start, &end); i++) {
-        if (end - start >= bitmap_pages && end > start) {
+    for (uint64_t i = 0; !bitmap && (d = memory_map_entry(info, i)); i++) {
+        page_range(d, &start, &end);
+        if (d->type == EFI_CONVENTIONAL_MEMORY && end - start >= bitmap_pages)
             bitmap = (uint64_t *)(start * PAGE_SIZE);
-            break;
-        }
     }
     if (!bitmap)
         panic("no room for the page bitmap");
@@ -82,9 +83,25 @@ void memory_init(const struct boot_info *info)
     /* Everything is off limits unless the map says otherwise. */
     for (uint64_t i = 0; i < words; i++)
         bitmap[i] = ~0ull;
-    for (uint64_t i = 0; usable_range(info, i, &start, &end); i++)
-        mark_free(start, end - start);
+    for (uint64_t i = 0; (d = memory_map_entry(info, i)); i++) {
+        page_range(d, &start, &end);
+        if (d->type == EFI_CONVENTIONAL_MEMORY)
+            mark_free(start, end - start);
+    }
     mark_used((uint64_t)bitmap / PAGE_SIZE, bitmap_pages);
+}
+
+void memory_reclaim(const struct boot_info *info)
+{
+    const struct efi_memory_descriptor *d;
+    uint64_t start, end;
+
+    for (uint64_t i = 0; (d = memory_map_entry(info, i)); i++) {
+        page_range(d, &start, &end);
+        if (is_boot_services(d->type))
+            mark_free(start, end - start);
+    }
+    search_start = 0;
 }
 
 void *pages_alloc(uint64_t count)
