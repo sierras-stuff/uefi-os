@@ -1,0 +1,137 @@
+#include "cpu.h"
+#include "console.h"
+
+enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
+enum { VECTOR_BREAKPOINT = 3, VECTOR_DOUBLE_FAULT = 8, VECTOR_PAGE_FAULT = 14 };
+
+struct table_register {
+    uint16_t limit;
+    uint64_t base;
+} __attribute__((packed));
+
+struct tss {
+    uint32_t reserved0;
+    uint64_t rsp[3];
+    uint64_t reserved1;
+    uint64_t ist[7];
+    uint64_t reserved2;
+    uint16_t reserved3;
+    uint16_t iomap_base;
+} __attribute__((packed));
+
+struct idt_entry {
+    uint16_t offset_low;
+    uint16_t selector;
+    uint8_t ist;
+    uint8_t type;
+    uint16_t offset_mid;
+    uint32_t offset_high;
+    uint32_t reserved;
+};
+
+/* entry.asm */
+extern const uint64_t interrupt_stubs[32];
+void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
+              uint16_t tss);
+void interrupt_dispatch(struct interrupt_frame *frame);
+
+static struct idt_entry idt[256];
+static struct tss tss;
+static uint8_t double_fault_stack[16 * 1024] __attribute__((aligned(16)));
+
+static uint64_t gdt[] = {
+    0,
+    0x00af9b000000ffff,     /* 64-bit kernel code */
+    0x00cf93000000ffff,     /* kernel data */
+    0, 0,                   /* TSS, filled in by gdt_init */
+};
+
+static void gdt_init(void)
+{
+    uint64_t base = (uint64_t)&tss;
+    uint64_t limit = sizeof(tss) - 1;
+
+    /* A double fault often means the stack is unusable, so its handler gets a
+     * separate one. Without it the CPU would reset. */
+    tss.ist[0] = (uint64_t)(double_fault_stack + sizeof(double_fault_stack));
+    tss.iomap_base = sizeof(tss);
+
+    gdt[3] = limit | (base & 0xffffff) << 16 | 0x89ull << 40 |
+             (base >> 24 & 0xff) << 56;
+    gdt[4] = base >> 32;
+
+    struct table_register gdtr = { sizeof(gdt) - 1, (uint64_t)gdt };
+    load_gdt(&gdtr, CODE_SELECTOR, DATA_SELECTOR, TSS_SELECTOR);
+}
+
+static void idt_init(void)
+{
+    for (int i = 0; i < 32; i++) {
+        uint64_t stub = interrupt_stubs[i];
+        idt[i] = (struct idt_entry){
+            .offset_low = stub,
+            .offset_mid = stub >> 16,
+            .offset_high = stub >> 32,
+            .selector = CODE_SELECTOR,
+            .ist = i == VECTOR_DOUBLE_FAULT ? 1 : 0,
+            .type = 0x8e,   /* present, ring 0, interrupt gate */
+        };
+    }
+
+    struct table_register idtr = { sizeof(idt) - 1, (uint64_t)idt };
+    __asm__ volatile("lidt %0" : : "m"(idtr));
+}
+
+void cpu_init(void)
+{
+    gdt_init();
+    idt_init();
+}
+
+void cpu_halt(void)
+{
+    for (;;)
+        __asm__ volatile("cli; hlt");
+}
+
+static const char *exception_name(uint64_t vector)
+{
+    static const char *const names[] = {
+        "divide error", "debug", "non-maskable interrupt", "breakpoint",
+        "overflow", "bound range exceeded", "invalid opcode",
+        "device not available", "double fault", "coprocessor overrun",
+        "invalid TSS", "segment not present", "stack fault",
+        "general protection fault", "page fault", "reserved",
+        "x87 floating point", "alignment check", "machine check",
+        "SIMD floating point",
+    };
+    return vector < sizeof(names) / sizeof(names[0]) ? names[vector]
+                                                     : "reserved";
+}
+
+void interrupt_dispatch(struct interrupt_frame *f)
+{
+    if (f->vector == VECTOR_BREAKPOINT) {
+        kprintf("breakpoint at %p\n", (void *)f->rip);
+        return;
+    }
+
+    kprintf("\n*** CPU exception %lu: %s (error code %lx)\n",
+            f->vector, exception_name(f->vector), f->error);
+    if (f->vector == VECTOR_PAGE_FAULT) {
+        uint64_t address;
+        __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+        kprintf("faulting address %p\n", (void *)address);
+    }
+    kprintf("rip %016lx  rsp %016lx  flags %lx\n", f->rip, f->rsp, f->rflags);
+    kprintf("rax %016lx  rbx %016lx\n", f->rax, f->rbx);
+    kprintf("rcx %016lx  rdx %016lx\n", f->rcx, f->rdx);
+    kprintf("rsi %016lx  rdi %016lx\n", f->rsi, f->rdi);
+    kprintf("rbp %016lx  r8  %016lx\n", f->rbp, f->r8);
+    kprintf("r9  %016lx  r10 %016lx\n", f->r9, f->r10);
+    kprintf("r11 %016lx  r12 %016lx\n", f->r11, f->r12);
+    kprintf("r13 %016lx  r14 %016lx\n", f->r13, f->r14);
+    kprintf("r15 %016lx\n", f->r15);
+    kprintf("System halted.\n");
+    cpu_halt();
+}

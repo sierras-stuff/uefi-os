@@ -1,0 +1,131 @@
+/* The small part of the UEFI specification that the boot code uses.
+ * Services we never call are declared as void * to keep the table layout. */
+#ifndef EFI_H
+#define EFI_H
+
+#include <stdint.h>
+#include <uchar.h>
+
+#define EFIAPI __attribute__((ms_abi))
+
+typedef uint64_t efi_status;
+typedef void *efi_handle;
+
+#define EFI_SUCCESS           0
+#define EFI_ERROR(n)          ((1ull << 63) | (n))
+#define EFI_INVALID_PARAMETER EFI_ERROR(2)
+
+struct efi_guid {
+    uint32_t a;
+    uint16_t b, c;
+    uint8_t d[8];
+};
+
+struct efi_table_header {
+    uint64_t signature;
+    uint32_t revision, header_size, crc32, reserved;
+};
+
+struct efi_text_output {
+    void *reset;
+    efi_status (EFIAPI *output_string)(struct efi_text_output *self,
+                                       const char16_t *string);
+};
+
+enum efi_memory_type {
+    EFI_RESERVED,
+    EFI_LOADER_CODE,
+    EFI_LOADER_DATA,
+    EFI_BOOT_SERVICES_CODE,
+    EFI_BOOT_SERVICES_DATA,
+    EFI_RUNTIME_SERVICES_CODE,
+    EFI_RUNTIME_SERVICES_DATA,
+    EFI_CONVENTIONAL_MEMORY,
+};
+
+/* Step through a memory map by its reported descriptor size, not by
+ * sizeof: firmware may use larger descriptors. */
+struct efi_memory_descriptor {
+    uint32_t type;
+    uint64_t physical_start;
+    uint64_t virtual_start;
+    uint64_t pages;
+    uint64_t attribute;
+};
+
+struct efi_boot_services {
+    struct efi_table_header header;
+    void *raise_tpl, *restore_tpl;
+    void *allocate_pages, *free_pages;
+    efi_status (EFIAPI *get_memory_map)(uint64_t *size, void *map,
+                                        uint64_t *key,
+                                        uint64_t *descriptor_size,
+                                        uint32_t *descriptor_version);
+    void *allocate_pool, *free_pool;
+    void *create_event, *set_timer, *wait_for_event;
+    void *signal_event, *close_event, *check_event;
+    void *install_protocol, *reinstall_protocol, *uninstall_protocol;
+    void *handle_protocol, *reserved, *register_protocol_notify;
+    void *locate_handle, *locate_device_path, *install_configuration_table;
+    void *load_image, *start_image, *exit, *unload_image;
+    efi_status (EFIAPI *exit_boot_services)(efi_handle image, uint64_t key);
+    void *get_next_monotonic_count, *stall, *set_watchdog_timer;
+    void *connect_controller, *disconnect_controller;
+    void *open_protocol, *close_protocol, *open_protocol_information;
+    void *protocols_per_handle, *locate_handle_buffer;
+    efi_status (EFIAPI *locate_protocol)(const struct efi_guid *protocol,
+                                         void *registration,
+                                         void **interface);
+};
+
+struct efi_system_table {
+    struct efi_table_header header;
+    char16_t *vendor;
+    uint32_t revision;
+    efi_handle console_in_handle;
+    void *console_in;
+    efi_handle console_out_handle;
+    struct efi_text_output *console_out;
+    efi_handle standard_error_handle;
+    struct efi_text_output *standard_error;
+    void *runtime_services;
+    struct efi_boot_services *boot_services;
+};
+
+/* Graphics Output Protocol */
+#define EFI_GOP_GUID \
+    { 0x9042a9de, 0x23dc, 0x4a38, \
+      { 0x96, 0xfb, 0x7a, 0xde, 0xd0, 0x80, 0x51, 0x6a } }
+
+enum efi_pixel_format {
+    EFI_PIXEL_RGBX,
+    EFI_PIXEL_BGRX,
+};
+
+struct efi_gop_mode_info {
+    uint32_t version;
+    uint32_t width, height;
+    uint32_t pixel_format;
+    uint32_t masks[4];
+    uint32_t pixels_per_scanline;
+};
+
+struct efi_gop {
+    void *query_mode, *set_mode, *blt;
+    struct {
+        uint32_t max_mode, mode;
+        struct efi_gop_mode_info *info;
+        uint64_t info_size;
+        uint64_t framebuffer_base;
+        uint64_t framebuffer_size;
+    } *mode;
+};
+
+_Static_assert(__builtin_offsetof(struct efi_boot_services,
+                                  exit_boot_services) == 232, "layout");
+_Static_assert(__builtin_offsetof(struct efi_boot_services,
+                                  locate_protocol) == 320, "layout");
+_Static_assert(__builtin_offsetof(struct efi_system_table,
+                                  boot_services) == 96, "layout");
+
+#endif

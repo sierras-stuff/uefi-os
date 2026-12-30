@@ -1,0 +1,199 @@
+#include <stdarg.h>
+#include <stdbool.h>
+
+#include "console.h"
+#include "cpu.h"
+#include "font.h"
+
+enum {
+    COM1 = 0x3f8,
+    SCALE = 2,
+    CELL = 8 * SCALE,       /* Glyphs are square. */
+    LINE_HEIGHT = CELL + 4,
+    MAX_COLUMNS = 240,      /* Enough for a 3840x2160 display. */
+    MAX_ROWS = 108,
+};
+
+#define FOREGROUND 0x00d8d8d8
+#define BACKGROUND 0x00181818
+
+static struct framebuffer fb;
+static uint32_t columns, rows, column, row;
+
+/* What is on screen. Scrolling compares against this instead of reading the
+ * framebuffer, which is very slow on real hardware. */
+static char cells[MAX_ROWS][MAX_COLUMNS];
+
+static void serial_init(void)
+{
+    outb(COM1 + 1, 0x00);   /* no interrupts */
+    outb(COM1 + 3, 0x80);   /* select the baud rate divisor */
+    outb(COM1 + 0, 1);      /* 115200 baud */
+    outb(COM1 + 1, 0);
+    outb(COM1 + 3, 0x03);   /* 8 data bits, no parity, 1 stop bit */
+    outb(COM1 + 2, 0xc7);   /* enable and clear the FIFOs */
+    outb(COM1 + 4, 0x03);   /* DTR and RTS */
+}
+
+static void serial_put(char c)
+{
+    /* Give up eventually rather than hang on a stuck port. */
+    for (int i = 0; i < 100000 && !(inb(COM1 + 5) & 0x20); i++)
+        ;
+    outb(COM1, c);
+}
+
+static void set_cell(uint32_t r, uint32_t c, char ch)
+{
+    if (cells[r][c] == ch)
+        return;
+    cells[r][c] = ch;
+
+    const uint8_t *glyph = font_glyph(ch);
+    for (uint32_t y = 0; y < CELL; y++) {
+        volatile uint32_t *line =
+            fb.pixels + (uint64_t)(r * LINE_HEIGHT + y) * fb.stride + c * CELL;
+        for (uint32_t x = 0; x < CELL; x++)
+            line[x] = glyph[y / SCALE] >> (x / SCALE) & 1 ? FOREGROUND
+                                                          : BACKGROUND;
+    }
+}
+
+static void newline(void)
+{
+    column = 0;
+    if (++row < rows)
+        return;
+    row = rows - 1;
+    for (uint32_t r = 0; r < rows; r++)
+        for (uint32_t c = 0; c < columns; c++)
+            set_cell(r, c, r + 1 < rows ? cells[r + 1][c] : ' ');
+}
+
+static void screen_put(char c)
+{
+    if (!rows || !columns)
+        return;
+    if (c == '\n') {
+        newline();
+        return;
+    }
+    if (column == columns)
+        newline();
+    set_cell(row, column++, c);
+}
+
+static void put(char c)
+{
+    if (c == '\n')
+        serial_put('\r');
+    serial_put(c);
+    screen_put(c);
+}
+
+void console_init(const struct framebuffer *framebuffer)
+{
+    serial_init();
+
+    fb = *framebuffer;
+    if (!fb.pixels)
+        return;
+    columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;
+    rows = fb.height / LINE_HEIGHT < MAX_ROWS ? fb.height / LINE_HEIGHT
+                                              : MAX_ROWS;
+
+    for (uint32_t y = 0; y < fb.height; y++)
+        for (uint32_t x = 0; x < fb.width; x++)
+            fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
+    for (uint32_t r = 0; r < rows; r++)
+        for (uint32_t c = 0; c < columns; c++)
+            cells[r][c] = ' ';
+}
+
+static void put_number(uint64_t value, bool negative, unsigned base,
+                       int width, char pad)
+{
+    char digits[20];        /* 2^64 has 20 decimal digits. */
+    int n = 0;
+
+    do {
+        digits[n++] = "0123456789abcdef"[value % base];
+        value /= base;
+    } while (value);
+
+    if (negative && pad == '0')
+        put('-');
+    for (int i = n + negative; i < width; i++)
+        put(pad);
+    if (negative && pad != '0')
+        put('-');
+    while (n)
+        put(digits[--n]);
+}
+
+void kprintf(const char *f, ...)
+{
+    va_list args;
+    va_start(args, f);
+
+    for (; *f; f++) {
+        if (*f != '%') {
+            put(*f);
+            continue;
+        }
+        f++;
+
+        char pad = ' ';
+        int width = 0;
+        bool is_long = false;
+
+        if (*f == '0') {
+            pad = '0';
+            f++;
+        }
+        while (*f >= '0' && *f <= '9')
+            width = width * 10 + *f++ - '0';
+        while (*f == 'l') {
+            is_long = true;
+            f++;
+        }
+
+        switch (*f) {
+        case 'c':
+            put(va_arg(args, int));
+            break;
+        case 's':
+            for (const char *s = va_arg(args, const char *); *s; s++)
+                put(*s);
+            break;
+        case 'd': {
+            int64_t v = is_long ? va_arg(args, int64_t) : va_arg(args, int);
+            put_number(v < 0 ? -(uint64_t)v : (uint64_t)v, v < 0, 10, width,
+                       pad);
+            break;
+        }
+        case 'u':
+        case 'x': {
+            uint64_t v = is_long ? va_arg(args, uint64_t)
+                                 : va_arg(args, unsigned);
+            put_number(v, false, *f == 'x' ? 16 : 10, width, pad);
+            break;
+        }
+        case 'p':
+            put('0');
+            put('x');
+            put_number((uint64_t)va_arg(args, void *), false, 16, 0, ' ');
+            break;
+        case '%':
+            put('%');
+            break;
+        case '\0':
+            goto done;
+        default:
+            put('%');
+            put(*f);
+        }
+    }
+done:
+    va_end(args);
+}

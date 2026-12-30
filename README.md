@@ -1,0 +1,49 @@
+# uefi-os
+
+A small x86-64 operating system that boots through UEFI, written in C and NASM
+as a learning project.
+
+It takes over the machine from the firmware, prints to the screen and the first
+serial port, reports memory, handles CPU exceptions, and halts.
+
+## Building and running
+
+Requires GCC, GNU binutils, NASM, GNU make, and QEMU with its bundled UEFI
+firmware.
+
+| Command | What it does |
+|---|---|
+| `make` | Builds `build/esp/EFI/BOOT/BOOTX64.EFI` |
+| `make run` | Boots it in a QEMU window, with serial output in the terminal |
+| `make test` | Boots it without a window and checks that the kernel gets to the end |
+| `make clean` | Deletes `build/` |
+
+If your firmware files are not in `/usr/share/qemu`, pass their paths:
+`make run OVMF_CODE=... OVMF_VARS=...`
+
+## How it boots
+
+The loader and the kernel are one EFI program.
+
+1. The firmware loads `BOOTX64.EFI` and calls `efi_main` in `src/boot.c`.
+2. `efi_main` fixes up its own pointers for the address it was loaded at, finds
+   the framebuffer, fetches the memory map, and exits boot services. From here
+   on the firmware no longer runs anything for us.
+3. `enter_kernel` in `src/entry.asm` switches to our own stack and calls
+   `kernel_main` in `src/kernel.c`.
+4. The kernel starts the console, then installs its own segment and interrupt
+   tables (`src/cpu.c`).
+
+GNU ld is not used to write EFI files directly. The build links a
+position-independent ELF file laid out by `linker.ld`, and `objcopy` converts
+it. `build/kernel.elf` keeps the debug symbols.
+
+## Current limits
+
+- The firmware's page tables are still in use. They live in "boot services"
+  memory, so that memory must not be reused until we have our own.
+- The kernel stack is 64 KiB with no guard page: overflowing it silently
+  overwrites other data.
+- Hardware interrupts stay off, so there is no timer or keyboard yet.
+- The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
+  serial only.

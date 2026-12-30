@@ -1,0 +1,110 @@
+; Low-level CPU entry points that cannot be written in C.
+bits 64
+default rel
+
+extern kernel_main
+extern interrupt_dispatch
+
+section .text
+
+; void enter_kernel(const struct boot_info *info)
+; Leaves the firmware's stack for our own.
+global enter_kernel:function hidden
+enter_kernel:
+    cli
+    cld
+    lea rsp, [stack_top]
+    xor ebp, ebp
+    call kernel_main
+    ud2
+
+; void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
+;               uint16_t tss)
+global load_gdt:function hidden
+load_gdt:
+    lgdt [rdi]
+    mov ds, dx
+    mov es, dx
+    mov fs, dx
+    mov gs, dx
+    mov ss, dx
+    ltr cx
+    ; CS can only be changed by a far transfer: turn our return into one.
+    pop rax
+    movzx esi, si
+    push rsi
+    push rax
+    retfq
+
+; One stub per CPU exception. Each leaves the stack in the same shape: vector
+; number on top of an error code (zero when the CPU does not supply one).
+%assign i 0
+%rep 32
+stub_%+i:
+  %if !(i == 8 || (i >= 10 && i <= 14) || i == 17 || i == 21 || i == 29 || i == 30)
+    push 0
+  %endif
+    push i
+    jmp save_and_dispatch
+  %assign i i+1
+%endrep
+
+; Builds a struct interrupt_frame (cpu.h) and passes it to C.
+save_and_dispatch:
+    push rax
+    push rbx
+    push rcx
+    push rdx
+    push rsi
+    push rdi
+    push rbp
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+    cld
+    mov rdi, rsp
+    call interrupt_dispatch
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rbp
+    pop rdi
+    pop rsi
+    pop rdx
+    pop rcx
+    pop rbx
+    pop rax
+    add rsp, 16             ; vector and error code
+    iretq
+
+section .data
+align 8
+global interrupt_stubs:data hidden
+interrupt_stubs:
+%assign i 0
+%rep 32
+    dq stub_%+i
+  %assign i i+1
+%endrep
+
+section .bss
+alignb 16
+    resb 64 * 1024
+stack_top:
+
+; PE base relocation block with two no-op entries.
+section .reloc progbits alloc noexec nowrite align=4
+    dd 0, 12
+    dw 0, 0
+
+section .note.GNU-stack progbits noalloc noexec nowrite
