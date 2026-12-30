@@ -277,6 +277,7 @@ T{ 16 asm-edge 192 asm-edge 5 -> 5 }T
 
 \ Graphics. "at" reads a pixel of the screen.
 : at screen-stride * + 4 * screen + l@ ;
+T{ 0 0 10 1 1 box  $ff0000 1 63 lshift 10 -1 5 box  0 10 at -> 0 }T
 T{ -1234 n>text swap c@ -> 5 45 }T
 T{ $123456 -10 -10 20 20 box 9 9 at 10 9 at $123456 = -> $123456 false }T
 T{ $123456 100 500 110 505 line 100 500 at 110 505 at 104 502 at -> $123456 $123456 $123456 }T
