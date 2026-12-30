@@ -12,6 +12,7 @@
     kind-ip of open-packet case
       protocol-icmp of handle-icmp endof
       protocol-udp of handle-udp endof
+      protocol-tcp of handle-tcp endof
     endcase endof
     nip nip
   endcase ;
@@ -20,6 +21,7 @@
   forth                                  \ so that any other list can be forgotten
   begin
     queue-length 0 do next-one loop      \ more could keep the others waiting
+    serve-connections
     wait-turn
   again ;
 
@@ -43,6 +45,8 @@
   2dup text>address if nip nip exit then  need-network look-up ;
 : send-udp ( text length address port socket -- )
   need-network  3 pick check-message  check-open  2 pick mac-for send-message ;
+: open-tcp ( address port -- connection ) need-network connect ;
+: send-tcp ( text length connection -- ) send-text ;
 
 \ ---- Commands
 
@@ -69,4 +73,5 @@
   loop drop cr ;
 
 public need-network use-address find-address text>address .address
-public open-udp close-udp send-udp receive-udp network ping host
+public open-udp close-udp send-udp receive-udp
+public open-tcp close-tcp send-tcp receive-tcp network ping host

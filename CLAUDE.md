@@ -54,6 +54,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives it words to run (`job` in `gui/apps.fs`).
 - Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
   frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.
+- TCP: only the network task sends (`serve`). Words about the connection in `tcp` need `alone`, and set it first.
 - The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file or folder after core
   has its own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
@@ -66,7 +67,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - One file per topic, each able to run alone. `tests/tester.fs` has what they share. A
   comment above each group says what it tests. All about it: `doc/tests.html`.
 - A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
-- `network` tests talk to `tools/test_network.py`, never to a real network.
+- `network` and `tcp` tests talk to `tools/test_network.py` and `test_tcp.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
   and with `MEMORY=6G`.

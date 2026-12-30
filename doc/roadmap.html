@@ -35,11 +35,15 @@
 <h1>Roadmap</h1>
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
-<h2>1. TCP</h2>
-<p>The <a href="network.html">network</a> has single messages that can get lost. Most services, such as web pages, need TCP, which
-turns them into a connection: it repeats what was lost, puts parts in order, and does not send more than the other
-side can take. The hard part is all the states that a connection can be in. <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> can already lose frames, which is what the tests
-need most. After that, a word to fetch a file from a web server, though most of these insist on encryption.</p>
+<h2>1. More for the network</h2>
+<p>There are <a href="network.html#connections">connections</a> now. These could use them:</p>
+<ul>
+<li><strong>A word to fetch a file</strong> from a web server. Most of these insist on encryption, which would be a large
+item of its own.</li>
+<li><strong>Long answers for <code>dig</code>.</strong> Name servers send them only over a connection.</li>
+<li><strong>Connections from others</strong>, so that the OS can be a server, for example to be used from another computer. As nothing
+is encrypted, only for networks that you trust.</li>
+</ul>
 
 <h2>2. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

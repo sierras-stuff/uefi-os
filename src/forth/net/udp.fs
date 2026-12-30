@@ -61,15 +61,12 @@ sockets max-sockets socket-size * erase
   check-open dup release
   swap ['] arrived? swap wait-until if take true else drop false then ;
 
-\ ---- The messages in packets. The checksum is also over a part of the header of IP.
+\ ---- The messages in packets
 
  2 offset: udp-to
  4 offset: udp-length                    \ with this header
  6 offset: udp-checksum
  8 constant udp-header
-: udp-sum ( packet udp length -- checksum )
-  dup swap-bytes protocol-udp swap-bytes + >r rot ip-from 8 r> -rot add-up
-  -rot add-up finish-sum ;
 
 : put-message ( socket -- ) \ the one that has arrived
   dup waiting max-waiting >= if drop exit then
@@ -83,7 +80,7 @@ sockets max-sockets socket-size * erase
   in-data udp-length net-w@  dup udp-header <  over in-length > or
   over max-message udp-header + > or if drop exit then
   in-data udp-checksum w@ if
-    in-packet in-data 2 pick udp-sum if drop exit then
+    in-packet in-data 2 pick protocol-udp data-sum if drop exit then
   then drop
   in-data udp-to net-w@ ?dup if find-socket ?dup if put-message then then ;
 
@@ -92,7 +89,7 @@ sockets max-sockets socket-size * erase
   socket-port @ ip-data net-w!  ip-data udp-to net-w!  drop
   tuck ip-data udp-header + swap move    \ length
   udp-header + dup ip-data udp-length net-w!  0 ip-data udp-checksum w!
-  packet ip-data 2 pick udp-sum ?dup 0= if $ffff then    \ 0 would mean that there is none
+  packet ip-data 2 pick protocol-udp data-sum ?dup 0= if $ffff then    \ 0 would mean that there is none
   ip-data udp-checksum w!  send-packet ;
 : check-message ( length -- )
   max-message u> abort" that is too long for one message" ;

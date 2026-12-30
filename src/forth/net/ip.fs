@@ -15,7 +15,7 @@
  4 offset: ip-number
  6 offset: ip-part                       \ for packets that were split
  8 offset: ip-life                       \ how many computers may pass it on
- 9 offset: ip-protocol   1 constant protocol-icmp   17 constant protocol-udp
+ 9 offset: ip-protocol   1 constant protocol-icmp   17 constant protocol-udp   6 constant protocol-tcp
 10 offset: ip-checksum
 12 offset: ip-from
 16 offset: ip-to
@@ -58,6 +58,11 @@
   over ip-to net-l@ dup to to-address for-us? 0= if 2drop 0 exit then
   2dup + to in-data  over ip-length net-w@ swap - to in-length
   dup ip-from net-l@ to from-address  ip-protocol c@ ;
+
+\ UDP and TCP have a checksum that is also over the addresses, the protocol and the length.
+: data-sum ( packet data length protocol -- checksum )
+  over swap-bytes swap swap-bytes + >r   \ packet data length
+  rot ip-from 8 r> -rot add-up  -rot add-up finish-sum ;
 
 \ ---- ICMP. A question for an echo has a number that is in the answer, too.
 

@@ -1,14 +1,17 @@
 """A small network for the tests. QEMU sends all frames of the OS to it, over a socket file.
 
 Nothing gets to a real network. There is a gateway, 10.9.0.1, which also gives out addresses
-(DHCP), knows names (DNS), and answers echo questions and messages. Unlike a real network, it
-does what the tests ask for, such as losing or damaging something: see `order`.
+(DHCP), knows names (DNS), and answers echo questions and messages. Connections are in
+test_tcp.py. Unlike a real network, it does what the tests ask for, such as losing or damaging
+something: see `order`.
 """
 import queue
 import random
 import socket
 import struct
 import threading
+
+from test_tcp import TCP, Tcp
 
 GATEWAY, OS, SILENT = "10.9.0.1", "10.9.0.77", "10.9.0.99"
 OUR_MAC, EVERYBODY = bytes.fromhex("020000000001"), b"\xff" * 6
@@ -48,6 +51,10 @@ def ip_packet(protocol, data, source=GATEWAY, to=OS, part=0, options=b""):
     return header[:10] + struct.pack("!H", checksum(header)) + header[12:] + data
 
 
+def sum_with_addresses(protocol, data, source, to):
+    return checksum(number(source) + number(to) + struct.pack("!HH", protocol, len(data)) + data)
+
+
 def udp_packet(data, port, to_port, source=GATEWAY, to=OS, **more):
     length = 8 + len(data)
     start = struct.pack("!HHH", port, to_port, length)
@@ -73,6 +80,8 @@ class Network:
         self.asked = 0              # how often it asked for names
         self.reports = {}           # where to send what an echo brought back
         self.random = random.Random(1)
+        self.tcp = Tcp(lambda *packet: self.send(ip_packet(*packet)), sum_with_addresses)
+        self.lock = threading.Lock()                    # for the connections
 
     def start(self):
         from pathlib import Path
@@ -105,7 +114,13 @@ class Network:
     def send_all(self):
         while True:
             try:
-                self.socket.sendto(self.to_send.get(), self.os_path)
+                frame = self.to_send.get(timeout=.02)
+            except queue.Empty:
+                with self.lock:
+                    self.tcp.tick()
+                continue
+            try:
+                self.socket.sendto(frame, self.os_path)
             except OSError:
                 pass                # The OS is off.
 
@@ -129,6 +144,9 @@ class Network:
             elif data[0] == 0 and (name, count) in self.reports:
                 wanted, port = self.reports.pop((name, count))
                 self.answer(b"echo is right" if data[8:] == wanted else b"echo is wrong", port)
+        elif packet[9] == TCP and to != SILENT:
+            with self.lock:
+                self.tcp.arrived(data, source, to)
         elif packet[9] == UDP:
             port, to_port, length = struct.unpack("!HHH", data[:6])
             around = packet[12:20] + struct.pack("!HH", UDP, length)
@@ -209,6 +227,10 @@ class Network:
     def order(self, text, port):
         """What a test wants. All answers come from port 9."""
         what, _, value = text.partition(" ")
+        if what.startswith("tcp-"):
+            with self.lock:
+                self.answer((self.tcp.order(what, value) or "done").encode(), port)
+            return
         good = udp_packet(b"the good one", 9, port)
         if what == "lose":
             self.lose = int(value)
