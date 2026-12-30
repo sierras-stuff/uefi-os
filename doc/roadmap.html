@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>Roadmap</h1>
+<p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
+
+<h2>1. A desktop that keeps running</h2>
+<p>Today the desktop waits while a command runs, and shows its output only at the end. Then
+output would appear as it is printed, windows could be moved meanwhile, and a command that waits
+for a key would show its question.</p>
+<p>For this, a command has to run as a <strong>task</strong> of its own. Each task needs its own
+kernel stack, two Forth stacks, list of <a href="words.html#catch"><code>catch</code></a>es, and
+place in the source text. Those are now variables that exist once, declared in
+<a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>.</p>
+<ul>
+<li><strong>When to switch.</strong> Only between two words of a definition, where
+<a href="source/src/forth/words.asm.html#execute"><code>execute</code></a> already looks for Ctrl-C, and while <a href="words.html#key"><code>key</code></a> or <a href="words.html#ms"><code>ms</code></a>
+waits. Then a task is never interrupted in the middle of a built-in word, and the dictionary and
+the drivers need no locks.</li>
+<li><strong>What is hard.</strong> Deciding which task gets the keys and Ctrl-C. Recovering from
+an error in one task without ending the other, since <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a> and
+<a href="source/src/forth/forth.c.html#restart"><code>restart</code></a> know only one stack. Two tasks that define words at the same time,
+which should probably not be allowed.</li>
+<li><strong>What stays.</strong> A loop in machine code would still stop the desktop, until Ctrl-C.</li>
+</ul>
+<p>Steps that can each be tested:</p>
+<ol>
+<li>Create tasks and switch between them on request, from the text prompt.</li>
+<li>Switch by itself between words, and while waiting.</li>
+<li>Handle errors and Ctrl-C for each task.</li>
+<li>Run the commands of the Forth window in a task.</li>
+</ol>
+
+<h2>2. A better editor</h2>
+<p>Selecting, copying, pasting and undoing, and later more than one open file. Nearly all of this is
+Forth, in <a href="source/src/forth/editor.fs.html"><code>src/forth/editor.fs</code></a>. The keyboard driver
+would have to report Shift together with the arrow keys, which now look the same with and without
+it.</p>
+
+<h2>3. Files that other computers can read</h2>
+<p>The format of <code>disk.img</code> is our own, so getting a file in or out takes the serial port.
+With FAT, the computer that runs QEMU could open the same image. Reading is the simple half.
+Writing has to change several places on the disk, and losing power in between must not damage it. Our
+own format avoids that by <a href="files.html">replacing one sector</a>.</p>
+
+<h2>4. Networking</h2>
+<p><a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> finds only the first device of a kind, so a list of all devices comes
+first. Then a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, perhaps in Forth.
+TCP is much more work. It would be easier once there are tasks, because packets arrive at any
+time.</p>
+
+<h2>5. Real computers</h2>
+<p>Most of these can only be tested fully on real hardware.</p>
+<ul>
+<li><strong>A faster screen.</strong> <a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
+Write-combining would let the processor send many pixels at once.</li>
+<li><strong>NVMe disks</strong>, which most newer computers have instead of SATA.</li>
+<li><strong>USB keyboards and mice.</strong> This is the largest item: a controller, hubs, and
+the devices themselves.</li>
+</ul>
+</main>
+</body>
+</html>
