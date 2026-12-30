@@ -79,17 +79,16 @@ __?SECT?__
 section .text
 
 ; State of the interpreter, see internal.h
-EXTERN task, main_task, display
+EXTERN task, main_task, key_task, ui_task, display
 EXTERN in_desktop, program, program_length, program_finished, line_is_in_program
 
 ; Functions in the C files of this folder
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
 EXTERN enter_wordlist, next_wordlist, word_exists
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
-EXTERN print, print_number, add_to_program
+EXTERN print, print_number, key_available, add_to_program
 
 ; Functions elsewhere in the kernel
-EXTERN input_ready
 EXTERN console_put, console_clear, console_capture
 EXTERN transcript_line, transcript_count
 EXTERN graphics_box, graphics_text, graphics_use_canvas
@@ -757,6 +756,8 @@ CWORD "tasks", w_tasks
 CWORD "task-exists?", w_task_exists
 VALUE "this-task", this_task, task
 ADDRESS "first-task", first_task, main_task
+ADDRESS "key-task", key_task, key_task
+ADDRESS "ui-task", ui_task, ui_task
 
 ; Prevents switching until the definition that it is at the start of ends. For
 ; that, it puts the address of ALONE_ENDS below everything that the definition
@@ -1325,13 +1326,15 @@ CWORD "throw", w_throw
 CWORD "key", w_key
 
 CODE "key?", key_question
-    ccall input_ready
+    ccall key_available
     flag
     dpush rax
     ret
 END_CODE
 
 CWORD "accept", w_accept
+CWORD "pass-key", w_pass_key
+CWORD "passed-key", w_passed_key
 
 %macro print_char 1
     mov edi, %1

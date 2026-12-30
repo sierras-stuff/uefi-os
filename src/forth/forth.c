@@ -161,8 +161,12 @@ _Noreturn void restart(void)
     task->rp = task->return_base;
     task->ip = NULL;
     task->alone = 0;
-    /* The program does not have the failed line. */
-    if (task->line_wordlist)
+    key_task = &main_task;
+    if (ui_task == &main_task)
+        ui_task = NULL;
+    /* The program does not have the failed line. The desktop catches the errors of
+     * the lines in its window, so there this is already right. */
+    if (task->line_wordlist && !in_desktop)
         task->current_list = task->line_wordlist;
     if (in_desktop && find("run-desktop", 11))
         RUN("run-desktop");

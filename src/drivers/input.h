@@ -18,8 +18,7 @@ bool input_full(void);
 
 bool input_ready(void);
 
-/* Waits for a character. Returns CONTROL_C at once, without clearing it, while
- * input_interrupted is set. */
-char input_get(void);
+/* Returns the next character. Call only if input_ready(). */
+char input_take(void);
 
 #endif

@@ -63,7 +63,8 @@ prompt with an empty stack.</p>
 </table>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
-<p>A line in the Forth window can have up to 200 characters, and a definition can span several lines. An
+<p>While a command runs, the desktop goes on, and what you type in the Forth window is for that command. If
+it does not read it, it is there as the next line. A line can have up to 200 characters, and a definition can span several lines. An
 error in another window closes that window and nothing else. If there is no usable display, there is only a
 text prompt on the serial port, which is the terminal that started QEMU. You can always type there too. If
 the kernel crashes, a report fills the screen.</p>
@@ -112,8 +113,6 @@ system's own words are in lists, too. To use the parts that widgets are made of,
 <p><a href="words.html#start-task"><code>start-task</code></a> leaves a number that stands for the task. <a href="words.html#stop-task"><code>stop-task</code></a> takes it to end the task early, and
 <a href="words.html#tasks"><code>tasks</code></a> shows the numbers of all. An error ends only the task that it happens in.</p>
 <ul>
-<li><strong>In the desktop</strong>, tasks run and print while it waits for you. They still stand still while a command
-runs in the Forth window. At the text prompt, they do not.</li>
 <li><strong>Ctrl-C</strong> stops what you started at the prompt, not other tasks. But if one of those does not let anything
 else run for half a second, Ctrl-C stops that one.</li>
 <li><strong>Shared variables.</strong> If several tasks change the same ones, begin the words that do so with
@@ -123,7 +122,8 @@ else run for half a second, Ctrl-C stops that one.</li>
 <li><strong>Defining words.</strong> Only one task at a time can add to a wordlist. Give a task that defines words a list
 of its own, by entering it before <code>start-task</code>. Such words are not part of the program that <code>save</code>
 writes.</li>
-<li><strong>Keys.</strong> If several tasks wait for a key, any of them may get it.</li>
+<li><strong>Keys</strong> are for what you started at the prompt. A task that waits for one gets it only if you say so,
+with <code>this-task key-task !</code> in the task.</li>
 </ul>
 
 <h2>Editing files</h2>

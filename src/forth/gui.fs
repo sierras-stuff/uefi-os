@@ -1,5 +1,8 @@
 \ The graphical desktop: a Forth interpreter in a window, along with any other
 \ windows that are opened from it with OPEN-WINDOW.
+\
+\ A task of its own draws the desktop. What is entered there runs in the first
+\ task, as at the text prompt, so the desktop does not have to wait for it.
 
 wordlist gui-words
 
@@ -68,6 +71,26 @@ false value desktop-works                \ whether it was drawn since it started
   begin app-index app-count < while app-index run-app repeat
   raise-app  true to desktop-works ;
 
+\ Jobs. The desktop leaves a word here for the first task to run.
+
+variable job  0 job !
+\ Whether typed keys are for a command and not for the desktop
+: busy? ( -- flag ) job @ 0<>  key-task @ first-task <>  or ;
+
+\ Drawing a frame for each key would be slow, so these take all that there are.
+23 constant key-switch                   \ Ctrl-W, which is never for a command
+: pass-typed ( -- )
+  begin ui-key dup 0<> swap key-switch <> and while
+    ui-key pass-key  key? if key else 0 then to ui-key
+  repeat ;
+\ What was typed while a command ran, and what that did not read, comes before
+\ what is typed now.
+: next-typed ( -- key | 0 )
+  passed-key ?dup if
+    ui-key if ui-key pass-key 0 to ui-key then exit then
+  ui-key ?dup if 0 to ui-key exit then
+  key? if key else 0 then ;
+
 \ Command history
 
 200 constant max-line
@@ -116,23 +139,20 @@ window: forth-frame
 
 : clear-stack ( ... -- ) begin depth while drop repeat ;
 
-\ Runs a line as the text prompt would. The text must stay in place, because
-\ strings in it are used where they are.
-: run-line ( text length -- )
-  2dup type space
-  ['] interpret-line catch-ui
-  if clear-stack else
-    state @ if ."  compiled" else ."  ok" then cr
-  then ;
+\ Runs the last line as the text prompt would. The text must stay in place,
+\ because strings in it are used where they are.
+: run-command ( -- )
+  history-count 1- history-line
+  2dup type space interpret-line
+  state @ if ."  compiled" else ."  ok" then cr ;
 
 : enter-command ( -- )
   0 scrolled !
   command field-text remember
   command clear-field
-  history-count 1- history-line run-line ;
+  ['] run-command job ! ;
 
 \ Ctrl-W switches between this window and another, if there is one.
-23 constant key-switch
 0 value other-window                     \ a word that shows it, or 0
 
 : command-key ( key -- )
@@ -148,11 +168,26 @@ window: forth-frame
   s" Forth" forth-frame window
   current-window top-window = if wheel -3 * scroll-back then
   draw-scrollbar draw-transcript
-  focus command = if ui-key command-key then
-  command 16 visible-lines 20 * 24 + transcript-width char-size * 24 + text-field
-  if enter-command then
-  \ What the user leaves on the stack is meant to stay there.
-  depth to app-depth ;
+  \ Without a focus, a key could get past those that were typed before it.
+  focus 0= if command to focus then
+  busy? if
+    focus command = if
+      ui-key key-switch = if key-switch command-key 0 to ui-key else pass-typed then
+    then
+    s" Running. It gets what you type. Ctrl-C stops it."
+    24 visible-lines 20 * 32 + label
+  else
+    false begin                          \ until Enter, or there are no more
+      dup 0= focus command = and if next-typed else 0 then ?dup
+    while
+      dup key-enter = if 2drop true else
+        dup command-key  command to field edit-field
+      then
+    repeat
+    \ The keys are gone, so this only draws the field and handles the mouse.
+    command 16 visible-lines 20 * 24 + transcript-width char-size * 24 + text-field
+    or if enter-command then
+  then ;
 
 : show-forth ( -- ) ['] forth-window show-window  command to focus ;
 
@@ -160,27 +195,65 @@ window: forth-frame
 ' show-forth to show-forth-word
 ' draw-desktop to desktop-word
 
-\ Shows the desktop until CONSOLE. An error that nothing caught, or Ctrl-C, ends
-\ RUN-UI, and then forth.c calls this again. If the desktop itself is what fails,
-\ only the text prompt is left.
-: run-desktop ( -- )
+\ The task that draws the desktop. It ends after CONSOLE, or if it fails.
+0 value desktop-task
+: desktop-alive? ( -- flag ) desktop-task dup if task-exists? then ;
+\ Only while it has the screen, or it would undo the CLOSE-UI of a command.
+: keep-running ( -- )
+  alone ui-task @ this-task = if true to ui-running then ;
+: desktop-loop ( -- )
+  forth                                  \ so that any other list can be forgotten
   begin in-desktop @ while
-    desktop-works if
-      false to desktop-works  0 to ui-word  false to ui-running
-      true capture  ['] draw-desktop run-ui
-    else
-      false in-desktop !  ." The desktop does not work." cr
-    then
+    keep-running desktop-word ui-frame
+  repeat ;
+: desktop-main ( -- ) ['] desktop-loop catch drop  0 to desktop-task ;
+
+\ Starts it if it is not there. If it could not draw even once, only the text prompt
+\ is left.
+: keep-desktop ( -- )
+  alone desktop-alive? if exit then
+  desktop-works if
+    false to desktop-works  ['] desktop-main start-task to desktop-task
+  else
+    false in-desktop !  ." The desktop does not work." cr
+  then ;
+
+\ A command may have had the screen, and may have ended with an error.
+: return-screen ( -- )
+  alone desktop-alive? if desktop-task ui-task !  2 to frames-due then ;
+
+: run-job ( -- )
+  job @ catch dup if
+    \ Errors of the system have been reported when they happened.
+    dup -1 = over -28 = or 0= if cr ." error: nothing caught " dup 0 .r cr then
+    clear-stack 0
+  then drop
+  return-screen
+  \ While the desktop ends, it must not take keys that are for the text prompt.
+  in-desktop @ if 0 job ! then ;
+
+\ Shows the desktop and runs what is entered there, until CONSOLE. After an error
+\ that nothing caught, or Ctrl-C while nothing runs, forth.c calls this again.
+: run-desktop ( -- )
+  definition-changes @ >r
+  true canvas true capture  0 job !
+  begin keep-desktop in-desktop @ while
+    return-screen
+    begin job @ 0= desktop-alive? and in-desktop @ and while 1 ms repeat
+    job @ if run-job then
   repeat
-  no-window
+  begin desktop-alive? while pause repeat
+  0 job !  no-window
   false capture false canvas page
-  ." Type gui to return to the desktop." cr ;
+  ." Type gui to return to the desktop." cr
+  \ The commands have been added to the program already, and GUI defined nothing.
+  r> definition-changes ! ;
 
 \ While the file STARTUP runs, GUI and EDIT only prepare the windows.
 true value starting
 : enter-desktop ( -- )
   starting if exit then
-  only-first-task
+  check-screen
   screen 0= abort" there is no screen"
   true in-desktop !  true to desktop-works  run-desktop ;
 

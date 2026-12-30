@@ -57,7 +57,7 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 That is also how the tests type.</p>
 <ul>
 <li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
-<a href="source/src/drivers/input.c.html#input_get"><code>input_get</code></a> waits, with the processor asleep. Ctrl-C does not go in the queue but sets
+Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/text.c.html#key_available"><code>key_available</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets
 <a href="source/src/drivers/input.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if nobody reads.</li>
 <li><a href="source/src/drivers/ps2.c.html"><code>src/drivers/ps2.c</code></a> serves the controller that keyboard and mouse share
 (<a href="source/src/drivers/ps2.h.html"><code>src/drivers/ps2.h</code></a>). <a href="source/src/drivers/ps2.c.html#ps2_interrupt"><code>ps2_interrupt</code></a> passes each byte to the right one.</li>
@@ -68,7 +68,7 @@ that Unix command lines use, so they also work over the serial port.</li>
 (<a href="source/src/drivers/mouse.h.html"><code>src/drivers/mouse.h</code></a>). <a href="source/src/drivers/ps2.c.html#enable_wheel"><code>enable_wheel</code></a> sends the odd sequence that makes a mouse admit that it has
 one.</li>
 <li><a href="source/src/drivers/serial.c.html"><code>src/drivers/serial.c</code></a> drives the first serial port (<a href="source/src/drivers/serial.h.html"><code>src/drivers/serial.h</code></a>). If the queue is full,
-it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_get"><code>input_get</code></a> has made room.</li>
+it leaves characters in the port until <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> has made room.</li>
 </ul>
 
 <h2>The disk</h2>

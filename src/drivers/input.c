@@ -27,16 +27,10 @@ void input_put(char c)
         queue[head++ % QUEUE_SIZE] = c;
 }
 
-char input_get(void)
+char input_take(void)
 {
-    for (;;) {
-        interrupts_off();
-        if (input_interrupted || input_ready())
-            break;
-        wait_for_interrupt();
-    }
-
-    char c = input_interrupted ? CONTROL_C : queue[tail++ % QUEUE_SIZE];
+    interrupts_off();
+    char c = queue[tail++ % QUEUE_SIZE];
 
     /* There is room now for input that the serial port may be holding back. */
     serial_receive();

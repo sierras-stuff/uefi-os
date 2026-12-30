@@ -43,6 +43,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
+- Commands always run in the first task. The desktop is drawn by a task of its own, and
+  gives it words to run (`job` in `gui.fs`).
 - The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file after core has its
   own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
 - In `.fs` files a later definition hides an earlier one of the same name, also across

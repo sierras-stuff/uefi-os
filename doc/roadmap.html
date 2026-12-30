@@ -33,43 +33,25 @@
 <h1>Roadmap</h1>
 <p class="lead">What could come next, in the order that seems best. Nothing here exists yet.</p>
 
-<h2>1. A desktop that keeps running</h2>
-<p><a href="forth.html#tasks">Tasks</a> already run next to the desktop. But a command that you enter in the Forth window is still a
-part of the frame that is being drawn. So the desktop waits for it, together with all tasks, and shows its output only
-at the end. If the command ran in a task, output would appear as it is printed, windows could be moved meanwhile,
-and a command that waits for a key would show its question.</p>
-<ul>
-<li><strong>Keys.</strong> The one who gets a key is now the first to look. The desktop has to receive all of them, and
-pass on those for a command that waits.</li>
-<li><strong>The first task is special.</strong> Its lines are the program, its errors lead back to the prompt, only it
-can run an interface, and Ctrl-C is for it. Some of that has to move to the task that runs commands.</li>
-<li><strong>What stays.</strong> A loop in machine code would still stop the desktop, until Ctrl-C.</li>
-</ul>
-<p>Steps that can each be tested:</p>
-<ol>
-<li>Decide for each key which task it is for.</li>
-<li>Run the commands of the Forth window in a task.</li>
-</ol>
-
-<h2>2. A better editor</h2>
+<h2>1. A better editor</h2>
 <p>Selecting, copying, pasting and undoing, and later more than one open file. Nearly all of this is
 Forth, in <a href="source/src/forth/editor.fs.html"><code>src/forth/editor.fs</code></a>. The keyboard driver
 would have to report Shift together with the arrow keys, which now look the same with and without
 it.</p>
 
-<h2>3. Files that other computers can read</h2>
+<h2>2. Files that other computers can read</h2>
 <p>The format of <code>disk.img</code> is our own, so getting a file in or out takes the serial port.
 With FAT, the computer that runs QEMU could open the same image. Reading is the simple half.
 Writing has to change several places on the disk, and losing power in between must not damage it. Our
 own format avoids that by <a href="files.html">replacing one sector</a>.</p>
 
-<h2>4. Networking</h2>
+<h2>3. Networking</h2>
 <p><a href="source/src/platform/pci.c.html#pci_find"><code>pci_find</code></a> finds only the first device of a kind, so a list of all devices comes
 first. Then a driver for the virtio network card of QEMU, and ARP, IP and UDP on top, perhaps in Forth.
 TCP is much more work. It would be easier once there are tasks, because packets arrive at any
 time.</p>
 
-<h2>5. Real computers</h2>
+<h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
 <li><strong>A faster screen.</strong> <a href="source/src/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.

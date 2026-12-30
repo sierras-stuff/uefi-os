@@ -28,13 +28,15 @@ enum {
 /* entry.asm */
 extern __attribute__((visibility("hidden"))) uint8_t stack_guard[], stack_top[];
 
-/* The first one has the prompt or the desktop, on the stack that the kernel
- * started with. */
+/* The first one runs what the user enters, on the stack that the kernel started
+ * with. */
 struct task main_task = {
     .base = 10, .current_list = &root_list,
     .stack_guard = stack_guard, .stack_top = stack_top, .next = &main_task,
 };
 struct task *task = &main_task;
+struct task *key_task = &main_task;
+struct task *ui_task;
 
 /* This one has ended, but was still using its stack then. The next task frees
  * it. */
@@ -165,6 +167,10 @@ static void take_out(struct task *t)
     for (struct wordlist *l = NULL; (l = next_wordlist(l));)
         if (l->writer == t)
             l->writer = NULL;
+    if (key_task == t)
+        key_task = &main_task;
+    if (ui_task == t)
+        ui_task = NULL;
 }
 
 _Noreturn void end_task(void)

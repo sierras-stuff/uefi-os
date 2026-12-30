@@ -116,15 +116,23 @@ false value ed-run-next                  \ run the text after drawing
     1- 0 max to ed-cursor set-goal show-cursor
   else drop then ;
 
-: ed-run ( -- )
+\ This runs in the first task, like commands in the Forth window.
+: ed-job ( -- )
   state @ if s" first finish the definition in the Forth window" say exit then
   ." running " ed-name count type cr
+  s" running; Ctrl-C stops it" say
   loading @ >r true loading !
-  ['] ed-evaluate catch-ui
+  ['] ed-evaluate catch
   r> loading !
   if show-error say-error else
     0 transcript nip if cr then s" finished" say
-  then 2 to frames-due ;
+  then
+  \ What was typed in the editor is not for the Forth window.
+  begin passed-key 0= until ;
+\ The text must not change meanwhile.
+: ed-running? ( -- flag ) job @ ['] ed-job = ;
+: ed-run ( -- )
+  busy? if s" a command is still running" say else ['] ed-job job ! then ;
 
 \ Keys
 
@@ -199,7 +207,8 @@ create ed-title max-name 20 + allot
 : editor-window ( -- )
   title-text editor-frame window
   focus ed-text = ui-key 0<> and ui-key 27 <> and if
-    ui-key ed-key 0 to ui-key
+    ed-running? ui-key key-switch <> and if pass-typed else ui-key ed-key then
+    0 to ui-key
   then
   current-window top-window = if wheel ?dup if 3 * scroll-text then then
   ed-top ed-lines ed-rows ed-columns char-size * 28 + 10
@@ -212,9 +221,7 @@ create ed-title max-name 20 + allot
   cursor-line 1+ n>text 330 3 pick 30 + label
   ed-status count 12 3 pick 64 + label
   drop
-  ed-run-next if false to ed-run-next ed-run then
-  \ What a program leaves on the stack is meant to stay there.
-  depth to app-depth ;
+  ed-run-next if false to ed-run-next ed-run then ;
 
 \ Commands
 

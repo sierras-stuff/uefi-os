@@ -184,25 +184,59 @@ void print(const char *text, cell length)
         console_put(text[i]);
 }
 
-/* Lets others run until there is something to read. Ctrl-C is only for the
- * first task. */
-static void wait_for_input(void)
+/* Keys that the task with the interface has passed on */
+enum { PASSED_SIZE = 256 };     /* A power of two */
+static char passed[PASSED_SIZE];
+static unsigned passed_head, passed_tail;   /* Count up forever. */
+
+bool key_available(void)
 {
-    while (task == &main_task ? !input_ready() && !input_interrupted
-                              : !input_ready() || input_interrupted) {
+    bool any_passed = passed_head != passed_tail;
+
+    /* Keys that cannot be passed on have to wait, or they would be lost. */
+    if (task == ui_task)
+        return input_ready() && passed_head - passed_tail < PASSED_SIZE;
+    return task == key_task && (any_passed || (!ui_task && input_ready()));
+}
+
+static char take_key(void)
+{
+    if (task != ui_task && passed_head != passed_tail)
+        return passed[passed_tail++ % PASSED_SIZE];
+    return input_take();
+}
+
+/* PASS-KEY ( char -- ) */
+WORD(w_pass_key)
+{
+    char c = pop();
+
+    if (passed_head - passed_tail < PASSED_SIZE)
+        passed[passed_head++ % PASSED_SIZE] = c;
+}
+
+/* PASSED-KEY ( -- char | 0 ) takes back one that nobody has read. */
+WORD(w_passed_key)
+{
+    push(passed_head != passed_tail ? passed[passed_tail++ % PASSED_SIZE] : 0);
+}
+
+/* Lets others run until there is a key, or until this task has to stop. If there
+ * is a key, a Ctrl-C for another task is no reason to wait: under ALONE, that
+ * task could not react to it. */
+static void wait_for_key(void)
+{
+    while (!key_available() && !stop_running &&
+           !(input_interrupted && task == &main_task))
         wait_turn();
-        if (task != &main_task)
-            check_interrupted();
-    }
 }
 
 /* KEY ( -- char ) */
 WORD(w_key)
 {
-    wait_for_input();
-    char c = input_get();
+    wait_for_key();
     check_interrupted();
-    push(c);
+    push(take_key());
 }
 
 cell read_line(char *line, cell size)
@@ -211,10 +245,10 @@ cell read_line(char *line, cell size)
 
     for (;;) {
         console_show_cursor(true);
-        wait_for_input();
-        char c = input_get();
+        wait_for_key();
         console_show_cursor(false);
         check_interrupted();
+        char c = take_key();
 
         if (c == '\n') {
             console_put(' ');

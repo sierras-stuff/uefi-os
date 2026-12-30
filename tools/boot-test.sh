@@ -56,7 +56,25 @@ type_tests() {
     printf 'gui\n'
     printf 'cr ." the desktop answers"\n'
     wait_for '^the desktop answers' || return
+    # Ctrl-C stops a command there, too.
+    printf 'spin\n'
+    sleep 0.5
+    printf '\003'
+    printf 'cr ." the window answers"\n'
+    wait_for '^the window answers' || return
     sleep 1
+    # Not even if it comes between KEY? and KEY of a window, as these always let it.
+    printf 'variable drawn\n'
+    printf ': slow-window 1 drawn +! 200 ms key? if 300 ms key pass-key then ;\n'
+    printf "' slow-window open-window\n"
+    sleep 0.5
+    # It sees this within 200 ms, and takes it 300 ms after that.
+    printf 'x'
+    sleep 0.25
+    printf '\003'
+    sleep 1
+    printf '\bcr drawn @ 600 ms drawn @ <> . ." is the open window"\n'
+    wait_for '^-1 is the open window' || return
     printf '\033\003'
     sleep 0.5
     printf 'cr ." the desktop is still there:" canvas? .\n'
@@ -103,6 +121,8 @@ run() {
     wait_for '^the hog has gone' || fail "Ctrl-C did not stop a greedy task"
     wait_for '^-1 is the background task' || fail "Ctrl-C hit the wrong task"
     wait_for '^the desktop answers' || fail "the desktop did not answer"
+    wait_for '^the window answers' || fail "Ctrl-C did not stop a command there"
+    wait_for '^-1 is the open window' || fail "Ctrl-C closed a window"
     wait_for '^the desktop is still there:-1' || fail "Ctrl-C ended the desktop"
 
     # QEMU ends by itself when the OS turns the computer off.

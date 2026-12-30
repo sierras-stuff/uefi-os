@@ -130,7 +130,12 @@ struct task {
     struct task *next;          /* They form a ring. */
 };
 extern struct task *task;       /* The one that is running */
-extern struct task main_task;   /* The one with the prompt or the desktop */
+extern struct task main_task;   /* The one that runs what the user enters */
+
+/* The task that gets typed keys. If another one draws an interface, it gets them
+ * first, and passes on those that are not for itself. */
+extern struct task *key_task;
+extern struct task *ui_task;    /* or NULL */
 
 /* words.asm uses these. */
 _Static_assert(offsetof(struct task, sp) == 0, "layout");
@@ -266,5 +271,6 @@ bool parse_number(const char *s, cell length, cell *value);
 void print(const char *text, cell length);
 void print_number(ucell value, bool negative, cell width);
 cell read_line(char *line, cell size);
+bool key_available(void);
 
 #endif
