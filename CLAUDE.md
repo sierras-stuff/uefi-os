@@ -79,7 +79,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
   words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
-- Windows of processes (`ui/hosts.fs`: the editor, and the explorer, the page viewer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
+- Windows of processes (`ui/hosts.fs`: the editor, the explorer, the page viewer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.
 - Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
