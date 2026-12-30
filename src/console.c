@@ -197,3 +197,9 @@ void kprintf(const char *f, ...)
 done:
     va_end(args);
 }
+
+void panic(const char *message)
+{
+    kprintf("\n*** Kernel panic: %s\nSystem halted.\n", message);
+    cpu_halt();
+}

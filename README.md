@@ -4,7 +4,7 @@ A small x86-64 operating system that boots through UEFI, written in C and NASM
 as a learning project.
 
 It takes over the machine from the firmware, prints to the screen and the first
-serial port, reports memory, handles CPU exceptions, and halts.
+serial port, handles CPU exceptions, keeps track of free memory, and halts.
 
 ## Building and running
 
@@ -31,12 +31,18 @@ The loader and the kernel are one EFI program.
    on the firmware no longer runs anything for us.
 3. `enter_kernel` in `src/entry.asm` switches to our own stack and calls
    `kernel_main` in `src/kernel.c`.
-4. The kernel starts the console, then installs its own segment and interrupt
-   tables (`src/cpu.c`).
+4. The kernel starts the console, installs its own segment and interrupt tables
+   (`src/cpu.c`), and sets up the page allocator (`src/memory.c`).
 
 GNU ld is not used to write EFI files directly. The build links a
 position-independent ELF file laid out by `linker.ld`, and `objcopy` converts
 it. `build/kernel.elf` keeps the debug symbols.
+
+## Memory
+
+`pages_alloc` and `pages_free` hand out physical memory in 4 KiB pages, tracked
+by a bitmap with one bit per page. The bitmap is built from the firmware's
+memory map and covers only memory marked as free there, above the first MiB.
 
 ## Current limits
 

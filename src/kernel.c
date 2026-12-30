@@ -1,26 +1,28 @@
 #include "boot.h"
 #include "console.h"
 #include "cpu.h"
-#include "efi.h"
+#include "memory.h"
 
-static void report_memory(const struct boot_info *info)
+/* A quick check that the page allocator works on this machine. */
+static void test_pages(void)
 {
-    uint64_t free = 0, reclaimable = 0;
+    uint64_t before = pages_available();
+    uint64_t *one = pages_alloc(1);
+    uint64_t *run = pages_alloc(8);
 
-    for (uint64_t at = 0; at < info->memory_map_size;
-         at += info->descriptor_size) {
-        const struct efi_memory_descriptor *d =
-            (const void *)(info->memory_map + at);
+    if (!one || !run || pages_available() != before - 9)
+        panic("page allocator: allocation failed");
 
-        if (d->type == EFI_CONVENTIONAL_MEMORY)
-            free += d->pages;
-        else if (d->type == EFI_BOOT_SERVICES_CODE ||
-                 d->type == EFI_BOOT_SERVICES_DATA)
-            reclaimable += d->pages;
-    }
-    /* UEFI pages are 4 KiB, so 256 of them make a MiB. */
-    kprintf("memory: %lu MiB free, %lu MiB left behind by the firmware\n",
-            free / 256, reclaimable / 256);
+    *one = 1;
+    for (uint64_t i = 0; i < 8 * PAGE_SIZE / sizeof(*run); i++)
+        run[i] = i;
+    if (*one != 1)
+        panic("page allocator: allocations overlap");
+
+    pages_free(one, 1);
+    pages_free(run, 8);
+    if (pages_available() != before)
+        panic("page allocator: pages were lost");
 }
 
 /* Entered on our own stack, with interrupts off and the firmware gone. */
@@ -34,10 +36,14 @@ void kernel_main(const struct boot_info *info)
                 (void *)info->fb.pixels);
     else
         kprintf("display: none, using serial only\n");
-    report_memory(info);
 
     cpu_init();
     __asm__ volatile("int3");   /* Shows that exceptions reach us and return. */
+
+    memory_init(info);
+    test_pages();
+    kprintf("memory: %lu pages free (%lu MiB)\n", pages_available(),
+            pages_available() * PAGE_SIZE >> 20);
 
     kprintf("\nReady. Nothing left to do, halting.\n");
     cpu_halt();

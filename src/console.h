@@ -10,4 +10,7 @@ void console_init(const struct framebuffer *fb);
  * to a width (such as %016lx). */
 void kprintf(const char *format, ...) __attribute__((format(printf, 1, 2)));
 
+/* Reports an error the kernel cannot recover from, and halts. */
+_Noreturn void panic(const char *message);
+
 #endif
