@@ -32,7 +32,7 @@ type_tests() {
     printf 'cr ." still alive"\n'
     wait_for '^still alive' || return
     # And one in machine code, which never gets back to the interpreter.
-    printf 'code hang .x: jmp .x end-code\nhang\n'
+    printf 'code hang .x: jmp .x end-code\n: hang2 hang ; code hang3 call hang2 ret end-code\nhang3\n'
     sleep 0.5
     printf '\003'
     printf 'cr ." and again"\n'

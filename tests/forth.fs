@@ -199,6 +199,42 @@ code asm-bad ret rax
 \ expect: error: rax is not an instruction
 asm-bad
 \ expect: error: asm-bad is not defined
+\ Words in Forth too, with CALL, JMP and conditional jumps.
+: cube dup dup * * ;
+: cell-array create cells allot does> swap cells + ;
+5 cell-array asm-cells
+code asm-cube mov rbx, 7 mov r12, rbx std push rbx call cube pop rcx sub rcx, rbx add [rbp], rcx jmp cube end-code
+T{ 2 asm-cube -> 512 }T
+code asm-if ( n flag -- ) dpop rax test rax, rax jnz cube call cube call negate ret end-code
+T{ 3 1 asm-if 3 0 asm-if -> 27 -27 }T
+: asm-use 3 0 do i asm-cube loop ;
+T{ asm-use -> 0 1 512 }T
+\ In both directions, several levels deep, with loops and the return stack in use.
+code asm-down ( n -- ) call execute ret end-code
+variable deeper
+: level ( n -- sum ) dup if dup 1- deeper @ asm-down 1 0 do + loop then ;
+' level deeper !
+T{ 100 level -> 5050 }T
+\ Words made with DOES>, words in C, and errors that pass through the code.
+code asm-does mov eax, 3 dpush rax call asm-cells mov rcx, rbp dpop rax mov qword [rax], 77 ret end-code
+T{ asm-does 3 asm-cells @ -> 77 }T
+code asm-evaluate call evaluate ret end-code
+T{ s" 1 2 +" asm-evaluate s" asm-cube" asm-evaluate -> 19683 }T
+code asm-throw push 1 push 2 push 3 call thrower ret end-code
+T{ 1 ' asm-throw catch 2 -> 1 5 2 }T
+: asm-catches ['] asm-throw catch 10 + ;
+code asm-around call asm-catches call asm-catches ret end-code
+: asm-loop 2 0 do asm-around i loop ;
+T{ asm-loop -> 15 15 0 15 15 1 }T
+code asm-no-return call cube end-code
+T{ 2 ' asm-no-return catch nip -> -1 }T
+\ expect: error: invalid opcode
+code asm-bad call cube+1
+\ expect: error: nothing can be added to a word
+code asm-bad call if
+\ expect: error: if cannot be used as an operand
+code asm-bad jmp [cube]
+\ expect: error: cube cannot be used as an operand
 code asm-bad call exit
 \ expect: error: exit cannot be used as an operand
 ' space code-of

@@ -74,9 +74,17 @@ variable code-length
 64 constant max-labels
 create label-names max-labels 32 * allot
 create label-positions max-labels cells allot
+create label-words max-labels cells allot     \ see WORD-LABEL
 variable label-count
 : label-name ( n -- address ) 32 * label-names + ;
 : label-position ( n -- address ) cells label-positions + ;
+
+: label-word ( n -- address ) cells label-words + ;
+
+: new-label ( -- n )
+  label-count @ max-labels = abort" there are too many labels"
+  label-count @  1 label-count +!
+  0 over label-name c!  -1 over label-position !  0 over label-word ! ;
 
 : label-char? ( char -- flag )
   dup [char] a [char] z 1+ within  over [char] A [char] Z 1+ within or
@@ -91,10 +99,7 @@ variable label-count
   label-count @ 0 ?do
     2dup i label-name count text= if 2drop i unloop exit then
   loop
-  label-count @ max-labels = abort" there are too many labels"
-  label-count @ label-name place-text
-  -1 label-count @ label-position !
-  label-count @  1 label-count +! ;
+  new-label dup >r label-name place-text r> ;
 
 : define-label ( name length -- )
   2dup label-name? 0= if
@@ -102,6 +107,26 @@ variable label-count
   2dup find-label label-position dup @ 0< 0= if
     drop s" is already defined" error-about then
   code-length @ swap ! 2drop ;
+
+\ Calling words written in Forth. Each gets a label without a name. After the
+\ code, WORD-CALLS, puts instructions there that start the interpreter.
+: word-label ( xt -- n )
+  label-count @ 0 ?do
+    dup i label-word @ = if drop i unloop exit then
+  loop
+  new-label tuck label-word ! ;
+: word-call, ( xt -- )
+  $48 asm, $bf asm, 8 asm-number,               \ mov rdi, xt
+  $48 asm, $b8 asm, (call-forth) 8 asm-number,  \ mov rax, address
+  $ff asm, $e0 asm, ;                           \ jmp rax
+: word-calls, ( -- )
+  false label-count @ 0 ?do                     \ is there one already?
+    i label-word @ ?dup if
+      \ Code that does not return must not run into the first.
+      swap 0= if $0f asm, $0b asm, then true swap      \ ud2
+      code-length @ i label-position !  word-call,
+    then
+  loop drop ;
 
 \ Distances. The CPU counts from the end of the instruction, which is not known
 \ when the 32-bit field is written. RIP-FIELD notes what goes there, and
@@ -178,11 +203,15 @@ create op1 8 cells allot  create op2 8 cells allot  create op3 8 cells allot
 
 0 value cur                             \ the operand being read
 variable sign  variable terms  variable in-brackets
+variable jumping                        \ whether to accept words in Forth
 
 : resolve ( name length -- value kind | 0 )
   2dup label-name? if find-label k-label exit then
   2dup registers find-name if nip nip k-register exit then
   2dup word-value if nip nip k-number exit then
+  jumping @ in-brackets @ 0= and if
+    2dup find-callable ?dup if nip nip word-label k-label exit then
+  then
   text>n if k-number else 0 then ;
 
 \ Names in Forth can contain operators. So try the longest text first, and then
@@ -530,6 +559,10 @@ $f30fbd ins lzcnt
 written-by write-bswap  $0fc8 ins bswap
 
 \ Operands that always have 64 bits, without saying so in the instruction.
+: need-target ( -- ) \ where to jump
+  true jumping ! 1 need
+  op1 o-label @ dup 0< if drop exit then
+  label-word @ 0<> terms @ 1 <> and abort" nothing can be added to a word" ;
 : check-64 ( -- )
   op1 o-size @ dup 0= swap 8 = or 0= abort" this needs a 64-bit operand"
   4 osize ! ;
@@ -555,11 +588,11 @@ written-by write-pop  0 ins pop
 : long-jump ( opcode -- )
   dup 8 rshift ?dup if asm, then asm,  op1 o-label @ op1 o-disp @ rip-field ;
 : write-call ( 0 -- )
-  drop 1 need  op1 number? if $e8 long-jump exit then
+  drop need-target  op1 number? if $e8 long-jump exit then
   check-64 $ff 2 op1 encode ;
 written-by write-call  0 ins call
 : write-jmp ( 0 -- )
-  drop 1 need  op1 number? 0= if check-64 $ff 4 op1 encode exit then
+  drop need-target  op1 number? 0= if check-64 $ff 4 op1 encode exit then
   short-distance if $eb asm, asm, else $e9 long-jump then ;
 written-by write-jmp  0 ins jmp
 : write-loop ( opcode -- )
@@ -570,7 +603,7 @@ written-by write-loop  $e2 ins loop  $e1 ins loope  $e0 ins loopne
 
 \ Instructions that end in a condition
 : write-jump-if ( condition -- )
-  1 need  op1 number? must
+  need-target  op1 number? must
   short-distance if swap $70 + asm, asm, else $0f80 + long-jump then ;
 : write-set-if ( condition -- )
   1 need  op1 place? op1 o-size @ 2 < and must
@@ -640,13 +673,13 @@ variable ins-name  variable ins-length
   else s" is not an instruction" then error-about ;
 
 : write-instruction ( name length -- )
-  find-instruction  4 osize !  0 prefix !  execute  finish-rip ;
+  find-instruction  4 osize !  0 prefix !  false jumping !  execute  finish-rip ;
 
 : assemble-next ( -- done? )
   chunk dup 0= abort" this character does not belong here"
   dup >in +!
   2dup s" end-code" text= if
-    2drop resolve-labels code-buffer code-length @ finish-code true exit then
+    2drop word-calls, resolve-labels code-buffer code-length @ finish-code true exit then
   over c@ [char] . = if
     2dup + 1- c@ [char] : <> if s" needs a colon, if it is a label" error-about then
     1- define-label

@@ -128,7 +128,7 @@ end_%[current]:
 %endmacro
 
 ; The same for a word that uses rbx or r12. Users' code may have changed those, so
-; the assembler does not accept a call to such a word.
+; it cannot call such a word directly.
 %macro INNER 2-3 0
     HEADER %1, %2, %3, do_%2, 0
     %xdefine current %2
@@ -209,10 +209,23 @@ global run_user:function hidden
 run_user:
     push rbx
     push r12
+    mov [forth_rp], r12         ; for call_forth
     ccall [rdi + WORD_BODY]
     cld
     pop r12
     pop rbx
+    ret
+
+; Runs the word in rdi for the user's machine code, which may have changed the
+; direction flag and r12, and may have any number of bytes on the stack.
+call_forth:
+    cld
+    mov [forth_sp], rbp
+    mov rbp, rsp
+    and rsp, -16
+    call execute
+    mov rsp, rbp
+    mov rbp, [forth_sp]
     ret
 
 global run_definition:function hidden
@@ -998,6 +1011,24 @@ CODE "word-value", word_value   ; name length -- n true | false
     dpush rax
     ret
 END_CODE
+
+; Finds a word that machine code can run with (call-forth).
+CODE "find-callable", find_callable     ; name length -- xt | 0
+    dpop rsi
+    mov rdi, [rbp]
+    ccall find
+    test rax, rax
+    jz .done
+    test dword [rax + WORD_FLAGS], COMPILE_ONLY
+    jz .done
+    xor eax, eax
+.done:
+    mov [rbp], rax
+    ret
+END_CODE
+
+; The address of code that runs the word in rdi
+ADDRESS "(call-forth)", call_forth, call_forth
 
 CWORD "error-about", w_error_about
 CWORD "error", w_error

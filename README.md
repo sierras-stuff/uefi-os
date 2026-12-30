@@ -107,9 +107,12 @@ end-code
 - End with `ret`, with `rsp` as it was. All other registers are free to use.
 - The names of constants and `value`s stand for their value at that moment, and
   those of variables for their address: `inc qword [count]`. `call` and `jmp`
-  accept labels and other words in assembly. Those include most built-in words:
-  `call dup` and `call .` work. Words written in Forth do not, and neither do
-  words that only work inside a definition, such as `i` and `>r`.
+  accept labels, and any word that works at the prompt: `call dup`, `call .`, or
+  one that you wrote in Forth or assembly. `call execute` runs the word whose
+  address (from `'`) is on the stack. A call can change all registers except
+  `rbp` and `rsp`, so `push` what you still need. Constants and variables are not
+  called; their value or address is used. Longer names that start with a dot,
+  such as `.s`, are taken for labels; call them from a Forth word instead.
 - `db`, `dw`, `dd` and `dq` put data in the code. It is read-only. Get its
   address with `lea rax, [.name]`.
 - Several instructions can share a line. `;` and `\` start a comment.
