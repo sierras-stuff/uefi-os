@@ -20,7 +20,7 @@ CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
 OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*.c)) \
         $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*.asm))
 
-QEMUFLAGS := -machine q35 -m 256M -net none -no-reboot \
+QEMUFLAGS := -machine q35 -m 1G -net none -no-reboot \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=fat:rw:$(B)/esp
