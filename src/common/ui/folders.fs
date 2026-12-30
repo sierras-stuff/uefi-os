@@ -1,4 +1,4 @@
-\ Reading folders for common/ui/file-list.fs.
+\ Reading folders for file-list.fs
 
 2000 constant fx-limit
 structure                                \ an entry
@@ -7,8 +7,7 @@ structure                                \ an entry
   256 bytes: >fx-name
 end-structure fx-entry-size
 
-\ A process has services with the same names. They fill the memory at that address with up to FX-LIMIT
-\ entries, and return how many these are.
+\ These words fill the memory at an address with up to FX-LIMIT entries, and return how many these are.
 
 0 value entries                          \ where they go
 0 value entry-count
@@ -28,12 +27,3 @@ end-structure fx-entry-size
   volume-count 0 ?do
     i disk-name  volume-sectors @ sector-bytes * true add-entry
   loop entry-count ;
-
-: entries-for { address xt | block -- n }
-  fx-limit fx-entry-size * dup service-memory to block  block swap erase
-  block xt execute
-  block address 2 pick fx-entry-size * to-caller ;
-: read-folder-for ( folder length address -- n ) >r borrow r> ['] read-folder entries-for ;
-3 1 ' read-folder-for service-by read-folder
-: read-disks-for ( address -- n ) ['] read-disks entries-for ;
-1 1 ' read-disks-for service-by read-disks

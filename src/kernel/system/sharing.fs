@@ -50,6 +50,17 @@ max-shared shared-size table: nth-shared
   block 0=  address 0= or abort" that memory is not shared"
   block maker take-from  0 block shared-maker !  block free-unshared ;
 
+\ Whether all of these bytes are memory that MAKER shares with this server
+: shared-with? { address bytes maker process | block -- flag }
+  max-shared 0 do
+    i nth-shared to block
+    block shared-maker @ maker =  block shared-server @ process = and if
+      address block shared-address @ -  block shared-pages @ 4096 *  2dup u> 0= if
+        swap - bytes u< 0= if true exit then
+      else 2drop then
+    then
+  loop false ;
+
 \ Pages, filled with zeros
 : share-pages ( n server -- address ) alone for-kernel share ;
 : unshare-memory ( address -- ) alone for-kernel unshare ;

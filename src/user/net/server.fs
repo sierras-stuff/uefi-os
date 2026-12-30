@@ -17,12 +17,6 @@
 
 \ ---- Requests. Each word returns a text and a number.
 
-0 value request  0 value request-length
-: number ( n -- value ) \ the nth one in the request
-  dup 1+ cells request-length > abort" that request is too short"  cells request + @ ;
-: data-after ( n -- text length ) \ what follows after n numbers
-  dup if dup 1- number drop then  request request-length rot cells /string ;
-: no-text ( n -- text length n ) request 0 rot ;
 : done ( -- text length n ) 0 no-text ;
 
 : for-need ( -- text length n ) need-address done ;
@@ -72,7 +66,7 @@ create request-words                     \ in the order of requests.fs
   dup 0 request-kinds within 0= abort" the network knows no such request"
   cells request-words + @ execute ;
 : network-reply ( text length code -- text length n )
-  swap to request-length  swap to request  message-sender to asker
+  -rot begin-request  message-sender to asker
   ['] do-request catch
   dup later-error = if 2drop later-code no-text exit then  throw ;
 

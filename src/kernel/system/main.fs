@@ -16,6 +16,8 @@ include kernel/system/servers.fs
 include kernel/system/sharing.fs
 include kernel/system/messages.fs
 include common/system/servers.fs
+include common/system/requests.fs
+include kernel/system/disks.fs
 include kernel/system/forget.fs
 
 default-words driver-words internals system-words internals

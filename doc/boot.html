@@ -100,7 +100,7 @@ That is why <a href="source/src/common/language/main.fs.html"><code>src/common/l
 <p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>, and
 <a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
 <p>A part that nothing after it uses can be left out: remove its line from <code>load.fs</code>. Everything needs the files in
-<code>common/language/</code>, <code>common/assembler/</code> and <code>kernel/system/</code>, and files also need <code>user/drivers/</code>. Without the web viewer, for example, only the word
+<code>common/language/</code>, <code>common/assembler/</code> and <code>kernel/system/</code>, and files also need <code>user/drivers/</code>. The three folders called <code>files/</code> belong together. Without the web viewer, for example, only the word
 <code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
 <p>There are two places to change these files.</p>
 <p>A change in <code>src/</code>, followed by <code>make run</code>, is permanent.

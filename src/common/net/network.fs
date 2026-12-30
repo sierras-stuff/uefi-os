@@ -3,15 +3,7 @@
 
 \ ---- Requests
 
-create request-buffer mail-size allot    \ one for all tasks, so only POST-REQUEST uses it
-: post-request ( i*x n text length kind -- message ) \ with N numbers and a text
-  alone { n text length kind | size }
-  n cells length + to size
-  size mail-size > abort" that text is too long"
-  text request-buffer n cells + length move
-  begin n while  -1 +to n  n cells request-buffer + !  repeat
-  request-buffer size kind network-server true post-message ;
-: ask-network ( i*x n text length kind -- text length n ) post-request await-answer ;
+: ask-network ( i*x n text length kind -- text length n ) network-server ask-with ;
 : no-data ( -- text length ) request-buffer 0 ;
 
 \ Whether to ask again, and otherwise the answer

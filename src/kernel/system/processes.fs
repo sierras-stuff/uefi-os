@@ -51,7 +51,7 @@ max-services service-size table: nth-service
   numbers  caller process-sp @  n cells  caller copy-to-process ;
 
 \ Texts. BORROW copies one from the process, until the service is done. LEND gives it a copy of one
-\ of the kernel, as READ-FILE does: the process has to free it. SERVICE-MEMORY is for a service that
+\ of the kernel, which the process has to free. SERVICE-MEMORY is for a service that
 \ needs memory for something else.
 
 8 constant max-borrowed

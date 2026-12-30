@@ -182,6 +182,8 @@ $ea constant ata-flush  $ec constant ata-identify
   drive to data-drive to data-sector to data-bytes to data
   move-data  0 to data ;                 \ for FORGET, an address that stays would be a use
 
+0 value disk-changes                     \ counts whatever is written, for those who remember what they read
+
 \ These have the number of a disk. Sizes are in bytes, but the place is that of a sector.
 \ Disks keep what is written in memory of their own at first, and may store it in any order.
 \ It is safe after DRIVE-FLUSH.
@@ -190,7 +192,7 @@ $ea constant ata-flush  $ec constant ata-identify
 : drive-writable? ( n -- flag ) dup drive? if drive drive-allowed @ else drop false then ;
 : allow-drive ( n -- ) dup drive? if true swap drive drive-allowed ! else drop then ;
 : try-write ( address bytes sector n -- ok? )
-  dup drive-writable? if ata-write transfer else 2drop 2drop false then ;
+  dup drive-writable? if 1 +to disk-changes ata-write transfer else 2drop 2drop false then ;
 : try-flush ( n -- ok? )
   undisturbed dup drive? if >r ata-flush 0 0 r> drive run-command else drop false then ;
 : drive-read  ( address bytes sector n -- )
@@ -203,4 +205,4 @@ $ea constant ata-flush  $ec constant ata-identify
 show-drives
 
 export sector-bytes sectors drives shared-drive drive-size drive-writable? allow-drive
-export drive-read drive-write drive-flush
+export drive-read drive-write drive-flush disk-changes

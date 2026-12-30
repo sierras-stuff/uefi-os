@@ -41,7 +41,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks and processes; `net`; `files`;
   `ui` windows of processes; `gui` the desktop; `apps` and `editor` the kernel's side of applications.
-- `src/common`: `language`, `system` (talking to servers), `assembler`, `see`, `ui`. `src/user`: `drivers`, `editor`, `web`, and small applications.
+- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, `web`, and small applications.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
@@ -117,6 +117,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.
+- Reading files is the work of a server (`user/files/server.fs`), and `common/files` has the words for it, in the kernel and in processes. Writing is
+  in the kernel (`kernel/files`). Both use `common/files/fat.fs`, each with its own variables, and the volumes that the kernel found at the start. The server
+  has a copy of `shared-drive`, too, so a test that changes it has to stop the server. What it remembers is right until `disk-changes` is another number.
+- A server that writes to an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
+  and read with `number` and `data-after` (`common/system/requests.fs`).
 - The kernel only has the card (`kernel/net`). It checks what the server writes in shared memory, and never gives it the tables of the card.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the

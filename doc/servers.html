@@ -68,7 +68,8 @@ while it looks at it, and it does not learn any address of the kernel. Servers a
 <tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. It stays until the next message of that task</td></tr>
 </table>
 <p>There is room for 32 messages, and one sender can have 8 that have not been read. After that, a process has to wait with the next one, and in the kernel it is an error.
-The kernel waits 5 seconds for an answer at most, because the desktop would stand still. Then it ends the server.</p>
+The kernel waits 5 seconds for an answer at most, because the desktop would stand still. Then it ends the server. The time that the kernel itself works for a server, as with a slow disk, does not count.
+If there is little room on the kernel stack, it does not begin to wait (<a href="source/src/kernel/system/messages.fs.html#check-kernel-stack"><code>check-kernel-stack</code></a>), because an overflow would then be an error of the server.</p>
 
 <h2 id="waiting">Waiting</h2>
 <p>A service runs on the first processor, and nothing else happens there until it is done. So it must not wait. If it cannot do its work yet, it says
@@ -95,6 +96,7 @@ server: ticker run-ticker
 <p><strong>Ports.</strong> The processor looks into a table with a bit for each port, which is behind the TSS. <a href="source/src/kernel/cpu/cpu.c.html#open_ports"><code>open_ports</code></a> opens the ports of a process
 just before it runs, and closes them afterwards. After that, <code>port-c@</code> and the other words work as in the kernel, without calling it.</p>
 <p><strong>Registers in memory.</strong> <a href="source/src/kernel/forth/process.c.html#w_allow_device"><code>w_allow_device</code></a> adds the pages to the page tables of the process, uncached and at the same address.</p>
+<p><strong>Disks.</strong> <a href="words.html#uses-disks"><code>uses-disks</code></a> lets the server for <a href="files.html#server">files</a> read them. The driver stays in the kernel.</p>
 <p><strong>Interrupts.</strong> A process cannot run in the middle of something else. So the kernel only counts the interrupts (<a href="source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and
 <a href="words.html#wait-interrupt"><code>wait-interrupt</code></a> returns how many have come since the last time, once there are any. Some devices ask until their driver has done something, and
 would interrupt the computer without end before the process can run. The kernel turns such a line off, and on again when the process waits for the next interrupt.
@@ -151,6 +153,8 @@ same address. A message can then say where something is:</p>
 <p>After <a href="words.html#unshare-memory"><code>unshare-memory</code></a>, or when the process that made it has ended, the server keeps the memory until it waits for its next message
 (<a href="source/src/kernel/system/sharing.fs.html#drop-old"><code>drop-old</code></a>), as it may still be using it. Then the memory is freed. Both sides can change the memory at any moment. Whoever does not trust the other one has to copy a
 value before checking it.</p>
+<p>A server that writes to an address from a message has to call <a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a> first. Whoever has sent the message might name memory of the server itself, or of
+another process.</p>
 
 <h2>Limits</h2>
 <p>A device that writes to memory on its own, such as a disk or a network card, can reach all of it, and only does what its driver says. A mistake in such a driver can therefore still

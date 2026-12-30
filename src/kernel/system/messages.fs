@@ -81,6 +81,8 @@ messages max-messages message-bytes * erase
   dup message-text over message-length @ rot message-code @ ;
 
 \ In the kernel. Tasks and the desktop would wait forever for a server that hangs, so there is a limit.
+\ A turn takes a millisecond at most. If it was longer, the kernel itself has worked for a server, such as
+\ with a slow disk, and that time does not count.
 \ The text of the answer stays until the next message of this task.
 5000 value answer-patience
 : await { message | end -- }
@@ -89,7 +91,8 @@ messages max-messages message-bytes * erase
     uptime end > if
       message message-to @ end-process  message free-message
       true abort" the server does not answer"
-    then help-servers
+    then
+    uptime help-servers uptime swap - 1- 0 max +to end
   repeat ;
 : await-answer ( message -- text length code )
   dup ['] await catch ?dup if nip swap forget-message throw then read-answer ;
@@ -143,8 +146,18 @@ messages max-messages message-bytes * erase
 \ For a word that waits and lets no other task run, so that the drivers get some time.
 : attend-drivers ( -- ) servers-busy? if schedule-servers drop then ;
 
+\ While the kernel waits, it works for servers. If the stack overflowed then, a server would get the error.
+16384 constant stack-for-servers
+code kernel-sp ( -- address )
+  mov rax, rsp
+  dpush rax
+  ret
+end-code
+: check-kernel-stack ( -- )
+  kernel-sp this-task task-kernel-guard @ 4096 + - stack-for-servers < abort" kernel stack overflow" ;
+
 : post-message ( text length code server wanted? -- message )
-  alone dup 0= if need-server-task then
+  alone check-kernel-stack  dup 0= if need-server-task then
   this-task post dup 0= abort" too many messages are waiting" ;
 
 \ ---- For processes. Each waits for one answer at a time. When it asks again, for example after
@@ -214,6 +227,13 @@ messages max-messages message-bytes * erase
 : sender-exists-for ( n -- flag )
   first-process @ begin dup while 2dup process-number @ = if 2drop true exit then process-next @ repeat
   nip ;
+\ A server that writes to an address from a message has to ask this first. It could be memory of another
+\ process, or of the server itself.
+: shared-by-sender? ( address bytes -- flag ) wait-message ;
+: shared-by-sender-for ( address bytes -- flag )
+  current-message message-from @ dup 0= if drop 2drop false exit then
+  dup process-exists? 0= if drop for-kernel then  caller shared-with? ;
+2 1 ' shared-by-sender-for service-by shared-by-sender?
 0 1 ' message-sender-for service-by message-sender
 1 1 ' sender-exists-for service-by sender-exists?
 
@@ -239,6 +259,6 @@ messages max-messages message-bytes * erase
   loop ;
 ' drop-messages when-process-ends
 
-export post-message await-answer message-sender sender-exists?
+export post-message await-answer message-sender sender-exists? shared-by-sender?
 export wait-message message? answer-message refuse-message wait-event
 export watch-server attend-drivers

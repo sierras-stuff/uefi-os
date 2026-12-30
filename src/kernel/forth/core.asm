@@ -11,7 +11,7 @@ core_start:
     incbin "src/common/language/numbers.fs"
     incbin "src/kernel/system/pci.fs"
     incbin "src/kernel/system/sata.fs"
-    incbin "src/kernel/files/fat.fs"
+    incbin "src/common/files/fat.fs"
     incbin "src/kernel/files/boot.fs"
 core_end:
 

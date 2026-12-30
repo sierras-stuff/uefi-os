@@ -65,6 +65,5 @@ false value all-saved                    \ before loading
   true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;
 
-export write-file file-exists? read-file free-file delete-file copy-file each-file
-export file-name files folder disks view copy allow-writing
+export write-file delete-file copy-file copy allow-writing
 export program new save delete load run-startup

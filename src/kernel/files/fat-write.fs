@@ -6,8 +6,6 @@
 \ steps makes the disk keep to that. In the worst case, some clusters stay taken without belonging
 \ to a file. Programs that check disks release them.
 
-0 value disk-changes                     \ to notice that there were some
-
 : commit ( -- ) save-window  volume-drive @ drive-flush ;
 
 \ Changing the file allocation table
@@ -223,7 +221,7 @@ create not-allowed
   write-bytes 0 $100000000 within 0= abort" a file on a FAT disk cannot have that size"
   open-parent 2dup find-item to replaces
   replaces if 2drop check-item else check-fat-name then
-  1 +to disk-changes  forget-free-count
+  forget-free-count
   replaces if item-cluster else make-entries 0 then          \ old
   store-contents write-bytes set-contents
   replaces if item 32 else item-start pieces 1+ 32 * end-bytes + then save-entries
@@ -231,7 +229,7 @@ create not-allowed
 
 : fat-delete ( path length -- )
   open-parent find-item 0= abort" there is no file of that name"  check-item
-  1 +to disk-changes  forget-free-count
+  forget-free-count
   item 32 + item-start ?do $e5 i c! 32 +loop
   item-start item 32 + over - save-entries
   item-cluster free-chain commit ;

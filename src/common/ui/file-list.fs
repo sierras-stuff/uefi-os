@@ -3,8 +3,8 @@
 \ It shows one folder at a time, as a list in memory. Around the disks, there is
 \ one more folder that does not exist anywhere: the list of the disks.
 \
-\ The explorer has its list in a process and the dialogs have theirs in the kernel. Reading a folder
-\ or the names of the disks is done by the kernel in both cases. All else is the same.
+\ The explorer has its list in a process and the dialogs have theirs in the kernel. All else is
+\ the same.
 
 16 constant fx-rows
 46 constant fx-columns

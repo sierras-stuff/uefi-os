@@ -18,6 +18,8 @@ include kernel/net/main.fs
 include user/net/main.fs
 include common/net/main.fs
 include common/see/main.fs
+include user/files/main.fs
+include common/files/main.fs
 include kernel/files/main.fs
 include common/ui/main.fs
 include kernel/ui/main.fs

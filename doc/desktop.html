@@ -203,15 +203,15 @@ because the task of the desktop cannot wait for an answer that it has to draw it
 <h2>The file explorer</h2>
 <p><a href="source/src/user/explorer.fs.html"><code>src/user/explorer.fs</code></a> has the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/common/ui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory and sorts them. That happens when another folder is opened, and
 when a file
-has changed (<a href="source/src/kernel/files/fat-write.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
+has changed (<a href="source/src/kernel/system/sata.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is shown in the same way as a folder, so
 <a href="source/src/common/ui/file-list.fs.html#go-up"><code>go-up</code></a> and
 <a href="source/src/common/ui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to
 get anywhere. Every operation that can fail runs under
 <a href="source/src/common/ui/file-list.fs.html#try"><code>try</code></a>, which shows the error in the window. The button
 Run types the command that loads the file in the Forth window.</p>
-<p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. The kernel does only what needs the disks or other windows, as
-<a href="processes.html#services">services</a>: <a href="source/src/kernel/gui/folders.fs.html#read-folder"><code>read-folder</code></a> fills memory of the process with the entries of a folder, and
+<p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. There, <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
+What needs other windows is a <a href="processes.html#services">service</a> of the kernel:
 <a href="source/src/kernel/apps/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/kernel/apps/explorer.fs.html#run-file"><code>run-file</code></a> pass a file on to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>
 <p>The process ends with the window. Before that, <a href="source/src/kernel/apps/explorer.fs.html#keep-place"><code>keep-place</code></a> has told the kernel which folder was shown, so the next window begins there.</p>
 

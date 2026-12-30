@@ -7,7 +7,9 @@
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
 \
-\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it.
+\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it. The
+\ kernel also uses these words to write files. Whoever wants to read one asks a server, which has a copy
+\ of all this in user mode (user/files/server.fs).
 
 default-words part file-words
 

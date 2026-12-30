@@ -37,12 +37,12 @@ text$ s" " write-file
 view nowhere:fox
 \ expect: error: there is no disk of that name
 
-\ Without a shared folder, a name needs a disk.
+\ Without a shared folder, a name needs a disk. The server that reads files has a copy of this value.
 look-inside
-shared-drive constant the-drive  -1 to shared-drive
+shared-drive constant the-drive  -1 to shared-drive  file-server stop-server
 view fox
 \ expect: error: there is no shared folder; begin the name with a disk, as in 1:
-the-drive to shared-drive
+the-drive to shared-drive  file-server stop-server
 T{ s" fox" file-exists? -> true }T
 default-words
 

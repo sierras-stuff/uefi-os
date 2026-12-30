@@ -35,34 +35,59 @@
 </nav>
 <main>
 <h1>Files and the disk</h1>
-<p class="lead">All files are on disks in the FAT format, which nearly every system can read and write. The code for this is Forth, in
-the folder <code>src/kernel/files/</code>.</p>
+<p class="lead">All files are on disks in the FAT format, which nearly every system can read and write. The code for this is Forth. A
+<a href="#server">server in user mode</a> reads files, and the kernel writes them.</p>
 <p>The name of a file can begin with a disk, as in <code>1:docs/first.txt</code>. That is the number of the disk, or its
 name. Without one, the file is in the <a href="#shared-folder">shared folder</a>, so
 <code>first.txt</code> and <code>shared:first.txt</code> are the same file.
-<a href="source/src/kernel/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
-<a href="source/src/kernel/files/files.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
+<a href="source/src/common/files/fat.fs.html#fat-path"><code>fat-path</code></a> finds the disk, and
+<a href="source/src/common/files/files.fs.html#plain-name"><code>plain-name</code></a> removes <code>shared:</code>, so that the
 editor, <code>save</code> and the file explorer have only one name for a file.</p>
-<p><a href="source/src/kernel/files/files.fs.html"><code>src/kernel/files/files.fs</code></a> has the words that programs use, such as
+<p><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a> has the words that programs use, in the kernel and in
+processes, such as
 <a href="words.html#read-file"><code>read-file</code></a>. It returns the contents in memory that <a href="words.html#free-file"><code>free-file</code></a> gives back.</p>
 
 <h2>FAT disks</h2>
-<p><a href="source/src/kernel/files/fat.fs.html"><code>src/kernel/files/fat.fs</code></a> reads it, and
-<a href="source/src/kernel/files/fat-write.fs.html"><code>src/kernel/files/fat-write.fs</code></a> changes it.</p>
-<p><strong>Volumes.</strong> <a href="source/src/kernel/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
+<p><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a> reads the format, and
+<a href="source/src/kernel/files/fat-write.fs.html"><code>src/kernel/files/fat-write.fs</code></a> changes it. The first of these runs in two places, each with its own
+variables: in the server, and in the kernel. The kernel needs it to load the rest of Forth when the system <a href="boot.html#files">starts</a>, and to find the place of a file that it
+writes.</p>
+<p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
 at all disks when a FAT disk is needed for the first time. A disk
 consists of one volume, or has a partition table: the old kind with up to four, or a GPT, as UEFI uses
-(<a href="source/src/kernel/files/fat.fs.html#find-in-gpt"><code>find-in-gpt</code></a>).</p>
+(<a href="source/src/common/files/fat.fs.html#find-in-gpt"><code>find-in-gpt</code></a>).</p>
 <p><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, has for each
-cluster the number of the next one of the same file. <a href="source/src/kernel/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows it, and reads clusters that lie next to each
-other in one go. <a href="source/src/kernel/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>
+cluster the number of the next one of the same file. <a href="source/src/common/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows it, and reads clusters that lie next to each
+other in one go. <a href="source/src/common/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>
 <p><strong>Three kinds.</strong> The numbers in the table have 12, 16 or 32 bits. Only the number of clusters tells which
-(<a href="source/src/kernel/files/fat.fs.html#add-volume"><code>add-volume</code></a>).</p>
+(<a href="source/src/common/files/fat.fs.html#add-volume"><code>add-volume</code></a>).</p>
 <p><strong>Names.</strong> A file has a name of 8 and 3 characters. Longer ones were added later, in a way that old systems do not
 notice: they are in pieces, in entries before that of the file that look like something to skip.
-<a href="source/src/kernel/files/fat.fs.html#add-piece"><code>add-piece</code></a> puts them together. The font only has ASCII, so other characters become question marks.</p>
+<a href="source/src/common/files/fat.fs.html#add-piece"><code>add-piece</code></a> puts them together. The font only has ASCII, so other characters become question marks.</p>
 <p>The contents of such a disk can be damaged. A chain can be too short or lead back to itself, so all numbers are checked
 before they are used.</p>
+
+<h2 id="server">Reading</h2>
+<p>What is on a disk can be damaged, or made to do harm. So files are read by a <a href="servers.html">server</a>,
+<a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a>. An error there ends a request, or at worst the server, which starts again with the next
+request. The kernel gives it sectors of the disks (<a href="source/src/kernel/system/disks.fs.html#drive-read-for"><code>drive-read-for</code></a>), and it cannot write any. It gets the list of volumes from the
+kernel, which has looked for them when the system started.</p>
+<p>There are three requests, in <a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a>:</p>
+<table>
+<tr><th>Request</th><th>Answer</th></tr>
+<tr><td><code>files-find</code></td><td>The size of a file, and its stamp, or that there is none</td></tr>
+<tr><td><code>files-read</code></td><td>A part of a file, up to 1 MiB, in <a href="servers.html#shared">shared memory</a></td></tr>
+<tr><td><code>files-list</code></td><td>As many entries of a folder as fit in a message, and where to go on</td></tr>
+</table>
+<p><a href="source/src/common/files/files.fs.html#read-once"><code>read-once</code></a> asks for the size, allocates memory, and copies the parts there. The program can use this copy, and the server cannot reach it.
+The server only writes to an address that belongs to memory of whoever asks (<a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make it write over
+the memory of another one. The kernel checks the lists of folders (<a href="source/src/common/files/files.fs.html#take-entries"><code>take-entries</code></a>), as it does not trust the server either.</p>
+<p><strong>Changes in the meantime.</strong> A process can read a file while something else writes it. Two checks see to it that it gets the old contents or the new ones, and never a mixture.
+The stamp is a checksum of the entry in the folder, and has to be the same for all parts. If it is not, <code>read-file</code> begins again. Within one request, the kernel
+refuses to read any more sectors after a disk was written, and the server does the whole request once more
+(<a href="source/src/user/files/server.fs.html#file-reply"><code>file-reply</code></a>).</p>
+<p>The same check tells the server when to forget what it has in memory: a folder, a part of the table, and a place in a file. Until then, it can answer without reading the disk
+again. A process that lists a folder while a file is created there can miss that file, or see it twice. The file explorer makes a new list after each change.</p>
 
 <h2 id="fat-writing">Changing FAT disks</h2>
 <p>A FAT disk may belong to another system on the same computer. The <a href="devices.html">disk driver</a> therefore refuses
@@ -106,7 +131,7 @@ If the disk is damaged, nothing is deleted, and the image is kept.</p>
 again. See <a href="forth.html">The Forth interpreter</a> for how lines are chosen.</p>
 <p>Two checks prevent the loss of work. <code>save</code> refuses to replace a file that was not loaded or saved before, and
 a
-file that has changed since then (<a href="source/src/kernel/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> asks about everything that is not
+file that has changed since then (<a href="source/src/common/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> asks about everything that is not
 saved (<a href="source/src/kernel/gui/stop.fs.html#may-stop%3F"><code>may-stop?</code></a>, <a href="processes.html#signals">Signals</a>).</p>
 <p>A file that loads others becomes part of the program as itself, without the text of the others. <a href="source/src/common/language/first.fs.html#loading"><code>loading</code></a> keeps
 track of that.</p>

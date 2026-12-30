@@ -10,7 +10,7 @@ part gui-words
 include kernel/gui/apps.fs
 include kernel/gui/menu.fs
 include kernel/gui/forth-window.fs
-include kernel/gui/folders.fs
+include common/ui/folders.fs
 include common/ui/file-list.fs
 include kernel/gui/dialog.fs
 include kernel/gui/desktop.fs
