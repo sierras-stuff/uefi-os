@@ -105,6 +105,7 @@ uint8_t *dictionary_end, *here;
 static uint8_t *dictionary;
 uint8_t *code_here;             /* in the area for machine code */
 static uint8_t *code_area;
+static bool code_area_open;     /* Writable, so nothing in it can run. */
 
 /* Both stacks grow down, between unmapped pages. Running off either end causes
  * a page fault, so that no word needs to check. */
@@ -172,8 +173,19 @@ const char *error_place;            /* Where in the source it happened. */
 static _Noreturn void on_fault(const struct fault *fault);
 static _Noreturn void restart(void);
 
+/* Memory is never both writable and executable, so this switches the area for
+ * machine code between the two. */
+static void open_code_area(bool open)
+{
+    set_executable(code_area, CODE_PAGES, !open);
+    code_area_open = open;
+}
+
 static void forget_unfinished_definition(void)
 {
+    /* An error while copying machine code must not disable all of it. */
+    if (code_area_open)
+        open_code_area(false);
     if (defining) {
         latest = latest_before;
         here = here_before;
@@ -543,15 +555,16 @@ WORD(w_finish_code)
     if (!assembler)
         fail("there is no code to end");
     /* The trap catches code that does not return. */
-    if ((ucell)length + sizeof(trap) + CODE_ALIGNMENT >
-        (ucell)(code_area + CODE_PAGES * PAGE_SIZE - code_here))
+    ucell room = code_area + CODE_PAGES * PAGE_SIZE - code_here;
+    ucell extra = sizeof(trap) + CODE_ALIGNMENT;
+    if (room < extra || (ucell)length > room - extra)   /* or negative */
         fail("there is no room for more machine code");
 
     comma((cell)code_here);
-    set_executable(code_area, CODE_PAGES, false);
+    open_code_area(true);
     memcpy(code_here, code, length);
     memcpy(code_here + length, trap, sizeof(trap));
-    set_executable(code_area, CODE_PAGES, true);
+    open_code_area(false);
 
     latest->code_length = length;
     latest->flags |= IS_CODE;
@@ -698,7 +711,8 @@ WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
 
 void add_to_program(const char *text, cell length)
 {
-    if (length > PROGRAM_PAGES * (cell)PAGE_SIZE - program_length)
+    /* As an unsigned number, a negative length is too long as well. */
+    if ((ucell)length > PROGRAM_PAGES * PAGE_SIZE - program_length)
         fail("the program is too long to be saved");
     memmove(program + program_length, text, length);
     program_length += length;
@@ -866,7 +880,7 @@ void forth_start(const struct boot_info *info)
     code_area = code_here = pages_alloc(CODE_PAGES);
     if (!code_area)
         panic("forth: out of memory");
-    set_executable(code_area, CODE_PAGES, true);
+    open_code_area(false);
     cpu_set_stoppable_code(code_area, CODE_PAGES * PAGE_SIZE,
                            &input_interrupted);
 

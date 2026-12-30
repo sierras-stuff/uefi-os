@@ -229,6 +229,17 @@ T{ asm-loop -> 15 15 0 15 15 1 }T
 code asm-no-return call cube end-code
 T{ 2 ' asm-no-return catch nip -> -1 }T
 \ expect: error: invalid opcode
+\ Wrong code must not damage the words that exist.
+: finish-at-zero 0 5 finish-code ;
+' finish-at-zero start-code asm-bad
+\ expect: error: cannot access address $0
+T{ 5 asm-square -> 25 }T
+: finish-negative here -1 finish-code ;
+' finish-negative start-code asm-bad
+\ expect: error: there is no room for more machine code
+T{ 6 asm-square -> 36 }T
+here -5 add-to-program
+\ expect: error: the program is too long to be saved
 code asm-bad call cube+1
 \ expect: error: nothing can be added to a word
 code asm-bad call if
