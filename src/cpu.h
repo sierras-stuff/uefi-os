@@ -16,6 +16,47 @@ void cpu_init(void);
 
 _Noreturn void cpu_halt(void);
 
+/* Interrupt vectors. The CPU reserves the first 32 for exceptions. */
+enum {
+    VECTOR_TIMER = 32,
+    VECTOR_IRQ = 33,            /* First of the ISA interrupts, 0 to 13. */
+    VECTOR_SPURIOUS = 47,
+    VECTOR_COUNT = 48,
+};
+
+/* Handlers run with interrupts off. */
+void cpu_set_interrupt_handler(unsigned vector, void (*handler)(void));
+
+static inline void interrupts_on(void)
+{
+    __asm__ volatile("sti" : : : "memory");
+}
+
+static inline void interrupts_off(void)
+{
+    __asm__ volatile("cli" : : : "memory");
+}
+
+/* Turns interrupts on and sleeps until one arrives. The CPU guarantees that
+ * none can slip in between the two instructions. */
+static inline void wait_for_interrupt(void)
+{
+    __asm__ volatile("sti; hlt" : : : "memory");
+}
+
+static inline uint64_t read_msr(uint32_t msr)
+{
+    uint32_t low, high;
+    __asm__ volatile("rdmsr" : "=a"(low), "=d"(high) : "c"(msr));
+    return (uint64_t)high << 32 | low;
+}
+
+static inline void write_msr(uint32_t msr, uint64_t value)
+{
+    __asm__ volatile("wrmsr"
+                     : : "c"(msr), "a"((uint32_t)value), "d"(value >> 32));
+}
+
 static inline void outb(uint16_t port, uint8_t value)
 {
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
@@ -25,6 +66,13 @@ static inline uint8_t inb(uint16_t port)
 {
     uint8_t value;
     __asm__ volatile("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static inline uint32_t inl(uint16_t port)
+{
+    uint32_t value;
+    __asm__ volatile("inl %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
 

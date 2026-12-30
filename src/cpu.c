@@ -1,5 +1,6 @@
-#include "cpu.h"
+#include "apic.h"
 #include "console.h"
+#include "cpu.h"
 
 enum { CODE_SELECTOR = 0x08, DATA_SELECTOR = 0x10, TSS_SELECTOR = 0x18 };
 enum { VECTOR_BREAKPOINT = 3, VECTOR_DOUBLE_FAULT = 8, VECTOR_PAGE_FAULT = 14 };
@@ -31,11 +32,12 @@ struct idt_entry {
 
 /* entry.asm */
 extern const uint8_t stack_guard[4096];
-extern const uint64_t interrupt_stubs[32];
+extern const uint64_t interrupt_stubs[VECTOR_COUNT];
 void load_gdt(const void *descriptor, uint16_t code, uint16_t data,
               uint16_t tss);
 void interrupt_dispatch(struct interrupt_frame *frame);
 
+static void (*handlers[VECTOR_COUNT])(void);
 static struct idt_entry idt[256];
 static struct tss tss;
 static uint8_t double_fault_stack[16 * 1024] __attribute__((aligned(16)));
@@ -67,7 +69,7 @@ static void gdt_init(void)
 
 static void idt_init(void)
 {
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < VECTOR_COUNT; i++) {
         uint64_t stub = interrupt_stubs[i];
         idt[i] = (struct idt_entry){
             .offset_low = stub,
@@ -87,6 +89,11 @@ void cpu_init(void)
 {
     gdt_init();
     idt_init();
+}
+
+void cpu_set_interrupt_handler(unsigned vector, void (*handler)(void))
+{
+    handlers[vector] = handler;
 }
 
 void cpu_halt(void)
@@ -112,6 +119,13 @@ static const char *exception_name(uint64_t vector)
 
 void interrupt_dispatch(struct interrupt_frame *f)
 {
+    if (f->vector >= VECTOR_TIMER) {
+        if (handlers[f->vector])
+            handlers[f->vector]();
+        if (f->vector != VECTOR_SPURIOUS)
+            apic_end_interrupt();
+        return;
+    }
     if (f->vector == VECTOR_BREAKPOINT) {
         kprintf("breakpoint at %p\n", (void *)f->rip);
         return;

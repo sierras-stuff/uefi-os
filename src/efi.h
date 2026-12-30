@@ -93,7 +93,19 @@ struct efi_system_table {
     struct efi_text_output *standard_error;
     void *runtime_services;
     struct efi_boot_services *boot_services;
+    uint64_t configuration_count;
+    struct efi_configuration_table *configuration;
 };
+
+/* Tables from other standards that the firmware passes along. */
+struct efi_configuration_table {
+    struct efi_guid guid;
+    void *table;
+};
+
+#define EFI_ACPI_GUID \
+    { 0x8868e871, 0xe4f1, 0x11d3, \
+      { 0xbc, 0x22, 0x00, 0x80, 0xc7, 0x3c, 0x88, 0x81 } }
 
 /* Graphics Output Protocol */
 #define EFI_GOP_GUID \

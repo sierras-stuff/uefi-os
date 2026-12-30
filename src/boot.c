@@ -1,6 +1,7 @@
 /* UEFI entry point: collect what the kernel needs, then take over the machine
  * from the firmware. */
 #include <elf.h>
+#include <string.h>
 
 #include "boot.h"
 #include "efi.h"
@@ -43,6 +44,15 @@ static void find_framebuffer(struct efi_boot_services *bs)
     info.fb.stride = mode->pixels_per_scanline;
 }
 
+static void find_acpi(const struct efi_system_table *st)
+{
+    static const struct efi_guid guid = EFI_ACPI_GUID;
+
+    for (uint64_t i = 0; i < st->configuration_count; i++)
+        if (!memcmp(&st->configuration[i].guid, &guid, sizeof(guid)))
+            info.acpi = st->configuration[i].table;
+}
+
 static efi_status exit_boot_services(efi_handle image,
                                      struct efi_boot_services *bs)
 {
@@ -72,6 +82,7 @@ EFIAPI efi_status efi_main(efi_handle image, struct efi_system_table *st)
     relocate();
     info.memory_map = memory_map;
     find_framebuffer(st->boot_services);
+    find_acpi(st);
 
     efi_status status = exit_boot_services(image, st->boot_services);
     if (status != EFI_SUCCESS) {

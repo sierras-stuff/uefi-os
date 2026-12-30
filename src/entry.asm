@@ -5,6 +5,9 @@ default rel
 extern kernel_main
 extern interrupt_dispatch
 
+; Must match cpu.h.
+%define VECTOR_COUNT 48
+
 section .text
 
 ; void enter_kernel(const struct boot_info *info)
@@ -36,10 +39,10 @@ load_gdt:
     push rax
     retfq
 
-; One stub per CPU exception. Each leaves the stack in the same shape: vector
+; One stub per interrupt vector. Each leaves the stack in the same shape: vector
 ; number on top of an error code (zero when the CPU does not supply one).
 %assign i 0
-%rep 32
+%rep VECTOR_COUNT
 stub_%+i:
   %if !(i == 8 || (i >= 10 && i <= 14) || i == 17 || i == 21 || i == 29 || i == 30)
     push 0
@@ -92,7 +95,7 @@ align 8
 global interrupt_stubs:data hidden
 interrupt_stubs:
 %assign i 0
-%rep 32
+%rep VECTOR_COUNT
     dq stub_%+i
   %assign i i+1
 %endrep

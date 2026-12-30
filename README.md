@@ -53,10 +53,15 @@ stack to catch overflows.
 The firmware's own page tables are in memory it used while booting. Once ours
 are active, `memory_reclaim` gives that memory to the allocator.
 
+## Interrupts
+
+`src/acpi.c` finds the tables in which the firmware describes the hardware.
+`src/apic.c` uses them to set up the interrupt controllers and a timer that
+ticks every millisecond. Drivers call `irq_connect` to receive a device's
+interrupts, and `map_device` to reach its registers.
+
 ## Current limits
 
-- Device memory other than the framebuffer is not mapped, so drivers will need
-  a way to map it.
-- Hardware interrupts stay off, so there is no timer or keyboard yet.
+- There is no keyboard input yet.
 - The display must use a 32-bit RGB or BGR framebuffer. Otherwise output goes to
   serial only.

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "console.h"
+#include "cpu.h"
 #include "efi.h"
 #include "memory.h"
 #include "paging.h"
@@ -28,6 +29,22 @@ IMAGE_SYMBOL stack_guard[];
 
 static uint64_t *root;
 static int levels;
+
+static uint64_t page_down(uint64_t address)
+{
+    return address & ~(PAGE_SIZE - 1);
+}
+
+static uint64_t page_up(uint64_t address)
+{
+    return page_down(address + PAGE_SIZE - 1);
+}
+
+/* Makes the CPU use the current tables and forget cached translations. */
+static void load_root(void)
+{
+    __asm__ volatile("mov %0, %%cr3" : : "r"(root) : "memory");
+}
 
 static uint64_t *new_table(void)
 {
@@ -110,9 +127,7 @@ static void enable_no_execute(void)
     if (!(d & 1u << 20))
         panic("the CPU does not support no-execute pages");
 
-    __asm__ volatile("rdmsr" : "=a"(a), "=d"(d) : "c"(MSR_EFER));
-    a |= EFER_NO_EXECUTE;
-    __asm__ volatile("wrmsr" : : "a"(a), "d"(d), "c"(MSR_EFER));
+    write_msr(MSR_EFER, read_msr(MSR_EFER) | EFER_NO_EXECUTE);
 }
 
 void paging_init(const struct boot_info *info)
@@ -137,8 +152,7 @@ void paging_init(const struct boot_info *info)
         uint64_t start = (uint64_t)info->fb.pixels;
         uint64_t end = start + (uint64_t)info->fb.stride * info->fb.height * 4;
 
-        map(start & ~(PAGE_SIZE - 1),
-            (end + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1),
+        map(page_down(start), page_up(end),
             PRESENT | WRITABLE | UNCACHED | NO_EXECUTE);
     }
 
@@ -155,5 +169,13 @@ void paging_init(const struct boot_info *info)
     __asm__ volatile("mov %0, %%cr0" : : "r"(cr0 | CR0_WRITE_PROTECT));
     /* Global pages would survive the switch, so drop any the firmware made. */
     __asm__ volatile("mov %0, %%cr4" : : "r"(cr4 & ~CR4_GLOBAL_PAGES));
-    __asm__ volatile("mov %0, %%cr3" : : "r"(root) : "memory");
+    load_root();
+}
+
+void *map_device(uint64_t address, uint64_t size)
+{
+    map(page_down(address), page_up(address + size),
+        PRESENT | WRITABLE | UNCACHED | NO_EXECUTE);
+    load_root();
+    return (void *)address;
 }

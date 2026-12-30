@@ -1,3 +1,5 @@
+#include "acpi.h"
+#include "apic.h"
 #include "boot.h"
 #include "console.h"
 #include "cpu.h"
@@ -47,6 +49,12 @@ void kernel_main(const struct boot_info *info)
     test_pages();
     kprintf("memory: %lu pages free (%lu MiB)\n", pages_available(),
             pages_available() * PAGE_SIZE >> 20);
+
+    acpi_init(info->acpi);
+    apic_init();
+    interrupts_on();
+    sleep_ms(20);               /* Hangs here if the timer does not work. */
+    kprintf("timer: running\n");
 
     kprintf("\nReady. Nothing left to do, halting.\n");
     cpu_halt();

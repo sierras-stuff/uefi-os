@@ -18,6 +18,7 @@ struct boot_info {
     const uint8_t *memory_map;  /* struct efi_memory_descriptor entries */
     uint64_t memory_map_size;
     uint64_t descriptor_size;
+    const void *acpi;           /* ACPI root pointer, or NULL */
 };
 
 /* Returns an entry of the memory map, or NULL past the end. */
