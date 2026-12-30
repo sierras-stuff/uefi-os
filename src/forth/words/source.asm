@@ -1,17 +1,34 @@
 ; Reading source text, for the interpreter and the assembler
 
-%macro SKIP_TO 4                ; name, label, delimiter, flags
-CODE %1, %2, %4
+%macro skip_to 1                ; delimiter
     sub rsp, 8
-    mov edi, %3
+    mov edi, %1
     mov rsi, rsp
     call parse
     add rsp, 8
+%endmacro
+
+; Reading a name also takes the character after it. If that was the line end, the comment is
+; empty and already over: skipping to a line end would lose the next line.
+CODE "\", backslash, IMMEDIATE
+    mov rax, [task]
+    mov rcx, [rax + TASK_POSITION]
+    dec rcx
+    cmp rcx, [rax + TASK_SOURCE_LENGTH]
+    jae .skip                   ; >IN can be anything
+    mov rdx, [rax + TASK_SOURCE]
+    cmp byte [rdx + rcx], 10
+    je .done
+.skip:
+    skip_to 10
+.done:
     ret
 END_CODE
-%endmacro
-SKIP_TO "\", backslash, 10, IMMEDIATE
-SKIP_TO "(", paren, ")", IMMEDIATE
+
+CODE "(", paren, IMMEDIATE
+    skip_to ")"
+    ret
+END_CODE
 
 CODE "parse", parse             ; delimiter -- text length
     sub rsp, 8

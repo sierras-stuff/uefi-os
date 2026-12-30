@@ -44,6 +44,11 @@ create wrong 10 c, char 1 c, 10 c, 10 c, char n c, char o c, char ! c, 10 c, cha
 wrong 9 place-of
 \ expect: error: no! is not defined
 \ expect: in forth/some.fs, line 4
+\ Empty comments, with both kinds of line ends, count as one line each.
+create lone char \ c, 10 c, char \ c, 13 c, 10 c, char o c, char h c, char ! c, 10 c, char 2 c,
+lone 10 place-of
+\ expect: error: oh! is not defined
+\ expect: in forth/some.fs, line 3
 forth
 
 \ Names: long ones, small letters, and those that are not ASCII. A leftover of a long name

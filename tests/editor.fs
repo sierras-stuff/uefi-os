@@ -160,6 +160,12 @@ ed-evaluate
 \ expect: error: from is not defined
 show-error
 T{ cursor-line cursor-column -> 0 4 }T
+\ The same behind a line with an empty comment
+s" \|missing3 2" lines ed-text swap move 12 to ed-length
+ed-evaluate
+\ expect: error: missing3 is not defined
+show-error
+T{ cursor-line cursor-column -> 1 8 }T
 
 \ Stopping is possible only the second time if something is not saved.
 : unsaved ;

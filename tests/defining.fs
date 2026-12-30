@@ -38,5 +38,34 @@ T{ 3 area ! 4 area +! area @ -> 7 }T
   + ;
 T{ multi -> 3 }T
 
+\ Text of several lines: | stands for a line end, ^ for the carriage return of Windows, and
+\ ~ for a quote. A \ without a comment must not take the next line with it.
+: becomes ( address char -- ) swap c! ;
+: lines ( text length -- text length )
+  2dup over + swap ?do i c@ case
+    [char] | of i 10 becomes endof  [char] ^ of i 13 becomes endof
+    [char] ~ of i [char] " becomes endof
+  endcase loop ;
+T{ s" 1 \|2" lines evaluate -> 1 2 }T
+T{ s" 1 \^|2 \^|^|3" lines evaluate -> 1 2 3 }T
+T{ s" \|1 \||\|\|2 \" lines evaluate -> 1 2 }T
+T{ s" 1 \ 9|2 \ |3 \  9^|4 \ 9" lines evaluate -> 1 2 3 4 }T
+T{ s" : commented \|5 \^|6 ; \|commented" lines evaluate -> 5 6 }T
+\ The same if another word runs it
+: remark postpone \ ; immediate
+T{ s" 1 remark|2 remark 9|3" lines evaluate -> 1 2 3 }T
+
+\ Other words that read on do not care about line ends, and >IN counts every character.
+T{ s" 1 (|9 ) 2 (|) 3" lines evaluate -> 1 2 3 }T
+T{ s" s~|ab~ nip char ! parse|c|d! nip" lines evaluate -> 2 3 }T
+T{ s" >in @|7 \|>in @" lines evaluate -> 6 7 15 }T
+
+\ ERROR-PLACE is behind the word and the character after it.
+: place-in ( text length -- n ) over >r ['] evaluate catch drop 2drop error-place r> - ;
+T{ s" \|nonsense9 \|2" lines place-in -> 12 }T
+\ expect: error: nonsense9 is not defined
+T{ s" 1 drop \^|nonsense9|2" lines place-in -> 20 }T
+\ expect: error: nonsense9 is not defined
+
 \ DEPTH counts what lies below, too.
 T{ 1 2 depth -> 1 2 start @ 2 + }T
