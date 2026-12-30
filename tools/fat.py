@@ -4,6 +4,8 @@ This knows nothing of the Forth words for the same format in src/forth/files/, s
 find the mistakes of the other.
 """
 import struct
+import uuid
+import zlib
 
 SECTOR = 512
 END = {12: 0xfff, 16: 0xffff, 32: 0xfffffff}
@@ -128,6 +130,27 @@ class Damaged(Exception):
     pass
 
 
+def write_gpt(file, start, sectors, number=5):
+    """Writes the partition table of UEFI, in which partition NUMBER is the only one."""
+    end = start + sectors + 33                  # the last sector, which has a copy of it
+    kind = uuid.UUID("c12a7328-f81f-11d2-ba4b-00a0c93ec93b").bytes_le
+    table = bytearray(128 * 128)
+    struct.pack_into("<16s16sQQQ", table, (number - 1) * 128, kind, b"\1" * 16,
+                     start, start + sectors - 1, 0)
+
+    def header(here, other, table_at):
+        text = struct.pack("<8sIIIIQQQQ16sQIII", b"EFI PART", 0x10000, 92, 0, 0, here, other,
+                           34, end - 33, b"\2" * 16, table_at, 128, 128, zlib.crc32(table))
+        return text[:16] + struct.pack("<I", zlib.crc32(text)) + text[20:]
+
+    first = struct.pack("<B3sB3sII", 0, b"\0\2\0", 0xee, b"\xff" * 3, 1, end)
+    for sector, data in [(0, bytes(446) + first + bytes(48) + b"\x55\xaa"),
+                         (1, header(1, end, 2)), (2, table), (end - 32, table),
+                         (end, header(end, 1, end - 32).ljust(SECTOR, b"\0"))]:
+        file.seek(sector * SECTOR)
+        file.write(data)
+
+
 class Disk:
     """What is on a disk image. PROBLEMS has a line for all that is wrong with it."""
 
@@ -136,6 +159,10 @@ class Disk:
         first = self.sectors(0, 1)
         if first[11:13] != b"\0\2":           # not 512 bytes in a sector
             self.start = struct.unpack_from("<I", first, 454)[0]
+            if first[450] == 0xee:              # the first partition in a GPT
+                table = self.sectors(1, 32)
+                self.start = next(struct.unpack_from("<Q", table, at + 32)[0]
+                                  for at in range(0, len(table), 128) if any(table[at:at + 16]))
             first = self.sectors(0, 1)
         (self.per_cluster, reserved, copies, root_entries, small, length) = \
             struct.unpack_from("<BHBHHxH", first, 13)

@@ -49,10 +49,16 @@ QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none \
 
 EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 
-.PHONY: all run test doc clean
-all: $(EFI) doc
+# The kernel contains only the parts of Forth that core.asm lists. It loads the others from
+# this folder next to it, in the order of load.fs.
+FORTH := $(B)/esp/forth
+KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/forth/core.asm)
+DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/forth/*.fs src/forth/*/*.fs))
 
-run: $(EFI) $(B)/vars.fd $(DISK)
+.PHONY: all run test doc clean
+all: $(EFI) $(FORTH)/load.fs doc
+
+run: $(EFI) $(FORTH)/load.fs $(B)/vars.fd $(DISK)
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
 	    $(QEMU) $(QEMUFLAGS) $(NETWORK) -drive format=raw,file=$(DISK) \
 	    -drive format=raw,file=$(B)/shared.img -serial stdio
@@ -63,7 +69,7 @@ $(DISK):
 COMMA := ,
 
 # TESTS="files editor" runs only these files of tests/.
-test: $(EFI) $(B)/vars.fd doc
+test: $(EFI) $(FORTH)/load.fs $(B)/vars.fd doc
 	rm -rf $(B)/test-disk.img $(B)/test-shared*
 	tools/make-disk.sh $(B)/test-disk.img 1M
 	tools/make-fat.py $(B)
@@ -72,6 +78,7 @@ test: $(EFI) $(B)/vars.fd doc
 	    -drive format=raw,file=$(B)/test-disk.img \
 	    $(foreach N,fat12 fat16 fat32 test-shared,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
+	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
 
 # Checks the pages in doc/ against the source, which they link to, and makes
 # doc/source/ from it.
@@ -82,6 +89,15 @@ $(EFI): $(B)/kernel.elf
 	@mkdir -p $(@D)
 	$(OBJCOPY) -j .text -j .rodata -j .data -j .rela -j .reloc \
 	    --strip-all --output-target=efi-app-x86_64 $< $@
+
+# All are copied anew, so that none stays there that is not in src/ any more. load.fs is the
+# last one, because its time says when this was done. The folders are in the list as they change
+# when a file is removed.
+$(FORTH)/load.fs: $(DISK_FORTH) $(wildcard src/forth src/forth/*/) src/forth/core.asm Makefile
+	rm -rf $(FORTH)
+	for f in $(filter-out load.fs,$(DISK_FORTH:src/forth/%=%)); do \
+	    install -D -m 644 src/forth/$$f $(FORTH)/$$f || exit 1; done
+	install -m 644 src/forth/load.fs $@
 
 $(B)/kernel.elf: $(OBJS) linker.ld
 	$(LD) -pie --no-dynamic-linker -nostdlib -z noexecstack \
@@ -95,7 +111,7 @@ $(B)/%.asm.o: src/%.asm Makefile
 	@mkdir -p $(@D)
 	$(NASM) -f elf64 -g -o $@ $<
 
-$(B)/forth/core.asm.o: $(wildcard src/forth/*.fs src/forth/*/*.fs)
+$(B)/forth/core.asm.o: $(KERNEL_FORTH)
 $(B)/forth/words.asm.o: $(wildcard src/forth/words/*.asm)
 
 $(B)/vars.fd: | $(B)

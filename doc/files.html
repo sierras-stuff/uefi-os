@@ -71,7 +71,8 @@ memory that <a href="words.html#free-file"><code>free-file</code></a> gives back
 <a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a> changes it.</p>
 <ul>
 <li><strong>Volumes.</strong> <a href="source/src/forth/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks at all disks the first time that somebody needs a FAT disk. A disk
-consists of one volume, or has a table of up to four. The newer kind of partition table (GPT) is not supported.</li>
+consists of one volume, or has a partition table: the old kind with up to four, or a GPT, as UEFI uses
+(<a href="source/src/forth/files/fat.fs.html#find-in-gpt"><code>find-in-gpt</code></a>).</li>
 <li><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, has for each
 cluster the number of the next one of the same file. <a href="source/src/forth/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows it, and reads clusters that lie next to each
 other in one go. <a href="source/src/forth/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</li>

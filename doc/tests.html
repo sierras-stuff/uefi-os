@@ -63,6 +63,8 @@ are as the last file left them. This finds words that leave something behind.</l
 <li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the FAT disks, and whether the right files are on
 them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
 writing.</li>
+<li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, and some where a <a href="boot.html#files">file of Forth</a> is
+missing or has a mistake. The OS has to say what is wrong.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>

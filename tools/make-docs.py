@@ -26,8 +26,11 @@ FOLDERS = ("src", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
 # The order in which Forth reads its files. Later definitions replace earlier
 # ones, and some files are not part of the system.
+LOAD = "src/forth/load.fs"
 FORTH_ORDER = re.findall(r'incbin "(.*?)"',
                          (ROOT / "src/forth/core.asm").read_text())
+FORTH_ORDER += [LOAD] + ["src/forth/" + name for name in re.findall(
+    r"^include (\S+)", (ROOT / LOAD).read_text(), re.M)]
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/forth/words.asm").read_text())
 ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/core.fs")
@@ -70,7 +73,8 @@ C_KEYWORDS = set("""auto bool break case char const continue default do double
 # These take the next word as it is, whatever it means otherwise.
 TAKES_NAME = {":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "create", "variable", "constant", "value", "field:", "window:",
-              "buffer:", "code", "see", "wordlist", "forget"}
+              "buffer:", "code", "see", "wordlist", "forget",
+              "include"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
            "buffer:", "code", "wordlist"}
 TAKES_TEXT = {'s"': '"', '."': '"', 'abort"': '"', ".(": ")"}
@@ -259,7 +263,9 @@ class Linker:
                         where = candidate, None
             elif kind == "name" and path.endswith(".fs"):
                 word = text.lower()
-                if previous.lower() in DEFINES:
+                if path == LOAD and previous == "include":
+                    where = "src/forth/" + text, None
+                elif previous.lower() in DEFINES:
                     if word in source.words:
                         seen[word] = path
                         definition = True

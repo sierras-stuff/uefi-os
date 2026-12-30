@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Creates disk images in the FAT format for the tests. Usage: make-fat.py FOLDER
 
-There is one for each kind: fat12.img, fat16.img, which has a partition table, and
-fat32.img. All have the same files, and with them what makes the format difficult: chains
+There is one for each kind: fat12.img, fat16.img, which has an old partition table, and
+fat32.img, which has a GPT. All have the same files, and with them what makes the format difficult: chains
 that jump around, long names, deleted files and leftovers of old systems.
 
 It also makes the folder test-shared, which tools/run-shared.py puts on a disk of its own.
@@ -14,7 +14,7 @@ import struct
 import sys
 from pathlib import Path
 
-from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries
+from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries, write_gpt
 
 def folder(volume, entries, inside=None):
     """INSIDE is the first cluster of the folder that this one is in."""
@@ -98,12 +98,14 @@ def main():
     for bits, sectors, cluster_sectors, label, start in [
             (12, 2880, 1, "TWELVE", 0),
             (16, 20000, 4, "SIXTEEN", 63),
-            (32, 70000, 1, "THIRTYTWO", 0)]:
+            (32, 70000, 1, "THIRTYTWO", 2048)]:
         volume = Volume(bits, sectors, cluster_sectors, label)
         root = fill(volume, clean)
         with (target / f"fat{bits}.img").open("wb") as file:
             volume.write(file, start, root)
-            if start:
+            if bits == 32:
+                write_gpt(file, start, sectors)
+            elif start:
                 file.seek(446)
                 file.write(struct.pack("<B3xB3xII", 0, 6, start, sectors))
                 file.seek(510)

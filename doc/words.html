@@ -296,6 +296,7 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="save"><td><a href="source/src/forth/files/programs.fs.html#save"><code>save</code></a></td><td><code>"name" --</code></td><td>Save the program</td></tr>
 <tr id="load"><td><a href="source/src/forth/files/programs.fs.html#load"><code>load</code></a></td><td><code>"name" --</code></td><td>Run a file and add it to the program</td></tr>
+<tr id="include"><td><a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a></td><td><code>&quot;name&quot; --</code></td><td>Load a file of the system from the folder <code>forth</code> of the disk that it started from. <a href="boot.html#files">More</a></td></tr>
 <tr id="program"><td><a href="source/src/forth/files/programs.fs.html#program"><code>program</code></a></td><td><code>--</code></td><td>Show the program</td></tr>
 <tr id="new"><td><a href="source/src/forth/files/programs.fs.html#new"><code>new</code></a></td><td><code>--</code></td><td>Start an empty one</td></tr>
 <tr id="files"><td><a href="source/src/forth/files/files.fs.html#files"><code>files</code></a></td><td><code>--</code></td><td>List the files on our disk</td></tr>
@@ -309,7 +310,7 @@
 <tr id="edit-as"><td><a href="source/src/forth/editor/commands.fs.html#edit-as"><code>edit-as</code></a></td><td><code>"name" --</code></td><td>Continue under another name</td></tr>
 <tr id="discard"><td><a href="source/src/forth/editor/commands.fs.html#discard"><code>discard</code></a></td><td><code>--</code></td><td>Drop the changes in the editor</td></tr>
 <tr id="read-file"><td><a href="source/src/forth/files/files.fs.html#read-file"><code>read-file</code></a></td><td><code>name length -- text length</code></td><td>Read a file into new memory</td></tr>
-<tr id="free-file"><td><a href="source/src/forth/files/our-disk.fs.html#free-file"><code>free-file</code></a></td><td><code>text length --</code></td><td>Give that memory back</td></tr>
+<tr id="free-file"><td><a href="source/src/forth/files/fat.fs.html#free-file"><code>free-file</code></a></td><td><code>text length --</code></td><td>Give that memory back</td></tr>
 <tr id="write-file"><td><a href="source/src/forth/files/files.fs.html#write-file"><code>write-file</code></a></td><td><code>text length name length --</code></td><td>Create or replace a file</td></tr>
 <tr id="file-exists?"><td><a href="source/src/forth/files/files.fs.html#file-exists%3F"><code>file-exists?</code></a></td><td><code>name length -- flag</code></td><td></td></tr>
 <tr id="delete-file"><td><a href="source/src/forth/files/files.fs.html#delete-file"><code>delete-file</code></a></td><td><code>name length --</code></td><td></td></tr>

@@ -8,7 +8,8 @@
  * words/ has execute() and the simple words, in assembly. The C files have what has
  * to be there before anything in Forth can run, or while it cannot: reading and
  * defining words, errors, and switching between tasks. This one has the outer
- * interpreter, which reads the source text. The rest is in Forth, from core.fs on. */
+ * interpreter, which reads the source text. The rest is in Forth: a small part
+ * in the kernel, from core.fs on, which then loads all others from the disk. */
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "display/graphics.h"
@@ -93,12 +94,13 @@ void leave_graphics(void)
 
 #define RUN(command) evaluate(command, sizeof(command) - 1)
 
-/* The prompt is in program.fs. If it is not there yet, no error can be forgiven. */
+/* The prompt is in program.fs, on the disk. Without it, we cannot go on after an
+ * error, which has been printed. */
 static _Noreturn void prompt(void)
 {
     if (find("(prompt)", 8))
         RUN("(prompt)");
-    panic("forth: the built-in files have an error");
+    panic("forth: there is no prompt yet, as its files could not be loaded");
 }
 
 /* Goes on after an error that nothing caught. */

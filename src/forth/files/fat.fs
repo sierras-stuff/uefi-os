@@ -1,11 +1,22 @@
 \ Reading disks in the FAT format, which other computers use for USB sticks and the like.
 \ FAT-WRITE.FS changes them.
 \
-\ A disk has a volume at its start, or up to four that its partition table lists. A
+\ A disk has a volume at its start, or several that its partition table lists. A
 \ volume consists of a sector that describes it, the file allocation table, and the data
 \ in clusters of one or more sectors. A file is a chain of clusters anywhere on the
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
+\
+\ This is a part of the kernel, because most of Forth is itself on such a disk, see BOOT.FS.
+
+\ WORDLIST is not there yet, and what it uses can only be seen from inside of the system.
+' new-wordlist forth execute file-words
+
+\ Memory for a file
+: file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
+: file-memory ( bytes -- address )
+  file-pages pages dup 0= abort" there is not enough memory" ;
+: free-file ( text length -- ) file-pages free-pages ;
 
 \ The volumes. Each has these cells, and then its name.
 
@@ -94,11 +105,30 @@ sector-bytes buffer: first-sector
   2dup first-sector sector-bytes 2swap swap drive-read
   describes-fat? dup if >r add-volume r> else nip nip then ;
 
-\ The partition table is at the end of the first sector of a disk.
+\ Newer computers use the partition table of UEFI, called GPT. Sector 1 says where it is, how
+\ many entries it has, and their size. An entry has a kind, which is 0 if it is not used, and
+\ at 32 the first sector.
+sector-bytes buffer: gpt-sector
+0 value gpt-start  0 value gpt-entry-size
+: find-in-gpt ( drive -- )
+  dup >r  gpt-sector sector-bytes 1 r> drive-read
+  gpt-sector 8 s" EFI PART" text= 0= if drop exit then
+  gpt-sector 72 + @ to gpt-start  gpt-sector 84 + l@ to gpt-entry-size
+  \ An entry must not go over the end of a sector.
+  gpt-entry-size dup 128 = over 256 = or swap 512 = or 0= if drop exit then
+  gpt-sector 80 + l@ 128 min 0 ?do       \ drive
+    i gpt-entry-size * sector-bytes /mod \ drive place sector
+    gpt-start +  2 pick >r  gpt-sector sector-bytes rot r> drive-read
+    gpt-sector +  dup @ if 2dup 32 + @ try-volume drop then drop
+  loop drop ;
+
+\ The older partition table is at the end of the first sector of a disk. If there is a GPT, it
+\ has only one entry, of the kind $ee, to keep old systems away.
 create partitions 4 cells allot
 : find-volumes-on ( drive -- )
   dup 0 try-volume if drop exit then
   510 first-w $aa55 <> if drop exit then
+  450 first-c $ee = if find-in-gpt exit then
   4 0 do i 16 * 446 + dup 4 + first-c if 8 + first-l else drop 0 then
     partitions i cells + ! loop
   4 0 do partitions i cells + @ ?dup if over swap try-volume drop then loop drop ;

@@ -1,0 +1,62 @@
+\ The files of Forth that the system loads when it starts, from the folder forth on the disk
+\ that it starts from. core.asm has those before them, which are in the kernel.
+\
+\ A file can only use words of the ones before it. The files in a folder share a wordlist,
+\ which the first one begins and the last one ends.
+
+system-words                             \ goes on with the list that is in the kernel
+include system/show-words.fs
+include system/tasks.fs
+include system/keys.fs
+include system/program.fs
+include system/power.fs
+include system/forget.fs
+
+include net/card.fs
+include net/ethernet.fs
+include net/ip.fs
+include net/udp.fs
+include net/dhcp.fs
+include net/dns.fs
+include net/tcp.fs
+include net/tcp-send.fs
+include net/tcp-receive.fs
+include net/connect.fs
+include net/network.fs
+include net/dig.fs
+
+include assembler/code.fs
+include assembler/operands.fs
+include assembler/instructions.fs
+include assembler/assemble.fs
+
+include see/definitions.fs
+include see/machine-code.fs
+include see/see.fs
+
+include files/our-disk.fs
+include files/fat-write.fs
+include files/files.fs
+include files/programs.fs
+
+include ui/interface.fs
+include ui/widgets.fs
+include ui/fields.fs
+include ui/windows.fs
+
+include gui/apps.fs
+include gui/menu.fs
+include gui/forth-window.fs
+include gui/desktop.fs
+
+include editor/text.fs
+include editor/changes.fs
+include editor/files.fs
+include editor/window.fs
+include editor/commands.fs
+
+include explorer.fs
+
+include web/fetch.fs
+include web/page.fs
+include web/window.fs

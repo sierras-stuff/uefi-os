@@ -1,5 +1,5 @@
-\ Reading FAT disks. tools/make-fat.py has made three, one for each kind of the format, and
-\ explains what is on them. Disk 1 is the one that the computer started from, which QEMU
+\ Reading FAT disks. tools/make-fat.py has made three, one for each kind of the format and of
+\ the partition table, and explains what is on them. Disk 1 is the one that the computer started from, which QEMU
 \ has made from a folder.
 new
 
@@ -32,6 +32,19 @@ T{ s" 2:empty" sum-of nip -> 0 }T
 
 \ The disk that QEMU makes has the kernel. Programs for UEFI start with MZ.
 T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
+
+\ Most of Forth comes from that disk when the system starts. INCLUDE can load such a file again.
+\ If it cannot, it says where the error is, and nothing of the file stays open.
+file-words
+T{ system-volume -> 0 }T
+include nothing.fs
+\ expect: error: nothing.fs is not on the disk of the system
+create wrong 10 c, char 1 c, 10 c, 10 c, char n c, char o c, char ! c, 10 c, char 2 c,
+: place-of ( text length -- ) 2dup ['] evaluate catch drop 2drop false to place-told s" some.fs" tell-place ;
+wrong 9 place-of
+\ expect: error: no! is not defined
+\ expect: in forth/some.fs, line 4
+forth
 
 \ Names: long ones, small letters, and those that are not ASCII. A leftover of a long name
 \ does not count, and neither does a deleted file. The short name works as well.

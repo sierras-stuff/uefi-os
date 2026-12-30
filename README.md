@@ -35,6 +35,9 @@ ui-demo                    shows what an interface can do; Esc closes it
 shutdown
 ```
 
+The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
+folder `forth` on the same disk, so copy all of `build/esp`. The disk has to be a SATA disk.
+
 ## Documentation
 
 After `make`, open `doc/index.html` in a browser. It has a guide to using the OS, a

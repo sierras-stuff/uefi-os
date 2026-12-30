@@ -78,9 +78,28 @@ tries a second time.</li>
 
 <h2>Starting Forth</h2>
 <p><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
-interprets the parts of Forth that are written in Forth, which <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a> includes in
-the program as text. Finally it runs the file <code>startup</code>, if there is one, with
+interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). Finally it runs the file <code>startup</code>, if there is one, with
 <a href="source/src/forth/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
+
+<h2 id="files">Where the Forth files are</h2>
+<p>Most files of Forth are not in the kernel, but beside it on the disk, in the folder <code>forth</code>. The firmware could read them for us,
+but the OS has a driver for such disks anyway. That is written in Forth as well, so a few files have to be in the kernel, as text:
+<a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a> lists them. They are the basic words, wordlists, numbers, PCI, SATA and FAT.</p>
+<p>The last of them, <a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a>, loads the others:</p>
+<ol>
+<li><a href="source/src/forth/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows
+which one it was, but uses other names for disks than we do.</li>
+<li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for each file. The order matters, because a file can only use words of those before it.</li>
+</ol>
+<p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>.
+A new file has to be added to <code>load.fs</code>.</p>
+<h3>When something is wrong</h3>
+<p>After an error, <a href="source/src/forth/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. If the prompt is there by then
+(<a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a>), it works with what has been loaded. Otherwise the system halts with the message on the
+screen.</p>
+<h3>Which disks work</h3>
+<p>The disk that the OS starts from has to be one that its own driver can read: a <a href="devices.html">SATA disk</a> with an old partition table, a GPT or
+none. The firmware can start the kernel from others, such as USB sticks and NVMe disks, but it will not find its files there.</p>
 </main>
 </body>
 </html>

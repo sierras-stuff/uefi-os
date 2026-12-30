@@ -1,4 +1,5 @@
-\ The files on our own disk. FILES.FS has the words that others use.
+\ The files on our own disk. FILES.FS has the words that others use. The list of words that
+\ this continues begins in FAT.FS, as that is there first.
 \
 \ Sector 0 has the signature of the disk. Sectors 1 to 16 are the directory:
 \ 128 entries of 64 bytes. The rest is for the files. Each occupies consecutive
@@ -8,7 +9,7 @@
 \   52  size in bytes (32 bits)
 \   56  checksum of the contents (32 bits)
 
-wordlist file-words
+file-words
 
 128 constant max-files
 64 constant entry-size
@@ -94,11 +95,6 @@ variable place-start  variable place-size
 : our-stamp   ( name length -- n )
   check-our-name read-directory
   find-entry dup if entry-check l@ else drop -1 then ;
-
-: file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
-: file-memory ( bytes -- address )
-  file-pages pages dup 0= abort" there is not enough memory" ;
-: free-file ( text length -- ) file-pages free-pages ;
 
 : our-read ( name length -- text length )
   existing dup entry-bytes l@                  \ entry bytes
