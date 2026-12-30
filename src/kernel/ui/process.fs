@@ -41,6 +41,9 @@ variable passing
   >r >r >r borrow r> r> r> draw-text ;
 5 0 ' draw-text-for service-by draw-text
 
+\ For a window that has more to do than to wait for the next input
+0 0 service frame-soon
+
 \ What reaches the keys and the clipboard
 
 \ A process that waits for a key with IN-PROCESS lets no task run, so the driver needs a turn here.

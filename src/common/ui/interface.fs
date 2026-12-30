@@ -105,6 +105,7 @@ false value ui-running
 0 value ui-key
 27 constant key-escape
 0 value frames-due
+: frame-soon ( -- ) frames-due 1 max to frames-due ;       \ In a process, this is a service.
 0 value last-frame
 
 : close-ui ( -- ) false to ui-running ;
@@ -130,7 +131,7 @@ false value hold-keys                    \ The desktop has a window that is not 
   alone
   key? hold-keys ui-word desktop-word = and 0= and if key else 0 then to ui-key
   read-mouse ui-key or if 2 to frames-due then
-  uptime last-frame - 100 >= if frames-due 1 max to frames-due then
+  uptime last-frame - 100 >= if frame-soon then
   ui-key key-escape = ui-word desktop-word <> and if close-ui then ;
 \ Does nothing while another task has the screen.
 : ui-step ( xt -- drawn? )

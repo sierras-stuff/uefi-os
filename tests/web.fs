@@ -1,12 +1,14 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
-net-words internals
-network-server stop-server               \ so that it asks for an address, even if another test has set one
-default-words
+net-words internals system-words internals
+\ How many connections the server for the network has, without those that are only kept after the end
+: count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
+test-network
 file-words internals ui-words internals gui-words internals web-words internals
 page-memory  70 to columns  10 to web-rows
-first-process @ constant before
+: process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
+need-network  process-count constant before
 
 \ Addresses. A link can leave out what it has in common with the page it is on.
 : target? ( text length -- flag ) web-target field-text text= ;
@@ -122,15 +124,14 @@ T{ many-damaged s" gate.test" view-page line-count 10 > past-count -> true max-p
 \ A server that does not answer can be stopped, and does not hold up anything else.
 s" gate.test/slow" set-target false start-loading
 T{ 300 ms check-loading fetching -> true }T
-T{ stop-loading fetching web-status count s" stopped" text= answer-ready? -> false true false }T
-\ The kernel then frees what it has. Without a request, there is no answer.
-: requests ( -- n ) 0 max-requests 0 do i nth-request request-state @ if 1+ then loop ;
-T{ 400 ms requests -> 0 }T
-take-answer
-\ expect: error: there is no answer yet
+T{ stop-loading fetching web-status count s" stopped" text= connection -> false true 0 }T
+\ The other side does not end, so the connection is broken off.
+: requests ( -- n ) ['] count-used there@ ;
+: all-ended ( -- flag ) 500 0 do requests 0= if true unloop exit then 10 ms loop false ;
+T{ 1000 ' wait-for-end there! all-ended -> true }T
 \ A new request replaces the last one.
-s" gate.test/slow" set-target ask-server  s" gate.test/plain" view-page
-T{ s" http://gate.test/plain" at? 400 ms requests -> true 0 }T
+s" gate.test/slow" set-target begin-fetch  s" gate.test/plain" view-page
+T{ s" http://gate.test/plain" at? all-ended -> true true }T
 
 \ The window: a click on a link, the wheel and the keys
 true canvas  fit-screen
@@ -191,11 +192,13 @@ T{ s" http://gate.test/second?a=1&b=2" there? -> true }T
 web https://gate.test/
 \ expect: error: that page needs encryption (https), which is missing here
 T{ ' fetching value-of ' web-window opened? -> false true }T
-\ Closing the window ends its process and the request.
+\ Closing the window ends its process. The server for the network finds that out, and closes the connection.
 web gate.test/slow
-T{ requests ' web-window close-window ' web-window own-host -> 1 0 }T
-T{ 1000 ms requests first-process @ before = -> 0 true }T
+: frames ( n -- ) 0 ?do frame-now 10 ms loop ;
+T{ 30 frames requests ' web-window close-window ' web-window own-host -> 1 0 }T
+T{ all-ended process-count before = -> true true }T
 false canvas page
 0 to raise-word  0 to focus
+normal-network
 default-words
 new

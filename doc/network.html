@@ -114,6 +114,11 @@ is until the next <code>receive-tcp</code>.</li>
 <li><a href="words.html#close-tcp"><code>close-tcp</code></a> returns at once. What was sent before still arrives. Without it, the connection stays open, and 16 of them
 is the most there can be.</li>
 </ul>
+<h3 id="no-waiting">Without waiting</h3>
+<p>A program with a window has to draw it many times per second, so it cannot use words that wait. <a href="words.html#try-address"><code>try-address</code></a>, <a href="words.html#try-open"><code>try-open</code></a> and
+<a href="words.html#connected?"><code>connected?</code></a> return at once, with a flag that says whether they are done. If not, the program calls them again later, for example in the next frame. <code>receive-tcp</code> and
+<code>receive-udp</code> do the same if the time is 0. The page viewer works like that.</p>
+
 <p>The OS can open connections, but other computers cannot open one to it yet. Most web sites only answer with encryption,
 which it does not have.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>

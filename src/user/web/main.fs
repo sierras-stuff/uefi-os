@@ -3,7 +3,7 @@
 default-words file-words internals ui-words internals gui-words internals
 part web-words
 
-include kernel/apps/web.fs
+include user/web/addresses.fs
 include user/web/fetch.fs
 include user/web/page.fs
 include user/web/window.fs

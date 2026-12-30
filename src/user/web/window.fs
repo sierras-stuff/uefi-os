@@ -23,8 +23,7 @@ false value going-back
     1 past-page 0 past-page max-past 1- past-size * move  -1 +to past-count then
   past-count past-page url-size over !  web-url field-text rot set-field  1 +to past-count ;
 
-\ ---- The kernel fetches the page, and the window looks in each frame whether it is there. The old page
-\ stays until then.
+\ ---- Loading a page. The old one stays until the new one is there.
 
 : html? ( -- flag )
   s" content-type" head-line dup 0= if 2drop true exit then
@@ -39,20 +38,19 @@ false value going-back
   0 to line-count  0 web-top !
   raw-body shown-raw shown-length + over -  rot if read-html else read-plain then ;
 : page-arrived ( -- )
-  take-raw read-head  moved? if follow-move exit then
+  read-head  moved? if follow-move exit then
   false to fetching  html? show-page
   raw-cut if s" This is only the first part of the page." web-say exit then
   s" " web-say  web-code 200 = if exit then
   s" The server reports problem " web-say  web-code n>text web-status append-text ;
-: give-up ( text length -- ) web-say  drop-raw  false to fetching ;
+: give-up ( text length -- ) web-say  false to fetching  end-fetch ;
 : check-loading ( -- ) \ in each frame
-  fetching if answer-ready? if
-    answer-problem dup if give-up exit then 2drop
-    ['] page-arrived catch if last-error give-up then
-  then then ;
+  fetching 0= if exit then
+  ['] fetch-done? catch if last-error give-up exit then
+  if ['] page-arrived catch if last-error give-up then then ;
 : start-loading ( back? -- ) \ of WEB-TARGET
-  to going-back  0 to moves  ask-server  true to fetching  s" Loading" web-say ;
-: stop-loading ( -- ) stop-request  s" stopped" give-up ;
+  to going-back  0 to moves  begin-fetch  true to fetching  s" Loading" web-say ;
+: stop-loading ( -- ) s" stopped" give-up ;
 
 \ An error here is about the address, and is shown in the window.
 : web-try ( xt -- ) fetching if drop exit then catch if last-error web-say then ;
@@ -142,7 +140,7 @@ false value going-back
   web-rows line-height * web-bar + title-height + 44 + web-frame window-height ! ;
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
   page-memory start-page fit-screen
-  0 to raw  0 to shown-raw  false to fetching  0 to past-count
+  0 to raw  0 to shown-raw  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
 : show-web ( -- )
   ['] web-window own-host if web-frame else web-address then

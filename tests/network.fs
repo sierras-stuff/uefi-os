@@ -169,6 +169,10 @@ T{ 0 1 ' found-there in-user -> $c0000205 }T
 : leaves-open ( -- ) 0 open-udp drop ;
 T{ ' open-sockets there@ 0 0 ' leaves-open in-user ' open-sockets there@ swap - -> 1 }T
 T{ 2500 ms ' open-sockets there@ -> 1 }T
+\ Some words do not wait: the first try only sends a question.
+: tries ( text length -- address n ) 0 { text length n } begin text length try-address 0= while 1 +to n 1 ms repeat n ;
+T{ s" far.test" tries 0> s" 10.9.0.1" tries -> $c0000205 true gateway 0 }T
+T{ uptime s" slow.test" try-address uptime rot - 50 < -> false true }T
 \ A socket of the kernel is none for a process.
 : steals ( socket -- ) 1 no-data net-close-udp ask-network 2drop drop ;
 s 1 0 ' steals in-user

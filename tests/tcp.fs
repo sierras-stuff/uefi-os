@@ -60,6 +60,13 @@ T{ 7 open to c ' send-all start-task 100000 until-amount rot finish c close-tcp 
 T{ 7 open to c data 60000 c send-tcp c close-tcp all-closed -> true }T
 T{ s" tcp-how?" order s" reset" text= s" tcp-got?" order s" 60000" text= -> true true }T
 
+\ The same without waiting. Whether it is refused is only known later.
+: try-until-open ( port -- connection ) begin gateway over try-open 0= while 1 ms repeat nip ;
+: until-connected ( connection -- ) begin dup connected? 0= while 1 ms repeat drop ;
+T{ 7 try-until-open to c c until-connected 0 c receive-tcp c close-tcp -> false }T
+T{ 81 try-until-open to c c ' until-connected catch nip c close-tcp -> -1 }T
+\ expect: error: nothing listens at that port
+
 \ When there is no connection
 81 open
 \ expect: error: nothing listens at that port

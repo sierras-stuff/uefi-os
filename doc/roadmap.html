@@ -57,7 +57,7 @@ Whole tasks on them would need locks for the dictionary, memory and drivers. A s
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> have one. The serial port could follow. The kernel also uses it to report
 errors, so a part of it has to stay. The protocols of the <a href="network.html#server">network</a> are a server, too, but its card
 and the disk are not. They write to memory on their own, so their drivers would still have to be trusted, unless the kernel limits these devices with an IOMMU. The files are the largest part
-of the kernel that could move. The page viewer could use the network from its own process, without a task of the kernel.</p>
+of the kernel that could move.</p>
 
 <h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

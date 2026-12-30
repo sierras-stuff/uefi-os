@@ -129,7 +129,7 @@ max-hosts host-size table: nth-host
 \ Between frames, the desktop keeps all processes going.
 : run-processes ( -- )
   alone  processor-count 1 = if schedule-here else schedule then
-  host-waits? if frames-due 1 max to frames-due then ;
+  host-waits? if frame-soon then ;
 
 : draw-notice { | width -- } \ over the title, with an x that works
   rw to width  edge-colour rx ry width title-height box
@@ -156,7 +156,7 @@ max-hosts host-size table: nth-host
     host host-late @ to late
     late 0= if host await-host then
     host host-done? if
-      host collect-host  late if frames-due 1 max to frames-due then    \ for what it has missed
+      host collect-host  late if frame-soon then    \ for what it has missed
     else true to late then
     late host host-late !
   then
