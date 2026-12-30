@@ -278,7 +278,7 @@ class Linker:
                         where = candidate, None
             elif kind == "name" and path.endswith(".fs"):
                 word = text.lower()
-                if path in FORTH_ORDER and previous == "include":
+                if path in FORTH_ORDER and previous == "include" and "src/" + text in self.sources:
                     where = "src/" + text, None
                 elif previous.lower() in DEFINES:
                     if word in source.words:
