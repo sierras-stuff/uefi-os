@@ -1,14 +1,4 @@
-\ Graphical user interface.
-\
-\ A program is a word that draws its whole interface with the words below. RUN-UI calls it
-\ repeatedly. No state of the buttons is kept between calls: BUTTON draws one and returns true if it
-\ was just clicked. See UI-DEMO at the end.
-\
-\ This file has frames, the mouse, and RUN-UI. The other files of this folder add
-\ widgets, text fields with the clipboard, and windows.
-
-default-words file-words internals
-part ui-words
+\ Interfaces, part 1: frames, the mouse, and RUN-UI.
 
 \ Colours
 

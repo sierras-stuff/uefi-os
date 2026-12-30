@@ -69,7 +69,7 @@ are as the last file left them. This finds words that leave something behind.</l
 them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
 writing.</li>
 <li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
-missing or has a mistake, and some whose <code>load.fs</code> leaves out parts that nothing else needs. The OS has to say what is wrong, or start
+missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
 without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the

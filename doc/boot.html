@@ -92,11 +92,13 @@ but the OS has a driver for such disks anyway. That is written in Forth as well,
 <ol>
 <li><a href="source/src/forth/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows
 which one it was, but uses other names for disks than the OS.</li>
-<li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for each file. The order matters, because a file can only use words of those before it.</li>
+<li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for the <code>main.fs</code> of each folder.
+That file chooses the <a href="forth.html#wordlists">wordlists</a> for the folder and includes its other files. The order matters, because a file can only use words of those before it.
+That is why <a href="source/src/forth/system/main.fs.html"><code>src/forth/system/main.fs</code></a> also includes the assembler and the drivers, between files of its own.</li>
 </ol>
 <p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>, and
-<a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to <code>load.fs</code>.</p>
-<p>A part that nothing after it uses can be left out: remove its lines from <code>load.fs</code>. Everything needs the files in
+<a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
+<p>A part that nothing after it uses can be left out: remove its line from <code>load.fs</code>. Everything needs the files in
 <code>system/</code> and <code>assembler/</code>. Without the web viewer, for example, only the word
 <code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
 <p>There are two places to change these files.</p>

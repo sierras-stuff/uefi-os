@@ -62,7 +62,7 @@ CASES = {
     "no-files": (remove_all, ["error: no SATA disk has the files of Forth, in the folder forth",
                               "Forth is not complete.", NO_PROMPT]),
     "one-missing": (remove_one, ["error: net/udp.fs is not on the disk of the system",
-                                 "in forth/load.fs, line ", "Forth is not complete.", "3  ok"]),
+                                 "in forth/net/main.fs, line ", "Forth is not complete.", "3  ok"]),
     "early": (change("system/keys.fs", "oops"),
               ["error: oops is not defined", "in forth/system/keys.fs, line 1",
                "Forth is not complete.", NO_PROMPT]),
@@ -73,8 +73,8 @@ CASES = {
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.
     "no-web": (only(lambda line: "web/" not in line), ["Forth is ready.", "3  ok", NO_WEB]),
-    # Some files in system/ are written in assembly.
-    "no-desktop": (only(lambda line: any(part in line for part in ("system", "assembler/", "drivers/"))),
+    # That of system/ also loads the assembler and the drivers.
+    "no-desktop": (only(lambda line: "system/" in line),
                    ["Forth is ready.", "3  ok", NO_WEB]),
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
     "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),

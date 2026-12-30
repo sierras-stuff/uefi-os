@@ -1,10 +1,5 @@
 \ The network card. This is the virtual one of QEMU and others, called virtio, which is much simpler
 \ than real ones: it reads the places of the frames from shared memory.
-\
-\ Nothing is sent before a word needs the network (see network.fs).
-
-default-words system-words internals
-part net-words
 
 \ ---- Finding its registers. There are several groups. For each, the settings of the device
 \ have an item that says in which area the group is, and where. The items form a list.

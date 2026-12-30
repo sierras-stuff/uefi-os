@@ -40,7 +40,8 @@ false value place-told
   text size ['] evaluate catch           \ code, and what it leaves instead of the text after an error
   dup if text size name length tell-place then
   text size free-file throw ;
-\ INCLUDE loads a file of the folder forth, such as "web/page.fs". LOAD.FS consists of these.
+\ INCLUDE loads a file of the folder forth, such as "web/page.fs". LOAD.FS and the MAIN.FS of each
+\ folder consist of these.
 0 value included                         \ how many files
 : include ( "name" -- ) included 1+ to included  parse-name load-part ;
 

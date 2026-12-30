@@ -29,8 +29,16 @@ OTHER_FILES = ("Makefile", "linker.ld")
 LOAD = "src/forth/load.fs"
 FORTH_ORDER = re.findall(r'incbin "(.*?)"',
                          (ROOT / "src/forth/core.asm").read_text())
-FORTH_ORDER += [LOAD] + ["src/forth/" + name for name in re.findall(
-    r"^include (\S+)", (ROOT / LOAD).read_text(), re.M)]
+
+
+def with_included(path):
+    """A Forth file, and those that it includes, which can include others."""
+    for name in re.findall(r"^include (\S+)", (ROOT / path).read_text(), re.M):
+        yield from with_included("src/forth/" + name)
+    yield path
+
+
+FORTH_ORDER += with_included(LOAD)
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/forth/words.asm").read_text())
 ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/forth/kernel.fs",
@@ -267,7 +275,7 @@ class Linker:
                         where = candidate, None
             elif kind == "name" and path.endswith(".fs"):
                 word = text.lower()
-                if path == LOAD and previous == "include":
+                if path in FORTH_ORDER and previous == "include":
                     where = "src/forth/" + text, None
                 elif previous.lower() in DEFINES:
                     if word in source.words:

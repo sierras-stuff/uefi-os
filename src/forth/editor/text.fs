@@ -1,11 +1,4 @@
-\ A text editor. Each file that is open has a window and a process of its own, with its own
-\ copy of the variables here. So most words of the editor only know about one text.
-\
-\ This file has the text, with the cursor and the selection. The other files of this
-\ folder add changes to it, files, the window and the commands.
-
-default-words file-words internals ui-words internals gui-words internals
-part editor-words
+\ The text of the editor, with the cursor and the selection.
 
 clip-size constant ed-size               \ so that all of it can be copied
 22 constant ed-rows

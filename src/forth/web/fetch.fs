@@ -1,9 +1,4 @@
 \ The page viewer: addresses of pages, and getting them from a web server.
-\
-\ There is no encryption, so only pages with http can be shown.
-
-default-words file-words internals ui-words internals gui-words internals
-part web-words
 
 \ ---- Addresses. They can be longer than the 255 characters of a counted text, so they are
 \ kept in text fields.

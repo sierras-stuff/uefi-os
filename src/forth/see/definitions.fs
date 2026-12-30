@@ -1,14 +1,8 @@
-\ SEE shows how a word is defined, as text that would define it again.
+\ SEE, part 1: definitions in Forth.
 \
-\ A definition in Forth is a list of words with jumps between them. IF, BEGIN and similar words are
+\ Such a definition is a list of words with jumps between them. IF, BEGIN and similar words are
 \ gone, so SEE works out where they must have been. Machine code is disassembled to the syntax that
 \ CODE accepts. Comments cannot be recovered.
-\
-\ This file is about definitions in Forth. The others of this folder continue it.
-
-\ It uses the tables of the assembler.
-default-words asm-words internals
-part see-words
 
 \ ---- The text is collected in a buffer first.
 

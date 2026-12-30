@@ -41,7 +41,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   `drivers/`, `see/`, `net/`, `files/`, `ui/`, `gui/`, `editor/`, `web/`. Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder of `src/`, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
-  `load.fs`; load order: system (functions, word-kinds, names), assembler, system up to tasks, drivers, the rest of system, net, see, files, ui, gui, editor, explorer, web.
+  the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
+  except that `system/main.fs` includes those of the assembler and the drivers, between its own files.
 - Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `files/boot.fs`
   loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
   files cannot use words of the second, such as `wordlist`, `ms` and `key`.
@@ -96,7 +97,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - TCP: only the network task sends (`serve`). Words about the connection in `tcp` need `alone`, and set it first.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
-  rest. The first file of a folder names the lists it uses, after `default-words`. Words for others go on the
+  rest. `main.fs` of a folder names the lists it uses, after `default-words`. Words for others go on the
   `export` lines at the end of a file. Only basic words go to `forth`, and those about wordlists to the outermost list
   (`only`), with `move-words`.
 - C finds a word by name with `find_anywhere`, as `only` may have made its list unavailable.

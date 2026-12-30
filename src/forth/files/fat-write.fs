@@ -5,10 +5,6 @@
 \ makes it count, and last the freeing of what is no longer needed. COMMIT between the
 \ steps makes the disk keep to that. In the worst case, some clusters stay taken without belonging
 \ to a file. Programs that check disks release them.
-\
-\ The list of words that this continues begins in FAT.FS.
-
-default-words file-words internals
 
 0 value disk-changes                     \ to notice that there were some
 

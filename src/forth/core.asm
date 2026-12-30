@@ -1,5 +1,5 @@
 ; The parts of Forth that the kernel contains: only what it takes to read a FAT disk.
-; The last one loads all others from there, in the order of load.fs. A later file can
+; The last one loads all others from there, beginning with load.fs. A later file can
 ; use the words of an earlier one.
 section .rodata
 global core_start:data hidden

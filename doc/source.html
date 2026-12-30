@@ -51,7 +51,7 @@ commands:</p>
 <p>If the firmware files are not in <code>/usr/share/qemu</code>, pass their paths:
 <code>make run OVMF_CODE=... OVMF_VARS=...</code>. <code>build/kernel.elf</code> has the debug symbols.</p>
 <p>The build picks up new <code>.c</code> and <code>.asm</code> files by itself. A new <code>.fs</code> file also has to be
-listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, and one in <code>src/forth/words/</code> in
+listed in the <code>main.fs</code> of its folder, a new folder in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, and one in <code>src/forth/words/</code> in
 <a href="source/src/forth/words.asm.html"><code>src/forth/words.asm</code></a>. Includes start from <code>src/</code>, as in
 <code>#include "memory/paging.h"</code>.</p>
 
@@ -95,10 +95,11 @@ listed in <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code>
 <tr><td><a href="source/src/forth/words/compiling.asm.html"><code>src/forth/words/compiling.asm</code></a></td><td>What definitions are compiled to</td></tr>
 <tr><td><a href="source/src/forth/words/source.asm.html"><code>src/forth/words/source.asm</code></a></td><td>Reading source text</td></tr>
 <tr><td><a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</code></a></td><td>The Forth files that are in the kernel</td></tr>
-<tr><td><a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a></td><td>The others, in the order in which they are loaded</td></tr>
+<tr><td><a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a></td><td>Loads the others, folder by folder</td></tr>
 <tr><td><a href="source/src/forth/files/boot.fs.html"><code>src/forth/files/boot.fs</code></a></td><td>Loads them from the disk</td></tr>
 <tr><td><a href="source/src/forth/kernel.fs.html"><code>src/forth/kernel.fs</code></a></td><td>The first file: comments, <code>if</code> and <code>begin</code>, defining words, and words for functions in C</td></tr>
 <tr><td><a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a></td><td>Other control structures, structures and tables, basic words</td></tr>
+<tr><td><a href="source/src/forth/system/main.fs.html"><code>src/forth/system/main.fs</code></a></td><td>Basic words, tasks and processes: loads the files that are not in the kernel, and also the assembler and the drivers</td></tr>
 <tr><td><a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a></td><td>Making wordlists, the parts of the system, and moving words</td></tr>
 <tr><td><a href="source/src/forth/system/numbers.fs.html"><code>src/forth/system/numbers.fs</code></a></td><td>Printing numbers</td></tr>
 <tr><td><a href="source/src/forth/system/functions.fs.html"><code>src/forth/system/functions.fs</code></a></td><td>Words for more functions and variables of the kernel</td></tr>
@@ -108,6 +109,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/forth/system/names.fs.html"><code>src/forth/system/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
 <tr><td><a href="source/src/forth/system/tasks.fs.html"><code>src/forth/system/tasks.fs</code></a></td><td>Looking at tasks, waiting</td></tr>
+<tr><td><a href="source/src/forth/drivers/main.fs.html"><code>src/forth/drivers/main.fs</code></a></td><td>The drivers: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/forth/drivers/interrupts.fs.html"><code>src/forth/drivers/interrupts.fs</code></a></td><td>Words that run when a device interrupts</td></tr>
 <tr><td><a href="source/src/forth/drivers/input.fs.html"><code>src/forth/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
 <tr><td><a href="source/src/forth/drivers/serial.fs.html"><code>src/forth/drivers/serial.fs</code></a></td><td>Input from the serial port</td></tr>
@@ -122,6 +124,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/forth/system/power.fs.html"><code>src/forth/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/forth/system/processes.fs.html"><code>src/forth/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
 <tr><td><a href="source/src/forth/system/forget.fs.html"><code>src/forth/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
+<tr><td><a href="source/src/forth/net/main.fs.html"><code>src/forth/net/main.fs</code></a></td><td>The network: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/net/card.fs.html"><code>src/forth/net/card.fs</code></a></td><td>Network card</td></tr>
 <tr><td><a href="source/src/forth/net/messages.fs.html"><code>src/forth/net/messages.fs</code></a></td><td>Writing messages part by part</td></tr>
 <tr><td><a href="source/src/forth/net/ethernet.fs.html"><code>src/forth/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
@@ -135,17 +138,21 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/forth/net/dns.fs.html"><code>src/forth/net/dns.fs</code></a></td><td>Names of computers</td></tr>
 <tr><td><a href="source/src/forth/net/network.fs.html"><code>src/forth/net/network.fs</code></a></td><td>The task of the network, <code>ping</code> and others</td></tr>
 <tr><td><a href="source/src/forth/net/dig.fs.html"><code>src/forth/net/dig.fs</code></a></td><td><code>dig</code></td></tr>
+<tr><td><a href="source/src/forth/assembler/main.fs.html"><code>src/forth/assembler/main.fs</code></a></td><td>The assembler: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/assembler/code.fs.html"><code>src/forth/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
 <tr><td><a href="source/src/forth/assembler/operands.fs.html"><code>src/forth/assembler/operands.fs</code></a></td><td>What stands behind an instruction</td></tr>
 <tr><td><a href="source/src/forth/assembler/instructions.fs.html"><code>src/forth/assembler/instructions.fs</code></a></td><td>All instructions</td></tr>
 <tr><td><a href="source/src/forth/assembler/assemble.fs.html"><code>src/forth/assembler/assemble.fs</code></a></td><td>Goes through the source; <code>code</code></td></tr>
+<tr><td><a href="source/src/forth/see/main.fs.html"><code>src/forth/see/main.fs</code></a></td><td><code>see</code>: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/see/definitions.fs.html"><code>src/forth/see/definitions.fs</code></a></td><td><code>see</code>: definitions in Forth</td></tr>
 <tr><td><a href="source/src/forth/see/machine-code.fs.html"><code>src/forth/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
 <tr><td><a href="source/src/forth/see/see.fs.html"><code>src/forth/see/see.fs</code></a></td><td>Chooses between them</td></tr>
+<tr><td><a href="source/src/forth/files/main.fs.html"><code>src/forth/files/main.fs</code></a></td><td>Files: loads those that are not in the kernel</td></tr>
 <tr><td><a href="source/src/forth/files/fat.fs.html"><code>src/forth/files/fat.fs</code></a></td><td>Reading FAT disks</td></tr>
 <tr><td><a href="source/src/forth/files/fat-write.fs.html"><code>src/forth/files/fat-write.fs</code></a></td><td>Changing them</td></tr>
 <tr><td><a href="source/src/forth/files/files.fs.html"><code>src/forth/files/files.fs</code></a></td><td>Files on all disks, and their commands</td></tr>
 <tr><td><a href="source/src/forth/files/programs.fs.html"><code>src/forth/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
+<tr><td><a href="source/src/forth/ui/main.fs.html"><code>src/forth/ui/main.fs</code></a></td><td>Interfaces: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/forth/ui/widgets.fs.html"><code>src/forth/ui/widgets.fs</code></a></td><td>Buttons, sliders and
 similar widgets</td></tr>
@@ -153,6 +160,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/forth/ui/windows.fs.html"><code>src/forth/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
 <tr><td><a href="source/src/forth/ui/menus.fs.html"><code>src/forth/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
 <tr><td><a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a></td><td>Windows of processes</td></tr>
+<tr><td><a href="source/src/forth/gui/main.fs.html"><code>src/forth/gui/main.fs</code></a></td><td>The desktop: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/gui/apps.fs.html"><code>src/forth/gui/apps.fs</code></a></td><td>Desktop: the open windows, work for the first task</td></tr>
 <tr><td><a href="source/src/forth/gui/menu.fs.html"><code>src/forth/gui/menu.fs</code></a></td><td>Applications and the menu bar</td></tr>
 <tr><td><a href="source/src/forth/gui/forth-window.fs.html"><code>src/forth/gui/forth-window.fs</code></a></td><td>The Forth window</td></tr>
@@ -160,6 +168,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/forth/gui/dialog.fs.html"><code>src/forth/gui/dialog.fs</code></a></td><td>Questions to the user</td></tr>
 <tr><td><a href="source/src/forth/gui/desktop.fs.html"><code>src/forth/gui/desktop.fs</code></a></td><td>A frame of the desktop, and its task</td></tr>
 <tr><td><a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a></td><td><code>shutdown</code> and <code>reboot</code>, which ask first</td></tr>
+<tr><td><a href="source/src/forth/editor/main.fs.html"><code>src/forth/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/editor/text.fs.html"><code>src/forth/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/src/forth/editor/process.fs.html"><code>src/forth/editor/process.fs</code></a></td><td>Editor: a process for each text, and calling words there</td></tr>
 <tr><td><a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>
@@ -170,6 +179,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/forth/editor/window.fs.html"><code>src/forth/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
 <tr><td><a href="source/src/forth/editor/commands.fs.html"><code>src/forth/editor/commands.fs</code></a></td><td><code>edit</code> and others, and closing a text, and its answer when the system stops</td></tr>
 <tr><td><a href="source/src/forth/explorer.fs.html"><code>src/forth/explorer.fs</code></a></td><td>File explorer</td></tr>
+<tr><td><a href="source/src/forth/web/main.fs.html"><code>src/forth/web/main.fs</code></a></td><td>The page viewer: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/forth/web/fetch.fs.html"><code>src/forth/web/fetch.fs</code></a></td><td>Page viewer: addresses, and getting a page</td></tr>
 <tr><td><a href="source/src/forth/web/page.fs.html"><code>src/forth/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
 <tr><td><a href="source/src/forth/web/window.fs.html"><code>src/forth/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>

@@ -1,14 +1,4 @@
-\ The graphical desktop: a menu bar, a Forth interpreter in a window, and any other
-\ windows that are opened with OPEN-WINDOW or from the menu.
-\
-\ A task of its own draws the desktop. What is entered there runs in the first
-\ task, as at the text prompt, so the desktop does not have to wait for it.
-\
-\ This file has the windows and the work for the first task. The other files of this
-\ folder have the menu, the Forth window, and the desktop itself.
-
-default-words file-words internals ui-words internals
-part gui-words
+\ The open windows of the desktop, and the work for the first task.
 
 \ The open windows, from the bottom to the top. Each is a word that draws one.
 

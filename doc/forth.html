@@ -77,9 +77,9 @@ finds these in any list, so the prompt also works after <code>only</code>.</p>
     editor-words            editor/
     explorer-words          explorer.fs
     web-words               web/</pre>
-<p>Each folder is a part, which its first file begins with <a href="words.html#part"><code>part</code></a>. That makes a list for the words that others use, and in it
+<p>Each folder is a part, which its file <code>main.fs</code> begins with <a href="words.html#part"><code>part</code></a>. That makes a list for the words that others use, and in it
 one called <code>internals</code>, where the files define all their words. At the end of a file,
-<a href="words.html#export"><code>export</code></a> moves some of them out. The first file also says what the folder needs:
+<a href="words.html#export"><code>export</code></a> moves some of them out. <code>main.fs</code> also says what the folder needs:
 <a href="words.html#default-words"><code>default-words</code></a> makes all parts available that exist so far, and <code>ui-words internals</code>, for example, adds the
 inner words of another folder. Words that belong in <code>forth</code> or the outermost list go there directly, with
 <a href="source/src/forth/system/wordlists.fs.html#move-words"><code>move-words</code></a>.</p>
