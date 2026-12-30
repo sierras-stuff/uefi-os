@@ -37,4 +37,4 @@ here kinds - 8 / constant kind-count
   find-word dup if dup word-flags 2 and if drop 0 then then ;
 kernel' call_forth constant (call-forth)
 
-public word-kind code-of word-value find-callable (call-forth)
+export word-kind code-of word-value find-callable (call-forth)

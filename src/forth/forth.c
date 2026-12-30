@@ -10,6 +10,8 @@
  * defining words, errors, and switching between tasks. This one has the outer
  * interpreter, which reads the source text. The rest is in Forth: a small part
  * in the kernel, from core.fs on, which then loads all others from the disk. */
+#include <string.h>
+
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "forth/forth.h"
@@ -96,17 +98,21 @@ void leave_graphics(void)
     }
 }
 
-#define RUN(command) evaluate(command, sizeof(command) - 1)
+/* For words from files that load.fs does not have to include. The user may have made them
+ * unavailable, which does not matter here. */
+static void run_if_loaded(const char *name)
+{
+    struct word *w = find_anywhere(name, strlen(name));
 
-/* For words from files that load.fs does not have to include. */
-#define RUN_IF_LOADED(command) \
-    do { if (find(command, sizeof(command) - 1)) RUN(command); } while (0)
+    if (w)
+        execute(w);
+}
 
 /* The prompt is in program.fs, on the disk. Without it, the system cannot continue after an error,
  * which has been printed. */
 static _Noreturn void prompt(void)
 {
-    RUN_IF_LOADED("(prompt)");
+    run_if_loaded("(prompt)");
     panic("forth: there is no prompt yet, as its files could not be loaded");
 }
 
@@ -123,10 +129,10 @@ _Noreturn void restart(void)
         ui_task = NULL;
     /* The program does not have the failed line. The desktop catches the errors of
      * the lines in its window, so there this is already right. */
-    if (task->line_wordlist && !in_desktop)
-        task->current_list = task->line_wordlist;
+    if (!in_desktop)
+        restore_line_order();
     if (in_desktop)
-        RUN_IF_LOADED("run-desktop");
+        run_if_loaded("run-desktop");
     in_desktop = false;         /* It has ended, or was forgotten. */
     leave_graphics();
     prompt();
@@ -151,8 +157,8 @@ void forth_start(const struct boot_info *info)
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
     kprintf("\nForth is ready. Type words for a list of commands.\n");
-    RUN_IF_LOADED("run-startup");
-    RUN_IF_LOADED("start-desktop");     /* Returns if there is no screen. */
+    run_if_loaded("run-startup");
+    run_if_loaded("start-desktop");     /* Returns if there is no screen. */
     leave_graphics();
     prompt();
 }

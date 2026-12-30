@@ -177,7 +177,7 @@ s" , changed" ed-length to ed-cursor ed-insert ed-store
 T{ s" from our disk, changed" nip 1+ ed-length = ed-changed -> true false }T
 T{ s" 2:my copy" sum-of nip ed-length = -> true }T
 ed-apart
-forth new
+new
 
 \ The date comes from the clock: this century, and a real month and day
 look-inside

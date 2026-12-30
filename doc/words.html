@@ -199,14 +199,16 @@
 <tr id="code"><td><a href="source/src/forth/assembler/assemble.fs.html#code"><code>code</code></a></td><td><code>"name" --</code></td><td>Start a definition in assembly, up to <code>end-code</code></td></tr>
 </table>
 <h2 id="wordlists-words">Wordlists</h2>
-<p><a href="using.html#wordlists">Using the OS</a> shows an example.</p>
+<p><a href="using.html#wordlists">Using the OS</a> shows an example, and lists the wordlists of the system.</p>
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="wordlist"><td><a href="source/src/forth/system/forget.fs.html#wordlist"><code>wordlist</code></a></td><td><code>"name" --</code></td><td>Make a wordlist inside the current one, and enter it. Its name enters it again</td></tr>
-<tr id="end-wordlist"><td><a href="source/src/forth/system/wordlists.fs.html#end-wordlist"><code>end-wordlist</code></a></td><td><code>--</code></td><td>Go back to the list around it</td></tr>
-<tr id="forth"><td><a href="source/src/forth/wordlists.c.html#wordlists_init"><code>forth</code></a></td><td><code>--</code></td><td>Go to the outermost list</td></tr>
+<tr id="end-wordlist"><td><a href="source/src/forth/kernel.fs.html#end-wordlist"><code>end-wordlist</code></a></td><td><code>--</code></td><td>Make the current list unavailable, and go back to the list around it</td></tr>
+<tr id="only"><td><a href="source/src/forth/wordlists.c.html#wordlists_init"><code>only</code></a></td><td><code>--</code></td><td>Make all lists unavailable, except for the one with the words about wordlists</td></tr>
+<tr id="forth"><td><a href="source/src/forth/wordlists.c.html#wordlists_init"><code>forth</code></a></td><td><code>--</code></td><td>Enter the list of the basic words</td></tr>
+<tr id="default-words"><td><a href="source/src/forth/system/wordlists.fs.html#default-words"><code>default-words</code></a></td><td><code>--</code></td><td>Make the lists available that are so after the start, and enter <code>forth</code></td></tr>
 <tr id="export"><td><a href="source/src/forth/system/wordlists.fs.html#export"><code>export</code></a></td><td><code>"names" --</code></td><td>Move words, up to the end of the line, to the list around this one</td></tr>
-<tr id="public"><td><a href="source/src/forth/system/wordlists.fs.html#public"><code>public</code></a></td><td><code>"names" --</code></td><td>The same, but to the outermost list</td></tr>
+<tr id="part"><td><a href="source/src/forth/system/wordlists.fs.html#part"><code>part</code></a></td><td><code>"name" --</code></td><td>Make a list in <code>forth</code> that <code>default-words</code> includes, with a list called <code>internals</code> inside, and enter that one</td></tr>
 <tr id="forget"><td><a href="source/src/forth/system/forget.fs.html#forget"><code>forget</code></a></td><td><code>"name" --</code></td><td>Remove a wordlist and the lists in it. Words that others still use go on working, but cannot be found any more</td></tr>
 <tr id="wordlists"><td><a href="source/src/forth/system/show-words.fs.html#wordlists"><code>wordlists</code></a></td><td><code>--</code></td><td>Show the tree, how much memory each list uses, and forgotten words that are still in use</td></tr>
 </table>
@@ -497,7 +499,9 @@ n</code></td><td>How many disks there are, including those of other systems. The
 <tr id="word-kind"><td><a href="source/src/forth/system/word-kinds.fs.html#word-kind"><code>word-kind</code></a></td><td><code>xt -- n</code></td><td>How it is defined. <code>see.fs</code> has names for the numbers</td></tr>
 <tr id="newest"><td><a href="source/src/forth/kernel.fs.html#newest"><code>newest</code></a></td><td><code>-- xt</code></td><td>The word that was defined last in the current wordlist</td></tr>
 <tr id="current-wordlist"><td><a href="source/src/forth/kernel.fs.html#current-wordlist"><code>current-wordlist</code></a></td><td><code>-- wordlist</code></td><td>The list that new words go to</td></tr>
-<tr id="enter-wordlist"><td><a href="source/src/forth/kernel.fs.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it the current one</td></tr>
+<tr id="enter-wordlist"><td><a href="source/src/forth/kernel.fs.html#enter-wordlist"><code>enter-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it available, and the current one, as its name does</td></tr>
+<tr id="available"><td><a href="source/src/forth/system/functions.fs.html#available"><code>available</code></a></td><td><code>n -- wordlist, or 0</code></td><td>The lists that are searched for names. 0 is the current one</td></tr>
+<tr id="create-word"><td><a href="source/src/forth/kernel.fs.html#create-word"><code>create-word</code></a></td><td><code>text length machine-code -- xt</code></td><td>Define a word that runs this machine code. <code>(create)</code> takes the name from the source</td></tr>
 <tr id="next-wordlist"><td><a href="source/src/forth/kernel.fs.html#next-wordlist"><code>next-wordlist</code></a></td><td><code>wordlist, or 0 -- wordlist, or 0</code></td><td>Goes through the tree, and then the forgotten lists with words in use. 0 is the start and the end. The first cell of a list is its newest word</td></tr>
 <tr id="word-exists?"><td><a href="source/src/forth/system/wordlists.fs.html#word-exists%3F"><code>word-exists?</code></a></td><td><code>xt -- flag</code></td><td>Whether it is a word in any list, or a forgotten one that is still in use</td></tr>
 <tr id="word-name"><td><a href="source/src/forth/system/wordlists.fs.html#word-name"><code>word-name</code></a></td><td><code>xt -- text length</code></td><td></td></tr>
@@ -511,7 +515,8 @@ n</code></td><td>How many disks there are, including those of other systems. The
 <tr id="code-area"><td><a href="source/src/forth/system/functions.fs.html#code-area"><code>code-area</code></a></td><td><code>-- address</code></td><td>The memory for machine code made with <code>code</code></td></tr>
 <tr id="code-area-size"><td><a href="source/src/forth/system/functions.fs.html#code-area-size"><code>code-area-size</code></a></td><td><code>-- bytes</code></td><td></td></tr>
 <tr id="free-code-blocks"><td><a href="source/src/forth/system/functions.fs.html#free-code-blocks"><code>free-code-blocks</code></a></td><td><code>wordlist --</code></td><td>Give back the parts of it that the list no longer uses</td></tr>
-<tr id="replace-in-catch"><td><a href="source/src/forth/system/functions.fs.html#replace-in-catch"><code>replace-in-catch</code></a></td><td><code>old new --</code></td><td>Let every <code>catch</code> return to another wordlist</td></tr>
+<tr id="drop-wordlist"><td><a href="source/src/forth/system/functions.fs.html#drop-wordlist"><code>drop-wordlist</code></a></td><td><code>wordlist --</code></td><td>Make it unavailable for all tasks, also after an error</td></tr>
+<tr id="remember-line-order"><td><a href="source/src/forth/system/functions.fs.html#remember-line-order"><code>remember-line-order</code></a></td><td><code>--</code></td><td>An error in the first task will make those wordlists available that are so now</td></tr>
 </table>
 <h2 id="extending-the-interpreter-words">Extending the interpreter</h2>
 <p>Mostly used by the system itself.</p>

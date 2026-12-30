@@ -78,4 +78,4 @@ code (reboot) ( -- )
   ret
 end-code compile-only
 
-public (shutdown) (reboot)
+export (shutdown) (reboot)

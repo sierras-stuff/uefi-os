@@ -47,4 +47,4 @@ variable ins-name  variable ins-length
   ['] assemble start-code                \ waits if another task is doing this
   0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at ! ;
 
-public code
+export code

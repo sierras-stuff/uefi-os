@@ -38,7 +38,7 @@ apart : more 5 ; end-wordlist
 : intruder s" create intruding" evaluate ;
 T{ ' intruder start-task finish -> }T
 \ expect: error: another task is adding words to this wordlist
-: sneaks s" public whole" evaluate ;
+: sneaks s" export whole" evaluate ;
 T{ apart ' sneaks start-task forth finish -> }T
 \ expect: error: another task is adding words to this wordlist
 T{ apart ' endless-task start-task forth constant dweller -> }T

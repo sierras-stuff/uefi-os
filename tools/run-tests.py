@@ -215,7 +215,7 @@ def main():
             start, began = machine.position, time.monotonic()
             if name != "tester":
                 # This one starts in the same state, regardless of what the last file left.
-                machine.type(f'forth new cr ." == {name} ==" cr\n')
+                machine.type(f'default-words new cr ." == {name} ==" cr\n')
                 machine.wait_for(f"== {name} ==")
             tests = run(machine, name)
             problems, checks = check(

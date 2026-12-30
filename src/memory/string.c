@@ -38,3 +38,12 @@ int memcmp(const void *a, const void *b, size_t n)
             return x[i] - y[i];
     return 0;
 }
+
+size_t strlen(const char *text)
+{
+    size_t length = 0;
+
+    while (text[length])
+        length++;
+    return length;
+}

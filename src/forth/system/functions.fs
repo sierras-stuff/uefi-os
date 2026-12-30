@@ -49,7 +49,9 @@ kernel' code_area @ constant code-area
 $100000 constant code-area-size          \ CODE_AREA_PAGES in internal.h
 : code-origin ( -- address ) current-wordlist 24 + @ ;   \ where the next code will be
 1 procedure: free-code-blocks free_code_blocks           \ wordlist --
-2 procedure: replace-in-catch catch_replace_wordlist     \ old new --
+1 function: available nth_available                      \ n -- wordlist | 0
+1 procedure: drop-wordlist drop_wordlist                 \ wordlist --
+0 procedure: remember-line-order remember_line_order
 0 function: pages-free pages_available
 
 \ The program. An error changes these, too.
@@ -63,10 +65,10 @@ kernel' program_finished constant program-finished
 : text>n      ( text length -- n true | false )
   0 -rot  sp@ cell+ cell+ (text>n) dup 0= if nip then ;
 
-public show-cursor capture page erase-char transcript transcript-lines
-public transcript-width screen screen-width screen-height screen-stride in-desktop first-task key-task ui-task takes-ctrl-c
-public start-task pause stop-task wait-turn check-stop new-process end-process run-process
-public copy-to-process copy-from-process process-pages free-process-pages
-public call-handler first-process code-area code-area-size code-origin
-public free-code-blocks replace-in-catch pages-free program-length program-finished acpi-table
-public text>n
+export show-cursor capture erase-char transcript transcript-lines
+export transcript-width screen screen-width screen-height screen-stride in-desktop first-task key-task ui-task takes-ctrl-c
+export start-task pause stop-task wait-turn check-stop new-process end-process run-process
+export copy-to-process copy-from-process process-pages free-process-pages
+export call-handler first-process code-area code-area-size code-origin
+export free-code-blocks pages-free program-length program-finished acpi-table
+forth-list move-words page text>n

@@ -37,8 +37,8 @@ struct word {
 };
 
 /* A list of words, with memory of its own for what they contain. The lists form a
- * tree. A name is looked for in the current list, then in its parent, and so on,
- * so words in other branches are not visible.
+ * tree, because the name of each is a word in another one. A task finds the words of those that
+ * are in its search order (see wordlists.c).
  *
  * A branch can be forgotten. Its lists then leave the tree and become siblings
  * of the outermost one, with only those words that are still in use. */
@@ -99,6 +99,10 @@ struct source_text {
     cell length, position;
 };
 
+/* Wordlists, in the order in which names are looked for. After the last one is NULL. */
+enum { ORDER_SIZE = 32 };
+struct search_order { struct wordlist *lists[ORDER_SIZE]; };
+
 enum { NUMBER_ROOM = 2 * 65 };  /* Two numbers in base 2, with a sign */
 
 /* Everything that belongs to one thread of work. What is not in here, such as the
@@ -113,7 +117,7 @@ struct task {
     struct source_text source;
     cell base;
     cell compiling;             /* STATE */
-    struct wordlist *current_list;  /* New words go here. */
+    struct wordlist *current_list;  /* New words go here. It is searched first. */
     const char *error_place;    /* Where in the source the last error was. */
     ucell definition_changes;   /* Counts what it changed in the dictionary. */
     cell alone;                 /* Above 0, no other task gets a turn. */
@@ -123,7 +127,7 @@ struct task {
     struct task *next;          /* They form a ring. */
     struct word *word;          /* What it was started with */
     cell *return_base;
-    struct wordlist *line_wordlist; /* The current one before this line */
+    struct catcher *catcher;    /* The innermost CATCH (see errors.c) */
     uint64_t *kernel_sp;        /* While it is not running */
     uint8_t *stack_guard, *stack_top;   /* The kernel stack */
     cell defining;              /* Whether it is between : and ; */
@@ -131,8 +135,8 @@ struct task {
     char number[NUMBER_ROOM];   /* For numbers.fs */
 
     /* Forth does not use what follows. */
+    struct wordlist *other_lists[ORDER_SIZE - 1];   /* The rest of the search order */
     cell *stack_limit, *return_limit;
-    struct catcher *catcher;    /* The innermost CATCH (see errors.c) */
     struct word *assembler;     /* If set, reads the source instead of INTERPRET. */
     bool waiting;               /* It only looks whether it can go on. */
 
@@ -167,7 +171,6 @@ _Static_assert(offsetof(struct task, undisturbed) == 120, "layout");
 _Static_assert(offsetof(struct task, next) == 128, "layout");
 _Static_assert(offsetof(struct task, word) == 136, "layout");
 _Static_assert(offsetof(struct task, return_base) == 144, "layout");
-_Static_assert(offsetof(struct task, line_wordlist) == 152, "layout");
 _Static_assert(offsetof(struct task, kernel_sp) == 160, "layout");
 _Static_assert(offsetof(struct task, stack_guard) == 168, "layout");
 _Static_assert(offsetof(struct task, stack_top) == 176, "layout");
@@ -223,8 +226,8 @@ void w_throw(void);
 /* Stops this task if Ctrl-C was typed for it, unless that has to wait. */
 void check_interrupted(void);
 
-/* Makes every CATCH that would go back to one list go back to another. */
-void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new);
+/* Takes a list out of the search order that each CATCH would go back to. */
+void drop_from_catchers(const struct wordlist *list);
 
 /* Reports a CPU exception as an error. */
 _Noreturn void on_fault(const struct fault *fault);
@@ -237,6 +240,9 @@ void comma(cell value);
 struct word *create(const char *name, cell length, const void *code);
 void create_parsed(const void *code);
 struct word *find(const char *name, cell length);
+
+/* Finds a word of the system that is not in the search order, as after ONLY. */
+struct word *find_anywhere(const char *name, cell length);
 
 /* Reads a name and starts a word, which stays hidden until end_definition(). */
 void begin_definition(const void *code);
@@ -264,10 +270,26 @@ void free_code_blocks(const struct wordlist *list);
 
 /* ---- wordlists.c */
 
-extern struct wordlist root_list;
+extern struct wordlist root_list, forth_list;   /* ONLY and FORTH */
 
 void wordlists_init(void);
+
+/* Puts a list first in the search order of this task. The outermost one replaces all others. */
 void enter_wordlist(struct wordlist *list);
+void end_wordlist(void);
+struct wordlist *nth_available(cell n);         /* From 0. NULL after the last. */
+
+void get_order(const struct task *t, struct search_order *order);
+void set_order(struct task *t, const struct search_order *order);
+
+/* An error at the prompt takes back what the line did to the search order. */
+void remember_line_order(void);
+void restore_line_order(void);
+
+/* Takes a list that is forgotten out of all search orders. It must not be the current one of
+ * a task. */
+void drop_from_order(struct search_order *order, const struct wordlist *list);
+void drop_wordlist(const struct wordlist *list);
 
 /* Call before adding to a list. Only one task at a time can do that. */
 void claim_wordlist(struct wordlist *list);

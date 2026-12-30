@@ -233,6 +233,7 @@ end-code
     dup word-kind 1 = over ['] (run-does) <> and if dup machine-code over >code ! then @
   repeat drop ;
 run-directly
-public rp@ kernel-sp j does> (does>) (drop-locals) runs-in-kernel
-public */mod */ count-char checksum next-pointer net-w@ net-w! net-l@ net-l!
-public port-c@ port-c! port-w@ port-w! cycles
+export rp@ kernel-sp (does>) (drop-locals) runs-in-kernel
+forth-list move-words j does> */mod */
+export count-char checksum next-pointer net-w@ net-w! net-l@ net-l!
+export port-c@ port-c! port-w@ port-w! cycles

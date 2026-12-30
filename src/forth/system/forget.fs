@@ -210,9 +210,9 @@ create pages-used list-pages allot       \ whether something is in use on each
 
 \ ---- Taking a branch out of the tree. Its lists become siblings of the outermost one.
 
-: home ( word -- list | 0 ) \ the list in whose memory a word is, if not the outermost
+: home ( word -- list | 0 ) \ the list in whose memory a word is, if not FORTH
   0 begin next-wordlist dup while
-    dup root-list <> if 2dup in-list? if nip exit then then
+    dup forth-list <> if 2dup in-list? if nip exit then then
   repeat nip ;
 \ Puts the words of a branch back in the lists whose memory they are in, from the last to
 \ the first. EXPORT may have put them anywhere.
@@ -240,8 +240,7 @@ variable gathered  0 gathered !
   list list-child @ to child
   begin child while child list-sibling @  child recurse  to child repeat
   list set-sizes
-  list root-list replace-in-catch
-  list first-task task-line-list @ = if root-list first-task task-line-list ! then
+  list drop-wordlist  list drop-part     \ It is no longer available, or a part.
   0 list list-name @ >body !             \ definitions may still have this word
   0 list list-name !  0 list list-parent !  0 list list-child !
   first-forgotten list list-sibling !  list root-list list-sibling ! ;
@@ -251,11 +250,15 @@ variable gathered  0 gathered !
 
 \ ---- The command
 
+\ What this file is in, and what interrupts run. C has the address of the latter.
+kernel' interrupt_word @ home constant interrupt-list
+: needed? ( branch -- flag )
+  system-list over in-branch?  interrupt-list rot in-branch? or ;
 : refuse ( word text length -- ) rot word-name 2swap error-about ;
 : check-forgettable { word | branch other -- }
   word wordlist-name? 0= if word s" is not a wordlist" refuse then
   word >body @ to branch
-  branch system-list = if word s" is needed by the system" refuse then
+  branch needed? if word s" is needed by the system" refuse then
   current-wordlist branch in-branch? if word s" is in use; leave it first" refuse then
   this-task to other
   begin other task-next @ to other  other this-task <> while
@@ -283,5 +286,4 @@ variable gathered  0 gathered !
 \ Some words may have become unused since the last time.
 : wordlist ( "name" -- ) free-forgotten new-wordlist ;
 
-public forget wordlist
-forth
+root-list move-words forget wordlist

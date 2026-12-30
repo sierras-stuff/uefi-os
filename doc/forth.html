@@ -49,23 +49,40 @@ one has compiled.</p>
 <tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
 </table>
 
-<h2>The tree of wordlists</h2>
-<p>The dictionary is a tree. Each <a href="source/src/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them. New
-words go to the current list. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> looks there first, from the newest word on, then in the list around
-it, and finally in the outermost one, <code>forth</code>. Lists beside or inside the current one are not
-searched. A new definition hides an older one of the same name, and words that already use the old one keep it.</p>
-<p>The system is divided in the same way. Each file or folder lists at its end the words that are for everyone,
-and <a href="words.html#public"><code>public</code></a> moves these to <code>forth</code>:</p>
-<pre>forth                       words/, core.fs, and all public words
-  asm-words                 assembler/
-    see-words               see/, which uses the lists of the assembler
-  system-words              system/
-  file-words                files/
+<h2 id="wordlists">Wordlists</h2>
+<p>The dictionary consists of wordlists. Each <a href="source/src/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them.
+Its name is a word in another list, so the lists form a tree, and a list can only be reached by name while the one around it is
+available.</p>
+<p>Each task has a <strong>search order</strong>, which says what is available. <a href="source/src/forth/dictionary.c.html#find"><code>find</code></a> goes through these lists, and through
+each from the newest word on. The name of a list calls <a href="source/src/forth/wordlists.c.html#enter_wordlist"><code>enter_wordlist</code></a>, which puts it first. That is the current list, where
+new words go. The outermost list is always the last. It has only the words about wordlists, and its name is
+<a href="words.html#only"><code>only</code></a>, because entering it removes all others. The order has room for 32 lists. A new definition hides an
+older one of the same name, and words that already use the old one keep it.</p>
+<p>A new task starts with the order of the one that starts it, and a process with that of the task that makes it. After an error, the order is what
+it was before the line, or before the <code>catch</code>. The kernel itself needs a few words, such as the prompt. <a href="source/src/forth/dictionary.c.html#find_anywhere"><code>find_anywhere</code></a>
+finds these in any list, so the prompt also works after <code>only</code>.</p>
+<p>The system is divided in the same way:</p>
+<pre>only                        the words about wordlists
+  forth                     words/, core.fs, and basic words of system/
+    system-words            system/
+      internals
+    asm-words               assembler/
+      internals
+    driver-words            drivers/
+    net-words               net/
+    see-words               see/
+    file-words              files/
     ui-words                ui/
-      gui-words             gui/
-        editor-words        editor/
-          explorer-words    explorer.fs
-        web-words           web/</pre>
+    gui-words               gui/
+    editor-words            editor/
+    explorer-words          explorer.fs
+    web-words               web/</pre>
+<p>Each folder is a part, which its first file begins with <a href="words.html#part"><code>part</code></a>. That makes a list for the words that others use, and in it
+one called <code>internals</code>, where the files define all their words. At the end of a file,
+<a href="words.html#export"><code>export</code></a> moves some of them out. The first file also says what the folder needs:
+<a href="words.html#default-words"><code>default-words</code></a> makes all parts available that exist so far, and <code>ui-words internals</code>, for example, adds the
+inner words of another folder. Words that belong in <code>forth</code> or the outermost list go there directly, with
+<a href="source/src/forth/system/wordlists.fs.html#move-words"><code>move-words</code></a>.</p>
 <p>A list only grows, until <a href="source/src/forth/system/forget.fs.html#forget"><code>forget</code></a> removes it with all lists inside it.</p>
 <p>Machine code is in one separate area, as it must not be writable. A list takes a block of 64 KiB of it
 when it first needs one (<a href="source/src/forth/code.c.html#find_code_room"><code>find_code_room</code></a>).</p>
@@ -88,9 +105,12 @@ would do that often, so <a href="source/src/forth/dictionary.c.html#align_here">
 that lose their last user later are freed at the next <code>forget</code> or <code>wordlist</code>. <a href="words.html#wordlists"><code>wordlists</code></a> shows
 which ones are kept. One place is not searched: memory from <a href="words.html#pages"><code>pages</code></a>. If the address of a forgotten
 word is only in there, do not use it.</p>
-<p>The lists of the system can be forgotten as well. <code>forget asm-words</code>, for example, removes the assembler and
-<code>see</code> until the next start. The only exception is <code>system-words</code>, which has the prompt and
-<code>forget</code> itself.</p>
+<p>The lists of the system can be forgotten as well. <code>forget asm-words</code>, for example, removes the assembler
+until the next start. What <code>see</code> uses of it stays in memory. The exceptions are <code>system-words</code>, which has the prompt and
+<code>forget</code> itself, <code>driver-words</code>, whose words run in interrupts, and the lists around them
+(<a href="source/src/forth/system/forget.fs.html#needed%3F"><code>needed?</code></a>).</p>
+<p>A list that is available can be forgotten, unless it or a list inside it is the current one of a task.
+<a href="source/src/forth/wordlists.c.html#drop_wordlist"><code>drop_wordlist</code></a> then takes it out of the search orders of all tasks, and out of those that an error would bring back.</p>
 <p>All this is written in Forth, so <code>forget</code> searches its own list and its own stacks, too. That is why
 <a href="source/src/forth/system/forget.fs.html#free-forgotten"><code>free-forgotten</code></a> notes where the stacks end before it begins, and why no variable of it may have the address of
 a word during the search. <a href="source/src/forth/system/code-words.fs.html#next-pointer"><code>next-pointer</code></a> in assembly does the slow part, looking at every byte.</p>
@@ -193,7 +213,7 @@ number.</p>
 </table>
 <p>C functions preserve the first four. While C runs, the first three are also in
 <a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, with everything else that belongs to one thread of work: its
-stacks, <code>catch</code>es, source text, current wordlist, <code>base</code>, and the definition it has begun.
+stacks, <code>catch</code>es, source text, search order, <code>base</code>, and the definition it has begun.
 The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> points to the one that is running.</p>
 
 <h2>What is written in what</h2>
@@ -215,7 +235,7 @@ the kernel sees.</p>
 <code>constant</code> and others, each with the ones before it.
 <a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a> has counted loops, structures and simple words
 made of others. The files in <code>src/forth/system/</code> have further basic words that depend on the kernel:
-<a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a> and <a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a> for the tree of wordlists, <a href="source/src/forth/system/forget.fs.html"><code>src/forth/system/forget.fs</code></a>,
+<a href="source/src/forth/system/wordlists.fs.html"><code>src/forth/system/wordlists.fs</code></a> and <a href="source/src/forth/system/show-words.fs.html"><code>src/forth/system/show-words.fs</code></a> for wordlists, <a href="source/src/forth/system/forget.fs.html"><code>src/forth/system/forget.fs</code></a>,
 <a href="source/src/forth/system/numbers.fs.html"><code>src/forth/system/numbers.fs</code></a> for printing numbers, <a href="source/src/forth/system/keys.fs.html"><code>src/forth/system/keys.fs</code></a>, which gives typed keys to the right task, <a href="source/src/forth/system/tasks.fs.html"><code>src/forth/system/tasks.fs</code></a>,
 and <a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a> with the program and the text prompt. Offsets in <code>struct word</code>, <code>struct wordlist</code>
 and <code>struct task</code> are repeated there and in <code>kernel.fs</code>.</p>
@@ -227,7 +247,7 @@ underflow. The words therefore need no check of their own, but each has to
 read even an item that it only drops.</p>
 <p>All errors end in <a href="source/src/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
 <a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/forth/forth.c.html#restart"><code>restart</code></a>
-goes back to the desktop or to the prompt. The current wordlist is again what it was before.
+goes back to the desktop or to the prompt. The search order is again what it was before.
 In any task but the first, <a href="source/src/forth/task.c.html#end_task"><code>end_task</code></a> ends the task instead.</p>
 
 <h2 id="tasks">Tasks</h2>
@@ -273,8 +293,8 @@ halfway.</p>
 <a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
 
 <h2>Sizes</h2>
-<p>Each stack has room for 2048 numbers, the kernel stack of a task has 64 KiB, the outermost wordlist has 16 MiB and each other one 1 MiB. The program and
-the area for machine code have 1 MiB each. They are set by <a href="source/src/forth/task.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/wordlists.c.html#DICTIONARY_PAGES"><code>DICTIONARY_PAGES</code></a>, with the constants next to them.</p>
+<p>Each stack has room for 2048 numbers, the kernel stack of a task has 64 KiB, the wordlist <code>forth</code> has 16 MiB and each other one 1 MiB. The program and
+the area for machine code have 1 MiB each. They are set by <a href="source/src/forth/task.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/forth/wordlists.c.html#FORTH_PAGES"><code>FORTH_PAGES</code></a>, with the constants next to them.</p>
 </main>
 </body>
 </html>

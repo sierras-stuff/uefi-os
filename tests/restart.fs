@@ -66,7 +66,7 @@ T{ program-text nip s" orchard" read-file dup -rot free-file = -> true }T
 
 \ The assembler can go, which frees its memory, and what it made stays.
 code four mov eax, 4 dpush rax ret end-code
-T{ pages-free forget asm-words pages-free swap - 500 > four -> true 4 }T
+T{ pages-free forget see-words forget asm-words pages-free swap - 500 > four -> true 4 }T
 code
 \ expect: error: code is not defined
 

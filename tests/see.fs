@@ -1,5 +1,5 @@
 \ SEE: the text it shows has to define the same word again.
-forth asm-words see-words
+asm-words internals see-words internals
 create see-copy 4000 allot
 : again-from-see ( xt -- ) see-word see-text tuck see-copy swap move see-copy swap evaluate ;
 : same-text? ( xt -- flag ) \ also after defining it from that text

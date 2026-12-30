@@ -6,8 +6,9 @@
 \
 \ This file is about definitions in Forth. The others of this folder continue it.
 
-\ It needs the lists of the assembler, so its words are inside of those.
-asm-words wordlist see-words
+\ It uses the tables of the assembler.
+default-words asm-words internals
+part see-words
 
 \ ---- The text is collected in a buffer first.
 

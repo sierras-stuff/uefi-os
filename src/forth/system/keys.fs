@@ -50,4 +50,5 @@ variable passed-in  variable passed-out  \ count up forever
     then
   repeat space length ;
 
-public pass-key passed-key key? key accept
+forth-list move-words key? key accept
+export pass-key passed-key

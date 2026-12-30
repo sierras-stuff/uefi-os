@@ -9,8 +9,7 @@
 \
 \ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it.
 
-\ WORDLIST is not there yet, and what it uses can only be seen from inside of the system.
-' new-wordlist forth execute file-words
+default-words part file-words
 
 \ Memory for a file
 : file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;

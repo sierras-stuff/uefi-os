@@ -51,5 +51,4 @@
 
 : see ( "name" -- ) alone ' see-word clear-addresses cr see-text type cr ;
 
-public see-text see-word see
-forth
+export see-text see-word see

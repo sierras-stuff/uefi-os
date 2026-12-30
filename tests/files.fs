@@ -19,13 +19,13 @@ T{ s" big" read-file over @ -rot free-file -> 9 }T
 \ The disk can also be named, and in a folder, too. SAVE and the editor then use the shorter name, so
 \ that a file has only one.
 T{ s" shared:fox" file-exists? text$ s" docs/fox" write-file s" shared:docs/fox" file-exists? -> true true }T
-file-words
+file-words internals
 T{ s" shared:docs/fox" check-name s" docs/fox" text= s" 1:efi" check-name s" 1:efi" text= -> true true }T
 \ The same in a process
 : shorter? s" shared:docs/fox" check-name s" docs/fox" text= if cr ." shorter" cr then ;
 safely shorter?
 \ expect: shorter
-forth
+default-words
 delete shared:docs/fox
 T{ s" docs/fox" file-exists? -> false }T
 
@@ -44,7 +44,7 @@ view fox
 \ expect: error: there is no shared folder; begin the name with a disk, as in 1:
 the-drive to shared-drive
 T{ s" fox" file-exists? -> true }T
-forth
+default-words
 
 delete fox
 delete empty

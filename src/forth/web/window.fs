@@ -146,5 +146,4 @@ false value going-back
   dup if 2dup web-address set-field set-target false start-loading else 2drop then
   show-web ;
 
-public web
-forth
+export web

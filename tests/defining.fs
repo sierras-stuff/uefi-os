@@ -61,7 +61,7 @@ T{ 3 find-seven v -> -1 8 }T
 \ ALONE ends with the definition, so it has to be outside of the values.
 : too-late { a } alone a ;
 \ expect: error: alone has to come before the names
-system-words ' task-alone forth constant alone-place
+system-words internals ' task-alone default-words constant alone-place
 : times-alone this-task alone-place execute @ ;
 : in-time alone { a } a 1+ times-alone ;
 T{ 1 in-time times-alone -> 2 1 0 }T

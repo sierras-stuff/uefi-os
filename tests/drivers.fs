@@ -1,6 +1,6 @@
 \ The drivers of the keyboard, the mouse and the serial port, and words that run in interrupts.
 \ For keyboard and mouse, these tests act as the device: they pass on the bytes that it would send.
-system-words driver-words
+system-words internals driver-words internals
 
 \ KEYED takes the codes of keys in hexadecimal, and gives the characters that they type. The
 \ first line has a and b, pressed and released.
@@ -71,4 +71,4 @@ end-code
 : work alone 0 uptime 300 + begin swap use-registers swap dup uptime < until drop ;
 T{ clock-on work clock-off 0>  clock-ticks @ 50 > -> true true }T
 T{ clock-ticks @ 20 ms clock-ticks @ = -> true }T
-forth
+default-words

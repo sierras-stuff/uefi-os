@@ -87,7 +87,7 @@ agreeing end-process
 new
 look-inside
 T{ program-ready? may-stop? -> true true }T
-forth
+default-words
 : precious 5 ;
 look-inside
 cr may-stop? .
@@ -100,7 +100,7 @@ cr program-ready? .
 T{ program-changed? s" precious-file" file-exists? -> false true }T
 T{ program-ready? -> true }T
 \ Now it has a name, so there is only the choice.
-forth
+default-words
 : precious2 6 ;
 look-inside
 cr program-ready? .

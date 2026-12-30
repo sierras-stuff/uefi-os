@@ -3,8 +3,8 @@
 \
 \ Nothing is sent before a word needs the network (see network.fs).
 
-system-words
-wordlist net-words
+default-words system-words internals
+part net-words
 
 \ ---- Finding its registers. There are several groups. For each, the settings of the device
 \ have an item that says in which area the group is, and where. The items form a list.

@@ -1,6 +1,5 @@
 /* The dictionary: finding words and defining new ones, in the current wordlist.
- * wordlists.c and
- * wordlists.fs have the tree of them, and code.c the words in machine code. */
+ * wordlists.c and wordlists.fs have the tree of them, and code.c the words in machine code. */
 #include <string.h>
 
 #include "forth/internal.h"
@@ -77,12 +76,27 @@ static struct word *find_in(const struct wordlist *list, const char *name,
 
 struct word *find(const char *name, cell length)
 {
-    for (const struct wordlist *l = task->current_list; l; l = l->parent) {
+    const struct wordlist *l;
+
+    for (cell i = 0; (l = nth_available(i)); i++) {
         struct word *w = find_in(l, name, length);
         if (w)
             return w;
     }
     return NULL;
+}
+
+struct word *find_anywhere(const char *name, cell length)
+{
+    struct word *found = NULL;
+
+    /* The lists of users come before those of the system, as they are newer. */
+    for (struct wordlist *l = NULL; (l = next_wordlist(l));) {
+        struct word *w = l->name ? find_in(l, name, length) : NULL;
+        if (w)
+            found = w;
+    }
+    return found;
 }
 
 void forget_unfinished_definition(struct task *t)

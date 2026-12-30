@@ -12,7 +12,6 @@
 128 offset: task-next                    \ they form a ring
 136 offset: task-word                    \ what it was started with, or 0
 144 offset: task-return-base
-152 offset: task-line-list               \ the current list before the line it runs
 160 offset: task-kernel-sp               \ while it is not running
 168 offset: task-kernel-guard            \ the kernel stack is from here
 176 offset: task-kernel-top              \ to here
@@ -35,4 +34,5 @@
 \ Between the words of this loop, Ctrl-C can stop it.
 : ms ( n -- ) uptime begin 2dup uptime swap - > while wait-turn repeat 2drop ;
 
-public task-exists? tasks ms
+forth-list move-words ms
+export task-exists? tasks

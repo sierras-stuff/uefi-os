@@ -39,4 +39,4 @@
 : dump ( address length -- )
   base @ >r hex  bounds ?do i dump-line 16 +loop  r> base ! ;
 
-public n>text . u. .r u.r ? .s dump
+forth-list move-words n>text . u. .r u.r ? .s dump

@@ -72,6 +72,6 @@
     i 3 < if 200 ms then
   loop cr ;
 
-public need-network use-address find-address text>address .address
-public open-udp close-udp send-udp receive-udp
-public open-tcp close-tcp send-tcp receive-tcp network ping host
+export need-network use-address find-address text>address .address
+export open-udp close-udp send-udp receive-udp
+export open-tcp close-tcp send-tcp receive-tcp network ping host

@@ -20,11 +20,16 @@ variable failures  variable tests  variable start  variable got  create saved 25
   cr failures @ if failures @ . ." of " tests @ . ." tests FAILED" else tests @ . ." tests passed" then cr
   0 tests ! 0 failures ! ;
 
-\ The inner words of the desktop, the files and the editor are in lists of their own.
-\ LOOK-INSIDE goes there without becoming a part of the program that SAVE writes.
-file-words ui-words gui-words editor-words explorer-words
-current-wordlist forth constant inner-words
-: look-inside definition-changes @ inner-words enter-wordlist definition-changes ! ;
+\ LOOK-INSIDE makes the internal words of the desktop, the files and the editor available,
+\ without becoming a part of the program that SAVE writes.
+create inner-lists 5 cells allot
+file-words internals current-wordlist forth inner-lists !
+ui-words internals current-wordlist forth inner-lists 1 cells + !
+gui-words internals current-wordlist forth inner-lists 2 cells + !
+editor-words internals current-wordlist forth inner-lists 3 cells + !
+explorer-words internals current-wordlist forth inner-lists 4 cells + !
+default-words
+: look-inside definition-changes @ 5 0 do inner-lists i cells + @ enter-wordlist loop definition-changes ! ;
 
 \ Writes over all memory that is free, to see that nothing needs it any more.
 : overwrite 0 600 0 do 1 pages tuck ! loop begin dup while dup @ over 4096 $ff fill swap 1 free-pages repeat drop ;

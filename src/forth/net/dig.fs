@@ -151,6 +151,4 @@ create back-name 32 allot
 : dig ( "name" "kind" "@server" -- )
   base @ >r decimal  ['] read-and-dig catch  r> base ! throw ;
 
-public dig
-system-words public net-words
-forth
+export dig

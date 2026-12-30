@@ -8,7 +8,7 @@
 \
 \ The list of words that this continues begins in FAT.FS.
 
-file-words
+default-words file-words internals
 
 0 value disk-changes                     \ to notice that there were some
 

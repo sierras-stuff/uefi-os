@@ -11,10 +11,10 @@ create current-file max-path 1+ allot    \ what the program was saved as
 : current? ( name length -- flag ) current-file count text= ;
 
 : program ( -- ) cr program-text type ;
-\ A new program starts in the outermost wordlist, as it will when it is loaded.
+\ A new program starts with the wordlists that are available after the system has started.
 \ Going there is no reason to have the line NEW in the program.
 : new ( -- )
-  definition-changes @ forth definition-changes !
+  definition-changes @ default-words definition-changes !
   clear-program 0 current-file c! 0 to saved-length ;
 : program-changed? ( -- flag ) program-text nip saved-length <> ;
 
@@ -63,6 +63,6 @@ false value all-saved                    \ before loading
   true loading ! s" startup" ['] load-file catch false loading !
   if 2drop ." The file startup did not finish." cr then ;
 
-public write-file file-exists? read-file free-file delete-file copy-file each-file
-public file-name files folder disks view copy allow-writing
-public program new save delete load run-startup
+export write-file file-exists? read-file free-file delete-file copy-file each-file
+export file-name files folder disks view copy allow-writing
+export program new save delete load run-startup

@@ -7,6 +7,8 @@
  *
  * Each task has stacks of its own. In the dictionary, which they share, only one
  * at a time can add to a wordlist. */
+#include <string.h>
+
 #include "cpu/cpu.h"
 #include "display/console.h"
 #include "forth/internal.h"
@@ -256,6 +258,8 @@ WORD(w_start_task)
     for (int i = 0; i < SAVED_REGISTERS; i++)
         *--top = 0;
     t->kernel_sp = top;
+
+    memcpy(t->other_lists, task->other_lists, sizeof(t->other_lists));
 
     struct task *last = task;
     while (last->next != task)

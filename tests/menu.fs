@@ -6,7 +6,7 @@ look-inside
 \ loaded again. The name is the rest of the line. SAVE has to keep such lines.
 : title? ( title length -- flag ) find-application 0< 0= ;
 T{ s" Forth" title? s" Editor" title? s" Snake" title? -> true true false }T
-forth new
+new
 variable snakes
 : snake 1 snakes +! ;
 ' snake window-app Snake
@@ -17,7 +17,7 @@ look-inside
 T{ s" Snake" find-application application @ ' snake = -> true }T
 T{ application-count s" snake" find-application - -> 1 }T
 T{ program-text nip s" game" read-file dup -rot free-file = -> true }T
-forth new
+new
 delete game
 
 \ Names and numbers of them that do not fit
@@ -69,7 +69,7 @@ cr started execute
 3
 \ expect: Save what was defined at the prompt?
 \ expect: The system goes on.
-forth new
+new
 look-inside
 \ No window can be dragged behind the bar.
 50 50 200 100 window: w
@@ -81,7 +81,7 @@ T{ w cell+ @ bar-height = -> true }T
 false canvas page
 
 \ A command runs in the first task, and the Forth window shows what it prints.
-forth
+default-words
 : greet ." hello from the menu" ;
 ' greet command-app Greeting
 gui
@@ -92,10 +92,10 @@ T{ s" Greeting" find-application application dup @ swap cell+ @ drop to started 
 console
 
 \ FORGET can free a word once it has been dropped. Until then, the menu still starts it.
-forth
+default-words
 wordlist game  variable score  : play 1 score +! ;
 ' play window-app Play
-forth
+default-words
 forget game
 look-inside
 T{ s" Play" find-application application @ execute -> }T

@@ -5,8 +5,8 @@
 \ and must not wait, change the dictionary, or cause errors. What it shares with other words has to
 \ be right at any moment: usually only one side writes each cell, as with the two ends of a queue.
 
-system-words
-new-wordlist driver-words
+default-words system-words internals
+part driver-words
 
 14 constant irq-count                    \ those of the first PCs, which the drivers here use
 irq-count cells buffer: irq-words

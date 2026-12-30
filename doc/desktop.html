@@ -35,8 +35,8 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, the file explorer, and the page viewer. Each has a <a href="forth.html">wordlist</a> inside that of the layer below. The words
-named here that are not in the <a href="words.html">reference</a> can only be used from in there.</p>
+window, the editor, the file explorer, and the page viewer. Each has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of the layers below. The words
+named here that are not in the <a href="words.html">reference</a> can be used after the name of the list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
 <h2>Widgets</h2>
 <p>The folder <code>src/forth/ui/</code> has them. <a href="source/src/forth/ui/interface.fs.html"><code>src/forth/ui/interface.fs</code></a> follows the idea of an <em>immediate mode</em> interface: there are no objects for buttons or
@@ -97,7 +97,7 @@ the widgets below do not react. That window does not exist. It is the address of
 <p>A <a href="forth.html#tasks">task</a> of its own draws the desktop
 (<a href="source/src/forth/gui/desktop.fs.html#desktop-main"><code>desktop-main</code></a>). Commands run in the first task,
 as at the
-text prompt, because that has the user's stack, the current wordlist and the program. So the desktop goes on while a command
+text prompt, because that has the user's stack, the available wordlists and the program. So the desktop goes on while a command
 runs.</p>
 <p><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/forth/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/forth/gui/apps.fs.html#job"><code>job</code></a>. In the first
 task, <a href="source/src/forth/gui/desktop.fs.html#run-desktop"><code>run-desktop</code></a> waits for that, and <a href="source/src/forth/gui/desktop.fs.html#run-job"><code>run-job</code></a> runs it and keeps errors from ending the desktop. There is
@@ -140,7 +140,7 @@ current-editor ed-fetch                       copies that text to the kernel
 <p>In every frame, <a href="source/src/forth/editor/window.fs.html#draw-window"><code>draw-window</code></a> runs <a href="source/src/forth/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> there. The widgets work in a process as they are, but on copies of their variables. So
 <a href="source/src/forth/ui/process.fs.html"><code>src/forth/ui/process.fs</code></a> copies those that both sides need, such as the mouse and the typed key, before the window is drawn
 (<a href="source/src/forth/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards it copies back the few that a window can change (<a href="source/src/forth/ui/process.fs.html#take-values"><code>take-values</code></a>). Drawing itself is a service.</p>
-<p>To try out words of the editor at the prompt, enter <code>editor-words</code> and then <a href="source/src/forth/editor/commands.fs.html#ed-here"><code>ed-here</code></a>. They then run in the kernel, with variables that can be looked at, and there is only one text. <a href="source/src/forth/editor/commands.fs.html#ed-apart"><code>ed-apart</code></a> ends that.
+<p>To try out words of the editor at the prompt, enter <code>editor-words internals</code> and then <a href="source/src/forth/editor/commands.fs.html#ed-here"><code>ed-here</code></a>. They then run in the kernel, with variables that can be looked at, and there is only one text. <a href="source/src/forth/editor/commands.fs.html#ed-apart"><code>ed-apart</code></a> ends that.
 Most tests do this.</p>
 <h3>Undo</h3>
 <p>All changes go through two words in <a href="source/src/forth/editor/changes.fs.html"><code>src/forth/editor/changes.fs</code></a>: <a href="source/src/forth/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/forth/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They write down

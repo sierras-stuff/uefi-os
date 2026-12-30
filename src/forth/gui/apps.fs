@@ -7,7 +7,8 @@
 \ This file has the windows and the work for the first task. The other files of this
 \ folder have the menu, the Forth window, and the desktop itself.
 
-wordlist gui-words
+default-words file-words internals ui-words internals
+part gui-words
 
 \ The open windows, from the bottom to the top. Each is a word that draws one.
 

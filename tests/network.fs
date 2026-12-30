@@ -9,7 +9,7 @@ hex cr $0a09004d .address decimal cr
 \ expect: 10.9.0.77
 
 \ Nothing is sent before something needs the network. Then DHCP gives the OS an address.
-net-words
+net-words internals
 T{ card-works network-task our-address -> false 0 0 }T
 network
 \ expect: address       10.9.0.77
@@ -187,4 +187,4 @@ s close-udp
 T{ pages-free 0 open-udp close-udp pages-free = -> true }T
 0 s receive-udp
 \ expect: error: that socket is not open
-forth
+default-words

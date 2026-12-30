@@ -94,8 +94,12 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Network: find the card with `mac-for`, which waits, before the word with `alone` that puts the
   frame together. Nothing under `alone` may wait. Compare every length in a frame with what arrived.
 - TCP: only the network task sends (`serve`). Words about the connection in `tcp` need `alone`, and set it first.
-- The dictionary is a tree of wordlists (`struct wordlist`). Each `.fs` file or folder after core
-  has its own, nested in the one it uses. Words for everyone go on its `public` lines at the end.
+- The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
+  available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
+  rest. The first file of a folder names the lists it uses, after `default-words`. Words for others go on the
+  `export` lines at the end of a file. Only basic words go to `forth`, and those about wordlists to the outermost list
+  (`only`), with `move-words`.
+- C finds a word by name with `find_anywhere`, as `only` may have made its list unavailable.
 - In `.fs` files a later definition hides an earlier one of the same name, also across
   files. Older words keep the old one.
 

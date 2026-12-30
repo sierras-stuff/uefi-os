@@ -7,7 +7,8 @@
 \ This file has frames, the mouse, and RUN-UI. The other files of this folder add
 \ widgets, text fields with the clipboard, and windows.
 
-wordlist ui-words
+default-words file-words internals
+part ui-words
 
 \ Colours
 

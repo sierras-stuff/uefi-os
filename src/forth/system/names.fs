@@ -22,4 +22,4 @@ drop
     list node-link @
   repeat false ;
 
-public names: add-name find-name node-link node-value node-name
+export names: add-name find-name node-link node-value node-name

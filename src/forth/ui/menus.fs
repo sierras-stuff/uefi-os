@@ -93,4 +93,4 @@ end-structure choice-size
     choice-size +to item
   loop ;
 
-public menu-bar menu menu-item items: runs: presses: menu-items
+export menu-bar menu menu-item items: runs: presses: menu-items

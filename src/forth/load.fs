@@ -1,10 +1,10 @@
 \ The files of Forth that the system loads when it starts, from the folder forth on the disk
 \ that it starts from. core.asm has those before them, which are in the kernel.
 \
-\ A file can only use words of the ones before it. The files in a folder share a wordlist,
-\ which the first one begins and the last one ends.
+\ A file can only use words of the ones before it. The files in a folder share a part of the
+\ dictionary, which the first one begins with PART. It also says which other lists they use.
 
-system-words                             \ goes on with the list that is in the kernel
+default-words system-words internals     \ goes on with the part that begins in the kernel
 include system/functions.fs
 include system/word-kinds.fs
 include system/names.fs
@@ -14,7 +14,7 @@ include assembler/operands.fs
 include assembler/instructions.fs
 include assembler/assemble.fs
 
-system-words
+default-words system-words internals
 include system/code-words.fs
 include system/show-words.fs
 include system/tasks.fs
@@ -27,7 +27,7 @@ include drivers/mouse.fs
 include drivers/ps2.fs
 include drivers/graphics.fs
 
-system-words
+default-words system-words internals
 include system/keys.fs
 include system/program.fs
 include system/power.fs

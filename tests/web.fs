@@ -1,9 +1,9 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse.
-net-words
+net-words internals
 0 to our-address  need-network           \ from DHCP, even if another test has set one
-forth
-file-words ui-words gui-words web-words
+default-words
+file-words internals ui-words internals gui-words internals web-words internals
 70 to columns  10 to web-rows
 
 \ Addresses. A link can leave out what it has in common with the page it is on.
@@ -145,5 +145,5 @@ web https://gate.test/
 \ expect: error: that page needs encryption (https), which is missing here
 T{ fetching ' web-window opened? -> false true }T
 app-count 1- remove-app  0 to raise-word  0 to focus
-forth
+default-words
 new

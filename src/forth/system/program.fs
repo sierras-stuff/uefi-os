@@ -37,9 +37,9 @@ max-typed buffer: typed-line
 : (prompt) ( -- )
   begin
     typed-line dup max-typed accept
-    current-wordlist this-task task-line-list !
+    remember-line-order
     interpret-line
     state @ if ."  compiled" else ."  ok" then cr
   again ;
 
-public program-text clear-program add-to-program interpret-line (prompt)
+export program-text clear-program add-to-program interpret-line (prompt)

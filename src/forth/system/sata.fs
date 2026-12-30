@@ -159,22 +159,22 @@ $ea constant ata-flush  $ec constant ata-identify
 \ ---- Reading and writing
 
 0 value data  0 value data-bytes  0 value data-sector    \ what is left to do
-0 value part                             \ as many bytes as fit in the buffer
+0 value batch                            \ as many bytes as fit in the buffer
 : on-drive? { bytes sector drive -- flag }
   sector drive drive-sectors @ u> if false exit then
   bytes  drive drive-sectors @ sector - sector-bytes *  u> 0= ;
 : fill-buffer ( -- ) \ with zeros to the end of the last sector
-  data drive-buffer part move
-  drive-buffer part +  part sectors sector-bytes * part -  erase ;
+  data drive-buffer batch move
+  drive-buffer batch +  batch sectors sector-bytes * batch -  erase ;
 0 value data-command  0 value data-drive
 : move-data ( -- ok? )
   data-bytes data-sector data-drive on-drive? 0= if false exit then
   begin data-bytes while
-    data-bytes buffer-bytes min to part
+    data-bytes buffer-bytes min to batch
     data-command ata-write = if fill-buffer then
-    data-command data-sector part sectors data-drive run-command 0= if false exit then
-    data-command ata-read = if drive-buffer data part move then
-    part +to data  part negate +to data-bytes  part sectors +to data-sector
+    data-command data-sector batch sectors data-drive run-command 0= if false exit then
+    data-command ata-read = if drive-buffer data batch move then
+    batch +to data  batch negate +to data-bytes  batch sectors +to data-sector
   repeat true ;
 : transfer ( address bytes sector n command -- ok? )
   undisturbed to data-command
@@ -202,5 +202,5 @@ $ea constant ata-flush  $ec constant ata-identify
 : show-drives ( -- ) ." disks: " drives . cr ;
 show-drives
 
-public sector-bytes sectors drives shared-drive drive-size drive-writable? allow-drive
-public drive-read drive-write drive-flush
+export sector-bytes sectors drives shared-drive drive-size drive-writable? allow-drive
+export drive-read drive-write drive-flush

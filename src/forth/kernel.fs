@@ -112,7 +112,9 @@
 : c,            ( char -- ) here 1 allot c! ;
 : >body         ( word -- address ) 40 + ;
 : recurse       newest , ; immediate compile-only
+3 function: create-word create           \ name length machine-code -- word
 1 procedure: enter-wordlist enter_wordlist
+0 procedure: end-wordlist end_wordlist
 1 function: next-wordlist next_wordlist  \ goes through all. 0 is the start and the end
 
 \ Words in C that work with the stacks themselves

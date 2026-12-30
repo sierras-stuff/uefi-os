@@ -147,7 +147,7 @@ disks, and from there to the others.</p>
 
 <h2 id="wordlists">Organizing words in wordlists</h2>
 <p>A larger program can keep its words in a <strong>wordlist</strong> of its own. Those inside can use each other
-and everything outside, but from outside only the exported ones are visible:</p>
+and all other available words. Outside, only the exported ones are visible:</p>
 <pre>wordlist shapes
 : area * ;                           a helper, not visible outside
 : room ( w h -- ) area . ." square metres" ;
@@ -160,10 +160,30 @@ forget shapes                        removes all of it and frees the memory</pre
 <p>A word outside the list that uses <code>room</code> still works after <a href="words.html#forget"><code>forget</code></a>:
 the words it needs stay in
 memory. New definitions can no longer use <code>room</code>.</p>
-<p><a href="words.html#words"><code>words</code></a> shows what is visible from the current list, and
-<a href="words.html#wordlists"><code>wordlists</code></a> shows the whole tree. Most of the
-system's own words are in lists, too. To use the parts that widgets are made of, for example, enter
-<code>file-words ui-words</code>. <a href="words.html#new"><code>new</code></a> always goes back to the outermost list.</p>
+<h3>Choosing which words are available</h3>
+<p>The name of a wordlist makes its words available at the prompt. It also becomes the current list, which is searched first and gets
+the new definitions. The other lists stay available after it.</p>
+<table>
+<tr><th>To</th><th>Enter</th></tr>
+<tr><td>Leave only the words about wordlists</td><td><a href="words.html#only"><code>only</code></a></td></tr>
+<tr><td>Add the basic words of Forth</td><td><a href="words.html#forth"><code>forth</code></a></td></tr>
+<tr><td>Add another list</td><td>Its name, such as <code>net-words</code></td></tr>
+<tr><td>Take the current list away</td><td><a href="words.html#end-wordlist"><code>end-wordlist</code></a></td></tr>
+<tr><td>Get back what is available after the start</td><td><a href="words.html#default-words"><code>default-words</code></a></td></tr>
+<tr><td>See the available words, by list</td><td><a href="words.html#words"><code>words</code></a></td></tr>
+<tr><td>See all lists, and which are available</td><td><a href="words.html#wordlists"><code>wordlists</code></a></td></tr>
+</table>
+<p>The name of a list is itself a word in the list around it. So <code>net-words</code> is unknown after <code>only</code>, but known
+after <code>only forth</code>:</p>
+<pre>only forth net-words                 basic words and the network, nothing else
+ping example.com
+default-words                        everything again</pre>
+<p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>, <code>see-words</code>,
+<code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop), <code>editor-words</code>, <code>explorer-words</code> and <code>web-words</code>. All are in
+<code>forth</code>, and all are available after the start. Each contains a list called <code>internals</code> with the words that
+its own definitions are made of. For those of the widgets, for example, enter <code>ui-words internals</code>.</p>
+<p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. An error takes back what its line did to the lists.
+<a href="words.html#new"><code>new</code></a> includes <code>default-words</code>, so a program that needs other lists has to name them.</p>
 
 <h2 id="tasks">Doing several things at once</h2>
 <p>A <strong>task</strong> runs a word while the prompt stays available:</p>

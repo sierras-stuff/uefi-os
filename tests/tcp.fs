@@ -1,6 +1,6 @@
 \ TCP connections. The other side is tools/test_tcp.py, which behaves differently at each port, and
 \ collects the mistakes of the OS. The messages to port 9 with "tcp-" are for it.
-net-words
+net-words internals
 0 to our-address  need-network           \ from DHCP, even if another test has set one
 0 value s  0 open-udp to s
 : get ( -- text length ) 2000 s receive-udp if 2drop else s" nothing" then ;
@@ -137,4 +137,4 @@ T{ in-use -> 0 }T
 \ Memory comes back, and the other side has none left either.
 T{ pages-free before @ = s" tcp-open?" order s" 0" text= fine? -> true true true }T
 s close-udp
-forth
+default-words

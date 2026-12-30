@@ -142,4 +142,4 @@ create ed-question 240 allot
   false to ed-separate  ['] editor-1 dup to current-editor  dup to run-editor  ed-init ;
 : ed-apart ( -- ) true to ed-separate  0 next-text to current-editor ;
 
-public edit discard edit-as
+export edit discard edit-as

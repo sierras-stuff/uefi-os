@@ -6,6 +6,8 @@
  * the words that processes.fs lists.
  *
  * It is not a task. A task of the kernel runs a word in it, and waits until that is done. */
+#include <string.h>
+
 #include "cpu/cpu.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
@@ -113,9 +115,9 @@ static bool copy_dictionary(struct process *p)
         uint64_t count = (l->here - first + PAGE_SIZE - 1) / PAGE_SIZE + SPARE_PAGES;
 
         for (uint64_t i = 0; i < count && first + i * PAGE_SIZE < l->end; i++) {
-            /* FORGET has freed these. The outermost list has more pages than bits, but
+            /* FORGET has freed these. FORTH has more pages than bits, but
              * is never forgotten. */
-            if (l != &root_list && l->freed[i / 64] >> i % 64 & 1)
+            if (l != &forth_list && l->freed[i / 64] >> i % 64 & 1)
                 continue;
             if (!space_copy_pages(p->space, first + i * PAGE_SIZE, 1))
                 return false;
@@ -154,6 +156,7 @@ static void set_variables(struct process *p)
         .base = 10, .current_list = task->current_list, .next = &main_task,
     };
 
+    memcpy(first.other_lists, task->other_lists, sizeof(first.other_lists));
     copy_out(p, &main_task, &first, sizeof(first));
     SET(p, user_mode, true);
     SET(p, task, &main_task);

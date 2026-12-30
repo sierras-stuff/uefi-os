@@ -35,7 +35,7 @@ T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
 
 \ Most of Forth comes from that disk when the system starts. INCLUDE can load such a file again.
 \ If it cannot, it says where the error is, and nothing of the file stays open.
-file-words
+file-words internals
 T{ system-volume -> 0 }T
 include nothing.fs
 \ expect: error: nothing.fs is not on the disk of the system
@@ -49,7 +49,7 @@ create lone char \ c, 10 c, char \ c, 13 c, 10 c, char o c, char h c, char ! c, 
 lone 10 place-of
 \ expect: error: oh! is not defined
 \ expect: in forth/some.fs, line 3
-forth
+default-words
 
 \ Names: long ones, small letters, and those that are not ASCII. A leftover of a long name
 \ does not count, and neither does a deleted file. The short name works as well.

@@ -13,7 +13,7 @@ struct catcher {
     cell *sp, *rp;
     cell **ip;
     struct source_text source;
-    struct wordlist *wordlist;
+    struct search_order order;
     ucell definition_changes;
     cell alone, undisturbed;
 };
@@ -195,14 +195,13 @@ WORD(w_error_about)
 /* CHECK-STOP ( -- ) */
 WORD(w_check_stop) { check_interrupted(); }
 
-void catch_replace_wordlist(const struct wordlist *old, struct wordlist *new)
+void drop_from_catchers(const struct wordlist *list)
 {
     struct task *t = task;
 
     do {
         for (struct catcher *c = t->catcher; c; c = c->previous)
-            if (c->wordlist == old)
-                c->wordlist = new;
+            drop_from_order(&c->order, list);
     } while ((t = t->next) != task);
 }
 
@@ -213,11 +212,12 @@ WORD(w_catch)
     struct catcher new = {
         .previous = task->catcher,
         .sp = task->sp, .rp = task->rp, .ip = task->ip,
-        .source = task->source, .wordlist = task->current_list,
+        .source = task->source,
         .definition_changes = task->definition_changes, .alone = task->alone,
         .undisturbed = task->undisturbed,
     };
 
+    get_order(task, &new.order);
     if (__builtin_setjmp(new.context) == 0) {
         task->catcher = &new;
         execute(w);
@@ -238,7 +238,7 @@ WORD(w_catch)
         if (!task->alone && turn_owed)
             attention = true;
         task->source = self->source;
-        task->current_list = self->wordlist;
+        set_order(task, &self->order);
         push(thrown);
     }
 }

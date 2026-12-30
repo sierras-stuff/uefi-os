@@ -91,4 +91,4 @@
 ' reboot s" Restart" system-command
 ' shutdown s" Shut down" system-command
 
-public shutdown reboot ask save-choices ask-process
+export shutdown reboot ask save-choices ask-process

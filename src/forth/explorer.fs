@@ -1,6 +1,7 @@
 \ The file explorer: a window with the files of all disks. The list is in gui/file-list.fs.
 
-wordlist explorer-words
+default-words file-words internals ui-words internals gui-words internals editor-words internals
+part explorer-words
 
 \ What can be done with the selected entry. An error is shown in the window.
 
@@ -79,4 +80,4 @@ create fx-command max-line allot
   refresh  ['] explorer-window show-window  fx-path to focus ;
 ' show-explorer ' execute s" Files" register
 
-forth
+export show-explorer

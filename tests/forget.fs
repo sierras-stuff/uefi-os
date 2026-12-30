@@ -5,7 +5,11 @@
 forget dup
 \ expect: error: dup is not a wordlist
 forget forth
-\ expect: error: forth is in use; leave it first
+\ expect: error: forth is needed by the system
+forget only
+\ expect: error: only is needed by the system
+forget driver-words
+\ expect: error: driver-words is needed by the system
 forget system-words
 \ expect: error: system-words is needed by the system
 
@@ -64,7 +68,7 @@ enters
 \ expect: error: this wordlist has been forgotten
 see caller
 \ expect: : caller used kept-code + kept-count @ + ;
-forth
+default-words
 wordlists
 
 \ Most of the memory is free, and the rest is when the users are forgotten.

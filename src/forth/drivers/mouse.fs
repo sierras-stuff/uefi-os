@@ -40,4 +40,4 @@ variable packet-received  0 packet-received !
   packet packet-received @ + c!  1 packet-received +!
   packet-received @ packet-size = if 0 packet-received !  use-packet then ;
 
-public mouse mouse-wheel
+export mouse mouse-wheel

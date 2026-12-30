@@ -50,8 +50,8 @@ false value place-told
   included 0= abort" forth/load.fs does not include any files" ;
 : load-system ( -- )
   ['] load-all catch
-  forth                                  \ also after an error in the middle of a list
+  default-words                          \ also after an error in the middle of a list
   dup if ." Forth is not complete." cr then throw ;
 
-public include
+export include
 load-system

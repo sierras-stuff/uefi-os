@@ -74,10 +74,10 @@ C_KEYWORDS = set("""auto bool break case char const continue default do double
 # These take the next word as it is, whatever it means otherwise.
 TAKES_NAME = {"shown-as:", "kernel'", "[kernel']", ":", "'", "[']", "[char]", "char", "postpone", "to", "+to",
               "create", "variable", "constant", "value", "field:", "window:",
-              "buffer:", "code", "see", "wordlist", "forget",
+              "buffer:", "code", "see", "wordlist", "part", "forget",
               "include"}
 DEFINES = {":", "create", "variable", "constant", "value", "field:", "window:",
-           "buffer:", "code", "wordlist", "table:", "offset:", "part-of:", "c:", "w:", "l:",
+           "buffer:", "code", "wordlist", "part", "table:", "offset:", "part-of:", "c:", "w:", "l:",
            "cell:", "bytes:", "end-structure", "names:", "items:", "register:", "tcp:", "volume-cell:",
            "procedure:", "function:", "test:", "c-word:", "(task-part:)"}
 TAKES_NAME |= DEFINES

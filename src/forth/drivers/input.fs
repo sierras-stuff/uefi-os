@@ -48,4 +48,4 @@ end-code
   held-back @ if false held-back ! receive-now then ;
 
 run-directly
-public typed? take-typed
+export typed? take-typed

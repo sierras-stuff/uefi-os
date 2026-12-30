@@ -367,4 +367,4 @@ pointer-pixels 4 * buffer: under-pointer         \ what the pointer covers
   x y ['] uncover at-pointer ;
 
 run-directly
-public box draw-text pixel canvas? canvas show
+export box draw-text pixel canvas? canvas show

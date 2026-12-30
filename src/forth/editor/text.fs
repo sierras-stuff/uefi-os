@@ -4,7 +4,8 @@
 \ This file has the text, with the cursor and the selection. The other files of this
 \ folder add changes to it, files, the window and the commands.
 
-wordlist editor-words
+default-words file-words internals ui-words internals gui-words internals
+part editor-words
 
 clip-size constant ed-size               \ so that all of it can be copied
 22 constant ed-rows

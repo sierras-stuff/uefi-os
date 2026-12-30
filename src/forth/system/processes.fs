@@ -190,7 +190,7 @@ false value asked-name
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
-public process in-process safely service service-by borrow lend answer mail
-public from-process keep-text to-caller caller
-public processes stop-signal close-signal on-signal ask-user send-signal
-public asking asked asked-name asked-question asked-choices process-ready process-next
+export process in-process safely service service-by borrow lend answer mail
+export from-process keep-text to-caller caller
+export processes stop-signal close-signal on-signal ask-user send-signal
+export asking asked asked-name asked-question asked-choices process-ready process-next

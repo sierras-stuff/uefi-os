@@ -75,6 +75,6 @@ variable clicks  variable fancy  variable amount
 : draw-demo draw-controls draw-picture ;
 : ui-demo ['] draw-demo run-ui ;
 
-public origin-x origin-y frame line ui-key close-ui run-ui label button
-public checkbox slider scrollbar progress field: field-text clear-field
-public set-field text-field window: window ui-demo
+export origin-x origin-y frame line ui-key close-ui run-ui label button
+export checkbox slider scrollbar progress field: field-text clear-field
+export set-field text-field window: window ui-demo
