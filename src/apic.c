@@ -63,13 +63,6 @@ struct madt_entry {
     };
 } __attribute__((packed));
 
-/* The part of the general ACPI table that locates its timer */
-struct fadt {
-    struct acpi_header header;
-    uint8_t unused[40];
-    uint32_t timer_port;
-} __attribute__((packed));
-
 static volatile uint32_t *lapic;    /* NULL when in x2APIC mode. */
 static volatile uint64_t milliseconds;
 
@@ -114,7 +107,7 @@ void sleep_ms(uint64_t duration)
  * read, so measure it against the ACPI timer, whose speed is fixed. */
 static uint32_t lapic_ticks_per_ms(void)
 {
-    const struct fadt *fadt = acpi_find_table("FACP");
+    const struct acpi_fadt *fadt = acpi_find_table("FACP");
     uint16_t port = fadt->timer_port;
     uint32_t start, elapsed;
 

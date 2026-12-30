@@ -11,6 +11,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "acpi.h"
 #include "apic.h"
 #include "console.h"
 #include "cpu.h"
@@ -948,6 +949,11 @@ WORD(w_checksum)
     push(hash);
 }
 
+WORD(w_shutdown)
+{
+    acpi_power_off();
+    fail("this computer cannot be turned off by software");
+}
 WORD(w_reboot)        { cpu_reset(); }
 
 /* ---- Outer interpreter */
@@ -1177,7 +1183,7 @@ static struct word primitives[] = {
     P("screen-height", w_screen_height), P("screen-stride", w_screen_stride),
     P("disk-size", w_disk_size), P("disk-read", w_disk_read),
     P("disk-write", w_disk_write), P("checksum", w_checksum),
-    P("reboot", w_reboot),
+    P("reboot", w_reboot), P("shutdown", w_shutdown),
 };
 enum { PRIMITIVE_COUNT = sizeof(primitives) / sizeof(primitives[0]) };
 

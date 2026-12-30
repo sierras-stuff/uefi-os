@@ -1,6 +1,6 @@
 #!/bin/sh
 # Boots the OS without a display, types tests into it over the serial port, and
-# checks what comes back. A second start checks that saved files are still there.
+# checks what comes back, and shuts it down. A second start checks that saved files are still there.
 # Usage: boot-test.sh LOG QEMU-FLAGS...
 directory=$(dirname "$0")/../tests
 first_log=$1
@@ -29,7 +29,8 @@ type_tests() {
     printf '\003'
     wait_for '^stopped' || return
     printf 'cr ." still alive"\n'
-    wait_for '^still alive'
+    wait_for '^still alive' || return
+    printf 'shutdown\n'
 }
 
 stop() {
@@ -66,7 +67,13 @@ run() {
       "$(grep -c '^\\ expect: error: ' "$tests")" ] ||
         fail "there were unexpected errors: $(grep '^error: ' "$log")"
     wait_for '^still alive' || fail "Ctrl-C did not stop a loop"
-    stop
+
+    # QEMU ends by itself when the OS turns the computer off.
+    (sleep 10; kill "$qemu") >/dev/null 2>&1 &
+    watchdog=$!
+    wait "$qemu" || fail "it did not shut down"
+    kill $watchdog
+    qemu=
     echo "PASS: $(basename "$tests"):" \
          "$(tr -d '\r' <"$log" | grep '^[0-9]* tests passed')"
 }

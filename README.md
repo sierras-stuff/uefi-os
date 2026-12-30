@@ -80,7 +80,7 @@ These words reach the system itself:
 | `screen screen-width screen-height screen-stride` | The framebuffer, 32 bits per pixel |
 | `uptime ( -- ms )`, `ms ( n -- )` | Time since boot, and waiting |
 | `disk-read`, `disk-write ( address bytes sector -- )`, `disk-size ( -- sectors )` | The disk, below the level of files. Overwriting sectors 0 to 16 loses all files |
-| `reboot` | Restart the computer |
+| `shutdown`, `reboot` | Turn off or restart the computer. Save your program first |
 
 The core is `src/forth.c`. The rest of the language, including `if` and `do`,
 is written in Forth in `src/core.fs`, which runs at every start. Words you add
