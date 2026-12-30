@@ -1,0 +1,102 @@
+\ The desktop and its Forth window. A task of its own draws them, and hands what is
+\ typed in the window to the first task.
+variable frames
+new
+gui
+
+\ From here on, the lines are typed into the text field of the window. It shows the
+\ line and what it prints like the text prompt does.
+look-inside
+6 7 * .
+\ expect: 6 7 * . 42  ok
+: twice
+  2 * ;
+\ expect:   2 * ;  ok
+21 twice
+.
+\ expect: . 42  ok
+drop
+\ expect: error: stack underflow
+0 @
+\ expect: error: cannot access address $0
+
+\ A window that causes an error is closed, and the others stay.
+: counter 1 frames +! ;  ' counter open-window
+100 ms
+: faulty 1 0 / ;  ' faulty open-window
+\ expect: error: divide error
+\ expect: That window has been closed.
+100 ms
+T{ app-count frames @ 0> ' faulty opened? -> 2 true false }T
+
+\ A window goes on when its wordlist is forgotten.
+forth wordlist drawings
+variable drawn
+: drawing 1 drawn +! ;  ' drawing open-window
+look-inside
+drawings drawn forth forget drawings look-inside
+0 over !
+100 ms
+T{ dup @ 0> app-count -> true 3 }T
+drop
+
+\ There is only one desktop.
+gui
+\ expect: gui The GUI is already running.
+
+\ Commands run in the first task, and the desktop goes on drawing meanwhile.
+this-task first-task = ui-task @ desktop-task = . .
+\ expect: this-task first-task = ui-task @ desktop-task = . . -1 -1  ok
+last-frame 300 ms last-frame <> .
+\ expect: last-frame 300 ms last-frame <> . -1  ok
+
+\ A command gets the keys, and what it does not read is the next line.
+key emit cr
+Q6 8 * .
+\ expect: key emit cr Q
+\ expect: 6 8 * . 48  ok
+
+\ An error clears the stack.
+1 2 nonsense10
+\ expect: error: nonsense10 is not defined
+5 throw
+\ expect: error: nothing caught 5
+depth .
+\ expect: depth . 0  ok
+
+\ A command can borrow the screen, and the desktop gets it back in any case. These
+\ return the key that they may have got, which belongs to the next line.
+: return-key ui-key ?dup if pass-key then ;
+: brief return-key close-ui ;
+' brief run-ui ui-task @ desktop-task = 2 .r
+\ expect: ' brief run-ui ui-task @ desktop-task = 2 .r -1 ok
+: breaks return-key 6 throw ;
+' breaks run-ui
+\ expect: error: nothing caught 6
+ui-task @ desktop-task = 3 .r
+\ expect: ui-task @ desktop-task = 3 .r  -1 ok
+
+\ If its task ends, another one draws the desktop.
+desktop-task stop-task
+300 ms desktop-alive? .
+\ expect: 300 ms desktop-alive? . -1  ok
+
+\ What is defined in the window can be saved like at the prompt.
+new
+: from-window 77 ;
+save window-file
+look-inside
+T{ program-changed? -> false }T
+
+\ CONSOLE goes back to the text prompt. The stack is empty there but for what this
+\ test puts on it.
+console
+T{ canvas? ui-running depth start @ - -> false false 2 }T
+delete window-file
+
+\ Leaving the interface is not leaving the desktop, but CONSOLE is.
+gui
+close-ui
+T{ in-desktop @ canvas? ui-running -> true true true }T
+console
+T{ in-desktop @ canvas? -> 0 false }T

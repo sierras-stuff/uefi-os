@@ -1,0 +1,78 @@
+\ Ctrl-C stops a command that does not end by itself, and nothing else.
+\ The lines with a colon tell run-tests.py to do something: "until" waits for a line of
+\ output, "wait" for some seconds, and "press" types a key without a new line.
+
+\ An endless loop in Forth. The interpreter checks for Ctrl-C between two words.
+: spin begin again ;
+cr ." ready" cr
+\ until: ready
+spin
+\ wait: 0.5
+\ press: ctrl-c
+\ until: stopped
+cr ." still alive" cr
+\ until: still alive
+
+\ One in machine code never gets back to the interpreter, so an interrupt has to
+\ stop it.
+code hang .x: jmp .x end-code
+: hang2 hang ;
+code hang3 call hang2 ret end-code
+hang3
+\ wait: 0.5
+\ press: ctrl-c
+cr ." out of the code" cr
+\ until: out of the code
+
+\ Ctrl-C is meant for the first task. A task that does not let it run is stopped, too.
+: hog alone begin again ;
+' hog start-task drop pause
+\ wait: 0.5
+\ press: ctrl-c
+cr ." the hog has gone" cr
+\ until: the hog has gone
+
+\ A task in the background goes on. This one stays busy during all tests below.
+' spin start-task constant spinner
+spin
+\ wait: 0.5
+\ press: ctrl-c
+cr ." back from the loop" cr
+\ until: back from the loop
+T{ spinner task-exists? -> true }T
+
+\ In the desktop, Ctrl-C stops a command in the Forth window, but not the desktop.
+gui
+cr ." the desktop answers" cr
+\ until: the desktop answers
+spin
+\ wait: 0.5
+\ press: ctrl-c
+cr ." the window answers" cr
+\ until: the window answers
+\ wait: 1
+
+\ A window can wait in KEY, and Ctrl-C must not close it even if it comes between KEY?
+\ and KEY. This window always gives it the time for that: it sees the x within 200 ms,
+\ and takes it 300 ms later. It does so only once, to leave the other keys
+\ alone. The x goes on to the command line, where the backspace deletes it.
+variable drawn  variable waiting  true waiting !
+: slow-window
+  1 drawn +!
+  waiting @ if 200 ms key? if false waiting ! 300 ms key pass-key then then ;
+' slow-window open-window
+\ wait: 0.5
+\ press: x
+\ wait: 0.25
+\ press: ctrl-c
+\ wait: 1
+\ press: backspace
+T{ drawn @ 600 ms drawn @ <> -> true }T
+
+\ With nothing to stop, the desktop stays as well.
+\ press: escape
+\ press: ctrl-c
+\ wait: 0.5
+T{ canvas? -> true }T
+spinner stop-task
+console

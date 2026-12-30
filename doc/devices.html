@@ -26,6 +26,7 @@
 <ul>
 <li><a href="words.html">Word reference</a></li>
 <li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
 <li><a href="roadmap.html">Roadmap</a></li>
 </ul>
 </nav>
@@ -54,7 +55,7 @@ use the count, and <a href="source/src/platform/apic.c.html#timer_connect"><code
 
 <h2>Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
-That is also how the tests type.</p>
+That is also how the <a href="tests.html">tests</a> type.</p>
 <ul>
 <li><a href="source/src/drivers/input.c.html"><code>src/drivers/input.c</code></a> has the queue (<a href="source/src/drivers/input.h.html"><code>src/drivers/input.h</code></a>). <a href="source/src/drivers/input.c.html#input_put"><code>input_put</code></a> is for drivers.
 Who reads them is up to the <a href="forth.html#tasks">tasks</a> (<a href="source/src/forth/text.c.html#key_available"><code>key_available</code></a>), and <a href="source/src/drivers/input.c.html#input_take"><code>input_take</code></a> returns the next one. Ctrl-C does not go in the queue but sets

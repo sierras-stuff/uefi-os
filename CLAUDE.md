@@ -7,8 +7,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 ## Commands
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
-- `make test`: checks the docs, boots without a window, types `tests/forth.fs` over
-  serial, then restarts and runs `tests/restart.fs`.
+- `make test`: checks the docs, boots without a window and types the files of `tests/`
+  over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg` and
+  `MEMORY=6G` change the machine.
 - Check that `make` succeeded before trusting a test: a failed build leaves the old kernel.
 
 ## Rules
@@ -54,7 +55,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `T{ code -> results }T`. `\ expect: ` needs an exact whole line of output. Every
   `error: ` line has to be announced with `\ expect: error: ...` or `\ expect some error`.
-- The OS starts in the desktop. Scripts over serial type `console` first.
+- One file per topic, each able to run alone. `tests/tester.fs` has what they share. A
+  comment above each group says what it tests. All about it: `doc/tests.html`.
+- A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
 - Keep typed lines under 200 characters.
-- After changes to timing, interrupts or the interpreter, also test with `-accel tcg`
-  and with 6 GiB of memory.
+- After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
+  and with `MEMORY=6G`.

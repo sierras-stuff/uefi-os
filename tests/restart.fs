@@ -1,10 +1,55 @@
-\ Typed into the prompt after a restart, to check that the files are still there.
-T{ 1 -> 1 }T
-\ expect: error: T{ is not defined
+\ What is on the disk is still there after a restart. The first half saves some
+\ programs, and the second half loads them again.
+
+\ A program with a variable and machine code, which is loaded, changed and saved again
+new
+variable apples
+: basket ( -- n ) apples @ 2 * ;
+code apple-tree ( -- n )
+  mov rax, [apples]
+  dpush rax
+  ret
+end-code
+save orchard
+new
+load orchard
+: more basket 1+ ;
+save
+
+\ A program with a wordlist
+new
+wordlist basket-words
+: melon 6 ;
+: melons melon * ;
+export melons
+end-wordlist
+save baskets
+new
+
+\ A program that was saved in the Forth window
+gui
+: from-window 77 ;
+save window-file
+console
+new
+
+\ A large file, a program that loads itself, and STARTUP, which runs at every start
+create big 200003 allot  9 big !
+big 200003 s" large" write-file
+: self s" load self" ; self s" self" write-file
+s" 3 constant three" s" startup" write-file
+
+\ restart
+
+\ The new start knows nothing of the tests above, except what is in STARTUP.
+tests
+\ expect: error: tests is not defined
 load tester
-load fruit
+load orchard
 T{ apples @ more three -> 0 1 3 }T
 T{ 8 apples ! apple-tree 0 apples ! -> 8 }T
+
+\ The other programs. The inner words of the wordlist are still hidden.
 load baskets
 T{ 2 melons -> 12 }T
 melon
@@ -12,16 +57,19 @@ melon
 forget basket-words
 load window-file
 T{ from-window -> 77 }T
-T{ s" big" read-file over @ -rot free-file -> 9 }T
+T{ s" large" read-file dup -rot over @ -rot free-file -> 200003 9 }T
+
 \ Nothing that STARTUP defines is part of the program, but what LOAD added is.
 new
-load fruit
-T{ program-text nip s" fruit" read-file dup -rot free-file = -> true }T
-\ The assembler can go, and what it made stays.
+load orchard
+T{ program-text nip s" orchard" read-file dup -rot free-file = -> true }T
+
+\ The assembler can go, which frees its memory, and what it made stays.
 code four mov eax, 4 dpush rax ret end-code
 T{ pages-free forget asm-words pages-free swap - 500 > four -> true 4 }T
 code
 \ expect: error: code is not defined
+
+\ A program that loads itself fills the kernel stack, and that is reported.
 load self
 \ expect: error: kernel stack overflow
-: report cr failures @ if failures @ . ." TESTS FAILED" else tests @ . ." tests passed" then cr ; report

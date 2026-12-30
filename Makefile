@@ -26,13 +26,18 @@ CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
 OBJS := $(patsubst src/%.c,$(B)/%.o,$(wildcard src/*/*.c)) \
         $(patsubst src/%.asm,$(B)/%.asm.o,$(wildcard src/*/*.asm))
 
-QEMUFLAGS := -machine q35 -m 1G -net none -no-reboot \
+# The memory of the computer, and how QEMU runs it: kvm uses the processor, and tcg
+# imitates one, which is slower but works everywhere.
+MEMORY ?= 1G
+ifneq ($(wildcard /dev/kvm),)
+ACCEL ?= kvm
+endif
+ACCEL ?= tcg
+
+QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none -no-reboot \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=fat:rw:$(B)/esp
-ifneq ($(wildcard /dev/kvm),)
-QEMUFLAGS += -accel kvm -accel tcg
-endif
 
 EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 
@@ -45,10 +50,11 @@ run: $(EFI) $(B)/vars.fd $(DISK)
 $(DISK):
 	tools/make-disk.sh $@
 
+# TESTS="files editor" runs only these files of tests/.
 test: $(EFI) $(B)/vars.fd doc
 	rm -f $(B)/test-disk.img
 	tools/make-disk.sh $(B)/test-disk.img 1M
-	QEMU="$(QEMU)" tools/boot-test.sh $(B)/serial.log $(QEMUFLAGS) \
+	tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
 	    -drive format=raw,file=$(B)/test-disk.img
 
 # Checks the pages in doc/ against the source, which they link to, and makes

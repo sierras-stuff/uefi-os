@@ -1,0 +1,102 @@
+\ FORGET removes the names of a wordlist, and frees the words that nothing else uses.
+\ PAGES-FREE shows whether all memory comes back.
+
+\ Only lists can be forgotten, and only while they are not in use.
+forget dup
+\ expect: error: dup is not a wordlist
+forget forth
+\ expect: error: forth is in use; leave it first
+
+\ All of a list that nobody uses is freed, with its machine code.
+: make-lists 40 0 do s" wordlist many code c mov eax, 3 dpush rax ret end-code c drop end-wordlist forget many" evaluate loop ;
+T{ pages-free make-lists pages-free = -> true }T
+
+\ First free what earlier files left, so that it is not counted below. The first lists
+\ in a part of the memory also need page tables, which stay, so this makes some lists.
+wordlist room1 end-wordlist  wordlist room2 end-wordlist  wordlist room3 end-wordlist
+wordlist room4 end-wordlist  wordlist room5 end-wordlist
+forget room1  forget room2  forget room3  forget room4  forget room5
+wordlist empty end-wordlist forget empty
+
+\ Words that are used elsewhere stay, but their names are gone. The users here are
+\ words in Forth and in assembly, a word made with DOES>, a constant and data.
+pages-free constant pages-before
+wordlist kept
+: inner 5 ;
+: used inner 1+ ;
+: unused 1 ;
+variable kept-count  7 kept-count !
+code kept-code mov eax, 20 dpush rax ret end-code
+code kept-add mov rax, [kept-count] add [rbp], rax ret end-code
+: adder create , does> @ + ;
+create big-data 100000 allot
+export used unused kept-count kept-code kept-add adder
+end-wordlist
+wordlist users
+: caller used kept-code + kept-count @ + ;
+code asm-caller call kept-code call kept-add ret end-code
+code asm-forth call used ret end-code
+3 adder add3
+' unused constant unused-xt
+create odd-place 1 c, ' unused , align
+: enters kept ;
+end-wordlist
+forget kept
+
+\ Now other things get the free memory, to see that nothing needs it.
+overwrite
+wordlist later : filler 1 ; code fill-code ud2 end-code end-wordlist
+used
+\ expect: error: used is not defined
+kept-code
+\ expect: error: kept-code is not defined
+
+\ The users still work.
+users
+T{ caller asm-caller asm-forth 1 add3 unused-xt execute -> 33 27 6 4 1 }T
+T{ unused-xt word-exists? -> true }T
+enters
+\ expect: error: this wordlist has been forgotten
+see caller
+\ expect: : caller used kept-code + kept-count @ + ;
+forth
+wordlists
+
+\ Most of the memory is free, and the rest is when the users are forgotten.
+T{ pages-before pages-free - 520 < -> true }T
+forget later
+forget users
+T{ pages-free pages-before = -> true }T
+
+\ Lists that call each other can go once nothing else calls them.
+wordlist circle
+variable link  : first link @ execute ;  : second 0 if first then 8 ;  ' second link !
+export first
+end-wordlist
+T{ ' first forget circle execute -> 8 }T
+wordlist empty end-wordlist forget empty
+T{ pages-free pages-before = -> true }T
+
+\ The link of a removed list to the word before it is not a use.
+wordlist before : lone 1 ; export lone
+end-wordlist
+wordlist after end-wordlist
+forget after
+forget before
+T{ pages-free pages-before = -> true }T
+
+\ A word can forget the list that it is in, and go on.
+wordlist busy
+: suicide s" forget busy" evaluate 9 ;
+: caught ['] suicide catch ;
+export suicide caught
+end-wordlist
+T{ caught -> 9 0 }T
+suicide
+\ expect: error: suicide is not defined
+wordlist busy
+: again-busy s" forget busy" evaluate ;
+code busy-code call again-busy mov eax, 4 dpush rax ret end-code
+export busy-code
+end-wordlist
+T{ busy-code -> 4 }T

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>Tests</h1>
+<p class="lead">What is tested, how it works, and how to add a test.</p>
+
+<h2>Running them</h2>
+<table>
+<tr><th>Command</th><th></th></tr>
+<tr><td><code>make test</code></td><td>Runs everything</td></tr>
+<tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
+</table>
+<p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. For each file there
+is one line, and one for each problem with the place to look at:</p>
+<pre>ok   control        12 tests    0 lines of output   0.1 s
+FAIL stack          21 tests    0 lines of output   0.1 s
+  tests/stack.fs:8: wrong result: T{ 1 2 nip -&gt; 3 }T</pre>
+<p>All that the OS printed is in <code>build/serial.log</code>.</p>
+
+<h2>How they work</h2>
+<p>The tests are typed, as a person would do it. <a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> starts the OS in QEMU without a
+window, and connects to its serial port. What it sends there arrives in the same queue as the keys of a
+keyboard (see <a href="devices.html">Devices</a>), and what the OS prints comes back. So a test goes through everything: drivers, prompt,
+interpreter and the word in question.</p>
+<ol>
+<li><a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a> comes first. It defines the words that the tests are written with.</li>
+<li>The other files follow, all in the same machine. A file starts at an empty prompt, but memory and dictionary
+are as the last file left them. This finds words that leave something behind.</li>
+<li>At the end of each file, the script compares the output with what the file expects.</li>
+<li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
+</ol>
+<p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
+OS, such as how much memory is free.</p>
+
+<h2>What each file tests</h2>
+<p>Each group of tests in these files begins with a comment that says what it is about. The order is the one in
+which they run: what others need comes first, so the first failure is the one to look at.</p>
+<table>
+<tr><th>The language</th><th></th></tr>
+<tr><td><a href="source/tests/stack.fs.html"><code>stack</code></a></td><td>Moving items on the stack, arithmetic, bits, comparing, numbers</td></tr>
+<tr><td><a href="source/tests/control.fs.html"><code>control</code></a></td><td>Conditions, loops, <code>case</code> and recursion</td></tr>
+<tr><td><a href="source/tests/defining.fs.html"><code>defining</code></a></td><td>Words that define or compile, text, and memory in the dictionary</td></tr>
+<tr><td><a href="source/tests/errors.fs.html"><code>errors</code></a></td><td><code>catch</code> and <code>throw</code>, full and empty stacks, wrong addresses, mistakes at the prompt</td></tr>
+<tr><td><a href="source/tests/system.fs.html"><code>system</code></a></td><td>The clock, pages of memory, and text output</td></tr>
+<tr><td><a href="source/tests/wordlists.fs.html"><code>wordlists</code></a></td><td>Which names are visible where</td></tr>
+<tr><td><a href="source/tests/forget.fs.html"><code>forget</code></a></td><td>Which words are freed, and that all their memory comes back</td></tr>
+<tr><th>The assembler</th><th></th></tr>
+<tr><td><a href="source/tests/assembler.fs.html"><code>assembler</code></a></td><td>From text to machine code, and mistakes in the text</td></tr>
+<tr><td><a href="source/tests/machine-code.fs.html"><code>machine-code</code></a></td><td>Code and Forth calling each other, and code that goes wrong</td></tr>
+<tr><td><a href="source/tests/see.fs.html"><code>see</code></a></td><td>What <code>see</code> shows has to define the same word again; tried with every word of the system</td></tr>
+<tr><th>Screen, files and programs</th><th></th></tr>
+<tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, also over the edges, and the canvas</td></tr>
+<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows and text fields, with a mouse that is only pretended</td></tr>
+<tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
+<tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, a full disk, and damage on the disk</td></tr>
+<tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
+<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, saving, and warnings before something is lost</td></tr>
+<tr><th>Tasks</th><th></th></tr>
+<tr><td><a href="source/tests/tasks.fs.html"><code>tasks</code></a></td><td>A state for each task, errors in one of them, and stopping</td></tr>
+<tr><td><a href="source/tests/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
+<tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
+<tr><th>The whole system</th><th></th></tr>
+<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs, and nothing else</td></tr>
+<tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on</td></tr>
+</table>
+
+<h2 id="writing">Writing a test</h2>
+<p>There are two kinds. The first compares what some code leaves on the stack with what it should be:</p>
+<pre>T{ 2 3 + -&gt; 5 }T</pre>
+<p><a href="source/tests/tester.fs.html#t{"><code>T{</code></a> remembers how deep the stack is, <a href="source/tests/tester.fs.html#->"><code>-&gt;</code></a> takes the results away, and <a href="source/tests/tester.fs.html#}t"><code>}T</code></a> compares them
+with what stands behind the arrow. The second kind looks at the output. A comment after the code gives a line
+that has to appear exactly like this:</p>
+<pre>nonsense
+\ expect: error: nonsense is not defined</pre>
+<p>A line that starts with <code>error:</code> and that no comment expects makes the file fail, because an error
+skips the rest of the line, and maybe a test in it.</p>
+<p><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> knows these comments. They have to start at the beginning of a line:</p>
+<table>
+<tr><th>Comment</th><th>Meaning</th></tr>
+<tr><td><code>\ expect: </code>text</td><td>This line has to be in the output of the file</td></tr>
+<tr><td><code>\ expect some error</code></td><td>There is an error, but its text is not always the same</td></tr>
+<tr><td><code>\ until: </code>text</td><td>Types nothing more before this line has appeared</td></tr>
+<tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
+<tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code>, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
+<tr><td><code>\ restart</code></td><td>Turns the OS off and starts it again with the same disk</td></tr>
+</table>
+
+<h3>Rules</h3>
+<ul>
+<li>Say above each group what it tests and, if it is not obvious, why that could go wrong.</li>
+<li>A file must not need another one. What several files use belongs in <a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a>.</li>
+<li>Delete the files that a test has written. The disk has only 1 MiB.</li>
+<li>Do not measure exact times or count how often tasks switch, as this depends on the computer. Wait until
+something has happened.</li>
+<li>Look at each new test failing once, for example without the change that it is for.</li>
+<li>Keep lines under 200 characters. The prompt does not take more.</li>
+<li>A new file also needs a place in <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and in the table above.</li>
+</ul>
+
+<h2>What they cannot tell</h2>
+<ul>
+<li>How something looks. The tests read some pixels, but whether the desktop looks right takes a person.</li>
+<li>Whether it works on real hardware. They only know the devices of QEMU.</li>
+<li>Whether the real mouse and keyboard work, because the tests go around their drivers.</li>
+</ul>
+<p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
+interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
+<pre>make test ACCEL=tcg
+make test MEMORY=6G</pre>
+</main>
+</body>
+</html>

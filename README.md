@@ -16,7 +16,7 @@ UEFI firmware.
 |---|---|
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal |
-| `make test` | Boots it without a window and runs the tests in it |
+| `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
 | `make clean` | Deletes what was built, but not your files in `disk.img` |
 
 If your firmware files are not in `/usr/share/qemu`, pass their paths:

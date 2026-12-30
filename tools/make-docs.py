@@ -176,7 +176,7 @@ def forth_definitions(text):
 
 
 def other_definitions(path, text):
-    pattern = (r"def (\w+)\(" if path.endswith(".py") else
+    pattern = (r"(?:def (?=\w+\())?(\w+)(?:\(| = )" if path.endswith(".py") else
                r"(\w+)\(\) *\{" if path.endswith(".sh") else
                r"([\w-]+)\s*:?\??[:=]" if path == "Makefile" else
                r"\s*(\.?\w+)\s*[:=]")

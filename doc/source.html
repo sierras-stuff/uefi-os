@@ -26,6 +26,7 @@
 <ul>
 <li><a href="words.html">Word reference</a></li>
 <li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
 <li><a href="roadmap.html">Roadmap</a></li>
 </ul>
 </nav>
@@ -40,7 +41,7 @@ commands:</p>
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>make</code></td><td>Builds the OS and these pages</td></tr>
 <tr><td><code>make run</code></td><td>Boots it in a QEMU window, with serial output in the terminal</td></tr>
-<tr><td><code>make test</code></td><td>Checks these pages, boots the OS without a window, and runs the tests in it</td></tr>
+<tr><td><code>make test</code></td><td>Checks these pages, boots the OS without a window, and runs the <a href="tests.html">tests</a> in it</td></tr>
 <tr><td><code>make doc</code></td><td>Only checks these pages and makes the copy of the source</td></tr>
 <tr><td><code>make clean</code></td><td>Deletes everything that was built, but not <code>disk.img</code></td></tr>
 </table>
@@ -92,18 +93,11 @@ listed in <a href="source/src/forth/core.asm.html"><code>src/forth/core.asm</cod
 <tr><td><a href="source/src/forth/gui.fs.html"><code>src/forth/gui.fs</code></a></td><td>Desktop and Forth window</td></tr>
 <tr><td><a href="source/src/forth/editor.fs.html"><code>src/forth/editor.fs</code></a></td><td>Editor, <code>shutdown</code></td></tr>
 <tr><td><a href="source/linker.ld.html"><code>linker.ld</code></a></td><td>Layout of the program</td></tr>
-<tr><td><a href="source/tests/forth.fs.html"><code>tests/forth.fs</code></a></td><td>The tests, typed into the running OS</td></tr>
-<tr><td><a href="source/tests/restart.fs.html"><code>tests/restart.fs</code></a></td><td>Tests after a restart, for saved files</td></tr>
-<tr><td><a href="source/tools/boot-test.sh.html"><code>tools/boot-test.sh</code></a></td><td>Starts QEMU for the tests and checks the output</td></tr>
+<tr><td><code>tests/*.fs</code></td><td>The tests, a file for each topic. See <a href="tests.html">Tests</a></td></tr>
+<tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks what it prints</td></tr>
 <tr><td><a href="source/tools/make-disk.sh.html"><code>tools/make-disk.sh</code></a></td><td>Creates a disk image</td></tr>
 <tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
 </table>
-
-<h2>How the tests work</h2>
-<p><a href="source/tools/boot-test.sh.html"><code>tools/boot-test.sh</code></a> boots the OS and types <a href="source/tests/forth.fs.html"><code>tests/forth.fs</code></a> into the serial port. A line such as
-<code>T{ 2 3 + -&gt; 5 }T</code> compares results. The script also looks for output that a comment announces with
-<code>\ expect:</code>, and fails on any error message that is not announced. Then it checks that Ctrl-C stops endless
-loops, but not a task in the background, and starts the OS a second time to see whether saved files are still there.</p>
 
 <h2>Keeping these pages right</h2>
 <p>The pages in <code>doc/</code> are written by hand. They link to code by the name of a definition, not by line number:</p>
