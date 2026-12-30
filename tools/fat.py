@@ -126,8 +126,56 @@ def long_entries(name, short, wrong_sum=False):
     return b"".join(reversed(pieces))
 
 
+def short_names(names):
+    """A made up short name for each, which no other file in the folder has"""
+    for i, name in enumerate(sorted(names)):
+        base, _, kind = name.partition(".")
+        if name.upper() == name and len(base) <= 8 and len(kind) <= 3:
+            yield name, base.ljust(8).encode() + kind.ljust(3).encode()
+        else:
+            yield name, f"FILE~{i}".ljust(8).encode() + kind[:3].upper().ljust(3).encode()
+
+
+def store_folder(volume, folder, inside=None):
+    """Puts a folder of this computer on the volume. Returns its first cluster or, for the outermost
+    one, its contents."""
+    here, room = None, []
+    if inside is not None:              # It has to be known to the folders in it.
+        count = 3 * sum(1 for _ in folder.iterdir()) + 2
+        size = -(-count * 32 // (volume.per_cluster * 512))
+        here = volume.next_free
+        room = list(range(here, here + size))
+        volume.next_free += size
+    entries = [] if here is None else [entry(b".".ljust(11), FOLDER, here, 0),
+                                       entry(b"..".ljust(11), FOLDER, inside, 0)]
+    for name, short in short_names(p.name for p in folder.iterdir()):
+        path = folder / name
+        entries.append(long_entries(name, short))
+        if path.is_dir():
+            entries.append(entry(short, FOLDER, store_folder(volume, path, here or 0), 0))
+        else:
+            data = path.read_bytes()
+            entries.append(entry(short, 0x20, volume.store(data), len(data)))
+    data = b"".join(entries)
+    if here is None:
+        return data
+    step = volume.per_cluster * 512
+    for i, cluster in enumerate(room):
+        volume.contents[cluster] = data[i * step:(i + 1) * step].ljust(step, b"\0")
+        volume.table[cluster] = room[i + 1] if i + 1 < len(room) else END[volume.bits]
+    return here
+
+
 class Damaged(Exception):
     pass
+
+
+def write_mbr(file, start, sectors, kind):
+    """Writes the older partition table, with one partition."""
+    file.seek(446)
+    file.write(struct.pack("<B3xB3xII", 0, kind, start, sectors))
+    file.seek(510)
+    file.write(b"\x55\xaa")
 
 
 def write_gpt(file, start, sectors, number=5):

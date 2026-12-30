@@ -1,6 +1,6 @@
 \ Reading FAT disks. tools/make-fat.py has made three, one for each kind of the format and of
-\ the partition table, and explains what is on them. Disk 1 is the one that the computer started from, which QEMU
-\ has made from a folder.
+\ the partition table, and explains what is on them. Disk 1 is the one that the computer started from,
+\ which tools/make-boot.py has made.
 new
 
 \ They have a number, and a name that can be used as well.
@@ -30,7 +30,7 @@ T{ s" 3:big.bin" sum-of -> big-sum 200003 }T
 T{ s" 4:big.bin" sum-of -> big-sum 200003 }T
 T{ s" 2:empty" sum-of nip -> 0 }T
 
-\ The disk that QEMU makes has the kernel. Programs for UEFI start with MZ.
+\ The disk that we started from has the kernel. Programs for UEFI start with MZ.
 T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
 
 \ Most of Forth comes from that disk when the system starts. INCLUDE can load such a file again.

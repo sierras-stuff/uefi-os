@@ -10,11 +10,10 @@ It also makes the folder test-shared, which tools/run-shared.py puts on a disk o
 The files "short chain" and "circle" are damaged on purpose. With the option --clean,
 they are left out, so that fsck.fat can check the rest.
 """
-import struct
 import sys
 from pathlib import Path
 
-from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries, write_gpt
+from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries, write_gpt, write_mbr
 
 def folder(volume, entries, inside=None):
     """INSIDE is the first cluster of the folder that this one is in."""
@@ -106,10 +105,7 @@ def main():
             if bits == 32:
                 write_gpt(file, start, sectors)
             elif start:
-                file.seek(446)
-                file.write(struct.pack("<B3xB3xII", 0, 6, start, sectors))
-                file.seek(510)
-                file.write(b"\x55\xaa")
+                write_mbr(file, start, sectors, 6)
     shared_folder(target / "test-shared")
 
 

@@ -42,10 +42,14 @@ ACCEL ?= tcg
 # the OS can reach others but not the reverse. NETWORK= turns it off. Tests have their own.
 NETWORK ?= -nic user,model=virtio-net-pci
 
-QEMUFLAGS := -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none \
+# The disk that the OS starts from. The tests change only a temporary copy.
+BOOT := $(B)/boot.img
+test: BOOT_OPTIONS := ,snapshot=on
+
+QEMUFLAGS = -machine q35 -m $(MEMORY) -accel $(ACCEL) -net none \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
-             -drive format=raw,file.driver=vvfat,file.rw=on,file.label=BOOT,file.dir=$(B)/esp
+             -drive format=raw,file=$(BOOT)$(BOOT_OPTIONS)
 
 EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 
@@ -56,9 +60,9 @@ KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/forth/core.asm)
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/forth/*.fs src/forth/*/*.fs))
 
 .PHONY: all run test doc clean
-all: $(EFI) $(FORTH)/load.fs doc
+all: $(BOOT) doc
 
-run: $(EFI) $(FORTH)/load.fs $(B)/vars.fd $(DISK)
+run: $(BOOT) $(B)/vars.fd $(DISK)
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
 	    $(QEMU) $(QEMUFLAGS) $(NETWORK) -drive format=raw,file=$(DISK) \
 	    -drive format=raw,file=$(B)/shared.img -serial stdio
@@ -69,7 +73,7 @@ $(DISK):
 COMMA := ,
 
 # TESTS="files editor" runs only these files of tests/.
-test: $(EFI) $(FORTH)/load.fs $(B)/vars.fd doc
+test: $(BOOT) $(B)/vars.fd doc
 	rm -rf $(B)/test-disk.img $(B)/test-shared*
 	tools/make-disk.sh $(B)/test-disk.img 1M
 	tools/make-fat.py $(B)
@@ -98,6 +102,10 @@ $(FORTH)/load.fs: $(DISK_FORTH) $(wildcard src/forth src/forth/*/) src/forth/cor
 	for f in $(filter-out load.fs,$(DISK_FORTH:src/forth/%=%)); do \
 	    install -D -m 644 src/forth/$$f $(FORTH)/$$f || exit 1; done
 	install -m 644 src/forth/load.fs $@
+
+# This also undoes what the OS has changed on that disk.
+$(BOOT): $(EFI) $(FORTH)/load.fs tools/make-boot.py tools/fat.py
+	tools/make-boot.py $(B)/esp $@
 
 $(B)/kernel.elf: $(OBJS) linker.ld
 	$(LD) -pie --no-dynamic-linker -nostdlib -z noexecstack \

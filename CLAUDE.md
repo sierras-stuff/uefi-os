@@ -33,7 +33,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   `load.fs`; load order: system, net, assembler, see, files, ui, gui, editor, explorer, web.
 - Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `files/boot.fs`
-  loads the others from the disk it started from, where `make` copies them. Keep the first group small. Its
+  loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
   files cannot use words of the second, such as `wordlist`, `ms` and `key`.
 - Includes start from `src/`: `"memory/paging.h"`.
 

@@ -42,9 +42,13 @@ false value place-told
   4 pick if 2over 2over tell-place then  2drop
   free-file throw ;
 \ INCLUDE loads a file of the folder forth, such as "web/page.fs". LOAD.FS consists of these.
-: include ( "name" -- ) parse-name load-part ;
+0 value included                         \ how many files
+: include ( "name" -- ) included 1+ to included  parse-name load-part ;
 
-: load-all ( -- ) find-system  s" load.fs" load-part ;
+: load-all ( -- )
+  find-system  0 to included  s" load.fs" load-part
+  \ An empty file has no errors, but without the others there is not even a prompt.
+  included 0= abort" forth/load.fs does not include any files" ;
 : load-system ( -- )
   ['] load-all catch
   forth                                  \ also after an error in the middle of a list

@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Starts the OS from disks where something is wrong with the files of Forth, and checks that it
-says what. Usage: check-boot.py FOLDER -- QEMU FLAGS...
+says what, or starts if nothing is. Usage: check-boot.py FOLDER -- QEMU FLAGS...
 
 FOLDER is the one with the finished system, build. The copies go to FOLDER/boot-tests. All start at
-the same time, as each takes only a moment. One of them is not damaged, but on a disk like those of
-real computers: with a GPT, and FAT32.
+the same time, as each takes only a moment. One is on a disk like those of real computers: with a GPT,
+and FAT32. In another, the OS itself changes the list of its files and starts again.
 """
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+from runpy import run_path
 
-from fat import END, FOLDER, Volume, entry, long_entries, write_gpt
+from fat import Disk, Volume, store_folder, write_gpt
 
+make_boot = run_path(str(Path(__file__).with_name("make-boot.py")))["make_boot"]
 PATIENCE = 60
 
 
@@ -32,8 +34,30 @@ def change(name, text):
     return do
 
 
+def only(wanted):
+    """Keeps the lines of load.fs that WANTED accepts."""
+    def do(forth):
+        file = forth / "load.fs"
+        file.write_text("".join(line for line in file.read_text().splitlines(True) if wanted(line)))
+    return do
+
+
+def leave_as_is(forth):
+    pass
+
+
+def shorten(forth):
+    """What to type to remove the end of load.fs, from the web viewer on"""
+    text = (forth / "load.fs").read_bytes()
+    keep = text.index(b"include web/")
+    return ("allow-writing 1:\n"
+            f's" 1:forth/load.fs" read-file drop {keep} s" 1:forth/load.fs" write-file\n'
+            "reboot\n")
+
+
 # What is wrong, and the lines that have to appear in this order
 NO_PROMPT = "there is no prompt yet, as its files could not be loaded"
+NO_WEB = "error: web is not defined"
 CASES = {
     "no-files": (remove_all, ["error: no SATA disk has the files of Forth, in the folder forth",
                               "Forth is not complete.", NO_PROMPT]),
@@ -45,53 +69,19 @@ CASES = {
     # The prompt is there by then, and works.
     "late": (change("web/page.fs", "oops"),
              ["error: oops is not defined", "in forth/web/page.fs, line 1", "Forth is not complete.", "3  ok"]),
-    "gpt": (lambda forth: None, ["Forth is ready.", "3  ok"]),
+    "empty": (only(lambda line: False), ["error: forth/load.fs does not include any files",
+                                         "Forth is not complete.", NO_PROMPT]),
+    # What nothing else needs can be left out.
+    "no-web": (only(lambda line: "web/" not in line), ["Forth is ready.", "3  ok", NO_WEB]),
+    "no-desktop": (only(lambda line: "system" in line), ["Forth is ready.", "3  ok", NO_WEB]),
+    "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
+    "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),
 }
-
-
-def short_names(names):
-    """A made up short name for each, which no other file in the folder has"""
-    for i, name in enumerate(sorted(names)):
-        base, _, kind = name.partition(".")
-        if name.upper() == name and len(base) <= 8 and len(kind) <= 3:
-            yield name, base.ljust(8).encode() + kind.ljust(3).encode()
-        else:
-            yield name, f"FILE~{i}".ljust(8).encode() + kind[:3].upper().ljust(3).encode()
-
-
-def store(volume, folder, inside=None):
-    """Puts a folder of this computer on the volume. Returns its first cluster or, for the outermost
-    one, its contents."""
-    here, room = None, []
-    if inside is not None:              # It has to be known to the folders in it.
-        count = 3 * sum(1 for _ in folder.iterdir()) + 2
-        size = -(-count * 32 // (volume.per_cluster * 512))
-        here = volume.next_free
-        room = list(range(here, here + size))
-        volume.next_free += size
-    entries = [] if here is None else [entry(b".".ljust(11), FOLDER, here, 0),
-                                       entry(b"..".ljust(11), FOLDER, inside, 0)]
-    for name, short in short_names(p.name for p in folder.iterdir()):
-        path = folder / name
-        entries.append(long_entries(name, short))
-        if path.is_dir():
-            entries.append(entry(short, FOLDER, store(volume, path, here or 0), 0))
-        else:
-            data = path.read_bytes()
-            entries.append(entry(short, 0x20, volume.store(data), len(data)))
-    data = b"".join(entries)
-    if here is None:
-        return data
-    step = volume.per_cluster * 512
-    for i, cluster in enumerate(room):
-        volume.contents[cluster] = data[i * step:(i + 1) * step].ljust(step, b"\0")
-        volume.table[cluster] = room[i + 1] if i + 1 < len(room) else END[volume.bits]
-    return here
 
 
 def gpt_disk(folder, image):
     volume = Volume(32, 70000, 1, "START")
-    root = store(volume, folder)
+    root = store_folder(volume, folder)
     with image.open("wb") as file:
         volume.write(file, 2048, root)
         write_gpt(file, 2048, 70000, 1)
@@ -102,14 +92,15 @@ def start(name, damage, build, command):
     shutil.copytree(build / "esp", here / "esp")
     shutil.copy(build / "vars.fd", here)
     damage(here / "esp/forth")
-    disk = str(build / "esp")
     flags = [f.replace(str(build / "vars.fd"), str(here / "vars.fd")) for f in command]
     if name == "gpt":
-        gpt_disk(here / "esp", here / "disk.img")
-        flags = [f"format=raw,file={here / 'disk.img'}" if f.endswith("dir=" + disk) else f
-                 for f in flags]
+        gpt_disk(here / "esp", here / "boot.img")
     else:
-        flags = [f.replace("dir=" + disk, "dir=" + str(here / "esp")) for f in flags]
+        make_boot(here / "esp", here / "boot.img")
+    # Without the option for a temporary copy, as this already is one
+    boot = f"format=raw,file={build / 'boot.img'}"
+    flags = [f"format=raw,file={here / 'boot.img'}" if f.split(",snapshot")[0] == boot else f
+             for f in flags]
     log = (here / "log").open("wb")
     return here / "log", subprocess.Popen(
         [*flags, "-display", "none", "-monitor", "none", "-serial", "stdio"],
@@ -134,18 +125,23 @@ def main():
                for name, (damage, _) in CASES.items()}
     failed = False
     try:
-        end, typed = time.time() + PATIENCE, set()
+        end, typed = time.time() + PATIENCE, dict.fromkeys(CASES, 0)
         while True:
             outputs = {name: log.read_bytes().decode(errors="replace").replace("\r", "")
                        for name, (log, _) in running.items()}
             for name, output in outputs.items():
                 # Typed keys that come before the system reads them are lost.
-                if name not in typed and "timer: running" in output and (
-                        "not complete" in output or "is ready" in output):
-                    typed.add(name)
+                starts = output.count("Forth is not complete") + output.count("Forth is ready")
+                if starts > typed[name]:
+                    typed[name] = starts
+                    text = "1 2 + .\nweb\n"
+                    if name == "changed-inside" and starts == 1:
+                        text = shorten(build / "esp/forth")
+                    elif NO_WEB not in CASES[name][1]:
+                        text = "1 2 + .\n"
                     time.sleep(.2)
                     try:
-                        running[name][1].stdin.write(b"1 2 + .\n")
+                        running[name][1].stdin.write(text.encode())
                         running[name][1].stdin.flush()
                     except OSError:
                         pass
@@ -163,9 +159,15 @@ def main():
         for _, process in running.values():
             process.kill()
             process.wait()
+    with (build / "boot-tests/changed-inside/boot.img").open("rb") as image:
+        for problem in Disk(image).problems:
+            failed = True
+            print(f"FAIL: changing a file on the boot disk has damaged it: {problem}")
     if failed:
         sys.exit(1)
-    print(f"PASS: the OS starts from a GPT disk, and explains {len(CASES) - 1} kinds of damage")
+    explained = sum("Forth is not complete." in wanted for _, wanted in CASES.values())
+    print(f"PASS: the OS starts from {len(CASES) - explained} other disks, "
+          f"and explains {explained} kinds of damage")
 
 
 main()

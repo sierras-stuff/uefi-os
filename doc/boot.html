@@ -78,7 +78,7 @@ tries a second time.</li>
 
 <h2>Starting Forth</h2>
 <p><a href="source/src/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it
-interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). Finally it runs the file <code>startup</code>, if there is one, with
+interprets the parts of Forth that are written in Forth, which come from two places (see <a href="#files">below</a>). If the words for it have been loaded, it finally runs the file <code>startup</code>, if there is one, with
 <a href="source/src/forth/files/programs.fs.html#run-startup"><code>run-startup</code></a>, and shows the desktop with <a href="source/src/forth/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a>.</p>
 
 <h2 id="files">Where the Forth files are</h2>
@@ -91,10 +91,18 @@ but the OS has a driver for such disks anyway. That is written in Forth as well,
 which one it was, but uses other names for disks than we do.</li>
 <li>It loads <a href="source/src/forth/load.fs.html"><code>src/forth/load.fs</code></a>, which consists of <a href="source/src/forth/files/boot.fs.html#include"><code>include</code></a> for each file. The order matters, because a file can only use words of those before it.</li>
 </ol>
-<p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>.
-A new file has to be added to <code>load.fs</code>.</p>
+<p>So to change most of Forth, only its files have to be replaced. <code>make</code> copies them to <code>build/esp/forth</code>, and
+<a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to <code>load.fs</code>.</p>
+<p>A part that nothing after it uses can be left out: remove its lines from <code>load.fs</code>. Without the web viewer, for example, only the word
+<code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
+<p>There are two places to change these files:</p>
+<ul>
+<li><strong>In <code>src/forth</code></strong>, followed by <code>make run</code>. This is the one that lasts.</li>
+<li><strong>In the OS</strong>, to try something: after <code>allow-writing 1:</code>, <code>edit 1:forth/load.fs</code> can save the file, and <code>reboot</code> uses it. The
+change stays in <code>build/boot.img</code> until <code>make</code> creates that again, which it does when something in <code>src/</code> has changed.</li>
+</ul>
 <h3>When something is wrong</h3>
-<p>After an error, <a href="source/src/forth/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. If the prompt is there by then
+<p>After an error, <a href="source/src/forth/files/boot.fs.html#tell-place"><code>tell-place</code></a> shows the file and the line, and loading stops. A <code>load.fs</code> that includes nothing is an error too. If the prompt is there by then
 (<a href="source/src/forth/system/program.fs.html"><code>src/forth/system/program.fs</code></a>), it works with what has been loaded. Otherwise the system halts with the message on the
 screen.</p>
 <h3>Which disks work</h3>

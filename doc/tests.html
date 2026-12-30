@@ -42,6 +42,7 @@
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files</td></tr>
 </table>
 <p>The tests use a disk image of their own, so they never touch the files in <code>disk.img</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes three FAT disks for them, and a shared folder.
+What they change on the disk that the OS starts from is gone when QEMU ends.
 The network is not a real one either: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> plays the other computers in it, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> the other side of connections. For each file there
 is one line, and one for each problem with the place to look at:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
@@ -63,8 +64,9 @@ are as the last file left them. This finds words that leave something behind.</l
 <li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the FAT disks, and whether the right files are on
 them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
 writing.</li>
-<li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, and some where a <a href="boot.html#files">file of Forth</a> is
-missing or has a mistake. The OS has to say what is wrong.</li>
+<li>Last, <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
+missing or has a mistake, and some whose <code>load.fs</code> leaves out parts that nothing else needs. The OS has to say what is wrong, or start
+without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>

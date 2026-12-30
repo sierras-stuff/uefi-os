@@ -94,12 +94,15 @@ void leave_graphics(void)
 
 #define RUN(command) evaluate(command, sizeof(command) - 1)
 
+/* For words from files that load.fs does not have to include. */
+#define RUN_IF_LOADED(command) \
+    do { if (find(command, sizeof(command) - 1)) RUN(command); } while (0)
+
 /* The prompt is in program.fs, on the disk. Without it, we cannot go on after an
  * error, which has been printed. */
 static _Noreturn void prompt(void)
 {
-    if (find("(prompt)", 8))
-        RUN("(prompt)");
+    RUN_IF_LOADED("(prompt)");
     panic("forth: there is no prompt yet, as its files could not be loaded");
 }
 
@@ -118,8 +121,8 @@ _Noreturn void restart(void)
      * the lines in its window, so there this is already right. */
     if (task->line_wordlist && !in_desktop)
         task->current_list = task->line_wordlist;
-    if (in_desktop && find("run-desktop", 11))
-        RUN("run-desktop");
+    if (in_desktop)
+        RUN_IF_LOADED("run-desktop");
     in_desktop = false;         /* It has ended, or was forgotten. */
     leave_graphics();
     prompt();
@@ -144,8 +147,8 @@ void forth_start(const struct boot_info *info)
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
     kprintf("\nForth is ready. Type words for a list of commands.\n");
-    RUN("run-startup");
-    RUN("start-desktop");       /* Returns if there is no screen. */
+    RUN_IF_LOADED("run-startup");
+    RUN_IF_LOADED("start-desktop");     /* Returns if there is no screen. */
     leave_graphics();
     prompt();
 }

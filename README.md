@@ -36,7 +36,7 @@ shutdown
 ```
 
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
-folder `forth` on the same disk, so copy all of `build/esp`. The disk has to be a SATA disk.
+folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA disk.
 
 ## Documentation
 
