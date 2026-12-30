@@ -105,3 +105,8 @@ code busy-code call again-busy mov eax, 4 dpush rax ret end-code
 export busy-code
 end-wordlist
 T{ busy-code -> 4 }T
+
+\ What fills up a cell after a text is not zero. With zeros, "age" would look like the
+\ address $656761, and the word that is there would be kept.
+create short-text 97 c, 103 c, 101 c, align
+T{ short-text @ $ffffff and short-text @ -1 $ffffff xor and -> $656761 -1 $ffffff xor }T

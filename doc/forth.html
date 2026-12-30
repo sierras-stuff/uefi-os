@@ -80,7 +80,8 @@ stack for this. On the kernel stack, only machine code to return to counts.</li>
 use each other are not found.</li>
 <li><a href="source/src/forth/system/forget.fs.html#free-unused-pages"><code>free-unused-pages</code></a> frees all pages of 4 KiB on which there is nothing in use.</li>
 </ol>
-<p>A number that happens to look like an address counts as one, so now and then a word is kept without need. Words
+<p>A number that happens to look like an address counts as one, so now and then a word is kept without need. Texts
+would do that often, so <a href="source/src/forth/dictionary.c.html#align_here"><code>align_here</code></a> does not put zeros after them. Words
 that lose their last user later are freed at the next <code>forget</code> or <code>wordlist</code>. <a href="words.html#wordlists"><code>wordlists</code></a> shows
 which ones are kept. One place is not searched: memory from <a href="words.html#pages"><code>pages</code></a>. If the address of a forgotten
 word is only in there, do not use it.</p>

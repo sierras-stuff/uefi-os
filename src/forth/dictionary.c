@@ -18,9 +18,15 @@ void allot(cell size)
     task->definition_changes++;
 }
 
+/* The end of a text with zeros after it would look like an address to FORGET, which then
+ * keeps the word that is there. No address ends in these bytes. */
 void align_here(void)
 {
-    allot(-(ucell)task->current_list->here % sizeof(cell));
+    uint8_t *padding = task->current_list->here;
+    cell size = -(ucell)padding % sizeof(cell);
+
+    allot(size);
+    memset(padding, 0xff, size);
 }
 
 void comma(cell value)
