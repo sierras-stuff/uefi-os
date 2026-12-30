@@ -37,6 +37,7 @@ create code-map max-code 32 + allot
     2dup cell+ @ = if nip dup 16 + @ swap 24 + @ true exit then @
   repeat nip ;
 
+: out-space ( -- ) bl out-char ;
 : out-number ( n -- )
   dup 0 10000 within over 0< or if
     base @ >r decimal n>text out r> base !
@@ -82,14 +83,18 @@ create code-map max-code 32 + allot
     drop s" rax rcx rdx rbx rsp rbp rsi rdi r8 r9 r10 r11 r12 r13 r14 r15" 0
   endcase nth-name out ;
 
-\ The byte after most opcodes: a register, and a register or place in memory
+\ The byte after most opcodes: a register (M-REG), and a register or place in memory. For some
+\ opcodes, the first is a choice among eight instructions instead.
 0 value m-mode  0 value m-reg  0 value m-base  0 value m-index
 0 value m-scale  0 value m-disp  false value m-relative
 : extend ( n rex-bit -- n ) rex and if 8 + then ;
+: in-opcode ( opcode -- n ) 7 and 1 extend ;     \ a register in its last three bits
+: m-register? ( -- flag ) m-mode 3 = ;           \ rather than a place in memory
+: m-choice ( -- n ) m-reg 7 and ;
 : read-place ( -- )
   fetch dup 6 rshift to m-mode  dup 3 rshift 7 and 4 extend to m-reg  7 and
   -1 to m-index  0 to m-disp  false to m-relative
-  m-mode 3 = if 1 extend to m-base exit then
+  m-register? if 1 extend to m-base exit then
   0 swap                                             \ disp-size base
   dup 4 = if
     drop fetch
@@ -124,67 +129,69 @@ create code-map max-code 32 + allot
   case 1 of s" byte " endof 2 of s" word " endof 4 of s" dword " endof
     drop s" qword " 0 endcase out ;
 : out-place-operand ( size -- )
-  m-mode 3 = if m-base swap out-register else drop out-memory then ;
+  m-register? if m-base swap out-register else drop out-memory then ;
 : out-sized ( size -- ) \ says the size, for when no register tells it
-  m-mode 3 <> if dup out-size then out-place-operand ;
+  m-register? 0= if dup out-size then out-place-operand ;
 : out-reg ( size -- ) m-reg swap out-register ;
 : comma-out ( -- ) s" , " out ;
 
 : arithmetic-name ( n -- ) s" add or adc sbb and sub xor cmp" nth-name out ;
 : out-condition ( n -- )
   15 and s" o no b ae e ne be a s ns p np l ge le g" nth-name out ;
-: jump-to ( size -- ) bl out-char fetch-signed at + out-place ;
+: jump-to ( size -- ) out-space fetch-signed at + out-place ;
 
 \ OP-PLACE-REG shows "place, register" and OP-REG-PLACE the reverse. The name is
 \ already there.
 : op-place-reg ( opcode -- )
-  size-of read-place bl out-char dup out-place-operand comma-out out-reg ;
+  size-of read-place out-space dup out-place-operand comma-out out-reg ;
 : op-reg-place ( opcode -- )
-  size-of read-place bl out-char dup out-reg comma-out out-place-operand ;
+  size-of read-place out-space dup out-reg comma-out out-place-operand ;
 : op-place-number ( size bytes -- ) \ of the number
-  fetch-signed bl out-char swap out-sized comma-out out-immediate ;
-: accumulator ( size -- ) bl out-char 0 swap out-register ;
+  fetch-signed out-space swap out-sized comma-out out-immediate ;
+: accumulator ( size -- ) out-space 0 swap out-register ;
 
 : decode-group3 ( opcode -- )
-  size-of read-place m-reg 7 and dup 2 < if
+  size-of read-place m-choice dup 2 < if
     drop s" test" out dup 4 min op-place-number exit then
-  2 - s" not neg mul imul div idiv" nth-name out bl out-char out-sized ;
+  2 - s" not neg mul imul div idiv" nth-name out out-space out-sized ;
 : decode-group5 ( opcode -- )
-  dup size-of read-place m-reg 7 and                 \ opcode size n
-  dup 2 < if s" inc dec" nth-name out bl out-char out-sized drop exit then
+  dup size-of read-place m-choice                 \ opcode size n
+  dup 2 < if s" inc dec" nth-name out out-space out-sized drop exit then
   nip swap 1 and 0= if drop true to bad exit then
   dup 2 = if s" call" out else dup 4 = if s" jmp" out else dup 6 = if
     s" push" out else true to bad then then then drop
-  bl out-char 8 out-sized ;
+  out-space 8 out-sized ;
 : decode-shift ( opcode -- )
   dup size-of read-place
-  m-reg 7 and s" rol ror rcl rcr shl shr bad sar" nth-name out bl out-char
-  m-reg 7 and 6 = if true to bad then
+  m-choice s" rol ror rcl rcr shl shr bad sar" nth-name out out-space
+  m-choice 6 = if true to bad then
   over $10 and if out-sized comma-out 2 and if s" cl" else s" 1" then out
-  else 1 fetch-signed 255 and swap out-sized comma-out out-number drop then ;
+  else fetch swap out-sized comma-out out-number drop then ;
 
 : decode-0f ( -- )
   fetch
   dup $f0 and case
     $40 of s" cmov" out out-condition 1 op-reg-place exit endof
     $80 of s" j" out out-condition 4 jump-to exit endof
-    $90 of s" set" out out-condition read-place bl out-char 1 out-sized exit endof
+    $90 of s" set" out out-condition read-place out-space 1 out-sized exit endof
   endcase
   dup $f8 and $c8 = if
-    s" bswap" out 7 and 1 extend bl out-char operand-size out-register exit then
+    s" bswap" out in-opcode out-space operand-size out-register exit then
   dup case
-    $01 of drop read-place m-mode 3 = m-reg 7 and 7 <> or if true to bad then
+    $01 of drop read-place m-register? m-choice 7 <> or if true to bad then
       s" invlpg " out out-memory exit endof
-    $20 of drop read-place s" mov " out m-base 8 out-register comma-out
+    $20 of drop read-place m-register? 0= if true to bad exit then
+      s" mov " out m-base 8 out-register comma-out
       s" cr" out m-reg out-number exit endof
-    $22 of drop read-place s" mov cr" out m-reg out-number comma-out
+    $22 of drop read-place m-register? 0= if true to bad exit then
+      s" mov cr" out m-reg out-number comma-out
       m-base 8 out-register exit endof
     $af of s" imul" out op-reg-place exit endof
     $a3 of s" bt" out op-place-reg exit endof
     $ab of s" bts" out op-place-reg exit endof
     $b3 of s" btr" out op-place-reg exit endof
     $bb of s" btc" out op-place-reg exit endof
-    $ba of drop read-place m-reg 7 and dup 4 < if true to bad then
+    $ba of drop read-place m-choice dup 4 < if true to bad then
       3 and s" bt bts btr btc" nth-name out
       operand-size 1 op-place-number exit endof
     $bc of drop s" bsf" out 1 op-reg-place exit endof
@@ -197,7 +204,7 @@ create code-map max-code 32 + allot
     $be of s" movsx" out true endof
     false swap
   endcase
-  if read-place bl out-char operand-size out-reg comma-out
+  if read-place out-space operand-size out-reg comma-out
     1 and 1+ out-sized
   else drop true to bad then ;
 
@@ -214,43 +221,44 @@ create code-map max-code 32 + allot
     endcase exit
   then
   dup $f8 and case
-    $50 of s" push " out 7 and 1 extend 8 out-register exit endof
-    $58 of s" pop " out 7 and 1 extend 8 out-register exit endof
-    $90 of s" xchg" out 7 and 1 extend operand-size dup accumulator comma-out
+    $50 of s" push " out in-opcode 8 out-register exit endof
+    $58 of s" pop " out in-opcode 8 out-register exit endof
+    $90 of s" xchg" out in-opcode operand-size dup accumulator comma-out
       out-register exit endof
-    $b0 of s" mov " out 7 and 1 extend 1 out-register comma-out
+    $b0 of s" mov " out in-opcode 1 out-register comma-out
       1 fetch-signed out-number exit endof
-    $b8 of s" mov " out 7 and 1 extend operand-size out-register comma-out
+    $b8 of s" mov " out in-opcode operand-size out-register comma-out
       operand-size fetch-signed
       operand-size 4 = if $ffffffff and then out-immediate exit endof
   endcase
   dup $f0 and $70 = if s" j" out out-condition 1 jump-to exit then
   dup $fc and $88 = if
     s" mov" out dup 2 and if op-reg-place else op-place-reg then exit then
+  dup $fe and case                       \ the lowest bit gives the size
+    $84 of s" test" out op-place-reg exit endof
+    $86 of s" xchg" out op-place-reg exit endof
+    $ec of s" in" out size-of accumulator s" , dx" out exit endof
+    $f6 of decode-group3 exit endof
+    $fe of decode-group5 exit endof
+  endcase
   dup $fc and $d0 = over $fe and $c0 = or if decode-shift exit then
   dup case
-    $e4 of drop s" in al, " out 1 fetch-signed 255 and out-number exit endof
+    $e4 of drop s" in al, " out fetch out-number exit endof
     $e5 of drop s" in" out operand-size accumulator comma-out
-      1 fetch-signed 255 and out-number exit endof
-    $e6 of drop 1 fetch-signed 255 and s" out " out out-number comma-out
+      fetch out-number exit endof
+    $e6 of drop fetch s" out " out out-number comma-out
       0 1 out-register exit endof
-    $e7 of drop 1 fetch-signed 255 and s" out " out out-number comma-out
+    $e7 of drop fetch s" out " out out-number comma-out
       0 operand-size out-register exit endof
-    $ec of s" in" out size-of accumulator s" , dx" out exit endof
-    $ed of s" in" out size-of accumulator s" , dx" out exit endof
     $ee of drop s" out dx, al" out exit endof
     $ef of drop s" out dx, " out 0 operand-size out-register exit endof
     $63 of drop read-place s" movsxd " out 8 out-reg comma-out 4 out-sized exit endof
     $68 of drop s" push " out 4 fetch-signed out-immediate exit endof
     $6a of drop s" push " out 1 fetch-signed out-number exit endof
-    $80 of read-place m-reg 7 and arithmetic-name size-of 1 op-place-number exit endof
-    $81 of read-place m-reg 7 and arithmetic-name
+    $80 of read-place m-choice arithmetic-name size-of 1 op-place-number exit endof
+    $81 of read-place m-choice arithmetic-name
       size-of dup 4 min op-place-number exit endof
-    $83 of read-place m-reg 7 and arithmetic-name size-of 1 op-place-number exit endof
-    $84 of s" test" out op-place-reg exit endof
-    $85 of s" test" out op-place-reg exit endof
-    $86 of s" xchg" out op-place-reg exit endof
-    $87 of s" xchg" out op-place-reg exit endof
+    $83 of read-place m-choice arithmetic-name size-of 1 op-place-number exit endof
     $8d of s" lea" out op-reg-place exit endof
     $8f of drop read-place s" pop " out 8 out-sized exit endof
     $a8 of drop s" test al, " out 1 fetch-signed out-number exit endof
@@ -264,8 +272,6 @@ create code-map max-code 32 + allot
     $e8 of drop s" call" out 4 jump-to exit endof
     $e9 of drop s" jmp" out 4 jump-to exit endof
     $eb of drop s" jmp" out 1 jump-to exit endof
-    $f6 of decode-group3 exit endof  $f7 of decode-group3 exit endof
-    $fe of decode-group5 exit endof  $ff of decode-group5 exit endof
   endcase
   dup $fd and $69 = if
     2 and if 1 else operand-size 4 min then
@@ -331,7 +337,7 @@ create code-map max-code 32 + allot
     dup cell+ @ @ plain-size +to at
     dup 2 cells + count out
     cell+ @ @ dup $f0 < swap $f3 > or if exit then   \ REP and LOCK go on
-    bl out-char
+    out-space
   repeat
   false to wide? 0 to rex
   at c@ $66 = if true to wide? 1 +to at then

@@ -52,6 +52,15 @@ see bl
 : see10 case bl of 1 endof 2 swap endcase ;  see see10
 \ expect: : see10 case bl of 1 endof 2 swap endcase ;
 
+\ Bytes that are no instruction. MOV with a control register cannot have a place in memory.
+code see11 db $0f, $20, $00, $c3 end-code  see see11
+\ expect:   db 15                           ; 0f
+\ expect:   and [rax], al                   ; 2000
+\ expect:   ret                             ; c3
+code see12 db $0f, $22, $00, $c3 end-code  see see12
+\ expect:   db 15                           ; 0f
+\ expect:   and al, [rax]                   ; 2200
+
 \ Words that cannot be shown
 see catch
 \ expect: \ catch is written in C. See src/forth.
