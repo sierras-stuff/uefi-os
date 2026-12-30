@@ -59,8 +59,24 @@ every pixel, and leave out what is outside the screen.</p>
 <p>Anything drawn piece by piece on the screen flickers. So the desktop draws on a <strong>canvas</strong> in
 memory, which <a href="words.html#canvas"><code>canvas</code></a> turns on, and <a href="words.html#show"><code>show</code></a> copies the result to the screen. It keeps a second copy of what is
 shown, and writes only the pixels that changed, because screen memory is slow. Most frames change little, so it compares
-eight pixels at a time (<a href="source/src/forth/drivers/graphics.fs.html#show-changes"><code>show-changes</code></a>). The mouse pointer is put on the canvas just before that
-(<a href="source/src/forth/drivers/graphics.fs.html#cover"><code>cover</code></a>) and removed just after (<a href="source/src/forth/drivers/graphics.fs.html#uncover"><code>uncover</code></a>).</p>
+eight pixels at a time (<a href="source/src/forth/drivers/graphics.fs.html#show-rows"><code>show-rows</code></a>).</p>
+
+<h3 id="strips">Dividing a frame between processors</h3>
+<p>While the canvas is in use, <code>box</code> and <code>draw-text</code> do not draw. They cut off what is outside the screen and add the rest to a list, with a copy of the text.
+<code>show</code> then draws the list, with the help of the <a href="cpu.html#processors">other processors</a>:</p>
+<ol>
+<li><a href="source/src/forth/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> wakes up to seven processors that have nothing else to do. More would cost more time than they save.</li>
+<li>Each of them, and the first one, runs <a href="source/src/forth/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>. This takes a strip of 48 rows, goes through the list and draws
+what is in these rows (<a href="source/src/forth/drivers/graphics.fs.html#%28paint-rows%29"><code>paint-rows</code></a>), copies the pixels that changed to the screen, and takes the next strip. The strips do not overlap,
+so none has to wait for another. All that they change together is the number of the next row and the number of rows that are done. Both take
+only one instruction with <code>lock</code>.</li>
+<li><a href="source/src/forth/drivers/graphics.fs.html#wait-for-rows"><code>wait-for-rows</code></a> waits until all rows are done. A processor that wakes up late, or is busy with something else, has no strip, so the
+others do its part.</li>
+<li>The strips leave out the rows with the mouse pointer. The first processor now puts it on the canvas (<a href="source/src/forth/drivers/graphics.fs.html#cover"><code>cover</code></a>), shows these rows,
+and removes it again (<a href="source/src/forth/drivers/graphics.fs.html#uncover"><code>uncover</code></a>).</li>
+</ol>
+<p>With four windows of text in QEMU, a frame takes about 0.43 milliseconds with one processor, 0.13 with four and 0.09 with eight. If the list is full before
+<code>show</code>, the first processor draws all of it on the canvas and starts a new one (<a href="source/src/forth/drivers/graphics.fs.html#%28new-command%29"><code>new-command</code></a>).</p>
 <p>After an error that nothing catches, <a href="source/src/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>

@@ -32,6 +32,11 @@ T{ asm-count @ asm-twice asm-count @ swap - -> 90 }T
 \ A value is read when the code is assembled. Later changes have no effect on the code.
 T{ 9 to cell-8 asm-twice asm-count @ -> 200 }T
 
+\ A part of a structure stands for its offset.
+structure cell: asm-first l: asm-second end-structure asm-parts
+create asm-data 5 , 7 ,
+T{ code asm-part ( address -- n ) mov rcx, [rbp] mov eax, [rcx + asm-second] mov [rbp], rax ret end-code asm-data asm-part -> 7 }T
+
 \ Data in the code, found through its label
 code asm-prime ( n -- prime ) mov rax, [rbp]  lea rdx, [.primes]  movzx eax, byte [rdx+rax]
   mov [rbp], rax  ret

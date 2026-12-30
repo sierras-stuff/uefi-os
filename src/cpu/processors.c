@@ -1,7 +1,8 @@
 /* The other processors: what they need before they can run code of the kernel.
  *
  * drivers/processors.fs finds and starts them, one after the other. Each then sets up its own
- * tables, and sleeps until that file gives it machine code to run. */
+ * tables, and sleeps until that file gives it machine code to run. It can also ask all of them to
+ * help with the same work, which those do that have nothing else to do. */
 #include <stddef.h>
 #include <string.h>
 
@@ -69,6 +70,11 @@ void processor_main(struct processor *processor);
 
 /* The one that is being started */
 struct processor *starting_processor;
+
+/* The code for the work that they do together, and how often it was asked for. It must return at
+ * once when nothing is left to do, since a processor may come late. */
+void *volatile shared_code;
+volatile uint64_t shared_requests;
 
 static uint64_t first_id;       /* The number of the first processor */
 
@@ -154,15 +160,23 @@ static void finish(struct processor *p)
 
 static _Noreturn void work(struct processor *p)
 {
+    uint64_t seen = shared_requests;
+
     for (;;) {
         interrupts_off();
-        while (!p->code) {
+        while (!p->code && shared_requests == seen) {
             wait_for_interrupt();
             interrupts_off();
         }
         forget_translations();
-        p->sp = run_code(p->code, p->sp);
-        finish(p);
+        if (p->code) {
+            p->sp = run_code(p->code, p->sp);
+            finish(p);
+        } else {
+            seen = shared_requests;
+            /* There is no data stack, as that can have results which nobody has taken yet. */
+            run_code(shared_code, NULL);
+        }
     }
 }
 

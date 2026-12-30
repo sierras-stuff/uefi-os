@@ -20,14 +20,15 @@ here kinds - 8 / constant kind-count
 
 2 function: find-word find               \ name length -- xt | 0
 
-\ Gives the assembler the value of a constant, the address of a variable, or the address of
-\ machine code.
+\ Gives the assembler the value of a constant, the offset of a part of a structure, the address of
+\ a variable, or the address of machine code.
  8 constant code-flag                    \ other machine code can call the word
 : word-value ( name length -- n true | false )
   find-word dup 0= if exit then
   dup word-flags code-flag and if machine-code true exit then
   dup word-kind case
     3 of >body @ true endof
+    8 of >body @ true endof
     4 of >body true endof
     2drop false 0
   endcase ;

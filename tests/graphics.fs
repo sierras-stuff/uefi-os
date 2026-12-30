@@ -36,3 +36,45 @@ T{ odd-text 0 $ffcc00 5 5 draw-text  odd-text -1 $ffcc00 5 5 draw-text -> }T
 true canvas
 T{ $654321 900 700 pixel 900 700 at $654321 = show 900 700 at -> false $654321 }T
 false canvas page
+
+\ On a canvas, several processors draw the parts of a frame. The result has to be the same as straight
+\ on the screen. Random boxes and texts also go over the edges, and the list of what has yet to be
+\ drawn is full several times. ROWS-SEEN has a checksum of each row, for those without the mouse pointer.
+0 value seed
+: random ( n -- m ) seed 1103515245 * 12345 + $7fffffff and to seed  seed 16 rshift swap mod ;
+: somewhere ( -- x y ) screen-width 200 + random 100 -  screen-height 200 + random 100 - ;
+: any-colour ( -- n ) 4096 random 4096 * 4096 random + ;
+create words-shown 64 allot  words-shown 64 char ~ fill  s" The quick {brown} fox?" words-shown swap move
+: any-box ( n -- ) any-colour somewhere rot dup random swap random box ;
+: any-text ( -- ) words-shown 60 random + 64 over words-shown - - random any-colour somewhere draw-text ;
+: scene { n s | -- } s to seed $102030 0 0 screen-width screen-height box n 0 ?do 300 any-box any-text loop ;
+: dots { n | -- } n 0 ?do any-colour somewhere pixel loop ;
+2048 cells buffer: rows-seen
+: row-sum ( y -- n ) screen-stride 4 * * screen + screen-width 4 * checksum ;
+: no-pointer? { y | mouse-row -- flag } mouse drop nip to mouse-row  y mouse-row dup 18 + within 0= ;
+: see-rows ( -- ) screen-height 0 do i row-sum i cells rows-seen + ! loop ;
+: same-rows? { | same -- flag } true to same
+  screen-height 0 do i no-pointer? if i row-sum i cells rows-seen + @ <> if false to same then then loop same ;
+: both-ways { n s d | -- flag } n s scene d dots see-rows  true canvas n s scene d dots show same-rows? false canvas ;
+T{ 100 1 0 both-ways 300 2 10 both-ways 5 3 20000 both-ways 0 4 0 both-ways page -> true true true true }T
+T{ true canvas 50 5 scene show 50 6 scene show false canvas 50 6 scene see-rows true canvas 50 6 scene show same-rows? false canvas page -> true }T
+
+\ A text can change between DRAW-TEXT and SHOW, and an error in one leaves the list as it was.
+: text-row ( -- n ) 605 row-sum ;
+: draw-late ( flag -- ) $102030 0 0 screen-width screen-height box  words-shown 5 $ffcc00 100 600 draw-text if [char] X words-shown c! then ;
+T{ false draw-late text-row true canvas true draw-late show text-row false canvas page char T words-shown c! = -> true }T
+true canvas
+$10 5 $ffcc00 100 600 draw-text
+\ expect: error: cannot access address $10
+T{ 100 7 0 both-ways page -> true }T
+
+\ A frame does not wait for a processor that is busy with something else, or need its results.
+variable told
+code until-told .wait: cmp qword [told], 0 je .wait ret end-code
+: several? ( -- flag ) processor-count 1 > ;
+: with-busy ( -- flag ) 0 told !  several? if 5 1 ['] until-told 1 run-on then
+  true canvas $123456 0 0 screen-width screen-height box show
+  several? if 1 processor-working?  1 told !  1 processor-results 5 = and else true then ;
+T{ with-busy 700 row-sum false canvas page $123456 0 700 screen-width 1 box 700 row-sum = page -> true true }T
+\ Thousands of frames, to see that every strip is counted
+T{ true canvas : many-frames 3000 0 do i 0 0 screen-width 100 box show loop ; many-frames false canvas page -> }T

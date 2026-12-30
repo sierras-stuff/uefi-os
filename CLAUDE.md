@@ -86,6 +86,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
 - Forth, C and the drivers run on one processor. The others (`drivers/processors.fs`) only run words in
   machine code (`run-on`), because nothing has locks. C for them (`cpu/processors.c`) must not use what the first one changes.
+- On the canvas, `box` and `draw-text` only add to a list. `show` draws it on all processors (`ask-for-help`), so the machine code
+  for that can only use registers and the rows it has taken.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share

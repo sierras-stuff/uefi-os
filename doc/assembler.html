@@ -43,7 +43,7 @@ back into instructions, and definitions back into Forth. Both are written in For
 <code>dpop</code> and <code>dpush</code> move a 64-bit register from and to it. Its items are also accessible at
 <code>[rbp]</code>, <code>[rbp+8]</code> and further addresses.</li>
 <li>End with <code>ret</code>, with <code>rsp</code> as it was. All other registers are free to use.</li>
-<li>The name of a constant or <code>value</code> stands for its value at that moment, and that of a variable for its
+<li>The name of a constant or <code>value</code> stands for its value at that moment, that of a part of a <a href="words.html#structure">structure</a> for its offset, and that of a variable for its
 address: <code>inc qword [count]</code>.</li>
 <li><code>call</code> and <code>jmp</code> accept labels, and any word that works at the prompt:
 <code>call dup</code>, <code>call .</code>, or one that the user has defined. A call can change all registers except

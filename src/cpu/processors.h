@@ -21,4 +21,8 @@ void processor_reset(struct processor *processor);
 /* Which of these the next one to start gets */
 extern struct processor *starting_processor;
 
+/* What they all work on together. processors.fs sets these. */
+extern void *volatile shared_code;
+extern volatile uint64_t shared_requests;
+
 #endif

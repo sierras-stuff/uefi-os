@@ -97,6 +97,10 @@ drops them.</li>
 <li><strong><code>forget</code>.</strong> <a href="source/src/forth/system/forget.fs.html#search-processors"><code>search-processors</code></a> counts the word that a processor runs as used, and everything that an address on its data stack
 points to.</li>
 </ul>
+<p>Several can also work on the same thing. <a href="source/src/forth/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> writes the address of the code to
+<a href="source/src/cpu/processors.c.html#shared_code"><code>shared_code</code></a> and wakes those that have nothing else to do. They run it once, without a data stack. The code itself has to divide the work,
+and to return at once when a processor comes too late for it. The system <a href="display.html#strips">draws the screen</a> in this way. Work from <code>run-on</code> comes
+first when a processor is done with its part, so the two do not get in each other's way.</p>
 <p><a href="words.html#stop-processor"><code>stop-processor</code></a> starts the processor again from the beginning, whatever it was doing. It cannot hold a lock, as there are none.</p>
 
 <h2>Recovering from mistakes</h2>

@@ -1,7 +1,10 @@
 \ Drawing in pixels. Colours are $rrggbb. Whatever falls outside the screen is left out.
 \
-\ BOX and DRAW-TEXT draw straight to the screen, or to a canvas in memory that SHOW copies there,
-\ which avoids flicker. They are machine code, because they handle every pixel.
+\ BOX and DRAW-TEXT draw straight to the screen, or on a canvas in memory that SHOW copies there,
+\ which avoids flicker. For the canvas they only add to a list. SHOW then divides the rows of the
+\ screen between all processors that have nothing else to do. Each draws the part of the list that is
+\ in its rows, and copies the pixels that changed. This is machine code, because it handles every
+\ pixel, and because only that runs on other processors.
 
 \ What the machine code needs to know. The first two groups of three have the same parts.
 structure
@@ -12,75 +15,42 @@ structure
   cell: area-width
   cell: area-height
   cell: shown-pixels                     \ what SHOW last put on the screen
+  cell: show-all                         \ whether the screen may differ from that
+  cell: list-start                       \ what has yet to be drawn on the canvas
+  cell: list-end
+  cell: list-limit                       \ from here on, there may be no room for another text
+  cell: skip-from                        \ rows that SHOW-ROWS leaves out, because the mouse
+  cell: skip-to                          \ pointer is there
+  cell: next-row                         \ the first that no processor has taken
+  cell: rows-done
 end-structure area-size
 area-size buffer: area
+area area-size erase
 screen              area area-pixels !   screen-stride 4 * area area-row !
-0                   area canvas-pixels ! screen-width 4 *  area canvas-row !
+screen-width 4 *    area canvas-row !
 screen-width        area area-width !    screen-height     area area-height !
+screen-height       area next-row !
 
 kernel' display @ 20 + c@ constant red-first    \ 1 if red is in the lowest byte instead of blue
 kernel' canvas_in_use constant canvas-in-use    \ C resets this after an error.
 kernel' font_glyphs constant glyphs             \ 8 bytes for each character, see font.h
 
-\ ---- Drawing
+\ ---- Drawing in some of the rows. The words with an address in rdi draw there. They also expect
+\ the bytes of a row in rsi, the pixel in eax, and in r13 and r14 the first row and the one after the
+\ last. They keep rbx, r13 and r14.
 
-\ The start of the words below, which call this. It expects a colour in eax, and returns the pixel
-\ for it there. It also returns the first pixel to draw to in rdi, the bytes of a row in rsi, and
-\ the width and height in rcx and rdx.
-code (target)
-  mov ecx, red-first
-  test ecx, ecx
-  jz .ordered
-  bswap eax
-  shr eax, 8
-.ordered:
-  mov rdx, area
-  mov rdi, [rdx]
-  mov rsi, [rdx + 8]
-  mov rcx, canvas-in-use
-  cmp qword [rcx], 0
-  je .chosen
-  mov rdi, [rdx + 16]
-  mov rsi, [rdx + 24]
-.chosen:
-  mov rcx, [rdx + 32]
-  mov rdx, [rdx + 40]
-  ret
-end-code
-
-code box ( colour x y width height -- )
-  dpop r11
-  dpop r10
-  dpop r9
-  dpop r8
-  dpop rax
-  call (target)
-  cmp r8, rcx                            ; Sums cannot overflow after these checks.
-  jge .done
-  cmp r9, rdx
-  jge .done
-  test r10, r10
-  jle .done
-  test r11, r11
-  jle .done
-  test r8, r8                            ; Cut off what is left of the screen, and above it.
-  jns .left_done
-  add r10, r8
-  xor r8d, r8d
-.left_done:
-  test r9, r9
-  jns .top_done
+\ A box with x, y, width and height in r8 to r11. It has been cut off at the sides of the screen.
+code (fill)
+  cmp r9, r13
+  jge .top_done
+  sub r11, r13
   add r11, r9
-  xor r9d, r9d
+  mov r9, r13
 .top_done:
-  sub rcx, r8                            ; The same on the right, and below
-  cmp r10, rcx
-  cmovg r10, rcx
+  mov rdx, r14
   sub rdx, r9
   cmp r11, rdx
   cmovg r11, rdx
-  test r10, r10
-  jle .done
   test r11, r11
   jle .done
   imul r9, rsi
@@ -117,59 +87,34 @@ code box ( colour x y width height -- )
 .done:
   ret
 end-code
-: pixel ( colour x y -- ) 1 1 box ;
 
-\ Each pixel of a character becomes two by two on the screen, so 16 rows of pixels go through all of
-\ the text. Bit 0 of a glyph's row is on the left.
-code draw-text ( text length colour x y -- )
-  dpop r9
-  dpop r8
-  dpop rax
-  dpop r11
-  dpop r10
-  call (target)
-  cmp r8, rcx
+\ A text with its place in r8 and r9, its address in r10, its length in r11, and the width of the
+\ screen in rcx. Each pixel of a character becomes two by two on the screen, so 16 rows of pixels go
+\ through all of the text. Bit 0 of a glyph's row is on the left.
+code (glyphs)
+  push rbx
+  push r13
+  push r14
+  sub r14, r9                            ; Find the first and last of the 16 rows.
+  cmp r14, 16
+  jle .bottom_done
+  mov r14d, 16
+.bottom_done:
+  sub r13, r9
+  jns .top_done
+  xor r13d, r13d
+.top_done:
+  cmp r13, r14
   jge .done
-  cmp r9, rdx
-  jge .done
-  cmp r9, -16
-  jle .done
-  test r11, r11
-  jle .done
-  test r8, r8                            ; Skip the characters left of the screen.
-  jns .right
-  mov r13, r8
-  neg r13
-  shr r13, 4
-  sub r11, r13
-  jle .done
-  add r10, r13
-  shl r13, 4
-  add r8, r13
-.right:                                  ; and those on the right
-  mov r13, rcx
-  sub r13, r8
-  add r13, 15
-  shr r13, 4
-  cmp r11, r13
-  cmovg r11, r13
-  mov r13, rcx                           ; r13 is the width from here on.
-  sub rdx, r9                            ; Find the first and last of the 16 rows.
-  mov ecx, 16
-  cmp rdx, rcx
-  cmovg rdx, rcx
-  xor r14d, r14d
-  mov rcx, r9
-  neg rcx
-  cmovns r14, rcx
-  add r9, r14
+  add r9, r13
   imul r9, rsi
   add rdi, r9
-  push rbx
-  push rdx
+  push r14
   push r8
   push r11
   push r10
+  mov r14, r13                           ; the row, and from here on the width in r13
+  mov r13, rcx
 .row:
   mov rbx, r14
   shr rbx, 1
@@ -211,57 +156,282 @@ code draw-text ( text length colour x y -- )
   cmp r14, [rsp + 24]
   jb .row
   add rsp, 32
-  pop rbx
 .done:
+  pop r14
+  pop r13
+  pop rbx
+  ret
+end-code
+
+\ ---- The list of what has yet to be drawn on the canvas
+
+structure
+  l: command-size                        \ in bytes, up to the next one
+  l: command-pixel
+  l: command-length                      \ of a text, or 0 for a box
+  l: command-x
+  l: command-y
+  l: command-unused
+  l: command-width                       \ of a box. A text has its characters here instead.
+  l: command-height
+end-structure command-bytes
+
+$80000 constant list-bytes
+
+code (paint-rows)
+  push rbx
+  mov rdx, area
+  mov rbx, [rdx + list-start]
+.command:
+  mov rdx, area
+  cmp rbx, [rdx + list-end]
+  jae .done
+  mov rdi, [rdx + canvas-pixels]
+  mov rsi, [rdx + canvas-row]
+  mov eax, [rbx + command-pixel]
+  movsxd r8, dword [rbx + command-x]
+  movsxd r9, dword [rbx + command-y]
+  mov r11d, [rbx + command-length]
+  test r11d, r11d
+  jnz .text
+  mov r10d, [rbx + command-width]
+  mov r11d, [rbx + command-height]
+  call (fill)
+  jmp .next
+.text:
+  mov rcx, [rdx + area-width]
+  lea r10, [rbx + command-width]
+  call (glyphs)
+.next:
+  mov eax, [rbx + command-size]
+  add rbx, rax
+  jmp .command
+.done:
+  pop rbx
+  ret
+end-code
+
+\ Starts a command with the pixel in eax, the place in r8 and r9, and the length of a text in ecx.
+\ Returns its address in rdi. When the list is full, this processor draws all of it.
+code (new-command)
+  mov rdx, area
+  mov rdi, [rdx + list-end]
+  cmp rdi, [rdx + list-limit]
+  jb .room
+  push rax
+  push rcx
+  push r8
+  push r9
+  push r10
+  push r11
+  xor r13d, r13d
+  mov r14, [rdx + area-height]
+  call (paint-rows)
+  pop r11
+  pop r10
+  pop r9
+  pop r8
+  pop rcx
+  pop rax
+  mov rdx, area
+  mov rdi, [rdx + list-start]
+  mov [rdx + list-end], rdi
+.room:
+  mov [rdi + command-pixel], eax
+  mov [rdi + command-length], ecx
+  mov [rdi + command-x], r8d
+  mov [rdi + command-y], r9d
+  ret
+end-code
+\ Adds the command in rdi to the list. It has rcx bytes after the first parts.
+code (add-command)
+  add rcx, 31                            ; with those parts, up to the next cell
+  and rcx, -8
+  mov [rdi + command-size], ecx
+  add rdi, rcx
+  mov rdx, area
+  mov [rdx + list-end], rdi
+  ret
+end-code
+
+\ ---- Drawing
+
+\ Expects a colour in eax and returns the pixel for it there, and the size of the screen in rcx and
+\ rdx.
+code (to-pixel)
+  mov ecx, red-first
+  test ecx, ecx
+  jz .ordered
+  bswap eax
+  shr eax, 8
+.ordered:
+  mov rdx, area
+  mov rcx, [rdx + area-width]
+  mov rdx, [rdx + area-height]
+  ret
+end-code
+\ Returns what (FILL) and (GLYPHS) need for the whole screen.
+code (screen)
+  mov rdx, area
+  mov rdi, [rdx + area-pixels]
+  mov rsi, [rdx + area-row]
+  mov rcx, [rdx + area-width]
+  xor r13d, r13d
+  mov r14, [rdx + area-height]
+  ret
+end-code
+
+code box ( colour x y width height -- )
+  dpop r11
+  dpop r10
+  dpop r9
+  dpop r8
+  dpop rax
+  call (to-pixel)
+  cmp r8, rcx                            ; Sums cannot overflow after these checks.
+  jge .done
+  cmp r9, rdx
+  jge .done
+  test r10, r10
+  jle .done
+  test r11, r11
+  jle .done
+  test r8, r8                            ; Cut off what is left of the screen, and above it.
+  jns .left_done
+  add r10, r8
+  xor r8d, r8d
+.left_done:
+  test r9, r9
+  jns .top_done
+  add r11, r9
+  xor r9d, r9d
+.top_done:
+  sub rcx, r8                            ; The same on the right, and below
+  cmp r10, rcx
+  cmovg r10, rcx
+  sub rdx, r9
+  cmp r11, rdx
+  cmovg r11, rdx
+  test r10, r10
+  jle .done
+  test r11, r11
+  jle .done
+  mov rcx, canvas-in-use
+  cmp qword [rcx], 0
+  jne .canvas
+  call (screen)
+  call (fill)
+.done:
+  ret
+.canvas:
+  xor ecx, ecx
+  call (new-command)
+  mov [rdi + command-width], r10d
+  mov [rdi + command-height], r11d
+  mov ecx, 8
+  call (add-command)
+  ret
+end-code
+: pixel ( colour x y -- ) 1 1 box ;
+
+code draw-text ( text length colour x y -- )
+  dpop r9
+  dpop r8
+  dpop rax
+  dpop r11
+  dpop r10
+  call (to-pixel)
+  cmp r8, rcx
+  jge .done
+  cmp r9, rdx
+  jge .done
+  cmp r9, -16
+  jle .done
+  test r11, r11
+  jle .done
+  test r8, r8                            ; Skip the characters left of the screen.
+  jns .right
+  mov r13, r8
+  neg r13
+  shr r13, 4
+  sub r11, r13
+  jle .done
+  add r10, r13
+  shl r13, 4
+  add r8, r13
+.right:                                  ; and those on the right
+  sub rcx, r8
+  add rcx, 15
+  shr rcx, 4
+  cmp r11, rcx
+  cmovg r11, rcx
+  mov rcx, canvas-in-use
+  cmp qword [rcx], 0
+  jne .canvas
+  call (screen)
+  call (glyphs)
+.done:
+  ret
+.canvas:                                 ; The text can change before SHOW, so copy it.
+  mov ecx, r11d
+  call (new-command)
+  mov rdx, rdi
+  add rdi, command-width
+  mov rsi, r10
+  mov ecx, r11d
+  rep movsb
+  mov ecx, r11d
+  mov rdi, rdx
+  call (add-command)
   ret
 end-code
 
 \ ---- The canvas
 
-false value show-all                     \ whether the screen may differ from what was shown
-
 : canvas? ( -- flag ) canvas-in-use @ 0<> ;
+: make-list ( -- )
+  list-bytes 4096 / pages { start }
+  start 0= abort" there is no memory for a canvas"
+  start area list-start !  start area list-end !
+  \ The longest text goes from one side to the other.
+  start list-bytes + screen-width 16 / - 64 - area list-limit ! ;
 : make-canvas { | bytes start -- }
   screen-width screen-height * 4 * 4095 + -4096 and to bytes
+  area list-start @ 0= if make-list then
   screen if bytes 2* 4096 / pages to start then
   start 0= abort" there is no screen, or no memory for a canvas"
   start area canvas-pixels !  start bytes + area shown-pixels ! ;
 : canvas ( flag -- )
   alone
   dup area canvas-pixels @ 0= and if make-canvas then
-  >bool canvas-in-use !  true to show-all ;      \ Text may have changed the screen.
+  >bool canvas-in-use !  true area show-all ! ;      \ Text may have changed the screen.
 
-\ Makes every pixel differ from what was shown.
-code forget-shown ( -- )
-  mov rdx, area
-  mov rcx, [rdx + 32]
-  imul rcx, [rdx + 40]
-  mov rsi, [rdx + 16]
-  mov rdi, [rdx + 48]
-  jmp .check
-.pixel:
-  mov eax, [rsi + rcx*4]
-  not eax
-  mov [rdi + rcx*4], eax
-.check:
-  dec rcx
-  jns .pixel
-  ret
-end-code
-
-\ Screen memory is slow, so this writes only the pixels that changed. Usually these are few, so what
-\ takes the time is finding them. That is why it compares eight at once.
-code show-changes ( -- )
-  mov rdx, area
-  mov r10, [rdx]
-  mov r11, [rdx + 40]
-  mov r8, [rdx + 16]
-  mov r9, [rdx + 48]
-  mov r13, [rdx + 32]
+\ Shows the rows from r13 up to r14. Screen memory is slow, so this writes only the pixels that
+\ changed. Usually these are few, so what takes the time is finding them. That is why it compares
+\ eight at once.
+code (show-rows)
   push rbx
-  push rdx
+  mov rdx, area
+  mov r8, r13
+  imul r8, [rdx + canvas-row]
+  mov r9, r8
+  mov r10, r13
+  imul r10, [rdx + area-row]
+  add r8, [rdx + canvas-pixels]
+  add r9, [rdx + shown-pixels]
+  add r10, [rdx + area-pixels]
+  mov r11, r13                           ; the row, and from here on the width in r13
+  mov r13, [rdx + area-width]
+  jmp .check
 .row:
+  cmp r11, [rdx + skip-from]
+  jl .wanted
+  cmp r11, [rdx + skip-to]
+  jl .row_done
+.wanted:
   xor ecx, ecx                           ; the pixel in this row
+  cmp qword [rdx + show-all], 0
+  jne .copy
   mov rbx, 8                             ; where to stop comparing single ones
   cmp rbx, r13
   ja .rest
@@ -300,17 +470,74 @@ code show-changes ( -- )
   cmp rcx, r13
   jb .next
 .row_done:
-  mov rdx, [rsp]
-  mov rax, [rdx + 24]
-  add r8, rax
-  add r9, rax
-  add r10, [rdx + 8]
-  dec r11
-  jnz .row
-  pop rdx
+  mov rdx, area
+  add r8, [rdx + canvas-row]
+  add r9, [rdx + canvas-row]
+  add r10, [rdx + area-row]
+  inc r11
+.check:
+  cmp r11, r14
+  jl .row
   pop rbx
   ret
+.copy:                                   ; all of the row
+  mov eax, [r8 + rcx*4]
+  mov [r9 + rcx*4], eax
+  mov [r10 + rcx*4], eax
+  inc rcx
+  cmp rcx, r13
+  jb .copy
+  jmp .row_done
 end-code
+code show-rows ( from to -- )
+  dpop r14
+  dpop r13
+  call (show-rows)
+  ret
+end-code
+
+\ Every processor runs this for a frame, and takes one strip of rows after another. So one that comes
+\ late, or not at all, has no strip that the others wait for. When NEXT-ROW is not below the height,
+\ there is nothing to do.
+48 constant strip-rows
+code draw-strips ( -- )
+.strip:
+  mov rdx, area
+  mov r13d, strip-rows
+  lock xadd [rdx + next-row], r13        ; takes them in one step
+  cmp r13, [rdx + area-height]
+  jae .done
+  lea r14, [r13 + strip-rows]
+  cmp r14, [rdx + area-height]
+  cmovg r14, [rdx + area-height]
+  push r13
+  push r14
+  call (paint-rows)
+  call (show-rows)
+  pop r14
+  pop r13
+  sub r14, r13
+  mov rdx, area
+  lock add [rdx + rows-done], r14
+  jmp .strip
+.done:
+  ret
+end-code
+code wait-for-rows ( -- ) \ of the other processors
+  mov rdx, area
+  mov rax, [rdx + area-height]
+.wait:
+  cmp [rdx + rows-done], rax
+  jge .done
+  pause
+  jmp .wait
+.done:
+  ret
+end-code
+: draw-all ( -- ) \ and empty the list
+  0 area rows-done !  0 area next-row !  \ in this order, as a late processor may be looking
+  ['] draw-strips ask-for-help  draw-strips  wait-for-rows
+  area list-start @ area list-end ! ;
 
 \ ---- The mouse pointer. It is on the canvas only while that is copied to the screen.
 
@@ -358,13 +585,20 @@ pointer-pixels 4 * buffer: under-pointer         \ what the pointer covers
     then
   loop ;
 
+: on-screen ( row -- row ) 0 max screen-height min ;
+: pointer-rows ( y -- from to )
+  dup on-screen  swap pointer-pixels pointer-width / + on-screen ;
+
+\ The pointer changes the canvas, so its rows have to wait until everything is drawn.
 : show ( -- ) \ the canvas, with the mouse pointer on top
   undisturbed
   canvas? 0= if exit then
   mouse drop { x y }
-  x y ['] cover at-pointer
-  show-all if forget-shown false to show-all then  show-changes
-  x y ['] uncover at-pointer ;
+  y pointer-rows area skip-to ! area skip-from !
+  draw-all
+  0 area skip-from !  0 area skip-to !
+  x y ['] cover at-pointer  y pointer-rows show-rows  x y ['] uncover at-pointer
+  false area show-all ! ;
 
 run-directly
 export box draw-text pixel canvas? canvas show

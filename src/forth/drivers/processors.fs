@@ -123,6 +123,19 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
   n init-request request  10 ms
   n  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
 
+\ ---- Work that several do together. Whoever has nothing else to do helps, and a request from RUN-ON
+\ comes before the next one of these. The word is in machine code, and it has to return at once
+\ when nothing is left to do, as a processor may come late. It has no data stack.
+
+7 constant max-helpers                   \ Waking more would take longer than what they save.
+: idle? { n -- flag } n running? if n processor processor-memory @ memory-code @ 0= else false then ;
+: ask-for-help { xt | helpers -- }
+  xt machine-code shared-code !  1 shared-requests +!
+  processor-total 1 ?do
+    helpers max-helpers = if leave then
+    i idle? if i wake-request request  1 +to helpers then
+  loop ;
+
 \ For FORGET: the word that a processor runs or has run, and its data. All are 0 without one.
 : processor-work { n | memory -- address end word }
   n processor processor-memory @ to memory
