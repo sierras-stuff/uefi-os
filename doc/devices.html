@@ -71,29 +71,40 @@ use the count, and <a href="source/src/kernel/platform/apic.c.html#timer_connect
 <p>A second clock runs while the computer is off. <a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a>, a <a href="servers.html#clock">driver in user mode</a>, reads it through two ports, one part of the time at a time. The clock can move on between two of them, so
 the driver reads all parts until two readings are the same. It gives the local time if the computer keeps that. <code>make run</code> sets the clock of QEMU to the local time.</p>
 
-<h2>Input</h2>
+<h2 id="input">Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot tell them apart.
 That is also how the <a href="tests.html">tests</a> type.</p>
-<p><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a> has the queue. Drivers add to it with <a href="source/src/kernel/drivers/input.fs.html#add-typed"><code>add-typed</code></a>, in interrupts.
+<p><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a> has the queue. The serial port adds to it during its interrupts (<a href="source/src/kernel/drivers/input.fs.html#add-typed"><code>add-typed</code></a>), and
+the driver of the keyboard with a <a href="processes.html">service</a>, <a href="words.html#type-key"><code>type-key</code></a>.
 Which task reads the characters is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/kernel/system/keys.fs.html#key%3F"><code>key?</code></a>), and
-<a href="words.html#take-typed"><code>take-typed</code></a> returns the next one. Ctrl-C sets
-<a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no
+<a href="words.html#take-typed"><code>take-typed</code></a> returns the next one.</p>
+<p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no
 program reads the queue. The editor needs it as a key for copying, and sets
 <a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>. Ctrl-C then goes in
-the queue. If it is still there half a second later, the next one interrupts again
+the queue. If one has waited there for half a second, the next one interrupts again
 (<a href="source/src/kernel/drivers/input.fs.html#ctrl-c-is-character%3F"><code>ctrl-c-is-character?</code></a>).</p>
-<p><a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> serves the controller that keyboard and mouse share.
-<a href="source/src/kernel/drivers/ps2.fs.html#receive-ps2"><code>receive-ps2</code></a> passes each byte to the right one.</p>
-<p><a href="source/src/kernel/drivers/keyboard.fs.html"><code>src/kernel/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/kernel/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
-Keys such as the arrows become control characters, listed in <a href="source/src/kernel/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
+
+<h3 id="ps2">Keyboard and mouse</h3>
+<p>One controller serves both, and its driver has two parts. Most of it is a <a href="servers.html#input">server in user mode</a>,
+<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, and passes each byte that arrives to the right one of the next two files
+(<a href="source/src/user/drivers/ps2.fs.html#use-bytes"><code>use-bytes</code></a>).</p>
+<p><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
+Keys such as the arrows become control characters, listed in <a href="source/src/user/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
 ones that Unix command lines use, and they also work over the serial port. With Shift, 128 is added
-(<a href="source/src/kernel/drivers/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port drops such codes, because there they would be parts of
+(<a href="source/src/user/drivers/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port drops such codes, because there they would be parts of
 characters that are not ASCII.</p>
-<p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> puts together messages of three bytes, or four if there is a wheel (<a href="source/src/kernel/drivers/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
-<a href="source/src/kernel/drivers/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence after which a mouse
-reports that it has one. The position and the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong
-together.</p>
+<p><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a> puts together messages of three bytes, or four if there is a wheel (<a href="source/src/user/drivers/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
+<a href="source/src/user/drivers/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence after which a mouse
+reports that it has one.</p>
+<p>The other part is in the kernel, because a server gets no time while a word runs that lets nothing else in, such as an endless loop in machine code.
+Ctrl-C has to stop that, too. So <a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> fetches the bytes during the interrupt (<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>),
+looks only for Ctrl-C, and keeps the others until the server asks for them. There is room for 512. Keys that are pressed during such a loop
+appear after it.</p>
+<p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> has the position, the buttons and the wheel, which the server changes with <a href="words.html#move-mouse"><code>move-mouse</code></a>. The position and
+the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
+
+<h3>The serial port</h3>
 <p><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> receives from the first serial port. If the queue is full,
 it leaves characters in the port until <a href="words.html#take-typed"><code>take-typed</code></a> has made room.
 <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>

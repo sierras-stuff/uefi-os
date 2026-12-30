@@ -1,6 +1,6 @@
-\ Drivers for the keyboard, the mouse, the serial port and the screen, and starting the other
+\ Drivers for the serial port and the screen, what is left of those for input, and starting the other
 \ processors. The driver for disks is in system/, because the kernel needs it to load these files, and
-\ that for the network card is in net/. That for the clock is in user/drivers/, as it does not need the kernel.
+\ that for the network card is in net/. Those for the clock, the keyboard and the mouse are in user/drivers/.
 
 default-words system-words internals
 part driver-words
@@ -9,7 +9,6 @@ include kernel/drivers/interrupts.fs
 include kernel/drivers/processors.fs
 include kernel/drivers/input.fs
 include kernel/drivers/serial.fs
-include kernel/drivers/keyboard.fs
 include kernel/drivers/mouse.fs
 include kernel/drivers/ps2.fs
 include kernel/drivers/graphics.fs

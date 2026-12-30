@@ -54,8 +54,8 @@ windows of processes</a>.
 Whole tasks on them would need locks for the dictionary, memory and drivers. A smaller step is a word that divides a loop between all processors.</p>
 
 <h2>3. More drivers in user mode</h2>
-<p>The <a href="servers.html#clock">clock</a> is the first. The keyboard, the mouse and the serial port need an interrupt and ports, which a server can have. Their characters have to
-arrive while the kernel is busy, and Ctrl-C has to work even if a driver hangs, so a part of them has to stay. The network with its protocols is the largest part of the kernel that
+<p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> have one. The serial port could follow. The kernel also uses it to report
+errors, so a part of it has to stay. The network with its protocols is the largest part of the kernel that
 could move. Its card writes to memory on its own, so that needs memory at addresses that the driver knows, and it still would have to be trusted.</p>
 
 <h2>4. Real computers</h2>

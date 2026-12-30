@@ -84,9 +84,8 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a></td><td>Finding and starting the other processors, and giving them work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port</td></tr>
-<tr><td><a href="source/src/kernel/drivers/keyboard.fs.html"><code>src/kernel/drivers/keyboard.fs</code></a></td><td>Keys to characters</td></tr>
-<tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel</td></tr>
-<tr><td><a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a></td><td>Controller for keyboard and mouse</td></tr>
+<tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
+<tr><td><a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a></td><td>Keyboard and mouse: fetching the bytes, Ctrl-C</td></tr>
 <tr><td><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a></td><td>Drawing, canvas, mouse pointer</td></tr>
 <tr><td><a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>, <a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a></td><td>Text output, <code>kprintf</code>, <code>panic</code></td></tr>
 <tr><td><a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>, <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a></td><td>Recent text output</td></tr>
@@ -130,7 +129,8 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
 <tr><td><a href="source/src/kernel/system/servers.fs.html"><code>src/kernel/system/servers.fs</code></a></td><td>Servers: starting them, and what they may use</td></tr>
 <tr><td><a href="source/src/kernel/system/sharing.fs.html"><code>src/kernel/system/sharing.fs</code></a></td><td>Memory that a server shares with others</td></tr>
-<tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers</td></tr>
+<tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
+<tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>What the driver of the keyboard and the mouse can ask the kernel for</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
 <tr><td><a href="source/src/kernel/net/main.fs.html"><code>src/kernel/net/main.fs</code></a></td><td>The network: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Network card</td></tr>
@@ -206,6 +206,9 @@ similar widgets</td></tr>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
 <tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
+<tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Keys to characters</td></tr>
+<tr><td><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
+<tr><td><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a></td><td>Server for the keyboard and the mouse, and their controller</td></tr>
 <tr><td><a href="source/src/user/editor/main.fs.html"><code>src/user/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/editor/text.fs.html"><code>src/user/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/src/user/editor/changes.fs.html"><code>src/user/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>

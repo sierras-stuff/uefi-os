@@ -30,9 +30,8 @@ here keypad-keys - constant keypad-count
 create editing-keys  ctrl: APT.B.\.ENL.D
 align
 
-$1c constant enter-key       $35 constant slash-key       $1d constant control-key
+$1c constant enter-key       $35 constant slash-key
 $2a constant left-shift-key  $36 constant right-shift-key  $3a constant caps-lock-key
-$e0 constant extended-code
 128 constant shifted                     \ added to an editing key if Shift is held
 
 variable left-shift   0 left-shift !     \ whether they are held
@@ -72,4 +71,4 @@ variable extended     0 extended !       \ whether $e0 was the last code
   pressed? 0= if 0 exit then
   key-code caps-lock-key = if caps-lock @ 0= caps-lock ! then
   key-code extended? character-key ;
-: receive-key ( code -- ) decode-key ?dup if add-typed then ;
+: receive-key ( code -- ) decode-key ?dup if type-key then ;

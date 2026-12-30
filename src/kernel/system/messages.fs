@@ -81,7 +81,7 @@ messages max-messages message-bytes * erase
   uptime answer-patience + to end
   begin message settled? 0= while
     uptime end > if
-      message message-to @ process-server @ stop-server  message free-message
+      message message-to @ end-process  message free-message
       true abort" the server does not answer"
     then help-servers
   repeat ;
@@ -94,15 +94,46 @@ messages max-messages message-bytes * erase
 : server-busy? { server | process -- flag }
   server server-process @ to process
   process alive? 0= if false exit then
-  process process-state @ state-waiting <>  process message-sent oldest-to 0<> or
-  server server-irq @ dup 0< if drop else irqs-pending 0<> or then ;
+  process process-state @ state-waiting <> if true exit then
+  server server-pending if true exit then  process message-sent oldest-to 0<> ;
 : servers-busy? ( -- flag )
   alone false server-count 0 ?do i nth-server server-busy? or loop ;
-: attend-servers ( -- ) begin servers-busy? if schedule-here then wait-turn again ;
+
+\ Starts a server that it watches again after an error, but not forever. One that has ended without an
+\ error had nothing to do, as if its device does not exist.
+5 constant max-failures  1000 constant retry-after       \ in ms
+: note-end { server | process -- }
+  server server-process @ to process
+  process ['] finish-process catch 0= if false server server-watched ! exit then  drop
+  process end-process ;
+: revive { server -- }
+  server server-watched @ 0= if exit then
+  server server-process @ alive? if exit then
+  server server-process @ if server note-end then
+  server server-watched @ 0=  server server-process @ or if exit then
+  server server-retry @ 0= if
+    1 server server-failures +!  uptime retry-after + server server-retry !
+    server server-failures @ max-failures > if false server server-watched ! then  exit
+  then
+  uptime server server-retry @ < if exit then
+  0 server server-retry !  server start-server ;
+: revive-servers ( -- ) alone server-count 0 ?do i nth-server revive loop ;
+\ A server usually needs several steps for one interrupt, which should not have to wait for a turn each.
+\ One that hangs would never be done, so there is a limit.
+: attend-servers ( -- )
+  begin
+    revive-servers
+    30 0 do servers-busy? 0= if leave then schedule-here loop
+    wait-turn
+  again ;
 : need-server-task ( -- )
   server-task dup if task-exists? then 0= if ['] attend-servers start-task to server-task then ;
 : watch-server ( server -- ) \ starts one that gets interrupts, and keeps attending to it
-  start-server need-server-task ;
+  dup start-server  true over server-watched !  0 over server-failures !  0 swap server-retry !
+  need-server-task ;
+
+\ For a word that waits and lets no other task run, so that the drivers get some time.
+: attend-drivers ( -- ) servers-busy? if schedule-servers drop then ;
 
 : post-message ( text length code server wanted? -- message )
   alone dup 0= if need-server-task then
@@ -168,8 +199,8 @@ messages max-messages message-bytes * erase
 \ Waits for either: an interrupt, or a message, and then returns 0
 : wait-event ( -- interrupts ) wait-interrupt ;
 : wait-event-for ( -- n )
-  caller-irq dup irqs-pending if take-irqs exit then
-  message?-for if drop 0 exit then  caller drop-old  allow-irq not-yet ;
+  interrupted-server dup server-pending if take-all exit then
+  message?-for if drop 0 exit then  caller drop-old  allow-all not-yet ;
 0 1 ' wait-event-for service-by wait-event
 
 : drop-messages { process | message -- } \ of a process that ends
@@ -187,4 +218,5 @@ messages max-messages message-bytes * erase
   loop ;
 ' drop-messages when-process-ends
 
-export post-message await-answer wait-message message? answer-message refuse-message wait-event watch-server
+export post-message await-answer wait-message message? answer-message refuse-message wait-event
+export watch-server attend-drivers

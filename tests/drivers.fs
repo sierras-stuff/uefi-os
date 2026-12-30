@@ -1,6 +1,6 @@
 \ The drivers of the keyboard, the mouse and the serial port, and words that run in interrupts.
-\ For keyboard and mouse, these tests act as the device: they pass on the bytes that it would send.
-system-words internals driver-words internals
+\ For keyboard and mouse, the first tests act as the device: they pass on the bytes that it would send.
+ui-words internals system-words internals driver-words internals
 
 \ KEYED takes the codes of keys in hexadecimal, and gives the characters that they type. The
 \ first line has a and b, pressed and released.
@@ -25,7 +25,10 @@ T{ s" 00 01 3b 58 7f e0 5b e0 52 54 46" keyed as-numbers -> 27 }T
 mouse-state @ constant old-mouse
 : message { flags dx dy turned -- }
   flags receive-mouse dx 255 and receive-mouse dy 255 and receive-mouse turned 255 and receive-mouse ;
-T{ packet-size mouse-wheel drop -> 4 }T
+\ The driver in its process has found out that there is a wheel.
+: of-driver ( xt -- n ) >body ps2-driver server-process @ get-value ;
+T{ 200 ms ' packet-size of-driver packet-size -> 4 3 }T
+4 to packet-size  mouse-wheel drop
 T{ 100 100 0 mouse!  $09 5 3 1 message  mouse mouse-wheel mouse-wheel -> 105 97 1 1 0 }T
 T{ 100 100 0 mouse!  $38 -6 -5 -1 message  mouse mouse-wheel -> 94 105 0 -1 }T
 \ The pointer stays on the screen. If a movement is too large for a byte, only the buttons count.
@@ -34,6 +37,82 @@ T{ screen-width 2 - screen-height 2 - 0 mouse!  $28 9 -9 0 message  mouse -> scr
 T{ 100 100 0 mouse!  $4a 5 3 0 message  mouse -> 100 100 2 }T
 \ A byte that cannot be the first is skipped.
 T{ 100 100 0 mouse!  0 receive-mouse  $08 5 3 0 message  mouse -> 105 97 0 }T
+
+\ The whole way: the controller can be told to act as if a device had sent a byte. That causes an
+\ interrupt, where the kernel fetches it, and the driver in user mode does the rest.
+: tell-ps2 ( byte command -- )
+  begin $64 port-c@ 3 and while repeat $64 port-c!  begin $64 port-c@ 2 and while repeat $60 port-c!  5 ms ;
+: from-key ( code -- ) $d2 tell-ps2 ;
+: from-mouse-now ( byte -- ) $d3 tell-ps2 ;
+: press-key ( code -- ) dup from-key 128 + from-key ;
+create pad-text 100 allot
+\ The next lines of this file would be keys as well, so run-tests.py waits after each line that reads some.
+: read cr ." read" cr ;
+: typed-text ( -- text length ) 0 begin 50 ms key? while key over pad-text + c! 1+ repeat pad-text swap ;
+: type-abc $1e press-key $2a from-key $30 press-key $aa from-key $2e press-key ;
+T{ type-abc typed-text s" aBc" text= -> true }T read
+\ until: read
+: move-now $08 from-mouse-now 7 from-mouse-now 0 from-mouse-now 1 from-mouse-now ;
+T{ 100 100 0 mouse! mouse-wheel drop move-now 50 ms mouse mouse-wheel -> 107 100 0 1 }T
+
+\ What is typed while nothing else can run is not lost, and comes in order.
+: busy alone uptime 100 + begin type-abc uptime over > until drop ;
+T{ busy typed-text 3 / swap 3 s" aBc" text= swap 1 > -> true true }T read
+\ until: read
+\ A process that waits for a key with IN-PROCESS gets one, although no task can run.
+: next-key ( -- char ) key ;
+: ask-key ( -- char ) process >r 0 1 ['] next-key r@ in-process r> end-process ;
+T{ $1e press-key ask-key -> 97 }T read
+\ until: read
+
+\ Ctrl-C from the keyboard stops machine code, and also works while the driver hangs. The c is not typed.
+code endless-code .again: jmp .again end-code
+: press-stop $1d from-key $2e from-key ;
+: release-stop $ae from-key $9d from-key ;
+: stuck cr ." stuck" cr press-stop endless-code ;
+stuck
+\ until: stuck
+\ until: stopped
+release-stop
+T{ typed-text nip -> 0 }T read
+\ until: read
+\ Without Ctrl, or as part of the code of another key, it is none.
+T{ $1d from-key $e0 from-key $2e press-key $9d from-key $2e press-key typed-text s" c" text= -> true }T read
+\ until: read
+\ As a character, it goes to the driver. If nobody reads it, the next one stops the command.
+: copies true takes-ctrl-c ! press-stop release-stop 20 ms key 0 takes-ctrl-c ! ;
+T{ copies -> 3 }T read
+\ until: read
+: does-not-copy true takes-ctrl-c ! cr ." ignores" cr press-stop release-stop 600 ms press-stop release-stop 1000 ms ." went on" ;
+does-not-copy
+\ until: ignores
+\ until: stopped
+0 takes-ctrl-c ! release-stop
+
+\ A driver that fails is started again after a second. One that hangs still leaves Ctrl-C.
+: fails-now 44 throw ; 
+ps2-driver server-main @ constant right-main
+: restart-driver ( xt -- ) ps2-driver server-main !  ps2-driver stop-server  ps2-driver watch-server ;
+T{ ' fails-now restart-driver 50 ms ps2-driver server-process @ alive? -> false }T
+right-main ps2-driver server-main !
+T{ 1500 ms type-abc typed-text s" aBc" text= -> true }T read
+\ until: read
+: hangs-later wait-interrupt drop begin again ;
+' hangs-later restart-driver  50 ms  $1e press-key  50 ms  stuck
+\ until: stuck
+\ until: stopped
+release-stop
+\ The next driver gets what the last one has not taken.
+T{ right-main restart-driver 1000 ms type-abc typed-text s" aaBc" text= -> true }T read
+\ until: read
+\ Nobody else can type or take what was typed.
+: types-key [char] x type-key ;
+: in-new ( xt -- ) 0 0 rot process >r r@ ['] in-process catch r> end-process throw ;
+' types-key in-new
+\ expect: error: this process is not a server
+: takes-bytes take-ps2 2drop ;
+' takes-bytes in-new
+\ expect: error: this process is not a server
 old-mouse mouse-state !
 
 \ While nothing reads what is typed, 256 characters fit in the queue. The serial port holds the others back.

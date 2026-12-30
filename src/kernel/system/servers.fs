@@ -9,10 +9,16 @@
 \ what a server may use, and only before it starts. What nobody has named stays closed to it.
 
 4 constant max-port-ranges               \ MOST_PORT_RANGES in cpu.h
+4 constant max-irqs
 structure
   cell: server-main                      \ the word that it runs
   cell: server-process                   \ or 0
-  cell: server-irq                       \ or -1
+  cell: server-irq-count
+  max-irqs cells bytes: server-irqs
+  cell: server-collector                 \ a word of the kernel that runs in its interrupts, or 0
+  cell: server-input                     \ whether it can type keys and move the mouse
+  cell: server-watched                   \ whether the kernel starts it again if it fails
+  cell: server-failures  cell: server-retry              \ how often it has, and when to start it
   cell: server-device                    \ the address of its registers, and how many pages these are
   cell: server-device-pages
   cell: server-port-count
@@ -27,7 +33,7 @@ max-servers server-size table: nth-server
 : server: ( "name" "main" -- )
   server-count max-servers = abort" there are too many servers"
   server-count nth-server dup constant  '
-  over server-main !  -1 swap server-irq !  1 +to server-count ;
+  swap server-main !  1 +to server-count ;
 : check-server { server -- server }
   server 0 nth-server - server-size /mod 0 server-count within
   swap 0= and 0= abort" that is no server"  server ;
@@ -41,7 +47,13 @@ max-servers server-size table: nth-server
   server server-ports server server-port-count @ 16 * +
   first over !  count swap cell+ !  1 server server-port-count +! ;
 : uses-interrupt ( irq -- )
-  dup 0 irq-count within 0= abort" there is no such interrupt"  last-server server-irq ! ;
+  last-server { irq server }
+  irq 0 irq-count within 0= abort" there is no such interrupt"
+  server server-irq-count @ max-irqs = abort" a server can only have 4 interrupts"
+  irq server server-irqs server server-irq-count @ cells + !  1 server server-irq-count +! ;
+\ This word runs in the kernel, during the interrupt. It must be short, like any that CONNECT-IRQ gets.
+: collects ( xt -- ) last-server server-collector ! ;
+: uses-input ( -- ) true last-server server-input ! ;
 \ The registers must not be in a page with anything else. A device that writes to memory on its own can
 \ reach all of it, whatever its driver is allowed to do.
 : uses-device ( address bytes -- )
@@ -54,7 +66,9 @@ max-servers server-size table: nth-server
     server server-ports i 16 * + dup @ swap cell+ @  i process allow-ports
   loop
   server server-device-pages @ ?dup if server server-device @ swap process allow-device then
-  server server-irq @ dup 0< if drop else keep-irq then ;
+  server server-irq-count @ 0 ?do
+    server server-collector @  server server-irqs i cells + @  keep-irq
+  loop ;
 
 \ A server that has ended, for example after an error, is started again when somebody needs it.
 : start-server ( server -- )
@@ -65,11 +79,13 @@ max-servers server-size table: nth-server
   server new give-devices
   0 0 server server-main @ new start-in-process ;
 : stop-server ( server -- )
-  check-server server-process @ ?dup if end-process then ;
+  check-server  false over server-watched !
+  server-process @ ?dup if end-process then ;
 : server-ended ( process -- )
-  process-server @ ?dup if
-    0 over server-process !  server-irq @ dup 0< if drop else disconnect-irq then
-  then ;
+  process-server @ { server }
+  server 0= if exit then
+  0 server server-process !
+  server server-irq-count @ 0 ?do server server-irqs i cells + @ disconnect-irq loop ;
 ' server-ended when-process-ends
 
 : caller-server ( -- server )
@@ -79,12 +95,19 @@ max-servers server-size table: nth-server
 
 : interrupts ( -- n ) true abort" only a server can wait for interrupts" ;
 : wait-interrupt ( -- n ) interrupts ;
-: caller-irq ( -- irq )
-  caller-server server-irq @ dup 0< abort" this server has no interrupt" ;
-: interrupts-for ( -- n ) caller-irq dup allow-irq take-irqs ;
-: wait-interrupt-for ( -- n ) \ how many have come since the last time
-  caller-irq dup irqs-pending if take-irqs else allow-irq not-yet then ;
+: interrupted-server ( -- server )
+  caller-server dup server-irq-count @ 0= abort" this server has no interrupt" ;
+: server-pending { server -- n }
+  0 server server-irq-count @ 0 ?do server server-irqs i cells + @ irqs-pending + loop ;
+: take-all { server -- n } \ how many have come since the last time
+  0 server server-irq-count @ 0 ?do server server-irqs i cells + @ take-irqs + loop ;
+: allow-all { server -- }
+  server server-irq-count @ 0 ?do server server-irqs i cells + @ allow-irq loop ;
+: interrupts-for ( -- n ) interrupted-server dup allow-all take-all ;
+: wait-interrupt-for ( -- n )
+  interrupted-server dup server-pending if take-all else allow-all not-yet then ;
 0 1 ' interrupts-for service-by interrupts
 0 1 ' wait-interrupt-for service-by wait-interrupt
 
-export server: uses-ports uses-interrupt uses-device start-server stop-server interrupts wait-interrupt
+export server: uses-ports uses-interrupt collects uses-input uses-device
+export start-server stop-server interrupts wait-interrupt

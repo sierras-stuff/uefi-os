@@ -126,6 +126,6 @@ false value only-servers
     dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-server help-processes help-servers process-exists? process-next process-ready process-state
+export process-server help-processes help-servers schedule-servers process-exists? process-next process-ready process-state
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

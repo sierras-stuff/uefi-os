@@ -12,6 +12,7 @@ irq-count cells buffer: irq-words
 ' run-irq kernel' interrupt_word !       \ C calls this one for all of them.
 
 \ Where the interrupt controllers have the line of each device, to turn it off and on
+0 value line-bits                        \ added to the route, see LINE-OFF
 structure
   cell: line-address
   cell: line-register
@@ -48,7 +49,7 @@ drop
   this-cpu 24 lshift  17 input 2* +  address io-apic!    \ who gets it
   address irq irq-line line-address !  16 input 2* + irq irq-line line-register !
   route irq irq-line line-route !
-  route  16 input 2* +  address io-apic!  true ;
+  route line-bits or  16 input 2* +  address io-apic!  true ;
 
 $2000 constant active-low  $8000 constant level-triggered
 : override-route ( entry -- bits )
@@ -70,7 +71,11 @@ $2000 constant active-low  $8000 constant level-triggered
   i +entry +loop
   true abort" no interrupt controller handles a device" ;
 
+\ Does the same as an interrupt of the device, for what may have come before it could interrupt
+code interrupts-off ( -- ) cli ret end-code first-only
+code interrupts-on ( -- ) sti ret end-code first-only
 run-directly
+: irq-now ( irq -- ) undisturbed interrupts-off run-irq interrupts-on ;
 
 \ Turning a line off keeps an interrupt from coming again. This can interrupt another word that uses
 \ the controller, so it leaves the choice of the register as it was.
@@ -84,23 +89,35 @@ $10000 constant line-off
 : disconnect-irq ( irq -- ) dup line-off swap set-line  ['] ignore-irq swap cells irq-words + ! ;
 
 \ ---- Interrupts for a process (kernel/system/servers.fs). It cannot run in the middle of something else, so
-\ they are only counted until it looks. A device whose line is level-triggered goes on asking until its
-\ driver has done something, so the line stays off until the process waits for the next one.
+\ they are only counted until it looks. There can also be a word that fetches from the device at once, the
+\ collector. A device whose line is level-triggered goes on asking until its driver has done something, so
+\ the line stays off until the process waits for the next one.
 
 structure
   cell: irq-arrived                      \ Only the interrupt writes this,
   cell: irq-taken                        \ and only the process this.
   cell: irq-is-off
+  cell: irq-collector                    \ that word, or 0
 end-structure irq-state-size
 irq-count irq-state-size table: irq-state
 : count-irq ( -- )
+  current-irq irq-state irq-collector @ ?dup if execute then
   1 current-irq irq-state irq-arrived +!
   current-irq line-level? if
     true current-irq irq-state irq-is-off !  line-off current-irq set-line then ;
 : irqs-pending ( irq -- n ) irq-state dup irq-arrived @ swap irq-taken @ - ;
 : take-irqs ( irq -- n ) dup irqs-pending  dup rot irq-state irq-taken +! ;
 : allow-irq ( irq -- ) \ the next one
-  dup irq-state irq-is-off @ if false over irq-state irq-is-off !  0 over set-line then drop ;
-: keep-irq ( irq -- ) dup irq-state irq-state-size erase  ['] count-irq swap connect-irq ;
+  dup irq-state irq-is-off @ 0= if drop exit then
+  false over irq-state irq-is-off !  0 over set-line
+  dup irq-state irq-collector @ if irq-now else drop then ;
+\ With a collector, the line stays off until the process first waits, because it may have to talk to the
+\ device before that.
+: keep-irq { collector irq -- }
+  irq irq-state irq-state-size erase
+  collector irq irq-state irq-collector !  collector 0<> irq irq-state irq-is-off !
+  collector if line-off to line-bits then
+  ['] count-irq irq ['] connect-irq catch  0 to line-bits  throw ;
 
-export connect-irq disconnect-irq keep-irq irqs-pending take-irqs allow-irq irq-count
+export connect-irq disconnect-irq irq-now interrupts-off interrupts-on
+export keep-irq irqs-pending take-irqs allow-irq irq-count

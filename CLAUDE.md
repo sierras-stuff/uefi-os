@@ -82,6 +82,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A driver should be a server in user mode if it can (`kernel/system/servers.fs`, `doc/servers.html`): `server:` defines it, lines such as `uses-ports` say
   what it may use, and others call `ask-server`. A service must not wait. It says `not-yet`, before it has changed anything, and runs again later.
   While a word of the kernel waits for a server, only servers go on, not services for other processes (`help-servers`).
+  A server gets no time during an endless loop in machine code. What cannot wait that long is a word of the kernel, named with `collects`, that runs
+  in the interrupt, as in `kernel/drivers/ps2.fs`: it fetches the bytes and looks for Ctrl-C. `watch-server` starts a driver again after errors.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so

@@ -275,13 +275,15 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="server:"><td><a href="source/src/kernel/system/servers.fs.html#server%3A"><code>server:</code></a></td><td><code>&quot;name&quot; &quot;main&quot; --</code></td><td>Define a server. The name returns it, and the main word runs in its process</td></tr>
 <tr id="uses-ports"><td><a href="source/src/kernel/system/servers.fs.html#uses-ports"><code>uses-ports</code></a></td><td><code>first count --</code></td><td>The server defined last may use these ports. It can have four ranges</td></tr>
-<tr id="uses-interrupt"><td><a href="source/src/kernel/system/servers.fs.html#uses-interrupt"><code>uses-interrupt</code></a></td><td><code>irq --</code></td><td>It gets this interrupt</td></tr>
+<tr id="uses-interrupt"><td><a href="source/src/kernel/system/servers.fs.html#uses-interrupt"><code>uses-interrupt</code></a></td><td><code>irq --</code></td><td>It gets this interrupt. It can have four</td></tr>
+<tr id="collects"><td><a href="source/src/kernel/system/servers.fs.html#collects"><code>collects</code></a></td><td><code>xt --</code></td><td>This word runs in the kernel during these interrupts, for what cannot wait. It has to be short</td></tr>
+<tr id="uses-input"><td><a href="source/src/kernel/system/servers.fs.html#uses-input"><code>uses-input</code></a></td><td><code>--</code></td><td>It can use <code>type-key</code>, <code>move-mouse</code> and <code>take-ps2</code></td></tr>
 <tr id="uses-device"><td><a href="source/src/kernel/system/servers.fs.html#uses-device"><code>uses-device</code></a></td><td><code>address bytes --</code></td><td>It can use the registers of a device in memory</td></tr>
 <tr id="ask-server"><td><a href="source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a></td><td><code>text length code server -- text length code</code></td><td>Send a message, and wait for the answer, or throw the error that the server had. The text stays until the next message</td></tr>
 <tr id="tell-server"><td><a href="source/src/common/system/servers.fs.html#tell-server"><code>tell-server</code></a></td><td><code>text length code server --</code></td><td>Send a message that gets no answer</td></tr>
 <tr id="start-server"><td><a href="source/src/kernel/system/servers.fs.html#start-server"><code>start-server</code></a></td><td><code>server --</code></td><td>Start it, if it does not run</td></tr>
-<tr id="stop-server"><td><a href="source/src/kernel/system/servers.fs.html#stop-server"><code>stop-server</code></a></td><td><code>server --</code></td><td>End its process</td></tr>
-<tr id="watch-server"><td><a href="source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a></td><td><code>server --</code></td><td>Start one that gets interrupts, and have a task attend to servers</td></tr>
+<tr id="stop-server"><td><a href="source/src/kernel/system/servers.fs.html#stop-server"><code>stop-server</code></a></td><td><code>server --</code></td><td>End its process, and do not start it again until somebody needs it</td></tr>
+<tr id="watch-server"><td><a href="source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a></td><td><code>server --</code></td><td>Start one that gets interrupts, and have a task attend to servers. After an error it starts again, up to five times</td></tr>
 <tr id="serve-messages"><td><a href="source/src/common/system/servers.fs.html#serve-messages"><code>serve-messages</code></a></td><td><code>xt --</code></td><td>In a server: run the word, <code>text length code -- text length code</code>, for each message, and send back what it returns</td></tr>
 <tr id="serve-message"><td><a href="source/src/common/system/servers.fs.html#serve-message"><code>serve-message</code></a></td><td><code>xt --</code></td><td>The same for one message</td></tr>
 <tr id="wait-message"><td><a href="source/src/kernel/system/messages.fs.html#wait-message"><code>wait-message</code></a></td><td><code>-- text length code</code></td><td>In a server: wait for the next message. The text stays until the next service that returns one</td></tr>
@@ -366,6 +368,7 @@
 <tr id="passed-key"><td><a href="source/src/kernel/system/keys.fs.html#passed-key"><code>passed-key</code></a></td><td><code>-- char, or 0</code></td><td>Take back one that was not read</td></tr>
 <tr id="typed?"><td><a href="source/src/kernel/drivers/input.fs.html#typed%3F"><code>typed?</code></a></td><td><code>-- flag</code></td><td>Whether there is a typed character that no task has taken. <code>key?</code> also looks whether it is for this task</td></tr>
 <tr id="take-typed"><td><a href="source/src/kernel/drivers/input.fs.html#take-typed"><code>take-typed</code></a></td><td><code>-- char</code></td><td>Take it, if there is one</td></tr>
+<tr id="type-key"><td><a href="source/src/kernel/system/input.fs.html#type-key"><code>type-key</code></a></td><td><code>char --</code></td><td>For drivers: add a typed character</td></tr>
 <tr id="show-cursor"><td><a href="source/src/common/language/functions.fs.html#show-cursor"><code>show-cursor</code></a></td><td><code>flag --</code></td><td>Show or hide the block at the text prompt</td></tr>
 <tr id="erase-char"><td><a href="source/src/common/language/functions.fs.html#erase-char"><code>erase-char</code></a></td><td><code>--</code></td><td>Remove the last character from the screen</td></tr>
 </table>
@@ -468,6 +471,8 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="show"><td><a href="source/src/kernel/drivers/graphics.fs.html#show"><code>show</code></a></td><td><code>--</code></td><td>Show what is in memory</td></tr>
 <tr id="mouse"><td><a href="source/src/kernel/drivers/mouse.fs.html#mouse"><code>mouse</code></a></td><td><code>-- x y buttons</code></td><td>Bit 0 is the left button, 1 the right and 2 the middle one</td></tr>
 <tr id="mouse-wheel"><td><a href="source/src/kernel/drivers/mouse.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
+<tr id="move-mouse"><td><a href="source/src/kernel/drivers/mouse.fs.html#move-mouse"><code>move-mouse</code></a></td><td><code>right down buttons turned --</code></td><td>For drivers: move it by this many pixels</td></tr>
+<tr id="take-ps2"><td><a href="source/src/kernel/system/input.fs.html#take-ps2"><code>take-ps2</code></a></td><td><code>-- text length</code></td><td>For the driver: the bytes that keyboard and mouse have sent. After each, another byte says whether it is from the mouse</td></tr>
 <tr id="screen"><td><a href="source/src/common/language/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
 <tr id="screen-width"><td><a href="source/src/common/language/functions.fs.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
 <tr id="screen-height"><td><a href="source/src/common/language/functions.fs.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>

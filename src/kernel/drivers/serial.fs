@@ -19,5 +19,5 @@ kernel' serial_present c@ constant serial?
   serial? 0= if exit then
   ['] receive-serial serial-irq connect-irq
   1 serial-interrupts port-c!
-  receive-now ;                          \ what came before
+  serial-irq irq-now ;                   \ what came before
 start-serial

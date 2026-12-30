@@ -96,8 +96,8 @@ and errors in code</td></tr>
 word again; this is tried with every word of the system</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
 <tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, also over the edges, and the canvas, on which several processors have to draw the same as one</td></tr>
-<tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The codes of keys and the messages of the mouse, a full queue of typed characters, a word that
-runs in interrupts, and starting the other processors</td></tr>
+<tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The driver of the keyboard and the mouse: codes, messages, the way through the controller, Ctrl-C while
+it is busy or hangs, and starting it again after errors. Also a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
 <tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, menus and text
 fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
@@ -167,7 +167,7 @@ something has happened.</li>
 <h2>What they cannot tell</h2>
 <p>The tests read some pixels, but a person has to judge whether the desktop looks right.
 They only know the devices of QEMU, so they do not show whether the OS works on real hardware.
-They give the drivers of the mouse and the keyboard the bytes that the devices would send. Whether these arrive from the controller has
+They have the controller send bytes as if they came from the keyboard and the mouse. Whether the devices themselves work has
 to be tried by hand.</p>
 <p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
 interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
