@@ -57,7 +57,8 @@ seen.</p>
 made of these. A line, for example, is many boxes of one pixel.</p>
 <p>Anything drawn piece by piece on the screen flickers. So the desktop draws on a <strong>canvas</strong> in
 memory, and <a href="source/src/display/graphics.c.html#graphics_show"><code>graphics_show</code></a> copies the result to the screen. It keeps a second copy of what is
-shown, and writes only the pixels that changed. The mouse pointer is put on the canvas just before that and
+shown, and writes only the pixels that changed, because screen memory is slow. Most frames change little, so it compares
+eight pixels at a time (<a href="source/src/display/graphics.c.html#same_block"><code>same_block</code></a>). The mouse pointer is put on the canvas just before that and
 removed just after.</p>
 <p>In Forth, these are <a href="words.html#box"><code>box</code></a>, <a href="words.html#draw-text"><code>draw-text</code></a>, <a href="words.html#canvas"><code>canvas</code></a> and <a href="words.html#show"><code>show</code></a>.</p>
 </main>
