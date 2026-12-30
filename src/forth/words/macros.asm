@@ -70,7 +70,7 @@ EXTERN call_handler, first_process, in_desktop, program_length, program_finished
 
 ; Functions in the C files of this folder
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
-EXTERN enter_wordlist, next_wordlist, free_code_blocks, catch_replace_wordlist
+EXTERN compile_word, enter_wordlist, next_wordlist, free_code_blocks, catch_replace_wordlist
 EXTERN create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print
 

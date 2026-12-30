@@ -41,9 +41,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - Kernel C is freestanding, without SSE or red zone, and `-Werror`.
 - Memory is mapped at its physical address and is never both writable and executable.
-- Forth registers: `rbp` data stack, `r12` return stack, `rbx` next cell. In
-  `src/forth/words/`, use `CODE` for words, `INNER` if they use `rbx` or `r12`, and `CWORD`
+- Forth registers: `rbp` data stack, `r12` return stack, `rbx` next cell, `r15` named values. In
+  `src/forth/words/`, use `CODE` for words, `INNER` if they use `rbx`, `r12` or `r15`, and `CWORD`
   for words in C.
+- Name the values of a definition with `{ a b | c -- d }` when it would need more than a little `swap` and `over`:
+  that is faster, too. `exit` then needs no `unloop`, and `alone` has to come first (`locals.c`).
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the

@@ -45,8 +45,86 @@ INNER "execute", execute
 END_CODE
 
 CODE "compile,", compile_comma
-    jmp do_comma
+    dpop rdi
+    ccall compile_word
+    ret
 END_CODE
+
+; ---- Named values, see locals.c. r15 points above them on the return stack, to the r15 of
+; the caller.
+
+CWORD "{", w_locals, IMMEDIATE | COMPILE_ONLY
+CWORD "find-local", w_find_local
+
+; Followed by a cell with how many values to take and how many to add, and by the names.
+INNER "(locals)", locals_run, COMPILE_ONLY
+    rpush r15
+    mov r15, r12
+    movzx ecx, byte [rbx]
+    movzx edx, byte [rbx + 1]
+    mov eax, [rbx + 4]
+    lea rbx, [rbx + rax + 8]
+    lea r8, [rbp + rcx * 8]
+    neg rcx
+    lea r12, [r12 + rcx * 8]
+    jz .taken
+.take:                          ; the first one is at the highest address on both stacks
+    mov rax, [r8 + rcx * 8]
+    mov [r15 + rcx * 8], rax
+    inc rcx
+    jnz .take
+.taken:
+    mov rbp, r8
+    test edx, edx
+    jz .done
+.add:
+    rpush rcx                   ; which is 0 now
+    dec edx
+    jnz .add
+.done:
+    ret
+END_CODE
+
+; These are followed by the distance from r15.
+INNER "(local)", local_run, COMPILE_ONLY
+    mov rax, [rbx]
+    add rbx, 8
+    mov rax, [r15 + rax]
+    dpush rax
+    ret
+END_CODE
+
+INNER "(to-local)", to_local, COMPILE_ONLY
+    mov rcx, [rbx]
+    add rbx, 8
+    dpop rax
+    mov [r15 + rcx], rax
+    ret
+END_CODE
+
+INNER "(+to-local)", add_to_local, COMPILE_ONLY
+    mov rcx, [rbx]
+    add rbx, 8
+    dpop rax
+    add [r15 + rcx], rax
+    ret
+END_CODE
+
+; EXIT in a definition with named values
+INNER "(exit-locals)", exit_locals, COMPILE_ONLY
+    mov r12, r15
+    rpop r15
+    rpop rbx
+    ret
+END_CODE
+
+INNER "(drop-locals)", drop_locals, COMPILE_ONLY
+    mov r12, r15
+    rpop r15
+    ret
+END_CODE
+
+; ---- More kinds of words, and compiling
 
 CWORD "start-code", w_start_code
 CWORD "finish-code", w_finish_code
@@ -108,11 +186,7 @@ CODE "code-of", code_of         ; xt -- address length
     FAIL "that word is not written in assembly"
 END_CODE
 
-CODE "does>", does, IMMEDIATE | COMPILE_ONLY
-    lea rdi, [word_does_run]
-    ccall comma
-    ret
-END_CODE
+CWORD "does>", w_does, IMMEDIATE | COMPILE_ONLY
 
 ; Ends the definition that contains it. The newest word will do the rest of it.
 INNER "(does>)", does_run, COMPILE_ONLY

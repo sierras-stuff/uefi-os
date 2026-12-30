@@ -45,11 +45,16 @@ static void interpret(void)
         if (!length)
             return;
 
-        cell number;
+        cell number = find_local(name, length);
+        if (number) {
+            comma((cell)&word_local_run);
+            comma(number);
+            continue;
+        }
         struct word *w = find(name, length);
         if (w) {
             if (task->compiling && !(w->flags & IMMEDIATE))
-                comma((cell)w);
+                compile_word(w);
             else if (!task->compiling && (w->flags & COMPILE_ONLY))
                 fail_name(name, length, "only works inside a definition");
             else

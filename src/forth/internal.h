@@ -85,7 +85,9 @@ bool same_text(const char *a, cell length_a, const char *b, cell length_b);
 extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
 extern struct word word_exit, word_literal_run, word_string_run, word_w_report,
-                   word_leave_process, word_w_go_on;
+                   word_leave_process, word_w_go_on, word_locals_run, word_exit_locals,
+                   word_drop_locals, word_does_run, word_local_run, word_alone,
+                   word_undisturbed;
 extern struct word *const last_built_in;
 
 /* ---- The state of the interpreter, and forth.c */
@@ -136,6 +138,7 @@ struct task {
     struct word *latest_before;
     uint8_t *here_before;
     cell *sp_before;
+    struct locals *locals;      /* The names of its values, or NULL */
 };
 extern struct task *task;       /* The one that is running */
 extern struct task main_task;   /* The one that runs what the user enters */
@@ -238,6 +241,12 @@ void check_not_defining(void);
 
 /* Waits until no other task is in a definition of machine code. */
 void wait_for_code(void);
+
+/* ---- locals.c */
+
+/* Returns where a named value of this definition is, or 0 if there is none. */
+cell find_local(const char *name, cell length);
+void compile_word(struct word *w);
 
 /* ---- code.c */
 

@@ -93,9 +93,14 @@
 : append-char ( char address -- ) dup >r count + c!  r@ c@ 1+ r> c! ;
 
 : value   constant ;
+\ These also change the named values of a definition, whose place is not known before it runs.
+: local?  ( "name" -- place true | false ) \ reads the name only if it is one of these
+  >in @ parse-name find-local dup if nip true else drop >in ! false then ;
 : to      ( n "name" -- )
+  local? if postpone (to-local) , exit then
   ' >body state @ if postpone literal postpone ! else ! then ; immediate
 : +to     ( n "name" -- )
+  local? if postpone (+to-local) , exit then
   ' >body state @ if postpone literal postpone +! else +! then ; immediate
 
 \ Output

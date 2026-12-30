@@ -12,6 +12,40 @@ T{ 4 squares @ 2 squares @ -> 16 4 }T
 : set-v to v ;
 T{ v 6 to v v 7 set-v v 1 +to v v -> 5 6 7 8 }T
 
+\ Values with names. { takes them from the stack, and those after | begin as 0.
+: named { a b c | sum -- n } a b - to sum  c +to sum  sum 10 * ;
+T{ 1 9 4 7 named -> 1 120 }T
+: no-names { -- } 5 ;  : only-new { | a b -- } a b 3 to b a b ;
+T{ 1 no-names only-new -> 1 5 0 0 0 3 }T
+\ Each call has its own, also after an error, and what they hide works outside.
+: factorial { n -- n! } n 2 < if 1 exit then  n 1- recurse n * ;
+: caught { n xt -- } n xt catch nip n ;
+: throws { a -- } a throw ;
+T{ 10 factorial 1 2 ' throws caught -> 3628800 1 2 2 }T
+: hiding { dup v -- } v dup to v v ;
+T{ 1 2 hiding v -> 2 1 8 }T
+\ EXIT is possible inside of loops, and DOES> can have names of its own.
+: find-seven { end -- n | -1 } end 0 ?do 3 0 do j 7 = if j exit then loop loop -1 ;
+T{ 5 find-seven 100 find-seven -> -1 7 }T
+: pair: { a b -- } create a , b , does> { n pair -- } pair n cells + @ ;
+3 4 pair: pair34
+T{ 0 pair34 1 pair34 -> 3 4 }T
+\ Mistakes
+: twice { a } { b } ;
+\ expect: error: this definition already has names
+: inside if { a } then ;
+\ expect: error: names have to come before IF, DO, BEGIN or similar, or after its end
+: open-end { a b
+\ expect: error: } is missing after the names
+T{ 3 find-seven v -> -1 8 }T
+\ ALONE ends with the definition, so it has to be outside of the values.
+: too-late { a } alone a ;
+\ expect: error: alone has to come before the names
+system-words ' task-alone forth constant alone-place
+: times-alone this-task alone-place execute @ ;
+: in-time alone { a } a 1+ times-alone ;
+T{ 1 in-time times-alone -> 2 1 0 }T
+
 \ Words that run while others are compiled
 : unless postpone 0= postpone if ; immediate
 : test-unless unless 1 else 2 then ;

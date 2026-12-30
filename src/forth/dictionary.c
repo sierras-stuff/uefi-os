@@ -95,6 +95,7 @@ void forget_unfinished_definition(struct task *t)
     t->defining = false;
     t->compiling = false;
     t->assembler = NULL;
+    t->locals = NULL;
 }
 
 void check_not_defining(void)
@@ -143,6 +144,7 @@ void end_definition(cell length)
     task->defining = false;
     task->compiling = false;
     task->assembler = NULL;
+    task->locals = NULL;
 }
 
 WORD(w_colon)
@@ -159,6 +161,6 @@ WORD(w_semicolon)
         fail("there is no definition to end");
     if (task->sp != task->sp_before)
         fail("unfinished IF, DO, BEGIN or similar in this definition");
-    comma((cell)&word_exit);
+    compile_word(&word_exit);
     end_definition(list->here - (uint8_t *)list->latest->body);
 }

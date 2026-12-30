@@ -63,13 +63,21 @@ create see-buffer max-see allot
 ' type constant x-type           ' error constant x-error
 ' over constant x-over           ' = constant x-=
 ' drop constant x-drop
+' (locals) constant x-locals      ' (local) constant x-local
+' (to-local) constant x-to-local ' (+to-local) constant x-+to-local
+' (exit-locals) constant x-exit  ' (drop-locals) constant x-drop-locals
 ' compile, constant x-compile,   ' ! constant x-!    ' +! constant x-+!
 
 0 value items-start  0 value items-end
 : item-size ( item -- n )
-  dup @ x-text = if cell+ @ 23 + -8 and exit then
-  @ dup x-literal = over x-branch = or over x-0branch = or over x-?do = or
-  over x-loop = or swap x-+loop = or if 16 else 8 then ;
+  dup @ case
+    x-text of cell+ @ 23 + -8 and endof
+    x-locals of 12 + l@ 16 + endof       \ see struct locals in locals.c
+    x-literal of drop 16 endof  x-branch of drop 16 endof  x-0branch  of drop 16 endof
+    x-?do     of drop 16 endof  x-loop   of drop 16 endof  x-+loop    of drop 16 endof
+    x-local   of drop 16 endof  x-to-local of drop 16 endof  x-+to-local of drop 16 endof
+    nip 8 swap
+  endcase ;
 : next-item ( item -- item ) dup item-size + ;
 
 \ For each cell: 1 if an item starts there, plus 2 if something jumps to it
@@ -271,6 +279,24 @@ false value new-line-due
   dup targeted? if drop false exit then
   dup 16 - x-literal item-is? swap 8 - constant-item? or ;
 
+\ The names of values are after the word that takes these from the stack. Other words only
+\ have the distance to the value: 8 bytes for the first one, 16 for the second.
+0 value names-item                       \ where the names are
+: value-names ( -- text length ) names-item 16 + names-item 10 + w@ ;
+: value-name ( item -- text length )
+  { item | nth -- }  item target negate 8 / to nth
+  value-names begin
+    next-name 2dup s" |" text= 0= if -1 +to nth then
+  nth while 2drop repeat 2swap 2drop ;
+: show-names ( item -- )
+  to names-item  s" {" out-token
+  value-names begin next-name dup while out-token repeat 2drop 2drop  s" }" out-token
+  true to new-line-due ;
+: out-value ( item text length -- ) \ TO and +TO with the name of a value
+  { item text length -- }
+  item value-name nip length + 1+ start-token
+  text length out  bl out-char  item value-name out ;
+
 0 value seen                             \ the word that SEE is about
 : show-item ( item -- item )
   dup thens-at  0 ?do s" then" out-closing loop
@@ -303,6 +329,12 @@ false value new-line-due
     x-?do of s" ?do" out-opening endof
     x-loop of s" loop" out-closing endof
     x-+loop of s" +loop" out-closing endof
+    x-locals of dup show-names endof
+    x-local of dup value-name out-token endof
+    x-to-local of dup s" to" out-value endof
+    x-+to-local of dup s" +to" out-value endof
+    x-exit of s" exit" out-token endof
+    x-drop-locals of endof               \ DOES> compiles it
     x-does of true to new-line-due s" does>" out-token endof
     x-unloop of
       dup leave? if s" leave" out-token next-item else s" unloop" out-token then

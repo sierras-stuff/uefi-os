@@ -124,15 +124,33 @@ be a number, which goes on the stack.</p>
 <p>Numbers and jumps are words that use the next cell of the list, such as <a href="source/src/forth/words/compiling.asm.html#%28literal%29"><code>(literal)</code></a> and
 <a href="source/src/forth/words/compiling.asm.html#0branch"><code>0branch</code></a>.</p>
 
+<h2 id="values">Named values</h2>
+<p>A definition that uses more than two or three items is hard to read if it only moves them around on the stack.
+<a href="words.html#%7B"><code>{</code></a> gives them names. It looks like the usual comment about the stack:</p>
+<pre>: area { width height -- n } width height * ;
+: sum { address n | total -- total }
+  n 0 ?do i cells address + @ +to total loop  total ;</pre>
+<p>The names before <code>|</code> are taken from the stack, the last one from the top. Those after it are 0 at first. What
+follows <code>--</code> is only for the reader. A name gives its value, and <a href="words.html#to"><code>to</code></a> and <a href="words.html#%2Bto"><code>+to</code></a> change it. The names are gone
+after <code>;</code>, and until then they hide words that are called the same.</p>
+<p>The values are on the return stack, and <code>r15</code> points to them. The return stack can change after that, for example
+in a loop, so <code>r12</code> would not do. Every call has its own values, and
+<a href="words.html#exit"><code>exit</code></a> removes them together with the loops it is in, so it needs no <a href="words.html#unloop"><code>unloop</code></a>.
+<a href="words.html#alone"><code>alone</code></a> has to come before the names, because it also leaves something on that stack.</p>
+<p><a href="source/src/forth/words/compiling.asm.html#%28local%29"><code>(local)</code></a> takes about as long as <a href="words.html#dup"><code>dup</code></a>, because all items of the stack are in memory. So names
+cost nothing where they replace two or more words like <code>swap</code>. A short definition with one or two items is faster and as clear without them.</p>
+<p><a href="source/src/forth/locals.c.html"><code>src/forth/locals.c</code></a> finds the names while it compiles. They stay in the definition, so <a href="words.html#see"><code>see</code></a> can show them.</p>
+
 <h2>Registers</h2>
 <table>
 <tr><th>Register</th><th>Use</th></tr>
 <tr><td><code>rbp</code></td><td>Top of the data stack, which grows down</td></tr>
 <tr><td><code>r12</code></td><td>Top of the return stack</td></tr>
 <tr><td><code>rbx</code></td><td>The next cell to run, or 0</td></tr>
+<tr><td><code>r15</code></td><td>The named values of the definition</td></tr>
 <tr><td><code>rdi</code></td><td>The word that is starting</td></tr>
 </table>
-<p>C functions preserve the first three. While C runs, they are also in
+<p>C functions preserve the first four. While C runs, the first three are also in
 <a href="source/src/forth/internal.h.html#task"><code>struct task</code></a>, with everything else that belongs to one thread of work: its
 stacks, <code>catch</code>es, source text, current wordlist, <code>base</code>, and the definition it has begun.
 The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> points to the one that is running.</p>
@@ -144,7 +162,7 @@ The variable <a href="source/src/forth/task.c.html#task"><code>task</code></a> p
 dictionary entries when the kernel is built.</li>
 <li>C, for what has to be there before anything in Forth can run, or while it cannot, such as
 <a href="source/src/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/forth/errors.c.html#w_catch"><code>catch</code></a>: <a href="source/src/forth/dictionary.c.html"><code>src/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/forth/wordlists.c.html"><code>src/forth/wordlists.c</code></a> enters
-wordlists, <a href="source/src/forth/code.c.html"><code>src/forth/code.c</code></a> the memory for machine code, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, <a href="source/src/forth/task.c.html"><code>src/forth/task.c</code></a> switches between tasks, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
+wordlists, <a href="source/src/forth/locals.c.html"><code>src/forth/locals.c</code></a> has the named values, <a href="source/src/forth/code.c.html"><code>src/forth/code.c</code></a> the memory for machine code, <a href="source/src/forth/text.c.html"><code>src/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/forth/errors.c.html"><code>src/forth/errors.c</code></a> reports errors, <a href="source/src/forth/task.c.html"><code>src/forth/task.c</code></a> switches between tasks, and <a href="source/src/forth/forth.c.html"><code>src/forth/forth.c</code></a> has the outer
 interpreter. They share <a href="source/src/forth/internal.h.html"><code>src/forth/internal.h</code></a>. <a href="source/src/forth/forth.h.html"><code>src/forth/forth.h</code></a> is all that the rest of
 the kernel sees.</li>
 <li>Forth, for everything else. It is interpreted at every start, so words you add there are part of the OS. <a href="source/src/forth/core.fs.html"><code>src/forth/core.fs</code></a> comes first and has control

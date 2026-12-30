@@ -22,6 +22,15 @@ T{ -5 see1 0 see1 9 see1 -> -1 0 1 }T
 T{ see2 5 see3 4 see3 -> 99 6 2 }T
 T{ ' see7 again-from-see newest immediate? -> true }T
 
+\ Names of values
+: see13 { width height | area } width height * to area area 9 > if area exit then 1 +to area area ;
+: see14 { a } create a , does> { n place } place @ n + ;
+T{ ' see13 same-text? ' see14 same-text? -> true true }T
+T{ 2 5 see13 2 3 see13 -> 10 7 }T
+5 see14 see15  see see15
+\ expect:   { n place }
+\ expect:   place @ n + ;
+
 \ Every word that is part of the system can be shown.
 : see-list @ begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
 : see-all 0 begin next-wordlist dup while dup see-list repeat drop ;

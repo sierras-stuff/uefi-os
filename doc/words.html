@@ -163,11 +163,12 @@
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id=":"><td><a href="source/src/forth/words/compiling.asm.html#%3A"><code>:</code></a></td><td><code>"name" --</code></td><td>Start a definition</td></tr>
 <tr id=";"><td><a href="source/src/forth/words/compiling.asm.html#%3B"><code>;</code></a></td><td><code>--</code></td><td>End it</td></tr>
+<tr id="{"><td><a href="source/src/forth/words/compiling.asm.html#%7B"><code>{</code></a></td><td><code>names --</code></td><td>At the start of a definition: name the values that it takes. See <a href="forth.html#values">named values</a></td></tr>
 <tr id="variable"><td><a href="source/src/forth/words/dictionary.asm.html#variable"><code>variable</code></a></td><td><code>"name" --</code></td><td>Create a variable, which is 0. Its name gives the address</td></tr>
 <tr id="constant"><td><a href="source/src/forth/words/dictionary.asm.html#constant"><code>constant</code></a></td><td><code>n "name" --</code></td><td>Create a word that gives n</td></tr>
 <tr id="value"><td><a href="source/src/forth/core.fs.html#value"><code>value</code></a></td><td><code>n "name" --</code></td><td>The same, for numbers that <code>to</code> changes</td></tr>
-<tr id="to"><td><a href="source/src/forth/core.fs.html#to"><code>to</code></a></td><td><code>n "name" --</code></td><td>Change a value</td></tr>
-<tr id="+to"><td><a href="source/src/forth/core.fs.html#%2Bto"><code>+to</code></a></td><td><code>n "name" --</code></td><td>Add to a value</td></tr>
+<tr id="to"><td><a href="source/src/forth/core.fs.html#to"><code>to</code></a></td><td><code>n "name" --</code></td><td>Change a value, or a named value of this definition</td></tr>
+<tr id="+to"><td><a href="source/src/forth/core.fs.html#%2Bto"><code>+to</code></a></td><td><code>n "name" --</code></td><td>Add to one</td></tr>
 <tr id="create"><td><a href="source/src/forth/words/dictionary.asm.html#create"><code>create</code></a></td><td><code>"name" --</code></td><td>Create a word that gives the address of the data after it</td></tr>
 <tr id="does&gt;"><td><a href="source/src/forth/words/compiling.asm.html#does%3E"><code>does&gt;</code></a></td><td><code>--</code></td><td>In a definition: words made with <code>create</code> run what follows, with their address on the stack</td></tr>
 <tr id="buffer:"><td><a href="source/src/forth/core.fs.html#buffer%3A"><code>buffer:</code></a></td><td><code>size "name" --</code></td><td>Create a word for an area of memory</td></tr>
@@ -258,7 +259,7 @@
 <tr id="i"><td><a href="source/src/forth/words/compiling.asm.html#i"><code>i</code></a></td><td><code>-- n</code></td><td>The number of this round</td></tr>
 <tr id="j"><td><a href="source/src/forth/words/compiling.asm.html#j"><code>j</code></a></td><td><code>-- n</code></td><td>The same for the loop around this one</td></tr>
 <tr id="leave"><td><a href="source/src/forth/core.fs.html#leave"><code>leave</code></a></td><td><code>--</code></td><td>Leave a counted loop</td></tr>
-<tr id="unloop"><td><a href="source/src/forth/words/compiling.asm.html#unloop"><code>unloop</code></a></td><td><code>--</code></td><td>Needed before <code>exit</code> in a counted loop</td></tr>
+<tr id="unloop"><td><a href="source/src/forth/words/compiling.asm.html#unloop"><code>unloop</code></a></td><td><code>--</code></td><td>Needed before <code>exit</code> in a counted loop, unless the definition has named values</td></tr>
 <tr id="exit"><td><a href="source/src/forth/words/compiling.asm.html#exit"><code>exit</code></a></td><td><code>--</code></td><td>Return from the word</td></tr>
 <tr id="recurse"><td><a href="source/src/forth/words/compiling.asm.html#recurse"><code>recurse</code></a></td><td><code>--</code></td><td>Call the word that is being defined</td></tr>
 <tr id="case"><td><a href="source/src/forth/core.fs.html#case"><code>case</code></a></td><td><code>n -- n</code></td><td>Choose by a number: <code>case 1 of ... endof 2 of ... endof ... endcase</code></td></tr>
@@ -528,6 +529,8 @@
 <tr id="clear-program"><td><a href="source/src/forth/system/program.fs.html#clear-program"><code>clear-program</code></a></td><td><code>--</code></td><td></td></tr>
 <tr id="program-length"><td><a href="source/src/forth/words/source.asm.html#program-length"><code>program-length</code></a></td><td><code>-- address</code></td><td>Length of the program with the lines of an unfinished definition</td></tr>
 <tr id="program-finished"><td><a href="source/src/forth/words/source.asm.html#program-finished"><code>program-finished</code></a></td><td><code>-- address</code></td><td>And without them</td></tr>
+<tr id="find-local"><td><a href="source/src/forth/words/compiling.asm.html#find-local"><code>find-local</code></a></td><td><code>text length -- place, or 0</code></td><td>Where a named value of this definition is, for words that compile</td></tr>
+<tr id="local?"><td><a href="source/src/forth/core.fs.html#local%3F"><code>local?</code></a></td><td><code>"name" -- place true, or false</code></td><td>The same for the next word of the text, which it reads only if there is one</td></tr>
 <tr id="definition-changes"><td><a href="source/src/forth/words/source.asm.html#definition-changes"><code>definition-changes</code></a></td><td><code>-- address</code></td><td>A variable that counts changes to the dictionary</td></tr>
 <tr id="capture"><td><a href="source/src/forth/words/output.asm.html#capture"><code>capture</code></a></td><td><code>flag --</code></td><td>Send output to the transcript instead of the screen</td></tr>
 <tr id="transcript"><td><a href="source/src/forth/words/output.asm.html#transcript"><code>transcript</code></a></td><td><code>n -- text length</code></td><td>A line of it. 0 is the newest</td></tr>

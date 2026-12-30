@@ -96,6 +96,6 @@ current-wordlist  dup constant system-list  forth
 dup move-words list-here list-end list-start list-parent list-child list-sibling list-name
 dup move-words list-freed list-header list-pages >code >does >flags word-start hidden-flag
 dup move-words root-list in-branch? check-no-definition check-not-root link-to find-in
-dup move-words wordlist-name? enters-list unlink-word new-wordlist move-word next-name
+dup move-words wordlist-name? enters-list unlink-word new-wordlist move-word
 move-words move-words
 system-words

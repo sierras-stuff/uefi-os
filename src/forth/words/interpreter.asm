@@ -71,15 +71,18 @@ run_c:
     ret
 
 ; A word that the user wrote in assembly. The body has the address of the code.
+; That may change the registers of the interpreter.
 global run_user:function hidden
 run_user:
     push rbx
     push r12
+    push r15                    ; This also aligns the stack.
     mov rax, [task]
     mov [rax + TASK_RP], r12    ; for call_forth
     mov [rax + TASK_IP], rbx
-    ccall [rdi + WORD_BODY]
+    call [rdi + WORD_BODY]
     cld
+    pop r15
     pop r12
     pop rbx
     ret
