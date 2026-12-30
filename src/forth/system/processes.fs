@@ -9,6 +9,9 @@
 
  64 offset: process-sp                   \ see struct process in process.c
 176 offset: process-mail
+184 offset: process-signal               \ the word that it runs for a signal, or 0
+192 offset: process-ready                \ for stop.fs, like the values for questions
+200 offset: process-next                 \ in the list that begins with FIRST-PROCESS
 
 \ The table of services
 
@@ -135,9 +138,49 @@ create service-code runs-in-kernel ,
 : report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
 4 0 ' report-borrowed service-by (report)
 
+\ Signals. The kernel tells a process that something is about to happen, and the process
+\ decides what to do. A process says with ON-SIGNAL which of its words that is for:
+\ "signal -- flag". The flag is the answer.
+
+1 constant stop-signal                   \ the system will stop; true if that is all right
+
+: on-signal ( xt -- ) true abort" only a process can get signals" ;
+: on-signal-for ( xt -- ) caller process-signal ! ;
+1 0 ' on-signal-for service-by on-signal
+: send-signal ( signal process -- flag ) \ true from one that does not care
+  dup process-signal @ dup 0= if 2drop drop true exit then
+  swap >r  1 1 rot r> in-process ;
+
+\ Instead of an answer, it can have the user asked, as the kernel can wait and a process cannot.
+\ The choices have a | between them. With a name, the user can also type one, for a file. The
+\ word gets that and the number of the choice, from 0: "name length choice -- flag". It can ask
+\ again. An empty question shows the last error. STOP.FS does the asking.
+
+0 value asking                           \ the process that may do this now
+0 value asked                            \ the word, if it has asked
+false value asked-name
+240 buffer: asked-question  100 buffer: asked-choices
+: ask-user ( question length choices length name? xt -- )
+  true abort" only a process can ask, when it gets a signal" ;
+: ask-user-for ( question length choices length name? xt -- )
+  caller asking <> if ask-user then
+  >r to asked-name
+  borrow 99 min asked-choices place-text  borrow 239 min asked-question place-text
+  r> to asked ;
+6 0 ' ask-user-for service-by ask-user
+
+: processes ( -- )
+  alone cr first-process @ begin dup while
+    ." $" dup base @ swap hex 0 u.r base !
+    dup process-signal @ ?dup if ." : " .word then cr
+    process-next @
+  repeat drop ;
+
 \ Runs a word that nobody trusts. It cannot change anything outside, only print.
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
 public process in-process safely service service-by borrow lend answer mail
 public from-process keep-text to-caller
+public processes stop-signal on-signal ask-user send-signal
+public asking asked asked-name asked-question asked-choices process-ready process-next

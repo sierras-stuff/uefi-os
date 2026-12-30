@@ -10,6 +10,7 @@ CWORD "process-pages", w_process_pages
 CWORD "free-process-pages", w_free_process_pages
 CWORD "(report)", w_report, COMPILE_ONLY
 ADDRESS "call-handler", call_handler, call_handler
+ADDRESS "first-process", first_process, first_process
 
 ; In a process, the words that the kernel has to carry out have this as their code.
 ; The address of the word is in rdi, and the kernel finds the numbers for it with rbp.

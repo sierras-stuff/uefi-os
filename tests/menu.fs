@@ -63,10 +63,12 @@ T{ 0 choose-system menu-open job @ ' run-started = started ' reboot = -> 0 true 
 T{ press-system 1 choose-system started ' shutdown = -> true }T
 0 job !
 T{ press-system press-bar menu-open applications = press-bar menu-open -> true 0 }T
-\ With unsaved work, the first time only warns.
+\ With unsaved work, it asks. 3 is Cancel.
 : unsaved ;
-started execute
-\ expect: Not saved yet:
+cr started execute
+3
+\ expect: Save what you defined at the prompt?
+\ expect: The system goes on.
 forth new
 look-inside
 \ No window can be dragged behind the bar.

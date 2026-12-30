@@ -14,7 +14,6 @@
   max-changed-text 4096 / pages to changed-text
   clip-size 4096 / pages to pasted
   0 ed-name c!  0 to ed-length  new-text-loaded ;
-' ed-init to ed-start
 
 : ed-load ( name length -- )
   2dup file-stamp dup -1 = if

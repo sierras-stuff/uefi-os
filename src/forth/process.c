@@ -21,6 +21,9 @@ enum { DATA_STACK, RETURN_STACK, MACHINE_STACK, STACK_COUNT };
 struct process {
     struct interrupt_frame frame;
     uint8_t *mail;              /* A page that processes.fs puts texts on */
+    struct word *signal_word;   /* What it runs for a signal, or NULL */
+    cell ready;                 /* for stop.fs */
+    struct process *next;       /* in the list of all */
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
     bool busy;
@@ -30,11 +33,17 @@ struct process {
 /* processes.fs uses these. */
 _Static_assert(offsetof(struct process, frame.rbp) == 64, "layout");
 _Static_assert(offsetof(struct process, mail) == 176, "layout");
+_Static_assert(offsetof(struct process, signal_word) == 184, "layout");
+_Static_assert(offsetof(struct process, ready) == 192, "layout");
+_Static_assert(offsetof(struct process, next) == 200, "layout");
 
 bool user_mode;
 
 /* The word that carries out calls, or 0. It gets the process and the word called. */
 struct word *call_handler;
+
+/* From the oldest to the newest */
+struct process *first_process;
 
 /* ---- What runs in user mode */
 
@@ -59,11 +68,24 @@ static _Noreturn void run_in_process(struct word *w)
 
 /* ---- The kernel's side */
 
-static struct process *checked(cell p)
+/* Returns what points to a process in the list, or to the NULL at its end. */
+static struct process **link_to(const struct process *p)
 {
+    struct process **link = &first_process;
+
+    while (*link && *link != p)
+        link = &(*link)->next;
+    return link;
+}
+
+/* The address may be an old one, so look for it before using it. */
+static struct process *checked(cell address)
+{
+    struct process *p = *link_to((const struct process *)address);
+
     if (!p)
-        fail("there is no process");
-    return (struct process *)p;
+        fail("there is no such process");
+    return p;
 }
 
 static void copy_out(struct process *p, const void *address, const void *from, cell length)
@@ -176,6 +198,7 @@ WORD(w_new_process)
     if (!p)
         fail("there is not enough memory for a process");
     set_variables(p);
+    *link_to(NULL) = p;
     push((cell)p);
 }
 
@@ -186,6 +209,7 @@ WORD(w_end_process)
 
     if (p->busy)
         fail("the process is running");
+    *link_to(p) = p->next;
     free_process(p);
 }
 

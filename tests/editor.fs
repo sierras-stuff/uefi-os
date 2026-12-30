@@ -171,16 +171,8 @@ ed-evaluate
 show-error
 T{ cursor-line cursor-column -> 1 8 }T
 
-\ Stopping is possible only the second time if something is not saved.
-: unsaved ;
-shutdown
-\ expect: Not saved yet:
-\ expect:   what you defined at the prompt (use save, or new to drop it)
-\ expect:   the text in the editor, notes
-discard
-new
-look-inside
-T{ program-changed? ed-changed may-stop? -> false false true }T
+\ When the system stops, only a text that has changed matters, and not an empty new one.
+T{ ed-unsaved? discard ed-unsaved? -> true false }T
 
 \ Without a file, the text can be typed first. EDIT-AS gives it a name.
 0 ed-name c!
@@ -255,21 +247,32 @@ true to ed-separate  0 to ed-length
 : keys-there ( text length -- ) over + swap ?do i c@ key-there loop ;
 : there? ( text length -- flag ) 0 2 ['] ed-contents in-editor ed-fetch 2dup >r >r text= r> r> free-file ;
 : cursor-there ( -- line column ) 0 1 ['] cursor-line in-editor  0 1 ['] cursor-column in-editor ;
+: unsaved-there? ( -- flag ) 0 1 ['] ed-unsaved? in-editor ;
 s" : six 6 ;" s" notes" write-file
 s" notes" open-text
-T{ s" : six 6 ;" there? ed-length ed-work nip -> true 0 false }T
+T{ s" : six 6 ;" there? ed-length unsaved-there? -> true 0 false }T
 key-end key-there s"  six" keys-there
-T{ s" : six 6 ; six" there? ed-work nip -> true true }T
+T{ s" : six 6 ; six" there? unsaved-there? -> true true }T
 \ An error there is one here.
 s" other" open-text
 \ expect: error: the editor has unsaved changes; save or discard them
 edit-as notes
 \ expect: error: that file exists already
-shutdown
-\ expect: Not saved yet:
-\ expect:   the text in the editor, notes
-' ed-store do-there
-T{ s" notes" read-file dup -rot free-file ed-work nip -> 14 false }T
+\ When the system stops, the editor asks. 3 is Cancel, 2 does not save, and 1 does.
+cr processes-ready? .
+3
+\ expect: Save the changes in notes?
+\ expect: 1 Save  2 Don't save  3 Cancel  3 
+\ expect: 0  ok
+T{ unsaved-there? s" notes" read-file nip -> true 9 }T
+cr processes-ready? .
+2
+T{ unsaved-there? -> true }T
+cr processes-ready? .
+1
+\ expect: Save the changes in notes?
+\ expect: Save the changes in notes?
+T{ s" notes" read-file dup -rot free-file unsaved-there? -> 14 false }T
 
 \ The clipboard is the same for all.
 key-home key-there key-end key-shift + key-there key-copy key-there
@@ -318,4 +321,21 @@ T{ ed-process -> 0 }T
 s" x" keys-there
 T{ s" x" there? -> true }T
 discard
-T{ s" " there? ed-work nip -> true false }T
+T{ s" " there? unsaved-there? -> true false }T
+
+\ A new text needs a name. One that cannot be used, or is taken, leads to another question.
+s" new text" s" taken" write-file
+s" mine" keys-there
+cr processes-ready? .
+1
+1taken
+1taken2
+\ expect: Save the new text? Then it needs a name.
+\ expect: error: it has no name yet; use edit-as
+\ expect: Try again?
+\ expect: error: that file exists already
+T{ s" taken2" read-file 2dup s" mine|" lines text= -rot free-file unsaved-there? -> true false }T
+T{ s" taken" read-file 2dup s" new text" text= -rot free-file -> true }T
+discard
+delete taken
+delete taken2

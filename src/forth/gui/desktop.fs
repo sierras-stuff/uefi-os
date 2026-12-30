@@ -9,8 +9,9 @@ false value desktop-works                \ whether it was drawn since it started
   bar-height to top-edge
   menu-open ui-key key-escape = and if 0 to menu-open  0 to ui-key then
   false to copies  0 to app-index  -1 to raised
+  hold-windows
   begin app-index app-count < while app-index run-app repeat
-  raise-app  draw-menu-bar  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;
+  raise-app  draw-dialog  draw-menu-bar  copies busy? 0= and takes-ctrl-c !  true to desktop-works ;
 ' draw-desktop to desktop-word
 
 \ The task that draws the desktop. It ends after CONSOLE, or if it fails.

@@ -49,7 +49,9 @@ include ui/process.fs
 include gui/apps.fs
 include gui/menu.fs
 include gui/forth-window.fs
+include gui/dialog.fs
 include gui/desktop.fs
+include gui/stop.fs
 
 include editor/text.fs
 include editor/process.fs

@@ -1,5 +1,4 @@
-\ The commands of the editor, and those that turn the computer off, because they have
-\ to know about unsaved changes.
+\ The commands of the editor, and what it does when the system stops.
 
 : show-editor ( -- ) ['] editor-window show-window  ed-text to focus ;
 ' show-editor to other-window
@@ -30,37 +29,29 @@
 \ Continues with the same text under another name.
 : edit-as ( "name" -- ) file-name ed-mail 2 0 ['] ed-rename in-editor ;
 
-\ Turning off. The first time, warn about work that would be lost.
+\ The signal that the system will stop. This and what follows runs in the process.
 
--1 value warned                          \ the state of the work at that time
-: edited ( -- edits changed? ) ed-edits ed-changed ;
-\ Asks the editor, if there is one.
-: ed-work ( -- edits changed? )
-  ed-separate ed-process 0= and if 0 false else 0 2 ['] edited in-editor then ;
-: ed-unsaved? ( -- flag ) ed-work nip ;
-: ed-named? ( -- flag ) ed-name c@ 0<> ;
-: work-state ( -- n ) program-text nip 32 lshift ed-work drop + ;
+0 value ed-answer                        \ the word for the answer, which asks again after an error
+: ed-ask ( question length name? -- ) >r save-choices r> ed-answer ask-user ;
+create ed-question 240 allot
+: ask-to-save ( -- )
+  ed-name c@ if
+    s" Save the changes in " ed-question place-text
+    ed-name count 200 min ed-question append-text  [char] ? ed-question append-char
+    ed-question count false
+  else s" Save the new text? Then it needs a name." true then ed-ask ;
 
-: may-stop? ( -- flag )
-  program-changed? ed-unsaved? or 0= if true exit then
-  work-state warned = if true exit then
-  work-state to warned
-  cr ." Not saved yet:" cr
-  program-changed? if
-    ."   what you defined at the prompt (use save, or new to drop it)" cr
-  then
-  ed-unsaved? if ."   the text in the editor, "
-    0 1 ['] ed-named? in-editor if type-name else ." which has no name" then cr
-  then
-  ." Repeat the command to lose this and go on." cr
-  false ;
+: save-named ( name length -- ) dup if ed-rename else 2drop then ed-store ;
+\ If it cannot be saved, the next question shows the error. Another name may help.
+: ed-answered ( name length choice -- flag )
+  dup if nip nip 1 = exit then drop
+  ['] save-named catch if 2drop s" " true ed-ask false else true then ;
+' ed-answered to ed-answer
 
-: shutdown ( -- ) may-stop? if (shutdown) then ;
-: reboot   ( -- ) may-stop? if (reboot) then ;
+: ed-unsaved? ( -- flag ) ed-changed  ed-name c@ ed-length or 0<> and ;
+: ed-signal ( signal -- flag )
+  stop-signal = ed-unsaved? and if ask-to-save false else true then ;
+: ed-begin ( -- ) ed-init ['] ed-signal on-signal ;
+' ed-begin to ed-start
 
-\ On the menu, they are commands like any other, so the Forth window shows the warning.
-' reboot s" Restart" system-command
-' shutdown s" Shut down" system-command
-
-public edit discard edit-as shutdown reboot
-
+public edit discard edit-as

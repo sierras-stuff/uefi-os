@@ -19,8 +19,8 @@ create current-file max-path 1+ allot    \ what the program was saved as
 : program-changed? ( -- flag ) program-text nip saved-length <> ;
 
 \ Without a name, saves to the same file as before.
-: save ( "name" -- )
-  alone file-name dup 0= if 2drop current-file count then
+: save-program ( name length -- )
+  alone dup 0= if 2drop current-file count then
   check-name check-writable
   program-text nip 0= abort" there is no program to save"
   2dup file-stamp dup -1 <> if
@@ -33,6 +33,7 @@ create current-file max-path 1+ allot    \ what the program was saved as
   2dup program-text 2swap write-file
   program-text nip to saved-length
   current! ." saved " program-text nip . ." bytes" ;
+: save ( "name" -- ) file-name save-program ;
 
 : delete-program ( name length -- )
   2dup delete-file  current? if 0 current-file c! then ;

@@ -106,6 +106,29 @@ and runs the word. An error there is thrown in the process.</p>
 is only for words that take no addresses.</p>
 <p>A word that needs the kernel but is not in the table tries to do its work with the copy, and reaches a device or memory that is not there. That is an error, but does no harm.</p>
 
+<h2 id="signals">Signals</h2>
+<p>A process has its own work, such as a text that is not saved. When the computer is turned off, only the process knows what has to happen
+with that. So <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a> first send every process a signal, and it decides:</p>
+<pre>
+: tidy ( signal -- flag ) stop-signal = if finish-work then true ;
+' tidy on-signal           in the process
+</pre>
+<p><a href="words.html#on-signal"><code>on-signal</code></a> says which word gets the signals. Its flag is the answer: true if the system may stop, false if not. A process
+without such a word does not care. <a href="words.html#send-signal"><code>send-signal</code></a> runs the word and returns the flag.</p>
+<p>A process cannot wait for the user, because nothing else runs until it returns. Instead of answering, the word can call <a href="words.html#ask-user"><code>ask-user</code></a> with a question, the
+choices, and another word. The kernel asks, and then runs that word with the answer. This one returns the flag, or asks again:</p>
+<pre>
+: answered ( name length choice -- flag ) nip nip  0= ;
+: tidy ( signal -- flag ) drop s" Stop the game?" s" Stop|Go on" false ['] answered ask-user  false ;
+</pre>
+<p><a href="source/src/forth/gui/stop.fs.html"><code>src/forth/gui/stop.fs</code></a> does this for all processes, one after the other (<a href="source/src/forth/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about what was defined at the prompt
+(<a href="source/src/forth/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/forth/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no desktop.</p>
+<ul>
+<li>No process ends before all have agreed. So Cancel in the last question leaves everything as it was, but for what has been saved.</li>
+<li>If a process fails or hangs instead of answering, the command says so and stops. When it is repeated, it goes on without that process. Ctrl-C stops one that hangs.</li>
+<li>Only the process that has just got a signal can ask, so others cannot open dialogs.</li>
+</ul>
+
 <h2>What it does not do</h2>
 <ul>
 <li>It protects the system from mistakes. A process can use every service, so it can print and use up memory.</li>

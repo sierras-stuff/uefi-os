@@ -10,7 +10,6 @@
 \ Undo takes back a whole step, such as a line that was typed.
 
 false value ed-changed                   \ differs from the file
-0 value ed-edits                         \ changes made so far
 
 \ Like the clipboard, these have pages of their own. All of the text can be replaced
 \ in one step, which is two changes, and more must fit.
@@ -79,7 +78,7 @@ false value same-step
   >r  dup r@ + ed-at  r@ ed-at  ed-length r> - 3 pick - move
   negate +to ed-length ;
 
-: ed-touch ( -- ) true to ed-changed  1 +to ed-edits  0 ed-status c! ;
+: ed-touch ( -- ) true to ed-changed  0 ed-status c! ;
 
 : ed-insert ( address length -- ) \ at the cursor
   2dup ed-cursor add-change
