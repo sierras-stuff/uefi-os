@@ -48,7 +48,13 @@ static void (*handlers[VECTOR_COUNT])(void);
 static void (*fault_handler)(const struct fault *);
 static struct idt_entry idt[256];
 static struct tss tss;
-static uint8_t double_fault_stack[16 * 1024] __attribute__((aligned(16)));
+
+/* Handlers do not run on the kernel stack, because that may be nearly full.
+ * An exception can happen in an interrupt handler, and a serious problem in
+ * either, so each of these has a stack of its own. */
+enum { STACK_SERIOUS = 1, STACK_EXCEPTION, STACK_INTERRUPT, STACK_COUNT };
+static uint8_t handler_stacks[STACK_COUNT - 1][16 * 1024]
+    __attribute__((aligned(16)));
 static uint8_t recovery_stack[16 * 1024] __attribute__((aligned(16)));
 
 static uint64_t gdt[] = {
@@ -63,9 +69,8 @@ static void gdt_init(void)
     uint64_t base = (uint64_t)&tss;
     uint64_t limit = sizeof(tss) - 1;
 
-    /* A double fault often means the stack is unusable, so its handler gets a
-     * separate one. Without it the CPU would reset. */
-    tss.ist[0] = (uint64_t)(double_fault_stack + sizeof(double_fault_stack));
+    for (int i = 0; i < STACK_COUNT - 1; i++)
+        tss.ist[i] = (uint64_t)(handler_stacks[i] + sizeof(handler_stacks[i]));
     tss.iomap_base = sizeof(tss);
 
     gdt[3] = limit | (base & 0xffffff) << 16 | 0x89ull << 40 |
@@ -74,6 +79,14 @@ static void gdt_init(void)
 
     struct table_register gdtr = { sizeof(gdt) - 1, (uint64_t)gdt };
     load_gdt(&gdtr, CODE_SELECTOR, DATA_SELECTOR, TSS_SELECTOR);
+}
+
+static int stack_for(int vector)
+{
+    if (vector == VECTOR_NMI || vector == VECTOR_DOUBLE_FAULT ||
+        vector == VECTOR_MACHINE_CHECK)
+        return STACK_SERIOUS;
+    return vector < VECTOR_TIMER ? STACK_EXCEPTION : STACK_INTERRUPT;
 }
 
 static void idt_init(void)
@@ -85,7 +98,7 @@ static void idt_init(void)
             .offset_mid = stub >> 16,
             .offset_high = stub >> 32,
             .selector = CODE_SELECTOR,
-            .ist = i == VECTOR_DOUBLE_FAULT ? 1 : 0,
+            .ist = stack_for(i),
             .type = 0x8e,   /* present, ring 0, interrupt gate */
         };
     }
@@ -145,32 +158,43 @@ static const char *exception_name(uint64_t vector)
                                                      : "reserved";
 }
 
-/* Arranges for the fault handler to run when the interrupt returns. */
-static bool recover(struct interrupt_frame *f, uint64_t address)
+/* Makes the interrupt return to the fault handler. */
+static void divert(struct interrupt_frame *f, const struct fault *fault)
 {
-    static struct fault fault;
-    bool stack_overflow = f->vector == VECTOR_DOUBLE_FAULT &&
-        address - (uint64_t)stack_guard < sizeof(stack_guard);
-
-    if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS))
-        return false;
-    /* These mean that the hardware or the kernel is in trouble. */
-    if (f->vector == VECTOR_NMI || f->vector == VECTOR_MACHINE_CHECK ||
-        (f->vector == VECTOR_DOUBLE_FAULT && !stack_overflow))
-        return false;
-
-    fault.name = stack_overflow ? "kernel stack overflow"
-                                : exception_name(f->vector);
-    fault.is_page_fault = f->vector == VECTOR_PAGE_FAULT;
-    fault.address = address;
-
     f->rip = (uint64_t)fault_handler;
-    f->rdi = (uint64_t)&fault;
+    f->rdi = (uint64_t)fault;
     /* Minus the return address that a call would have pushed. */
     f->rsp = (uint64_t)(recovery_stack + sizeof(recovery_stack)) - 8;
     f->rbp = 0;
     f->rflags = FLAG_INTERRUPTS | FLAG_ALWAYS_SET;
     fault_handler = NULL;
+}
+
+static bool is_stack_overflow(const struct interrupt_frame *f, uint64_t address)
+{
+    return f->vector == VECTOR_PAGE_FAULT &&
+           address - (uint64_t)stack_guard < sizeof(stack_guard);
+}
+
+/* Recovers from an exception with the fault handler, if possible. */
+static bool recover(struct interrupt_frame *f, uint64_t address)
+{
+    static struct fault fault;
+    bool stack_overflow = is_stack_overflow(f, address);
+
+    if (!fault_handler || !(f->rflags & FLAG_INTERRUPTS))
+        return false;
+    /* These mean that the hardware or the kernel is in trouble. */
+    if (f->vector == VECTOR_NMI || f->vector == VECTOR_MACHINE_CHECK ||
+        f->vector == VECTOR_DOUBLE_FAULT)
+        return false;
+
+    fault.name = stack_overflow ? "kernel stack overflow"
+                                : exception_name(f->vector);
+    fault.is_page_fault = f->vector == VECTOR_PAGE_FAULT && !stack_overflow;
+    fault.address = address;
+
+    divert(f, &fault);
     return true;
 }
 
@@ -199,10 +223,7 @@ void interrupt_dispatch(struct interrupt_frame *f)
 
     if (f->vector == VECTOR_PAGE_FAULT)
         kprintf("faulting address %p\n", (void *)address);
-    /* The CPU cannot report a page fault without a stack to report it on, so
-     * running into the guard page becomes a double fault. */
-    if (f->vector == VECTOR_DOUBLE_FAULT &&
-        address - (uint64_t)stack_guard < sizeof(stack_guard))
+    if (is_stack_overflow(f, address))
         kprintf("the kernel stack overflowed\n");
 
     kprintf("rip %016lx  rsp %016lx  flags %lx\n", f->rip, f->rsp, f->rflags);
