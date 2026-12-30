@@ -215,6 +215,9 @@ types the command that loads the file in the Forth window.</p>
 gets the <a href="data.html#attributes">files that fit</a>. Their names need no disk, so opening, copying and deleting work as in a folder. Going anywhere else ends the query.</p>
 <p>The query comes from a dialog in <a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a>. As in the editor, the process draws it after the window
 (<a href="source/src/common/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
+<p>The dialog in <a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a> keeps a copy of the attributes of one file, and reads them again after each change on a disk. It
+changes them with the same words as <a href="words.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks what is typed. If the name of the file changes,
+<a href="source/src/user/explorer/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
 <p>The window has a <a href="processes.html">process</a>, where <a href="source/src/user/explorer/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. There, <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
 What needs other windows is a <a href="processes.html#services">service</a> of the kernel:
 <a href="source/src/kernel/apps/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/kernel/apps/explorer.fs.html#run-file"><code>run-file</code></a> pass a file on to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>

@@ -9,4 +9,5 @@ part explorer-words
 include kernel/apps/explorer.fs
 include user/explorer/actions.fs
 include user/explorer/dialogs.fs
+include user/explorer/attributes.fs
 include user/explorer/window.fs

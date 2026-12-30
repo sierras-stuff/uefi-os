@@ -220,6 +220,81 @@ key-escape type-in
 in-search 1 choose-item
 T{ s" " found? fx-count 3 > -> true true }T
 fx-path to focus
+\ The dialog for attributes. It begins with two empty fields, for a new attribute. Enter leads to the second
+\ one, and then sets it. The first four attributes are there for every file.
+s" pear" choose  in-file 3 choose-item
+T{ at-file count s" pear" text= at-count at-selected focus at-name = -> true 6 -1 true }T
+: pear-has ( attribute length value length -- flag )
+  2swap s" pear" attribute if text= else 2drop false then ;
+: field-is ( text length field -- flag ) field-text text= ;
+s" Price" type-text key-enter type-in
+T{ focus at-value = -> true }T
+s" 12 cents" type-text key-enter type-in
+T{ s" price" s" 12 cents" pear-has at-count at-selected s" changed" status? -> true 7 6 true }T
+\ The arrows go through the list and fill the fields. Tab goes from one field to the other.
+key-up type-in
+T{ s" taste" at-name field-is s" sweet" at-value field-is -> true true }T
+9 type-in
+T{ focus at-name = -> true }T
+9 type-in key-clear type-in s" sour" type-text key-enter type-in
+T{ s" taste" s" sour" pear-has at-count at-selected -> true 7 5 }T
+key-down type-in key-down type-in
+T{ at-selected s" Price" at-name field-is -> 6 true }T
+\ Remove, and New for the next one
+220 288 press-dialog
+T{ s" price" s" pear" attribute at-count at-selected s" removed" status? -> false 6 -1 true }T
+220 288 press-dialog
+\ expect: error: there is no attribute of that name
+30 288 press-dialog
+T{ s" " at-name field-is focus at-name = -> true true }T
+\ Clicking a row chooses it. This is the one of the colour.
+0 at-top !  100 12 4 20 * + 10 + in-dialog-at true false fx-dialog-place draw-on
+T{ at-selected s" green" at-value field-is focus at-value = -> 4 true true }T
+\ What cannot be set stays as it is, and the button Set does the same as Enter.
+: try-to-set ( name length value length -- ) at-value set-field at-name set-field  120 288 press-dialog ;
+s" size" s" 5" try-to-set
+\ expect: error: that attribute cannot be set
+s" two words" s" 5" try-to-set
+\ expect: error: that is no name for an attribute
+s" " s" 5" try-to-set
+\ expect: error: an attribute needs a name
+s" colour" s" " try-to-set
+\ expect: error: an attribute needs a value
+create quoted char a c, char " c,
+s" colour" quoted 2 try-to-set
+\ expect: error: a value cannot have quotes
+s" name" s" fig" try-to-set
+\ expect: error: that file exists already
+T{ s" colour" s" green" pear-has at-count at-file count s" pear" text= -> true 6 true }T
+\ With another name, the dialog and the list stay with the file.
+s" name" s" a pear" try-to-set
+T{ at-file count s" a pear" text= chosen-file s" a pear" text= s" pear" file-exists? -> true true false }T
+s" name" s" pear" try-to-set
+T{ chosen-file s" pear" text= -> true }T
+\ It stays with its file when another one is chosen, and follows changes from elsewhere.
+s" fig" choose
+set pear extra=1
+false false draw-with
+T{ at-file count s" pear" text= at-count -> true 7 }T
+set pear extra=
+\ A list that is longer than the dialog scrolls.
+: many-settings s" a=1 b=2 c=3 d=4 e=5 f=6" s" pear" set-attributes ; many-settings
+false false draw-with  : go-down 20 0 do key-down type-in loop ; go-down
+T{ at-count at-selected at-top @ s" f" at-name field-is -> 12 11 4 true }T
+set pear a= b= c= d= e= f=
+false false draw-with
+T{ at-count at-selected -> 6 5 }T
+key-escape type-in
+T{ fx-dialog focus fx-path = -> 0 true }T
+\ Files on other disks have attributes that cannot be changed. The message needs two lines. Folders have none.
+s" 2:" go-to s" kind.txt" choose  in-file 3 choose-item
+T{ at-count fx-dialog 0<> -> 4 true }T
+s" colour" s" red" try-to-set
+\ expect: error: only files on the data disk can have attributes of their own
+key-escape type-in
+s" docs" choose  in-file 3 choose-item
+\ expect: error: that is a folder
+T{ fx-dialog -> 0 }T
 \ The window makes a new list when a file has come.
 s" " go-to
 s" x" s" quince" write-file
@@ -230,7 +305,7 @@ in-file 2 choose-item false false draw-with
 T{ s" copied to data:" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
 \ Close, which the desktop does after the frame
-T{ in-file 4 choose-item closed false to closed -> true }T
+T{ in-file 5 choose-item closed false to closed -> true }T
 false canvas page
 
 \ An error is shown in the window as well. That comes from the output of the desktop.
@@ -282,7 +357,7 @@ in-file 2 item-in
 s" kind.txt" choose-in  in-file 2 item-in
 T{ s" kind.txt" file-exists? -> true }T
 s" " host host-process @ mail 2 0 ' go-to host host-process @ in-process
-s" kind.txt" choose-in  in-file 3 item-in
+s" kind.txt" choose-in  in-file 4 item-in
 T{ s" kind.txt" file-exists? ' fx-sure value-of -> true true }T
 \ Holding the key down only repeats the question. Other keys take it back.
 key-delete type-key key-delete type-key
@@ -299,6 +374,13 @@ type-query
 T{ ' fx-count value-of fx-query text-of s" colour=green" text= focus fx-path = ' fx-dialog value-of -> 3 true true 0 }T
 key-backspace type-key
 T{ fx-query text-of nip ' fx-count value-of 3 > -> 0 true }T
+\ Attributes there
+s" pear" choose-in  in-file 3 item-in
+: type-there bounds ?do i c@ false false frame-with loop ;
+s" weight" type-there key-enter false false frame-with s" 200" type-there key-enter false false frame-with
+T{ s" weight" s" 200" pear-has ' at-count value-of -> true 7 }T
+key-escape false false frame-with
+T{ ' fx-dialog value-of focus fx-path = -> 0 true }T
 \ A file that comes from elsewhere appears in the next frame.
 T{ ' fx-count value-of  s" x" s" zebra" write-file  0 false false frame-with  ' fx-count value-of swap - -> 1 }T
 \ Run leaves a command for the Forth window, which gets the keys.

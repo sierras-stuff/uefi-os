@@ -156,11 +156,15 @@ the list has only the files of the data disk that fit, whichever folder was show
 <tr><td>Go to the folder above</td><td>Backspace, or Up in the menu Go</td></tr>
 <tr><td>Find files</td><td>Ctrl-F, then a query and Enter. If no files fit, the dialog stays open. Esc closes it</td></tr>
 <tr><td>Show all files again</td><td>Backspace, or Show all files in the menu Search</td></tr>
+<tr><td>See or change the attributes of a file</td><td>Attributes in the menu File</td></tr>
 <tr><td>Load a program</td><td>Ctrl-R, or Run in the menu File. This types <code>load</code> and the name in the Forth window</td></tr>
 <tr><td>Copy a file from another disk to the data disk</td><td>Copy in the menu File</td></tr>
 <tr><td>Copy a file from the data disk to another disk</td><td>The same. The copy goes to the folder that was shown last on another disk that can be changed, or else to the first such disk. The window says where</td></tr>
 <tr><td>Delete a file</td><td>Del, or Delete in the menu File, and then Enter. This cannot be undone. Any other key keeps the file</td></tr>
 </table>
+<p>The dialog for <a href="data.html#attributes">attributes</a> lists all of a file. For a new one, type its name, press Enter, type its value, and press Enter again. To change one, click it or go to it with
+the arrows, and type another value. Remove deletes the one whose name is in the field. The attribute <code>name</code> gives the file another name.
+<code>size</code>, <code>date</code> and <code>time</code> cannot be changed. The dialog stays with its file when another one is chosen in the list. Esc closes it.</p>
 
 <h2 id="wordlists">Organizing words in wordlists</h2>
 <p>A larger program can keep its words in a <strong>wordlist</strong> of its own. Those inside can use each other

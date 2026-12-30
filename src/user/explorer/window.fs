@@ -13,6 +13,8 @@
     key-find      of start-finding endof
     key-switch    of show-forth endof
   endcase ;
+: in-dialog? ( -- flag ) \ whether a field of the open one has the focus
+  fx-dialog 0<>  focus fx-field =  focus at-name = or  focus at-value = or  and ;
 : send-keys ( -- )
   ui-key key-escape =  fx-dialog 0<> and  focus fx-path = in-dialog? or and if
     close-fx-dialog  0 to ui-key  exit
@@ -24,6 +26,7 @@
 
 : fx-press ( key -- ) fx-quiet fx-path to focus fx-key ;    \ as if it had been typed
 : copy-chosen ( -- ) fx-quiet ['] (copy) try ;
+: edit-chosen ( -- ) fx-quiet ['] open-attributes try ;
 : fx-close    ( -- ) true to closed ;
 : show-data   ( -- ) s" data:" go-to ;
 : go-data     ( -- ) ['] show-data try ;
@@ -35,6 +38,7 @@ items: fx-file-items
   key-enter      presses: Open|Enter
   key-run        presses: Run|Ctrl-R
   ' copy-chosen  runs: Copy
+  ' edit-chosen  runs: Attributes...
   key-delete     presses: Delete|Del
   ' fx-close     runs: Close
 items: fx-go-items
