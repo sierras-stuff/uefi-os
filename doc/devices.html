@@ -102,7 +102,7 @@ stop (<a href="source/src/user/drivers/ps2.fs.html#prepare-mouse"><code>prepare-
 keyboard stores keys that are pressed during this time.</p>
 <p>The other part is in the kernel. A server cannot run while a word blocks everything else, such as an endless loop in machine
 code, but Ctrl-C has to stop such a word as well. <a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> therefore fetches the bytes during the interrupt
-(<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>) and checks them for Ctrl-C. It stores up to 512 bytes until the server requests them. Keys that are pressed during
+(<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>) and checks them for Ctrl-C. It stores up to 1024 bytes until the server requests them. Keys that are pressed during
 such a loop appear after it has ended.</p>
 <p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words.html#move-mouse"><code>move-mouse</code></a>. The position and
 the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
@@ -186,15 +186,17 @@ removed while the OS runs causes an error at the next access.</p>
 
 <h3 id="usb-input">USB keyboards and mice</h3>
 <p><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a> requests a report from each of these devices. The device answers when something has changed.
-A keyboard sends the numbers of all keys that are held down, so <a href="source/src/kernel/drivers/usb-input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the previous one. The
-numbers are converted to the codes of PS/2 keyboards and put in the queue of the <a href="#ps2">PS/2 driver</a>, which also works without a PS/2
-controller. From this point on, both types of keyboards are handled in the same way, including Ctrl-C. <a href="source/src/kernel/drivers/usb-input.fs.html#use-movement"><code>use-movement</code></a> moves the
-mouse.</p>
+During the interrupt, the kernel only checks the report for Ctrl-C and puts it in the queue of the <a href="#ps2">PS/2 driver</a>
+(<a href="source/src/kernel/drivers/usb-input.fs.html#keep-keys"><code>keep-keys</code></a>, <a href="source/src/kernel/drivers/usb-input.fs.html#keep-movement"><code>keep-movement</code></a>). The server takes it from there, which also works without a PS/2 controller.</p>
+<p>The part in user mode is <a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a>. A keyboard sends the numbers of all keys that are held down, so
+<a href="source/src/user/drivers/usb-input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the previous one from the same keyboard. The numbers are converted to the codes of PS/2
+keyboards, and from this point on, both types of keyboards are handled in the same way. The driver also repeats keys that are held down
+(<a href="source/src/user/drivers/usb-input.fs.html#repeat-key"><code>repeat-key</code></a>), which PS/2 keyboards do themselves. <a href="source/src/user/drivers/usb-input.fs.html#use-movement"><code>use-movement</code></a> moves the mouse.</p>
 <p>The controller causes an interrupt after a report. It may be connected to the I/O APIC, but the information about this is in
 AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/usb-input.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
 which all PCI Express devices support. A controller without this feature is checked every ten milliseconds.</p>
-<p>A task (<a href="source/src/kernel/drivers/usb-input.fs.html#run-usb"><code>run-usb</code></a>) does the work that is not possible in an interrupt. It repeats keys that are held down, restores devices
-after errors, and looks for new devices. It checks the ports of the controllers four times a second, and those of hubs once a
+<p>A task (<a href="source/src/kernel/drivers/usb-input.fs.html#run-usb"><code>run-usb</code></a>) does the work that is not possible in an interrupt. It restores devices after errors, and looks
+for new devices. It checks the ports of the controllers four times a second, and those of hubs once a
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but

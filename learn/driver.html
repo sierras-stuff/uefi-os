@@ -68,12 +68,12 @@ driver, and then shows how to write a small driver from scratch.</p>
 default. Entering the names of the wordlists makes them available:</p>
 <pre class="session">
 <kbd>driver-words internals</kbd>  ok
-<kbd>kept  kept-in @ 1023 and 32 - 0 max +  32 dump</kbd>
+<kbd>kept  kept-in @ 2047 and 32 - 0 max +  32 dump</kbd>
 <var>...</var>
 <kbd>default-words</kbd>  ok
 </pre>
-<p><code>kept</code> is the queue, and <code>kept-in</code> counts the bytes that were added to it. The queue has 1024 bytes, and after its end, it
-continues at the beginning, so <code>1023 and</code> converts the count to a position. In the window of QEMU, the result looks like this
+<p><code>kept</code> is the queue, and <code>kept-in</code> counts the bytes that were added to it. The queue has 2048 bytes, and after its end, it
+continues at the beginning, so <code>2047 and</code> converts the count to a position. In the window of QEMU, the result looks like this
 after typing <code>dump</code> and Enter:</p>
 <pre>
 20 00 a0 00 16 00 96 00 32 00 b2 00 19 00 99 00
@@ -82,7 +82,8 @@ after typing <code>dump</code> and Enter:</p>
 <p>There are two bytes for each code. The second one is <code>00</code> for the keyboard and <code>ff</code> for the mouse. <code>20</code> means that the key D
 was pressed, and <code>a0</code> that it was released, because the code for releasing a key is the code of the key plus <code>$80</code>. The last code,
 <code>1c</code>, is the Enter key, which has not been released yet. The serial port does not send key codes, so the queue stays empty if the
-commands are typed there.</p>
+commands are typed there. A USB keyboard sends reports in another format, which the queue
+holds with other numbers as the second byte.</p>
 <p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
 
 <h2>Why the driver has two halves</h2>

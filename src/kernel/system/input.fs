@@ -13,14 +13,14 @@
 : move-mouse-for ( right down buttons turned -- ) check-input move-mouse ;
 4 0 ' move-mouse-for service-by move-mouse
 
-\ The bytes that the keyboard and the mouse have sent: for each, one that says which
-: take-ps2 ( -- text length ) true abort" only the driver can take these" ;
+\ The bytes that keyboards and mice have sent. Each is followed by its source (kernel/drivers/ps2.fs).
+: take-input ( -- text length ) true abort" only the driver can take these" ;
 kept-size buffer: taken-bytes
-: take-ps2-for ( -- address length )
+: take-input-for ( -- address length )
   check-input  kept-count { length }
   length 0 ?do kept-out @ i + kept-place c@  taken-bytes i + c! loop
   length kept-out +!  taken-bytes length answer ;
-0 2 ' take-ps2-for service-by take-ps2
+0 2 ' take-input-for service-by take-input
 
 \ The serial port. Its driver gets a copy of the characters, but only as many as there is room for in the queue
 \ of keys. They are removed when it hands over the keys for them. So nothing is lost if the driver is
@@ -50,4 +50,4 @@ received-size buffer: received-copy
   held-back @ if false held-back ! serial-irq irq-now then ;
 3 0 ' type-serial-for service-by type-serial
 
-export type-key take-ps2 received-text type-serial
+export type-key take-input received-text type-serial

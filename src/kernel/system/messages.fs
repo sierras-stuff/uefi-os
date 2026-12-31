@@ -105,7 +105,7 @@ messages max-messages message-bytes * erase
   server server-process @ to process
   process alive? 0= if false exit then
   process process-state @ state-waiting <> if true exit then
-  server server-pending if true exit then
+  server server-pending  server wake-due? or if true exit then
   server server-event @ ?dup if execute if true exit then then
   process message-sent oldest-to 0<> ;
 : servers-busy? ( -- flag )

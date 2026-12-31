@@ -125,7 +125,8 @@ for that long, <a href="words.html#collects"><code>collects</code></a> names a w
 through a service. In this case, its interrupts stay off until it waits for the first time, so that it can set up the device and
 read the responses itself.</p>
 <p><strong>Other events.</strong> <a href="words.html#wakes-on"><code>wakes-on</code></a> is for servers that wait for more than messages and interrupts. It names a word of
-the kernel that returns whether there is work to do. The word for the <a href="network.html#server">network</a> checks for new frames and for expired timers.</p>
+the kernel that returns whether there is work to do. For a time, <a href="words.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> is
+sufficient: the driver for keyboards uses it to repeat a key. The word for the <a href="network.html#server">network</a> checks for new frames and for expired timers.</p>
 <p>Processes only continue while some word calls <code>schedule</code>, and at the text prompt, no word does. For servers with an interrupt,
 <a href="words.html#watch-server"><code>watch-server</code></a> starts a task that calls it when an interrupt or a message has arrived (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts
 this task as well.</p>

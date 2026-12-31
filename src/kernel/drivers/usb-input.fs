@@ -2,89 +2,56 @@
 \ system/usb.fs has found them. The controller asks each for its next report, and causes an interrupt when there
 \ is one.
 \
-\ The numbers of keys are changed to the codes of older keyboards and join them in the queue of ps2.fs. The
-\ driver there turns both into characters, and Ctrl-C works in the same way.
+\ As for older keyboards (ps2.fs), the interrupt only looks for Ctrl-C and keeps the report. The driver in user
+\ mode (user/drivers/usb-input.fs) turns it into keys and movements.
 
-\ ---- Keys
+\ ---- Keeping reports
 
-4 constant first-key                     \ The numbers before it are errors.
-$80 constant after-extended              \ in this table: $e0 comes before the code
-hex
-create key-codes
-  1e c, 30 c, 2e c, 20 c, 12 c, 21 c, 22 c, 23 c, 17 c, 24 c, 25 c, 26 c, 32 c,  \ the letters
-  31 c, 18 c, 19 c, 10 c, 13 c, 1f c, 14 c, 16 c, 2f c, 11 c, 2d c, 15 c, 2c c,
-  02 c, 03 c, 04 c, 05 c, 06 c, 07 c, 08 c, 09 c, 0a c, 0b c,  \ 1 to 0
-  1c c, 01 c, 0e c, 0f c, 39 c, 0c c, 0d c, 1a c, 1b c, 2b c, 2b c, 27 c, 28 c,  \ Enter to Caps Lock
-  29 c, 33 c, 34 c, 35 c, 3a c,
-  3b c, 3c c, 3d c, 3e c, 3f c, 40 c, 41 c, 42 c, 43 c, 44 c, 57 c, 58 c,  \ F1 to F12
-  b7 c, 46 c, 00 c, d2 c, c7 c, c9 c, d3 c, cf c, d1 c, cd c, cb c, d0 c, c8 c,  \ Print Screen to Up
-  45 c, b5 c, 37 c, 4a c, 4e c, 9c c, 4f c, 50 c, 51 c, 4b c, 4c c, 4d c, 47 c,  \ the keypad
-  48 c, 49 c, 52 c, 53 c, 56 c,
-decimal
-here key-codes - constant known-keys  align
-create modifier-codes                    \ the keys that have a bit each, in the first byte of a report
-  $1d c, $2a c, $38 c, $db c, $9d c, $36 c, $b8 c, $dc c,
-
-: send-code { key-code pressed? -- }
-  key-code 0= if exit then
-  key-code after-extended and if extended-code keep-key then
-  key-code 127 and  pressed? 0= if released or then  keep-key ;
-: >key-code ( key -- key-code | 0 ) first-key - dup known-keys u< if key-codes + c@ else drop 0 then ;
-
+\ Both kinds are kept with a fixed size. A report is kept completely or not at all.
+: keep-report { report length source -- }
+  length 2* kept-room > if exit then
+  length 0 ?do report i + c@ source keep-byte loop ;
 \ The driver waits for the interrupt of the older keyboard, so this counts one.
 1 constant keyboard-irq
-: wake-keyboard ( -- ) 1 keyboard-irq irq-state irq-arrived +! ;
+: wake-driver ( -- ) 1 keyboard-irq irq-state irq-arrived +! ;
 
-\ An older keyboard repeats a key that is held. For these, a task has to do that.
-500 constant repeat-delay  33 constant repeat-interval   \ milliseconds
-0 value repeated-key  0 value repeat-time
-$39 constant caps-lock                   \ Repeating it would turn it on and off.
-: repeat-key ( -- )
-  repeated-key 0= if exit then
-  \ While nothing takes the codes, more would only fill the queue.
-  uptime repeat-time <  kept-count 0<> or if exit then
-  repeated-key >key-code true send-code  wake-keyboard  uptime repeat-interval + to repeat-time ;
-
-\ A report has a byte with the modifiers, an unused one, and the numbers of up to six keys that are held. What has
-\ changed follows from the one before.
+\ A report has a byte with the modifiers, an unused one, and the numbers of up to six keys that are held.
 8 constant report-size
-: held? { key report -- flag } report report-size + report 2 + ?do i c@ key = if true exit then loop false ;
-: change-modifiers { new old -- }
-  8 0 do
-    new i rshift 1 and  old i rshift 1 and  2dup <> if
-      drop 0<> modifier-codes i + c@ swap send-code
-    else 2drop then
-  loop ;
-: change-keys { new old | key -- }
-  report-size 2 ?do
-    old i + c@ to key
-    key first-key < 0=  key new held? 0= and if
-      key >key-code false send-code  key repeated-key = if 0 to repeated-key then
-    then
-  loop
-  report-size 2 ?do
-    new i + c@ to key
-    key first-key < 0=  key old held? 0= and if
-      key >key-code true send-code
-      key caps-lock <> if key to repeated-key  uptime repeat-delay + to repeat-time then
-    then
-  loop ;
-: use-keys { new old -- }
-  new 2 + c@ 1 = if exit then            \ More keys are held than the keyboard can tell apart.
-  new c@ old c@ change-modifiers  new old change-keys
-  new old report-size move  wake-keyboard ;
+$11 constant either-control              \ in the first byte
+6 constant c-number
+: c-place { report -- address | 0 }
+  report report-size + report 2 + ?do i c@ c-number = if i exit then loop 0 ;
 
-\ ---- The mouse. Bytes for the buttons, the movement right and down, and that of the wheel, which counts up.
+\ If Ctrl-C stops a command, the driver must not see the c. The reports show it until it is released.
+0 constant c-released  1 constant c-held  2 constant c-hidden
+: check-ctrl-c { report state | place -- }
+  report c-place to place
+  place 0= if c-released state ! exit then
+  state @ c-released = if
+    c-held state !
+    report c@ either-control and if press-ctrl-c 0= if c-hidden state ! then then
+  then
+  state @ c-hidden = if 0 place c! then ;
 
-: signed-byte ( address -- n ) c@ dup 127 > if 256 - then ;
-: use-movement { report length -- }
-  length 3 < if exit then
-  report 1+ signed-byte  report 2 + signed-byte  report c@ 7 and
-  length 3 > if report 3 + signed-byte negate else 0 then  move-mouse ;
+2048 constant c-state                    \ The buffer of a keyboard has this cell here.
+: device-number ( endpoint -- n ) ep-device @ 0 usb-device - device-bytes / ;
+: keep-keys { report endpoint -- }
+  report 2 + c@ 1 = if exit then         \ More keys are held than the keyboard can tell apart.
+  report  endpoint ep-buffer @ c-state +  check-ctrl-c
+  report report-size  endpoint device-number usb-keyboards +  keep-report ;
+
+\ Bytes for the buttons, the movement right and down, and that of the wheel, which some mice do not have. A mouse
+\ that moves while nothing takes the reports must leave room for keys.
+4 constant movement-size
+create movement-report movement-size allot
+: keep-movement { report length -- }
+  length 3 <  kept-room kept-size 2/ < or if exit then
+  movement-report movement-size erase
+  report movement-report length movement-size min move
+  movement-report movement-size usb-mouse keep-report ;
 
 \ ---- Reports
 
-2048 constant old-report                 \ The buffer of a keyboard has the one before here.
 : ask-report { endpoint -- }
   -1 endpoint ep-code !
   endpoint ep-buffer @  endpoint ep-packet @ 1024 min  1 >type tell-me or 4 or  endpoint ep-ring put-request
@@ -95,8 +62,9 @@ $39 constant caps-lock                   \ Repeating it would turn it on and off
   0 endpoint ep-failures !
   endpoint ep-buffer @ to report  endpoint ep-packet @ 1024 min endpoint ep-left @ - to length
   endpoint ep-purpose @ for-keyboard = if
-    length report-size < 0= if report report old-report + use-keys then
-  else report length use-movement then
+    length report-size < 0= if report endpoint keep-keys then
+  else report length keep-movement then
+  wake-driver
   endpoint ask-report ;
 
 : start-reports { endpoint device -- }
@@ -117,12 +85,12 @@ $39 constant caps-lock                   \ Repeating it would turn it on and off
     i device >endpoint  dup input? if dup ep-failures @ else 0 then
     if dup recover  0 over ep-failures !  interrupts-off dup ask-report interrupts-on then drop
   loop ;
-\ If a keyboard is removed while keys are held, they are released.
+\ If a keyboard is removed while keys are held, they are released. An empty report says so.
 create no-keys report-size allot  no-keys report-size erase
 : release-keys { device | endpoint -- }
   for-keyboard device find-purpose to endpoint
   endpoint 0= if exit then  endpoint ep-buffer @ 0= if exit then
-  interrupts-off  no-keys endpoint ep-buffer @ old-report + use-keys  interrupts-on ;
+  interrupts-off  no-keys endpoint keep-keys  wake-driver  interrupts-on ;
 
 \ ---- The interrupt. PCI cards send it as a message: they write to an address of the interrupt controller. What to write is
 \ in their settings, or for the newer variant in a table in their memory.
@@ -183,7 +151,6 @@ false value usb-needs-polling            \ if a controller cannot interrupt
   max-devices 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
 : tend-usb ( -- )
   usb-needs-polling if poll-safely then
-  interrupts-off repeat-key interrupts-on
   uptime ports-seen - port-interval > if look-at-controllers repair-inputs  uptime to ports-seen then
   uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then ;
 : run-usb ( -- ) begin ['] tend-usb catch drop  usb-pause ms again ;

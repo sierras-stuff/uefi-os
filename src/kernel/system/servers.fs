@@ -21,6 +21,7 @@ structure
   cell: server-disks                     \ whether it can use the disks
   cell: server-worked                    \ when it has last used one
   cell: server-event                     \ a word that says whether there is something to do, or 0
+  cell: server-wake                      \ when it goes on without an interrupt, or 0
   cell: server-watched                   \ whether the kernel starts it again if it fails
   cell: server-failures  cell: server-retry              \ how often it has, and when to start it
   cell: server-device                    \ the address of its registers, and how many pages these are
@@ -83,7 +84,7 @@ max-servers server-size table: nth-server
   alone check-server dup server-process @ alive? if drop exit then
   dup server-process @ ?dup if end-process then
   process { server new }
-  server new process-server !  new server server-process !
+  server new process-server !  new server server-process !  0 server server-wake !
   server new give-devices
   0 0 server server-main @ new start-in-process ;
 : stop-server ( server -- )
@@ -103,6 +104,7 @@ max-servers server-size table: nth-server
 
 : interrupts ( -- n ) true abort" only a server can wait for interrupts" ;
 : wait-interrupt ( -- n ) interrupts ;
+: wait-interrupt-until ( time -- n ) drop interrupts ;
 : interrupted-server ( -- server )
   caller-server dup server-irq-count @ 0= abort" this server has no interrupt" ;
 : server-pending { server -- n }
@@ -114,8 +116,16 @@ max-servers server-size table: nth-server
 : interrupts-for ( -- n ) interrupted-server dup allow-all take-all ;
 : wait-interrupt-for ( -- n )
   interrupted-server dup server-pending if take-all else allow-all not-yet then ;
+\ The same, but not longer than until this time, as UPTIME counts. Then N is 0.
+: wake-due? ( server -- flag ) server-wake @ dup 0<> swap uptime > 0= and ;
+: wait-interrupt-until-for { time | server -- n }
+  interrupted-server to server
+  time 1 max server server-wake !
+  server server-pending  server wake-due? or if 0 server server-wake !  server take-all exit then
+  server allow-all not-yet ;
 0 1 ' interrupts-for service-by interrupts
 0 1 ' wait-interrupt-for service-by wait-interrupt
+1 1 ' wait-interrupt-until-for service-by wait-interrupt-until
 
 export server: uses-ports uses-interrupt collects uses-input uses-network uses-disks uses-device
-export wakes-on start-server stop-server interrupts wait-interrupt
+export wakes-on start-server stop-server interrupts wait-interrupt wait-interrupt-until

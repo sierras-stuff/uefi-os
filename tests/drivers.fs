@@ -110,9 +110,61 @@ T{ right-main restart-driver 1000 ms type-abc typed-text s" aaBc" text= -> true 
 : in-new ( xt -- ) 0 0 rot process >r r@ ['] in-process catch r> end-process throw ;
 ' types-key in-new
 \ expect: error: this process is not a server
-: takes-bytes take-ps2 2drop ;
+: takes-bytes take-input 2drop ;
 ' takes-bytes in-new
 \ expect: error: this process is not a server
+
+\ USB keyboards and mice. FROM-USB passes on a report of a keyboard, as the interrupt does. Its bytes are in hexadecimal:
+\ those for Shift and Ctrl, an unused one, and the numbers of the keys that are held, where 04 is a.
+create usb-bytes 8 allot
+create usb-page 4096 allot  usb-page 4096 erase
+create test-keyboard endpoint-bytes allot  test-keyboard endpoint-bytes erase
+usb-page test-keyboard ep-buffer !
+: use-keyboard ( n -- ) usb-device test-keyboard ep-device ! ;
+: pass-on ( -- ) interrupts-off usb-bytes test-keyboard keep-keys wake-driver interrupts-on ;
+: from-usb ( text length -- ) usb-bytes 8 erase
+  8 0 do dup 0> if next-code usb-bytes i + c! 3 /string then loop  2drop  pass-on 5 ms ;
+: none-held s" 00" from-usb ;
+max-devices 1- use-keyboard
+\ a, then b with Shift while a is still held, then only c
+: usb-abc s" 00 00 04" from-usb s" 02 00 04 05" from-usb s" 00 00 06" from-usb none-held ;
+T{ usb-abc typed-text s" aBc" text= -> true }T read
+\ until: read
+\ A report with too many keys has only ones, and changes nothing.
+: too-many s" 00 00 04" from-usb s" 00 00 01 01 01 01 01 01" from-usb s" 00 00 04 05" from-usb none-held ;
+T{ too-many typed-text s" ab" text= -> true }T read
+\ until: read
+\ What one keyboard holds does not change when another sends a report.
+: two-keyboards
+  s" 00 00 04" from-usb  max-devices 2 - use-keyboard s" 00 00 05" from-usb none-held
+  max-devices 1- use-keyboard s" 00 00 04 06" from-usb none-held ;
+T{ two-keyboards typed-text s" abc" text= -> true }T read
+\ until: read
+\ Keys such as the arrows have two codes. The driver repeats a key after half a second, until it is released.
+: hold-left s" 00 00 50" from-usb 700 ms none-held ;
+T{ hold-left typed-text over c@ 2 = swap 4 12 within rot drop 100 ms key? -> true true false }T read
+\ until: read
+\ Ctrl-C stops machine code. The c is not typed, even if other keys follow before it is released.
+: stop-from-usb cr ." stuck" cr usb-bytes 8 erase 1 usb-bytes c! 6 usb-bytes 2 + c! pass-on endless-code ;
+stop-from-usb
+\ until: stuck
+\ until: stopped
+T{ s" 00 00 06 07" from-usb none-held typed-text s" d" text= -> true }T read
+\ until: read
+\ As a character, it goes to the driver.
+: usb-copies true takes-ctrl-c ! s" 10 00 06" from-usb none-held 20 ms key 0 takes-ctrl-c ! ;
+T{ usb-copies -> 3 }T read
+\ until: read
+\ The mouse. Its wheel counts in the other direction, and some have none.
+: from-usb-mouse ( buttons right down wheel length -- )
+  >r usb-bytes 3 + c! usb-bytes 2 + c! usb-bytes 1+ c! usb-bytes c!
+  interrupts-off usb-bytes r> keep-movement wake-driver interrupts-on ;
+T{ 100 100 0 mouse! mouse-wheel drop 1 5 -3 -1 4 from-usb-mouse 20 ms mouse mouse-wheel -> 105 97 1 1 }T
+T{ 100 100 0 mouse! 0 -5 3 9 3 from-usb-mouse 20 ms mouse mouse-wheel -> 95 103 0 0 }T
+\ While nothing takes the reports, there is still room for keys.
+: many-moves undisturbed 2000 0 do 0 0 0 0 4 from-usb-mouse loop  usb-bytes 8 erase 4 usb-bytes 2 + c! pass-on ;
+T{ many-moves none-held typed-text s" a" text= -> true }T read
+\ until: read
 old-mouse mouse-state !
 
 \ The serial port. Its driver in user mode is at work, and the kernel only fetches.
