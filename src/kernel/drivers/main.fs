@@ -7,6 +7,7 @@ part driver-words
 
 include kernel/drivers/interrupts.fs
 include kernel/drivers/processors.fs
+include kernel/drivers/shared-loops.fs
 include kernel/drivers/input.fs
 include kernel/drivers/serial.fs
 include kernel/drivers/mouse.fs

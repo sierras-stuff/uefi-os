@@ -391,10 +391,19 @@ the memory.</li>
 <li>A word that must never run on another processor can be marked with <a href="words.html#first-only"><code>first-only</code></a> after its definition, in the same way as with <code>immediate</code>.</li>
 </ul>
 <p><a href="words.html#processor-results"><code>processor-results</code></a> reports errors, including those from <code>abort"</code> and <code>throw</code>. If the word does not end, Ctrl-C only stops
-waiting for it. <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word itself. To use all processors, start the word on each:</p>
-<pre>: start-all ( -- ) processor-count 1 ?do 100000 i * 1 ['] squares i run-on loop ;
-: show-all ( -- ) processor-count 1 ?do i processor-results . loop ;
-start-all show-all</pre>
+waiting for it. <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word itself.</p>
+<h3 id="shared-loops">Loops on all processors</h3>
+<p><a href="words.html#shared-loop"><code>shared-loop</code></a> divides a loop between all processors, including the first one. It takes the same two numbers as
+<code>do</code>, and a word that it runs for each number. <a href="words.html#shared-sum"><code>shared-sum</code></a> also adds up what the word returns:</p>
+<pre>: square ( n -- n ) dup * ;
+1000000 0 ' square shared-sum .             prints 333332833333500000
+create table 1000 cells allot
+: fill-one ( n -- ) dup square swap cells table + ! ;
+1000 0 ' fill-one shared-loop               fills the table</pre>
+<p>The numbers come in no particular order, so the result for one number must not depend on that for another. The word has to follow the rules above, and it
+cannot use a shared loop itself. If the word causes an error for one number, the shared loop
+reports it at the end, and the word may have run for all other numbers. Ctrl-C stops the loop on all processors. Starting a
+shared loop takes some tenths of a millisecond, so it is only faster than a normal loop if there is more work than that.</p>
 
 <h2>Limits</h2>
 <ul>

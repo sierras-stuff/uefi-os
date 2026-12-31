@@ -245,7 +245,13 @@ first.</p></details></li>
 <pre class="session">
 <kbd>' sum timed</kbd> <var>81</var> ms, sum 449999985000000  ok
 <kbd>' fast-sum timed</kbd> <var>43</var> ms, sum 449999985000000  ok
-</pre></details></li>
+</pre><p>The OS has a word that does this with all processors, <a href="../doc/words.html#shared-sum"><code>shared-sum</code></a>. It takes the end and the start of the loop, and a word that returns a
+number for each step:</p>
+<pre class="session">
+<kbd>: itself ( n -- n ) ;</kbd>  ok
+<kbd>30000000 0 ' itself shared-sum .</kbd> 449999985000000  ok
+</pre>
+</details></li>
 </ol>
 
 <p class="next">Next: <a href="files.html">Files</a></p>

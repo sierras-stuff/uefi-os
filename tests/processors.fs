@@ -248,6 +248,69 @@ T{ many-words 1 processor-working? 1 signal ! 1 processor-results 100 > -> true 
 : many-sums 200 0 do start-sums sums-right? 0= if ." wrong" cr then loop ;
 T{ many-sums -> }T
 
+\ ---- Loops that all processors run together
+
+\ Every number comes once, whatever the first one is and however many there are.
+1000 constant many  create hits many allot
+: hit ( n -- ) hits + dup c@ 1+ swap c! ;
+: hit-once? { stop start -- flag }
+  hits many erase  stop start ['] hit shared-loop
+  true many 0 do hits i + c@  i start stop within 1 and = and loop ;
+T{ many 0 hit-once? 7 3 hit-once? 4 3 hit-once? 3 3 hit-once? -> true true true true }T
+T{ hits many erase 3 7 ' hit shared-loop hits many 0 count-char -> many }T
+: all-sizes ( -- flag ) true 300 0 do i 5 + 5 hit-once? and loop ;
+T{ all-sizes -> true }T
+T{ 1000000 0 ' square shared-sum -> 333332833333500000 }T
+: same ( n -- n ) ;
+T{ 5 -5 ' same shared-sum 0 0 ' same shared-sum depth -> -5 0 2 }T
+\ Machine code works, and so does a word that takes a very different time for each number.
+code triple ( n -- n ) mov rax, [rbp] lea rax, [rax + rax * 2] mov [rbp], rax ret end-code
+: uneven ( n -- n ) dup 100 mod 0= if 100000 0 do loop then ;
+T{ 1000 0 ' triple shared-sum 1000 0 ' uneven shared-sum -> 1498500 499500 }T
+\ All of them take part. Each notes the memory that its stack is in.
+create stacks-seen 64 cells allot  variable who-next
+: who ( n -- ) sp@ 16384 / swap cells stacks-seen + !  200000 0 do loop ;
+: different ( n -- n ) \ how many of the first n are not in the list again after them
+  { n } 0 n 0 do true n i 1+ ?do stacks-seen i cells + @ stacks-seen j cells + @ <> and loop if 1+ then loop ;
+T{ 64 0 ' who shared-loop 64 different processor-count >= -> true }T
+
+\ One that has other work, or results that nobody has taken, is left out and keeps them.
+T{ 6 1 ' negate 1 run-on 1000 0 ' same shared-sum 1 processor-results -> 499500 -6 }T
+\ Errors come back, whoever has them, and all processors are free again.
+driver-words internals
+: all-free? ( -- flag ) true processor-count 1 ?do i processor processor-memory @ memory-word @ 0= and loop ;
+: fails-late ( n -- ) 900 = abort" nine hundred" ;
+T{ 1000 0 ' fails-late ' shared-loop catch nip nip nip 0<> all-free? -> true true }T
+\ expect some error
+: throws-late ( n -- ) 10 = if 77 throw then ;
+T{ 1000 0 ' throws-late ' shared-loop catch nip nip nip all-free? -> 77 true }T
+1000 0 ' same shared-loop
+\ expect some error
+1000 0 ' drop shared-sum
+\ expect some error
+1000 0 ' . shared-loop
+\ expect: error: number-buffer only works on the first processor
+: nested ( n -- ) 0 ['] drop shared-loop ;  10 0 ' nested shared-loop
+\ expect: error: catch only works on the first processor
+T{ all-free? 1000 0 ' same shared-sum -> true 499500 }T
+\ Ctrl-C ends the word everywhere, even if it never ends itself.
+: forever-there ( n -- ) drop begin again ;
+cr ." all wait" cr
+\ until: all wait
+100 0 ' forever-there shared-loop
+\ wait: 0.3
+\ press: ctrl-c
+\ until: stopped
+T{ all-free? 1000 0 ' same shared-sum -> true 499500 }T
+\ Two tasks at once: the second loop runs only on the first processor.
+variable other-sum  0 other-sum !
+: other-task 200 0 do 1000 0 ['] same shared-sum other-sum +! loop ;
+' other-task start-task drop
+: many-shared ( -- flag ) true 200 0 do 1000 0 ['] same shared-sum 499500 = and loop ;
+T{ many-shared -> true }T
+: await-other 1000 0 do other-sum @ 99900000 = if leave then 1 ms loop ;
+T{ await-other other-sum @ -> 99900000 }T
+
 \ Processes only use a processor that has nothing else to do, and give it back when RUN-ON needs it.
 system-words internals
 : endless begin again ;

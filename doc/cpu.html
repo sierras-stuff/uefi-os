@@ -106,6 +106,10 @@ If this causes an exception on another processor, <code>dispatch_other</code> le
 <li><strong><code>forget</code>.</strong> <a href="source/src/kernel/system/forget.fs.html#search-processors"><code>search-processors</code></a> treats the word that a processor is running as used, and also everything that
 the addresses on its stacks point to.</li>
 </ul>
+<p><strong>Shared loops.</strong> <a href="words.html#shared-loop"><code>shared-loop</code></a> in <a href="source/src/kernel/drivers/shared-loops.fs.html"><code>src/kernel/drivers/shared-loops.fs</code></a> starts the same word,
+<a href="source/src/kernel/drivers/shared-loops.fs.html#loop-part"><code>loop-part</code></a>, on all processors that have no other work from <code>run-on</code>, and also runs it on the first one. Each of them repeatedly takes the
+next few numbers from a common counter, with a single <code>lock xadd</code> instruction. A processor that is slower, or has numbers that take longer, therefore
+takes fewer. If two tasks use shared loops at the same time, the second loop only runs on the first processor.</p>
 <p>Several processors can also share one piece of work. <a href="source/src/kernel/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> writes the address of a word to <a href="source/src/kernel/cpu/processors.c.html#shared_word"><code>shared_word</code></a> and wakes all
 idle processors. Each of them runs the word once. There are no stacks for Forth in this case, so the word has to be in machine
 code. The word itself divides the work, and must return at once if nothing is left to do. The system <a href="display.html#strips">draws the screen</a> in this
