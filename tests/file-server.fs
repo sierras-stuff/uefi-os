@@ -171,9 +171,11 @@ allow-writing 4:
 : cut-all
   cut-size file-memory { text | whole-time }
   text cut-size 0 fill  text cut-size s" 4:cut" write-file
+  \ Measured with a server that has just started, as that is what each of the others will be.
+  file-server stop-server  0 s" " files-wait ask-files 2drop drop
   cycles text cut-size s" 4:cut" write-file cycles swap - to whole-time
   80 1 do
-    cut-char  i  whole-time i * 40 / write-cut  cut-char
+    cut-char  i  whole-time i i * * 1600 / write-cut  cut-char
     dup i = if 2drop 1 +to cut-late else = if 1 +to cut-short else 1 +to cut-wrong then then
   loop  text cut-size free-file ;
 cut-all
