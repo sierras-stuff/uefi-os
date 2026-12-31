@@ -242,6 +242,11 @@ page stays until then, and after an error. The command <code>web</code> runs <a 
 <p><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a> is a small example of a window with a process of its own. There are only words for boxes, so <a href="source/src/user/clock.fs.html#disc"><code>disc</code></a> draws a circle in rows and
 <a href="source/src/user/clock.fs.html#spoke"><code>spoke</code></a> a hand as many small boxes. Angles are seconds of half a day, which is one turn of the hour hand. <a href="source/src/user/clock.fs.html#across"><code>across</code></a> calculates a sine with a formula for whole numbers.</p>
 <p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/src/user/clock.fs.html#day-seconds"><code>day-seconds</code></a> uses it once a minute and counts on with <code>uptime</code>.</p>
+
+<h2>The settings</h2>
+<p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process, and <a href="source/src/kernel/apps/settings.fs.html"><code>src/kernel/apps/settings.fs</code></a> has the services that change something. Saving waits
+for the server of the files, which a service must not do, so <a href="source/src/kernel/apps/settings.fs.html#keep-settings"><code>keep-settings</code></a> leaves it to the first task. The disk of the system is protected against
+writing, except while <a href="source/src/kernel/apps/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
 </main>
 </body>
 </html>

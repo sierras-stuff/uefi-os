@@ -1,6 +1,7 @@
 /* Chooses how the screen is used. Text and windows have fixed sizes in pixels, which are too
  * small on screens with very many of them. On these, a lower resolution is used if the monitor
- * offers one of the right size and shape. Otherwise the kernel draws each pixel several times. */
+ * offers one of the right size and shape. Otherwise the kernel draws each pixel several times.
+ * The user can decide otherwise, see settings.c. */
 #include "boot/boot.h"
 #include "boot/efi.h"
 
@@ -85,6 +86,76 @@ static int64_t smaller_mode(struct efi_gop *gop, uint32_t width, uint32_t height
     return best;
 }
 
+/* Lists the resolutions that are large enough, for the settings program. */
+static void list_resolutions(struct efi_gop *gop, struct framebuffer *fb)
+{
+    for (uint32_t i = 0; i < gop->mode->max_mode; i++) {
+        struct efi_gop_mode_info *mode;
+        uint64_t size;
+        uint32_t at = 0;
+
+        if (gop->query_mode(gop, i, &size, &mode) != EFI_SUCCESS || !usable(mode) ||
+            mode->width < LEAST_WIDTH || mode->height < LEAST_HEIGHT)
+            continue;
+        while (at < fb->resolution_count &&
+               (fb->resolutions[at].width > mode->width ||
+                (fb->resolutions[at].width == mode->width && fb->resolutions[at].height > mode->height)))
+            at++;
+        if (at == MAX_RESOLUTIONS ||
+            (at < fb->resolution_count && fb->resolutions[at].width == mode->width &&
+             fb->resolutions[at].height == mode->height))
+            continue;
+        if (fb->resolution_count < MAX_RESOLUTIONS)
+            fb->resolution_count++;
+        for (uint32_t j = fb->resolution_count - 1; j > at; j--)
+            fb->resolutions[j] = fb->resolutions[j - 1];
+        fb->resolutions[at].width = mode->width;
+        fb->resolutions[at].height = mode->height;
+    }
+
+    /* If there are too many, the usual one must not be missing. It is then smaller than all of these. */
+    const struct efi_gop_mode_info *usual = gop->mode->info;
+    if (fb->resolution_count < MAX_RESOLUTIONS)
+        return;
+    for (uint32_t i = 0; i < MAX_RESOLUTIONS; i++)
+        if (fb->resolutions[i].width == usual->width && fb->resolutions[i].height == usual->height)
+            return;
+    fb->resolutions[MAX_RESOLUTIONS - 1].width = usual->width;
+    fb->resolutions[MAX_RESOLUTIONS - 1].height = usual->height;
+}
+
+/* Uses the resolution that the user wants, if there is one. */
+static bool use_wanted_mode(struct efi_gop *gop, const struct screen_settings *wanted)
+{
+    for (uint32_t i = 0; wanted->width && i < gop->mode->max_mode; i++) {
+        struct efi_gop_mode_info *mode;
+        uint64_t size;
+
+        if (gop->query_mode(gop, i, &size, &mode) == EFI_SUCCESS && usable(mode) &&
+            mode->width == wanted->width && mode->height == wanted->height)
+            return i == gop->mode->mode || gop->set_mode(gop, i) == EFI_SUCCESS;
+    }
+    return false;
+}
+
+/* Uses a lower resolution if that makes everything large enough. Returns the scale that is still needed. */
+static uint32_t choose_mode(struct efi_gop *gop, uint32_t millimetres)
+{
+    uint32_t width = gop->mode->info->width, height = gop->mode->info->height;
+    uint32_t before = gop->mode->mode;
+    uint32_t scale = wanted_scale(width, height, millimetres);
+
+    if (scale > 1) {
+        int64_t mode = smaller_mode(gop, width, height, scale);
+        if (mode >= 0) {
+            if (gop->set_mode(gop, mode) == EFI_SUCCESS)
+                return 1;
+            gop->set_mode(gop, before);
+        }
+    }
+    return scale;
+}
+
 void find_framebuffer(struct efi_boot_services *bs, struct framebuffer *fb)
 {
     static const struct efi_guid gop_guid = EFI_GOP_GUID, edid_guids[] = {
@@ -99,23 +170,24 @@ void find_framebuffer(struct efi_boot_services *bs, struct framebuffer *fb)
         if (bs->locate_protocol(&edid_guids[i], NULL, (void **)&edid) != EFI_SUCCESS)
             edid = NULL;
 
-    uint32_t width = gop->mode->info->width, height = gop->mode->info->height;
-    uint32_t before = gop->mode->mode;
-    uint32_t scale = wanted_scale(width, height, picture_width(edid));
-    if (scale > 1) {
-        int64_t mode = smaller_mode(gop, width, height, scale);
-        if (mode >= 0) {
-            if (gop->set_mode(gop, mode) == EFI_SUCCESS)
-                scale = 1;
-            else
-                gop->set_mode(gop, before);
-        }
-    }
+    uint32_t millimetres = picture_width(edid), scale;
+
+    list_resolutions(gop, fb);
+    if (use_wanted_mode(gop, &fb->wanted))
+        scale = wanted_scale(gop->mode->info->width, gop->mode->info->height, millimetres);
+    else
+        scale = choose_mode(gop, millimetres);
 
     const struct efi_gop_mode_info *mode = gop->mode->info;
     if (!usable(mode))
         return;
+    fb->automatic_scale = scale;
+    if (fb->wanted.scale && (fb->wanted.scale == 1 || (mode->width / fb->wanted.scale >= LEAST_WIDTH &&
+                                                       mode->height / fb->wanted.scale >= LEAST_HEIGHT)))
+        scale = fb->wanted.scale;
     fb->pixels = (volatile uint32_t *)gop->mode->framebuffer_base;
+    fb->full_width = mode->width;
+    fb->full_height = mode->height;
     fb->width = mode->width / scale;
     fb->height = mode->height / scale;
     fb->stride = mode->pixels_per_scanline;

@@ -70,6 +70,7 @@ the folders in the order in which they need each other.</p>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/kernel/boot/boot.c.html"><code>src/kernel/boot/boot.c</code></a></td><td><code>efi_main</code>: collects information and leaves the firmware</td></tr>
 <tr><td><a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a></td><td>Choosing the resolution, and how much to enlarge everything</td></tr>
+<tr><td><a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a></td><td>Reading <code>settings.txt</code></td></tr>
 <tr><td><a href="source/src/kernel/boot/boot.h.html"><code>src/kernel/boot/boot.h</code></a></td><td>What the loader tells the kernel</td></tr>
 <tr><td><a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a></td><td>The parts of the UEFI specification that are used</td></tr>
 <tr><td><a href="source/src/kernel/boot/kernel.c.html"><code>src/kernel/boot/kernel.c</code></a></td><td><code>kernel_main</code>: starts everything else</td></tr>
@@ -146,6 +147,7 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
 <tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>What both sides of a window in a process need</td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
+<tr><td><a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a></td><td>Changing how much everything is enlarged</td></tr>
 <tr><td><a href="source/src/kernel/gui/main.fs.html"><code>src/kernel/gui/main.fs</code></a></td><td>The desktop: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/kernel/gui/apps.fs.html"><code>src/kernel/gui/apps.fs</code></a></td><td>Desktop: the open windows, work for the first task</td></tr>
 <tr><td><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a></td><td>Applications and the menu bar</td></tr>
@@ -160,6 +162,7 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/editor/windows.fs.html"><code>src/kernel/editor/windows.fs</code></a></td><td>Editor: the windows of the processes</td></tr>
 <tr><td><a href="source/src/kernel/editor/commands.fs.html"><code>src/kernel/editor/commands.fs</code></a></td><td><code>edit</code> and others</td></tr>
 <tr><td><a href="source/src/kernel/apps/explorer.fs.html"><code>src/kernel/apps/explorer.fs</code></a></td><td>File explorer: starting and stopping its process</td></tr>
+<tr><td><a href="source/src/kernel/apps/settings.fs.html"><code>src/kernel/apps/settings.fs</code></a></td><td>Settings: changing and saving them</td></tr>
 </table>
 
 <h3 id="files-common">Both sides</h3>
@@ -258,6 +261,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
 <tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>Its keys, menus and window</td></tr>
 <tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application</td></tr>
+<tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application</td></tr>
 <tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>The page viewer: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a></td><td>Page viewer: addresses and links</td></tr>
 <tr><td><a href="source/src/user/web/fetch.fs.html"><code>src/user/web/fetch.fs</code></a></td><td>Page viewer: getting a page, and the first part of the answer</td></tr>

@@ -8,6 +8,18 @@
 struct efi_memory_descriptor;    /* efi.h */
 struct efi_boot_services;
 
+/* What the user wants, from settings.txt. 0 leaves the choice to the loader. */
+struct screen_settings {
+    bool found;                 /* whether there is such a file */
+    uint32_t scale;
+    uint32_t width, height;     /* the resolution */
+};
+
+enum {
+    MAX_RESOLUTIONS = 12,
+    LEAST_WIDTH = 640, LEAST_HEIGHT = 400,      /* A larger scale would leave no room for windows. */
+};
+
 /* On a screen with small pixels, everything is drawn larger. One pixel of the width and the height
  * then stands for SCALE by SCALE on the screen, and only what writes to it knows about these. */
 struct framebuffer {
@@ -16,6 +28,13 @@ struct framebuffer {
     uint32_t stride;            /* Pixels of the screen per row, including padding. */
     bool red_first;             /* Whether red is in the lowest byte instead of blue. */
     uint32_t scale;
+
+    /* For the settings program (kernel/apps/settings.fs) */
+    uint32_t full_width, full_height;   /* in pixels of the screen */
+    uint32_t automatic_scale;           /* what the loader would choose for this resolution */
+    struct screen_settings wanted;
+    uint32_t resolution_count;
+    struct { uint32_t width, height; } resolutions[MAX_RESOLUTIONS];    /* the largest first */
 };
 
 /* Everything the kernel learns from the firmware before taking over. */
@@ -41,6 +60,10 @@ _Noreturn void kernel_main(const struct boot_info *info);
 
 /* screen.c */
 void find_framebuffer(struct efi_boot_services *bs, struct framebuffer *fb);
+
+/* settings.c */
+void parse_settings(const char *text, uint64_t size, struct screen_settings *settings);
+void read_settings(void *image, struct efi_boot_services *bs, struct screen_settings *settings);
 
 /* entry.asm */
 _Noreturn void enter_kernel(const struct boot_info *info);

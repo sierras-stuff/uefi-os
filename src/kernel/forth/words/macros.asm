@@ -62,7 +62,7 @@ EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, w_cop
 EXTERN w_process_pages, w_free_process_pages, w_allow_ports, w_allow_device, w_share_pages, w_unshare_pages
 
 ; Functions elsewhere in the kernel
-EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase
+EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase, console_set_scale
 EXTERN transcript_line, transcript_count
 EXTERN font_glyphs, serial_present, apic_id, apic_send
 EXTERN processors_prepare, processors_finish, processor_new, processor_reset, starting_processor

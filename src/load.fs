@@ -29,3 +29,4 @@ include user/editor/main.fs
 include user/explorer/main.fs
 include user/web/main.fs
 include user/clock.fs
+include user/settings.fs

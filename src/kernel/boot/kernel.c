@@ -44,6 +44,14 @@ void kernel_main(const struct boot_info *info)
     else
         kprintf("display: none, using serial only\n");
 
+    if (info->fb.wanted.found)
+        kprintf("settings: settings.txt has been read\n");
+    if (info->fb.wanted.width && (info->fb.full_width != info->fb.wanted.width ||
+                                  info->fb.full_height != info->fb.wanted.height))
+        kprintf("settings: the screen has no resolution %ux%u\n", info->fb.wanted.width, info->fb.wanted.height);
+    if (info->fb.wanted.scale && info->fb.scale != info->fb.wanted.scale)
+        kprintf("settings: scale %u does not fit this screen\n", info->fb.wanted.scale);
+
     cpu_init();
     __asm__ volatile("int3");   /* Shows that exceptions reach the kernel and return. */
 

@@ -92,6 +92,10 @@ stick reset-disk mark
 .( the end) cr
 """
 
+# After a restart, the loader has read these.
+SETTINGS = "1920 1080 choose-resolution 2 choose-scale save-settings\nreboot\n"
+SETTINGS_WORK = ["display: 960x540", "enlarged 2 times", "settings.txt has been read", READY]
+
 # The devices, what to type at the serial port or the steps above, and the lines that have to appear in this order
 CASES = {
     "stick": ([*XHCI, *START, *usb("data")], FILES, ["disks: 2", READY, *FILES_WORK]),
@@ -127,6 +131,9 @@ CASES = {
     "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "$55 8 stick read-description . 0  ok", "usb-memory c@ . -1 18  ok",
                                          "run-command . 0  ok", "mark 43605  ok", "again mark 43605  ok",
                                          "reset-disk mark 43605  ok"]),
+    "settings": (SATA, SETTINGS, [READY, *SETTINGS_WORK]),
+    # The 2 answers the question whether to save the new words.
+    "stick-settings": ([*XHCI, *usb("both")], FILES + SETTINGS + "2", [READY, *FILES_WORK, *SETTINGS_WORK]),
     # The three ways to restart. In the last one, the computer has neither a register for it nor the old controller.
     "restart": (SATA, "reboot\n", [READY, "uefi-os", READY]),
     "restart-keys": (SATA, "system-words internals restart-by-keyboard\n", [READY, "uefi-os", READY]),

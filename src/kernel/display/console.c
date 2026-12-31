@@ -142,6 +142,16 @@ void console_erase(void)
         set_cell(row, column, ' ');
 }
 
+static void clear_screen(void)
+{
+    /* Every pixel, because programs can draw outside of the text. */
+    for (uint32_t y = 0; y < fb.full_height; y++)
+        for (uint32_t x = 0; x < fb.full_width; x++)
+            fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
+    memset(cells, ' ', sizeof(cells));
+    row = column = 0;
+}
+
 void console_clear(void)
 {
     if (capturing) {
@@ -150,12 +160,7 @@ void console_clear(void)
     }
     if (!fb.pixels)
         return;
-    /* Every pixel, because programs can draw outside of the text. */
-    for (uint32_t y = 0; y < fb.height * fb.scale; y++)
-        for (uint32_t x = 0; x < fb.width * fb.scale; x++)
-            fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
-    memset(cells, ' ', sizeof(cells));
-    row = column = 0;
+    clear_screen();
 }
 
 void console_show_cursor(bool visible)
@@ -164,19 +169,24 @@ void console_show_cursor(bool visible)
     draw_cursor(visible);
 }
 
+void console_set_scale(uint32_t scale)
+{
+    if (!fb.pixels)
+        return;
+    fb.scale = scale;
+    fb.width = fb.full_width / scale;
+    fb.height = fb.full_height / scale;
+    columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;
+    rows = fb.height / LINE_HEIGHT < MAX_ROWS ? fb.height / LINE_HEIGHT : MAX_ROWS;
+    clear_screen();
+}
+
 void console_init(const struct framebuffer *framebuffer)
 {
     serial_init();
 
     fb = *framebuffer;
-    if (!fb.pixels)
-        return;
-    capturing = false;          /* to clear only the screen */
-    console_clear();
-    capturing = true;
-    columns = fb.width / CELL < MAX_COLUMNS ? fb.width / CELL : MAX_COLUMNS;
-    rows = fb.height / LINE_HEIGHT < MAX_ROWS ? fb.height / LINE_HEIGHT
-                                              : MAX_ROWS;
+    console_set_scale(fb.scale);
 }
 
 static void put_number(uint64_t value, bool negative, unsigned base,

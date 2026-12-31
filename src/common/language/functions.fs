@@ -14,13 +14,16 @@
 64 constant transcript-width             \ see transcript.h
 
 \ The screen. See struct framebuffer in boot.h. Each pixel of the width and the height is SCREEN-SCALE by
-\ SCREEN-SCALE pixels at SCREEN, and SCREEN-STRIDE counts the latter.
+\ SCREEN-SCALE pixels at SCREEN, and SCREEN-STRIDE counts the latter. SET-SCALE (kernel/ui/scale.fs) changes
+\ the values.
 kernel' display @
+dup constant framebuffer
 dup      @  constant screen
-dup  8 + l@ constant screen-width
-dup 12 + l@ constant screen-height
+dup  8 + l@ value screen-width
+dup 12 + l@ value screen-height
 dup 16 + l@ constant screen-stride
-    24 + l@ 1 max constant screen-scale  \ 0 without a screen
+    24 + l@ 1 max value screen-scale     \ 0 without a screen
+1 procedure: set-console-scale console_set_scale        \ also clears the screen
 
 kernel' in_desktop constant in-desktop
 

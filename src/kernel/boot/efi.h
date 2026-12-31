@@ -68,7 +68,9 @@ struct efi_boot_services {
     void *create_event, *set_timer, *wait_for_event;
     void *signal_event, *close_event, *check_event;
     void *install_protocol, *reinstall_protocol, *uninstall_protocol;
-    void *handle_protocol, *reserved, *register_protocol_notify;
+    efi_status (EFIAPI *handle_protocol)(efi_handle handle, const struct efi_guid *protocol,
+                                         void **interface);
+    void *reserved, *register_protocol_notify;
     void *locate_handle, *locate_device_path, *install_configuration_table;
     void *load_image, *start_image, *exit, *unload_image;
     efi_status (EFIAPI *exit_boot_services)(efi_handle image, uint64_t key);
@@ -152,6 +154,38 @@ struct efi_edid {
     const uint8_t *data;
 };
 
+/* The disk that this program comes from, and its files */
+#define EFI_LOADED_IMAGE_GUID \
+    { 0x5b1b31a1, 0x9562, 0x11d2, \
+      { 0x8e, 0x3f, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
+#define EFI_FILE_SYSTEM_GUID \
+    { 0x964e5b22, 0x6459, 0x11d2, \
+      { 0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
+#define EFI_FILE_READ 1
+
+struct efi_loaded_image {
+    uint32_t revision;
+    efi_handle parent;
+    struct efi_system_table *system_table;
+    efi_handle device;
+};
+
+struct efi_file {
+    uint64_t revision;
+    efi_status (EFIAPI *open)(struct efi_file *self, struct efi_file **file, const char16_t *name,
+                              uint64_t mode, uint64_t attributes);
+    efi_status (EFIAPI *close)(struct efi_file *self);
+    void *delete;
+    efi_status (EFIAPI *read)(struct efi_file *self, uint64_t *size, void *data);
+};
+
+struct efi_file_system {
+    uint64_t revision;
+    efi_status (EFIAPI *open_volume)(struct efi_file_system *self, struct efi_file **folder);
+};
+
+_Static_assert(__builtin_offsetof(struct efi_boot_services,
+                                  handle_protocol) == 152, "layout");
 _Static_assert(__builtin_offsetof(struct efi_boot_services,
                                   exit_boot_services) == 232, "layout");
 _Static_assert(__builtin_offsetof(struct efi_boot_services,

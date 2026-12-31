@@ -440,6 +440,10 @@
 <tr id="close-ui"><td><a href="source/src/common/ui/interface.fs.html#close-ui"><code>close-ui</code></a></td><td><code>--</code></td><td>End it</td></tr>
 <tr id="ui-demo"><td><a href="source/src/common/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a></td><td><code>--</code></td><td>An example</td></tr>
 <tr id="show-clock"><td><a href="source/src/user/clock.fs.html#show-clock"><code>show-clock</code></a></td><td><code>--</code></td><td>Show a clock with hands. It is also in the menu Applications</td></tr>
+<tr id="show-settings"><td><a href="source/src/user/settings.fs.html#show-settings"><code>show-settings</code></a></td><td><code>--</code></td><td>Show the <a href="using.html#settings">settings</a>. They are also in the menu Applications</td></tr>
+<tr id="choose-scale"><td><a href="source/src/kernel/apps/settings.fs.html#choose-scale"><code>choose-scale</code></a></td><td><code>n --</code></td><td>Enlarge everything n times. 0 is what the loader would choose</td></tr>
+<tr id="choose-resolution"><td><a href="source/src/kernel/apps/settings.fs.html#choose-resolution"><code>choose-resolution</code></a></td><td><code>width height --</code></td><td>Use this resolution from the next start on, if it is saved. <code>0 0</code> leaves the choice to the loader</td></tr>
+<tr id="save-settings"><td><a href="source/src/kernel/apps/settings.fs.html#save-settings"><code>save-settings</code></a></td><td><code>--</code></td><td>Write both to <code>settings.txt</code></td></tr>
 <tr id="in-desktop"><td><a href="source/src/common/language/functions.fs.html#in-desktop"><code>in-desktop</code></a></td><td><code>-- address</code></td><td>A variable: whether the desktop is in use</td></tr>
 <tr id="ui-task"><td><a href="source/src/common/language/functions.fs.html#ui-task"><code>ui-task</code></a></td><td><code>-- address</code></td><td>A variable: the task that draws an interface and gets the keys first, or 0</td></tr>
 <tr id="takes-ctrl-c"><td><a href="source/src/common/language/functions.fs.html#takes-ctrl-c"><code>takes-ctrl-c</code></a></td><td><code>-- address</code></td><td>A variable: whether Ctrl-C is a key like others. The desktop sets it in each frame</td></tr>
@@ -493,6 +497,8 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="screen-height"><td><a href="source/src/common/language/functions.fs.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>
 <tr id="screen-stride"><td><a href="source/src/common/language/functions.fs.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row of the framebuffer to the next</td></tr>
 <tr id="screen-scale"><td><a href="source/src/common/language/functions.fs.html#screen-scale"><code>screen-scale</code></a></td><td><code>-- n</code></td><td>How many pixels of the framebuffer are one pixel of the width and the height, in both directions. Usually 1</td></tr>
+<tr id="set-scale"><td><a href="source/src/kernel/ui/scale.fs.html#set-scale"><code>set-scale</code></a></td><td><code>n --</code></td><td>Change that, and with it <code>screen-width</code> and <code>screen-height</code>. At least 640 by 400 pixels have to remain, except for 1</td></tr>
+<tr id="scale-fits?"><td><a href="source/src/kernel/drivers/graphics.fs.html#scale-fits%3F"><code>scale-fits?</code></a></td><td><code>n -- flag</code></td><td>Whether that is possible with n</td></tr>
 </table>
 <h2 id="network-words">Network</h2>
 <p>These work in processes, too, except for those that read a name after them.</p>

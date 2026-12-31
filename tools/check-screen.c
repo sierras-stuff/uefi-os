@@ -1,5 +1,5 @@
 /* Runs src/kernel/boot/screen.c on this computer, with made up monitors, and checks which mode and
- * scale it chooses. QEMU can imitate few of them. */
+ * scale it chooses, also with settings. QEMU can imitate few of them. */
 #include <stdio.h>
 #include <string.h>
 
@@ -16,24 +16,36 @@ static const struct monitor {
     struct size result;
     uint32_t scale;
     bool stuck;                     /* The mode cannot be changed. */
+    const char *settings;           /* settings.txt */
 } monitors[] = {
-    { "a usual one", 531, { { 1920, 1080 }, { 1280, 720 } }, { 1920, 1080 }, 1, false },
-    { "a laptop", 309, { { 1920, 1080 }, { 1280, 720 } }, { 1920, 1080 }, 1, false },
-    { "27 inches, 1440 rows", 597, { { 2560, 1440 }, { 1280, 720 } }, { 2560, 1440 }, 1, false },
+    { "a usual one", 531, { { 1920, 1080 }, { 1280, 720 } }, { 1920, 1080 }, 1, false, NULL },
+    { "a laptop", 309, { { 1920, 1080 }, { 1280, 720 } }, { 1920, 1080 }, 1, false, NULL },
+    { "27 inches, 1440 rows", 597, { { 2560, 1440 }, { 1280, 720 } }, { 2560, 1440 }, 1, false, NULL },
     { "27 inches, 4K", 597, { { 3840, 2160 }, { 2560, 1440 }, { 1920, 1080 }, { 1024, 768 } },
-      { 1920, 1080 }, 1, false },
-    { "4K without other modes", 597, { { 3840, 2160 } }, { 1920, 1080 }, 2, false },
+      { 1920, 1080 }, 1, false, NULL },
+    { "4K without other modes", 597, { { 3840, 2160 } }, { 1920, 1080 }, 2, false, NULL },
     { "4K with modes of other shapes", 597, { { 3840, 2160 }, { 1920, 1200 }, { 1024, 768 } },
-      { 1920, 1080 }, 2, false },
-    { "4K, mode cannot be changed", 597, { { 3840, 2160 }, { 1920, 1080 } }, { 1920, 1080 }, 2, true },
-    { "4K of unknown size", 0, { { 3840, 2160 } }, { 1920, 1080 }, 2, false },
-    { "a television", 1210, { { 3840, 2160 } }, { 1920, 1080 }, 2, false },
-    { "a small laptop", 286, { { 2560, 1600 }, { 1024, 768 } }, { 1280, 800 }, 2, false },
-    { "2560 by 1600 of unknown size", 0, { { 2560, 1600 } }, { 2560, 1600 }, 1, false },
-    { "a tablet", 260, { { 3000, 2000 } }, { 1500, 1000 }, 2, false },
-    { "5K", 597, { { 5120, 2880 } }, { 2560, 1440 }, 2, false },
-    { "8K of unknown size", 0, { { 7680, 4320 } }, { 1920, 1080 }, 4, false },
-    { "an old one", 0, { { 1024, 768 } }, { 1024, 768 }, 1, false },
+      { 1920, 1080 }, 2, false, NULL },
+    { "4K, mode cannot be changed", 597, { { 3840, 2160 }, { 1920, 1080 } }, { 1920, 1080 }, 2, true, NULL },
+    { "4K of unknown size", 0, { { 3840, 2160 } }, { 1920, 1080 }, 2, false, NULL },
+    { "a television", 1210, { { 3840, 2160 } }, { 1920, 1080 }, 2, false, NULL },
+    { "a small laptop", 286, { { 2560, 1600 }, { 1024, 768 } }, { 1280, 800 }, 2, false, NULL },
+    { "2560 by 1600 of unknown size", 0, { { 2560, 1600 } }, { 2560, 1600 }, 1, false, NULL },
+    { "a tablet", 260, { { 3000, 2000 } }, { 1500, 1000 }, 2, false, NULL },
+    { "5K", 597, { { 5120, 2880 } }, { 2560, 1440 }, 2, false, NULL },
+    { "8K of unknown size", 0, { { 7680, 4320 } }, { 1920, 1080 }, 4, false, NULL },
+    { "an old one", 0, { { 1024, 768 } }, { 1024, 768 }, 1, false, NULL },
+    { "4K with a scale", 597, { { 3840, 2160 } }, { 1280, 720 }, 3, false, "scale=3\n" },
+    { "4K with a resolution", 597, { { 3840, 2160 }, { 1920, 1080 }, { 2560, 1440 } }, { 2560, 1440 }, 1, false,
+      "# Comment\r\nresolution = 2560x1440\r\n" },
+    { "4K, all of it", 597, { { 3840, 2160 }, { 1920, 1080 } }, { 3840, 2160 }, 1, false,
+      "resolution=3840x2160\nscale=1" },
+    { "4K, only the resolution", 597, { { 3840, 2160 }, { 1920, 1080 } }, { 1920, 1080 }, 2, false,
+      "resolution=3840x2160" },
+    { "a resolution that is not there", 531, { { 1920, 1080 } }, { 1920, 1080 }, 1, false, "resolution=1000x1000" },
+    { "a scale that is too large", 531, { { 1920, 1080 } }, { 1920, 1080 }, 1, false, "scale=4" },
+    { "damaged settings", 531, { { 1920, 1080 }, { 1280, 720 } }, { 1920, 1080 }, 1, false,
+      "scale=\nscale=999999999999\nresolution=1280x\nresolution=x720\nresolution\n=\nscal" },
 };
 
 static const struct monitor *monitor;
@@ -113,12 +125,25 @@ int main(void)
         struct framebuffer fb = { 0 };
 
         connect(m);
+        if (m->settings)
+            parse_settings(m->settings, strlen(m->settings), &fb.wanted);
         find_framebuffer(&services, &fb);
         if (fb.width != m->result.width || fb.height != m->result.height || fb.scale != m->scale ||
             fb.stride != state.info->width) {
             printf("FAIL: %s: %ux%u with scale %u\n", m->name, fb.width, fb.height, fb.scale);
             failed = 1;
         }
+    }
+    /* The list of resolutions has each once, the largest first, and no small ones. */
+    static const struct monitor mixed = { "", 0, { { 1280, 800 }, { 1920, 1080 }, { 320, 200 }, { 1280, 800 },
+        { 1280, 1024 }, { 2560, 1440 } }, { 0, 0 }, 0, false, NULL };
+    static const struct size sorted[] = { { 2560, 1440 }, { 1920, 1080 }, { 1280, 1024 }, { 1280, 800 } };
+    struct framebuffer fb = { 0 };
+    connect(&mixed);
+    find_framebuffer(&services, &fb);
+    if (fb.resolution_count != 4 || memcmp(fb.resolutions, sorted, sizeof(sorted))) {
+        printf("FAIL: the list of resolutions\n");
+        failed = 1;
     }
     if (!failed)
         printf("PASS: the right size for %d monitors\n", count);

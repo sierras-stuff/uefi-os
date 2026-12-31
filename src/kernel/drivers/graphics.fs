@@ -27,15 +27,18 @@ structure
   cell: next-row                         \ the first that no processor has taken
   cell: rows-done
   cell: area-scale                       \ how many pixels of the screen are one here, in both directions
+  cell: area-drawing                     \ how many processors are in DRAW-STRIPS
   cell: area-step                        \ bytes on the screen for a row of the canvas
 end-structure area-size
 area-size buffer: area
 area area-size erase
-screen              area area-pixels !   screen-stride 4 * area area-row !
-screen-width 4 *    area canvas-row !
-screen-width        area area-width !    screen-height     area area-height !
-screen-height       area next-row !
-screen-scale        area area-scale !    screen-stride screen-scale * 4 * area area-step !
+screen area area-pixels !  screen-stride 4 * area area-row !
+: measure-area ( -- ) \ after a change of the scale, too
+  screen-width 4 *  area canvas-row !
+  screen-width      area area-width !   screen-height area area-height !
+  screen-height     area next-row !
+  screen-scale      area area-scale !   screen-stride screen-scale * 4 * area area-step ! ;
+measure-area
 
 kernel' display @ 20 + c@ constant red-first    \ 1 if red is in the lowest byte instead of blue
 kernel' canvas_in_use constant canvas-in-use    \ C resets this after an error.
@@ -486,19 +489,22 @@ end-code first-only
 \ ---- The canvas
 
 \ The longest text goes from one side to the other.
-screen-width 16 / 64 + constant longest-command
+screen-stride 16 / 64 + constant longest-command
 : canvas? ( -- flag ) canvas-in-use @ 0<> ;
 : make-list ( -- )
   list-bytes 4096 / pages { start }
   start 0= abort" there is no memory for a canvas"
   start area list-start !  start area list-end !
   start list-bytes + longest-command - area list-limit ! ;
-: make-canvas { | bytes start -- }
-  screen-width screen-height * 4 * 4095 + -4096 and to bytes
+: canvas-pages ( width height -- n ) * 4 * 4095 + 4096 / ;
+: use-canvas { start n -- } \ N pages for the canvas, and as many for what is shown
+  start area canvas-pixels !  start n 4096 * + area shown-pixels ! ;
+: make-canvas { | n start -- }
+  screen-width screen-height canvas-pages to n
   area list-start @ 0= if make-list then
-  screen if bytes 2* 4096 / pages to start then
+  screen if n 2* pages to start then
   start 0= abort" there is no screen, or no memory for a canvas"
-  start area canvas-pixels !  start bytes + area shown-pixels ! ;
+  start n use-canvas ;
 : canvas ( flag -- )
   alone
   dup area canvas-pixels @ 0= and if make-canvas then
@@ -636,6 +642,8 @@ end-code
 \ height, there is nothing to do.
 48 constant strip-rows
 code draw-strips ( -- )
+  mov rdx, area
+  lock add qword [rdx + area-drawing], 1
 .strip:
   mov rdx, area
   mov r13d, strip-rows
@@ -656,8 +664,21 @@ code draw-strips ( -- )
   lock add [rdx + rows-done], r14
   jmp .strip
 .done:
+  mov rdx, area
+  lock sub qword [rdx + area-drawing], 1
   ret
 end-code
+\ Before the size of the canvas changes: there are no more rows to take, and nobody is still looking.
+code stop-strips ( -- )
+  mov rdx, area
+  mov eax, $40000000
+  lock xadd [rdx + next-row], eax
+.wait:
+  pause
+  cmp qword [rdx + area-drawing], 0
+  jne .wait
+  ret
+end-code first-only
 code wait-for-rows ( -- ) \ of the other processors
   mov rdx, area
   mov rax, [rdx + area-height]
@@ -673,6 +694,26 @@ end-code
   0 area rows-done !  0 area next-row !  \ in this order, as a late processor may be looking
   ['] draw-strips ask-for-help  draw-strips  wait-for-rows
   area list-start @ area list-end ! ;
+
+\ ---- Another scale. What has been drawn in this frame is lost, so the next one has to follow soon.
+
+framebuffer 28 + l@ constant full-width  framebuffer 32 + l@ constant full-height    \ in pixels of the screen
+640 constant least-width  400 constant least-height      \ see boot.h
+: scale-fits? ( n -- flag )
+  dup 1 = if drop true exit then
+  dup 1 full-width 1+ within 0= if drop false exit then
+  full-width over / least-width < 0=  full-height rot / least-height < 0= and ;
+: change-scale ( n -- )
+  undisturbed { scale | n before old start -- }
+  area canvas-pixels @ to old
+  screen-width screen-height canvas-pages to before
+  full-width scale / full-height scale / canvas-pages to n
+  old if n 2* pages dup 0= abort" there is no memory for a canvas of that size" to start then
+  stop-strips
+  scale to screen-scale  full-width scale / to screen-width  full-height scale / to screen-height
+  measure-area  true area show-all !
+  old if start n use-canvas  area list-start @ area list-end !  old before 2* free-pages then
+  scale set-console-scale ;
 
 \ ---- Pictures. A process can have a list of its own, which it fills without the kernel. That is the
 \ picture of its window. The kernel copies it, checks it, and adds it to the list of the canvas.
@@ -784,5 +825,5 @@ pointer-pixels 4 * buffer: under-pointer         \ what the pointer covers
   false area show-all ! ;
 
 run-directly
-export box draw-text pixel canvas? canvas show
+export box draw-text pixel canvas? canvas show scale-fits?
 export picture-bytes begin-picture clear-picture picture-ends picture-rect valid-picture? add-picture

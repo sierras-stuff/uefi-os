@@ -94,13 +94,13 @@ test: $(BOOT) $(B)/vars.fd doc
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Isrc/kernel -o $(B)/check-screen \
-	    tools/check-screen.c src/kernel/boot/screen.c
+	    tools/check-screen.c src/kernel/boot/screen.c src/kernel/boot/settings.c
 	$(B)/check-screen
 	rm -f $(B)/large-screen.img
 	tools/data_disk.py create $(B)/large-screen.img 32
 	cp $(OVMF_VARS) $(B)/large-screen.fd
 	chmod u+w $(B)/large-screen.fd
-	tools/run-tests.py $(B)/large-screen.log graphics widgets menu -- \
+	tools/run-tests.py $(B)/large-screen.log graphics widgets menu settings -- \
 	    $(QEMU) $(subst vars.fd,large-screen.fd,$(QEMUFLAGS)) $(LARGE_SCREEN) \
 	    -drive format=raw,file=$(B)/large-screen.img
 	tools/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)

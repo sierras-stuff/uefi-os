@@ -113,6 +113,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   for that can only use registers and the rows it has taken.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `graphics.fs`, `console.c`, and tests with `at`.
+- `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
+  them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). The offsets of `struct framebuffer` are also in
+  `functions.fs`, `graphics.fs` and `kernel/apps/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share

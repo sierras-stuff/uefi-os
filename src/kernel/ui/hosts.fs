@@ -23,6 +23,7 @@ structure
   cell: host-wheel
   cell: host-picture                     \ the last one, in memory of PICTURE-BYTES
   cell: host-length
+  cell: host-outdated                    \ whether the size of the screen has changed since it began to draw
   changeable-count cells bytes: host-given       \ what it got, to see what it has changed
   cell: host-key
 end-structure host-size
@@ -65,7 +66,7 @@ max-hosts host-size table: nth-host
   mouse-released host host-released @ or ['] mouse-released >body process send-value
   wheel host host-wheel @ + ['] wheel >body process send-value
   0 host host-pressed !  0 host host-released !  0 host host-wheel !
-  uptime host host-since !  false host host-late !  true host host-started !
+  uptime host host-since !  false host host-outdated !  false host host-late !  true host host-started !
   host host-word @ 1 0 ['] draw-picture-of process start-in-process ;
 
 \ ---- Taking the results. A window that was late must not undo what has happened since. So a value
@@ -86,6 +87,7 @@ max-hosts host-size table: nth-host
 : take-picture { host process | start length -- }
   picture-ends process get-value to length  process get-value to start  start negate +to length
   0 host host-length !
+  host host-outdated @ if exit then
   length 0 picture-bytes 1+ within 0= abort" a window has made no valid picture"
   start host host-picture @ length process copy-from-process
   host host-picture @ length valid-picture? 0= abort" a window has made no valid picture"

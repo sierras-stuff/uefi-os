@@ -15,6 +15,8 @@ create shared-values
   both edge-colour  both field-colour  both button-colour  both hover-colour
   both pressed-colour  both accent-colour  both selection-colour
   both disk-changes
+  both screen-width  both screen-height  both screen-scale
+  area area-width ,  area area-height ,  \ what BOX and DRAW-TEXT cut off
 here shared-values - 8 / constant shared-count
 : shared-value ( n -- address ) cells shared-values + @ ;
 

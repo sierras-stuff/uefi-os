@@ -61,6 +61,7 @@ EFIAPI efi_status efi_main(efi_handle image, struct efi_system_table *st)
 {
     relocate();
     info.memory_map = memory_map;
+    read_settings(image, st->boot_services, &info.fb.wanted);
     find_framebuffer(st->boot_services, &info.fb);
     find_acpi(st);
 

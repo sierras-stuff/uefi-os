@@ -80,7 +80,7 @@ without these parts. On one disk, the OS itself changes <code>load.fs</code> and
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a>, which differ in their controllers and
 in what is connected. Some read and write files on a stick, or in a <a href="data.html#partition">partition</a>, and then this program reads them, too. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. One computer has a PS/2 mouse that moves while its
-<a href="devices.html#ps2">driver</a> starts, and others restart in each of the possible ways. The memory of all
+<a href="devices.html#ps2">driver</a> starts, and others restart in each of the possible ways, or with settings that the loader has to read. The memory of all
 these computers is full of other data at the start, as in a real one. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
 wrongly, so these cases are not tested.</li>
 <li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
@@ -134,6 +134,7 @@ and the window and its menus with a simulated mouse, in the kernel and in its pr
 <tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that others can ask: messages, errors, servers that end or hang, shared memory, and a driver with ports and interrupts</td></tr>
 <tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, those that hang, and what they may draw</td></tr>
 <tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, and the clock application: its angles, its window and its process</td></tr>
+<tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, and the settings application with its file</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files</td></tr>
 <tr><th>The whole system</th><th></th></tr>
 <tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, also lost and damaged ones, processes that use the network, and what its

@@ -2,6 +2,7 @@
 \ its title.
 
 32 constant title-height
+80 constant seen-width                   \ at least so much of a title can be reached
 0 value dragged  0 value drag-x  0 value drag-y
 
 structure                                \ all that a window consists of
@@ -27,8 +28,9 @@ end-structure window-size
     \ The place of the press moves along, or it could soon be on a widget of the window.
     mouse-x to press-x  mouse-y to press-y
   then
-  \ Its title must not be behind the menu bar.
-  window-y dup @ top-edge max swap ! ;
+  \ Its title must not be behind the menu bar, and a part of it has to stay on the screen, which can become smaller.
+  dup window-y dup @  screen-height title-height - min  top-edge max swap !
+  dup window-width @ seen-width - negate  over window-x @ max  screen-width seen-width - min  swap window-x ! ;
 
 \ Draws a window and moves the origin to below its title.
 : window ( title length window -- )

@@ -8,6 +8,9 @@
 /* Text output, sent to both the screen and the first serial port. */
 void console_init(const struct framebuffer *fb);
 
+/* Changes how much everything is enlarged, and clears the screen. */
+void console_set_scale(uint32_t scale);
+
 /* While capturing, output goes to the transcript instead of the screen. The
  * serial port still gets a copy. */
 void console_capture(bool on);

@@ -66,6 +66,12 @@ the picture.</li>
 <p>In the last case, <a href="words.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and only the words that write to the screen
 enlarge what they draw: <code>show</code> with <a href="source/src/kernel/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>, and the console.
 A program that writes to <a href="words.html#screen"><code>screen</code></a> itself reaches the real pixels.</p>
+<p id="scale">The user can decide otherwise in the <a href="using.html#settings">settings</a>. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
+<a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a> reads them from a file with the help of the firmware. The scale can also change while the OS runs, with
+<a href="words.html#set-scale"><code>set-scale</code></a> (<a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a>). <a href="source/src/kernel/drivers/graphics.fs.html#change-scale"><code>change-scale</code></a> waits until no processor is drawing
+(<a href="source/src/kernel/drivers/graphics.fs.html#stop-strips"><code>stop-strips</code></a>), makes a canvas of the new size, and tells the console. What was drawn in this frame is lost, so the next one follows at once.
+Processes get the size with the other <a href="desktop.html#hosts">shared values</a>. A picture that one of them began before the change is left out, because it could go over the edges
+(<a href="source/src/kernel/ui/scale.fs.html#forget-pictures"><code>forget-pictures</code></a>). If the screen gets smaller, <a href="source/src/common/ui/windows.fs.html#drag-window"><code>drag-window</code></a> moves windows so that a part of the title can still be reached.</p>
 <p>Writing to the memory of a screen is slow, as it is in another device. <a href="source/src/kernel/memory/paging.c.html#use_combined_writes"><code>use_combined_writes</code></a> lets the processor collect what is written there and send up to
 64 bytes at once.</p>
 
