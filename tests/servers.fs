@@ -127,7 +127,9 @@ T{ 0 2 ' use-shared in-user -> 8192 7 }T
 \ It is gone when the process that made it has ended and the server has looked for its next message.
 : shared-count ( -- n ) 0 max-shared 0 do i nth-shared shared-address @ if 1+ then loop ;
 : only-share 2 adder share-pages drop ;
-T{ 0 0 ' only-share in-user shared-count -> 1 }T
+\ ALONE keeps out the task that lets servers go on, as this server would look too early.
+: count-after-end ( -- n ) alone 0 0 ['] only-share in-user shared-count ;
+T{ count-after-end -> 1 }T
 T{ here 0 here adder ask-server 2drop drop  here 0 here adder ask-server 2drop drop  shared-count -> 0 }T
 here unshare-memory
 \ expect: error: that memory is not shared

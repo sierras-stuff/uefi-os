@@ -264,6 +264,13 @@ s close-udp
 T{ pages-free 0 open-udp close-udp pages-free = -> true }T
 0 s receive-udp
 \ expect: error: that socket is not open
+\ The server skips a request of a process that has ended. It would only find that the connection is closed, and
+\ report that as an error. ALONE makes sure that the process ends first.
+create late-request 12345 , 0 ,          \ a connection, and how much has been read
+: ask-and-end ( -- ) late-request 16 net-receive-tcp network-server tell-server ;
+: asked-too-late ( -- ) alone 0 0 ['] ask-and-end in-user ;
+T{ asked-too-late 100 ms gateway echo nip -> true }T
+
 \ After an error in the server, it starts again, with a new address. What was open is lost.
 0 open-udp to s
 network-server stop-server

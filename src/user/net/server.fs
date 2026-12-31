@@ -67,6 +67,7 @@ create request-words                     \ in the order of requests.fs
   cells request-words + @ execute ;
 : network-reply ( text length code -- text length n )
   -rot begin-request  message-sender to asker
+  asker 0< if drop 0 no-text exit then   \ It has ended, for example with Ctrl-C, so nobody waits for this.
   ['] do-request catch
   dup later-error = if 2drop later-code no-text exit then  throw ;
 

@@ -147,7 +147,8 @@ answer of a name server, the server does the work that is possible now, for exam
 does not have to keep track of who is waiting. If a request is no longer repeated, the server discards the question to the name
 server. Inside the server, <a href="source/src/user/net/frames.fs.html#later"><code>later</code></a> throws an error that <a href="source/src/user/net/server.fs.html#network-reply"><code>network-reply</code></a> converts to this answer.</p>
 <p>Sockets and connections are identified by numbers, called handles, which are never used again. A process cannot use the sockets
-and connections of another process, and its own are closed when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>).</p>
+and connections of another process, and its own are closed when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>). A request that is
+still waiting when its process ends is skipped.</p>
 <p>If the server fails, all waiting programs get the error <q>the server has ended</q>, and the next request starts it again. The
 server then requests a new address. All sockets and connections are lost, and an address that was set with <a href="words.html#use-address"><code>use-address</code></a> has to be
 set again.</p>
