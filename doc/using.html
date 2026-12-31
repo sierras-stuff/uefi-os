@@ -76,7 +76,7 @@ text prompt on the serial port, which is the terminal that started QEMU. It alwa
 the kernel crashes, a report fills the screen.</p>
 
 <h2 id="real">Starting on a real computer</h2>
-<p>The OS starts from a USB stick on 64-bit PCs with UEFI. They need a USB 3 controller, which nearly all have had since about 2012. The OS has been tested only in
+<p>The OS starts from a USB stick on 64-bit PCs with UEFI. They need a USB 3 controller, which nearly all have had since about 2012. Nearly all tests run in
 QEMU, so a computer may have something that it does not expect.</p>
 <ol>
 <li><code>make stick</code> creates <code>build/stick.img</code>, which has the OS and a <a href="data.html#partition">partition for files</a> with 1 GiB.
@@ -93,6 +93,8 @@ sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=f
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files, and the same program can <a href="data.html#partition">extract</a> them.</p>
 <p>The OS writes to no other disks unless <a href="words.html#allow-writing"><code>allow-writing</code></a> allows it. The network works only with the card of QEMU. If the OS
 cannot start, the reason is on the screen. <a href="words.html#usb"><code>usb</code></a> shows which devices were found.</p>
+<p>If the pointer does not move, this starts the <a href="devices.html#ps2">driver</a> for PS/2 again, which most laptops use for the keyboard, the touchpad and the nub:</p>
+<pre>ps2-driver stop-server  ps2-driver watch-server</pre>
 
 <h2>Saving a program</h2>
 <p>The OS remembers each line that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a

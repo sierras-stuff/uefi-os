@@ -99,6 +99,10 @@ characters that are not ASCII.</p>
 <p><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a> puts together messages of three bytes, or four if there is a wheel (<a href="source/src/user/drivers/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
 <a href="source/src/user/drivers/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence after which a mouse
 reports that it has one.</p>
+<p>When the driver starts, the mouse may already be sending: the firmware can have used it, and it may be moved at that moment. The nub of a laptop is such a mouse, too.
+So the driver first tells it to stop (<a href="source/src/user/drivers/ps2.fs.html#prepare-mouse"><code>prepare-mouse</code></a>), and skips all bytes that are not the answer to a command
+(<a href="source/src/user/drivers/ps2.fs.html#acknowledged%3F"><code>acknowledged?</code></a>). A mouse that does not answer is reset. Whatever happened before, the last command tells it to report.
+Keys that are pressed meanwhile wait in the keyboard.</p>
 <p>The other part is in the kernel, because a server gets no time while a word runs that lets nothing else in, such as an endless loop in machine code.
 Ctrl-C has to stop that, too. So <a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> fetches the bytes during the interrupt (<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>),
 looks only for Ctrl-C, and keeps the others until the server asks for them. There is room for 512. Keys that are pressed during such a loop

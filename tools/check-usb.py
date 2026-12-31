@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Starts the OS on computers with USB, and checks that it finds what is connected.
+"""Starts the OS on computers with USB, and checks that it finds what is connected. One has an older mouse instead.
 Usage: check-usb.py FOLDER VARIABLES [NAMES] -- QEMU FLAGS...
 
 FOLDER is the one with the finished system, build. What this creates goes to FOLDER/usb-tests. The
@@ -68,6 +68,12 @@ PLUGGING = [("plug", {"driver": "usb-kbd", "id": "one"}), ("pause", 1.5), *WRITI
             ("plug", {"driver": "usb-kbd", "id": "two"}), ("pause", 1.5), ("type", "\n"), ("await", "yyy"), ("await", " is not defined"),
             ("type", "7 8 * .\n"), ("await", "56  ok"), ("type", "usb\n"), ("await", "keyboard")]
 
+# An older mouse that moves while its driver starts: its messages come between the answers that the driver waits for.
+RESTART = [("type", "300 ms ps2-driver stop-server ps2-driver watch-server\n"), ("wiggle", 1.2),
+           ("type", "mouse 2drop constant before\n"), ("move", 30, 0), ("pause", 0.2),
+           ("type", "mouse 2drop before - .\n"), ("await", "30  ok")]
+BUSY_MOUSE = [*WRITING, *(RESTART * 6)]
+
 # The place of a stick goes to another one. That must not get what was meant for the first.
 REMOVED = [("type", "console\n"), ("await", "Type gui"), ("unplug", "stick"), ("pause", 0.6),
            ("plug", {"driver": "usb-storage", "id": "other", "drive": "other"}), ("pause", 1.5),
@@ -114,6 +120,7 @@ CASES = {
     "no-messages": (["-device", "qemu-xhci,msi=off,msix=off", *START, *KEYBOARD, *MOUSE], INPUT, ["disks: 1", READY]),
     "hub-input": ([*XHCI, *SATA, "-device", "usb-hub,port=1", "-device", "usb-kbd,port=1.1", "-device", "usb-mouse,port=1.2"],
                   INPUT, [READY]),
+    "busy-mouse": (SATA, BUSY_MOUSE, [READY]),
     "plugging": ([*XHCI, *START], PLUGGING, ["disks: 1", READY]),
     "removed": ([*XHCI, *SATA, *usb("data", "id=stick"), *KEYBOARD], REMOVED, ["disks: 2", READY]),
     "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "$55 8 stick read-description . 0  ok", "usb-memory c@ . -1 18  ok",
@@ -165,7 +172,7 @@ def flags_for(name, here, build, command):
     at = next(i for i, f in enumerate(flags) if f.split(",snapshot")[0] == boot)
     flags[at] = boot + ",snapshot=on,if=none,id=start"
     devices, steps, _ = CASES[name]
-    if not isinstance(steps, str):
+    if not isinstance(steps, str) and steps is not BUSY_MOUSE:
         flags = [NO_OLD_CONTROLLER if f == "q35" else f for f in flags]
     if any("drive=data" in d for d in devices):
         create(here / "data.img", 32)
@@ -232,6 +239,14 @@ class Remote:
         elif kind == "move":
             for axis, value in zip("xy", what):
                 self.event("rel", axis=axis, value=value)
+        elif kind == "wiggle":
+            end = time.time() + what[0]
+            while time.time() < end:
+                for step in (1, -1) * 10:
+                    self.event("rel", axis="x", value=step)
+                    time.sleep(.001)
+                self.key("shift", True)
+                self.key("shift", False)
         elif kind == "button":
             self.event("btn", down=what[1], button=what[0])
         elif kind == "plug":
@@ -277,12 +292,14 @@ def run(name, build, variables, command):
             stdin=subprocess.PIPE, stdout=log, stderr=errors)
         try:
             by_hand = not isinstance(steps, str)
-            line = wait(process, path, wanted, None if by_hand else steps)
+            remote = connect(f"{short}/qmp") if by_hand else None
+            meanwhile = (lambda: remote.do("wiggle", .1)) if steps is BUSY_MOUSE else (lambda: time.sleep(.1))
+            line = wait(process, path, wanted, None if by_hand else steps, meanwhile)
             if line or not by_hand:
                 if line:
                     return failure(name, line, path)
                 return wrong_files(here / "both.img") if (here / "both.img").exists() else None
-            remote, at = Remote(f"{short}/qmp"), len(read(path))
+            at = len(read(path))
             time.sleep(.5)
             for kind, *what in steps:
                 if kind != "await":
@@ -300,7 +317,16 @@ def run(name, build, variables, command):
             process.wait()
 
 
-def wait(process, path, wanted, text):
+def connect(path):
+    for _ in range(100):
+        try:
+            return Remote(path)
+        except OSError:                 # QEMU has not created it yet.
+            time.sleep(.05)
+    return Remote(path)
+
+
+def wait(process, path, wanted, text, meanwhile):
     """Waits for the lines, and types the text when the OS is ready. Returns the line that did not come, or None."""
     end, typed = time.time() + PATIENCE, False
     while True:
@@ -315,7 +341,7 @@ def wait(process, path, wanted, text):
             time.sleep(.2)              # Keys that come before the system reads them are lost.
             process.stdin.write(b"console\n" + text.encode())
             process.stdin.flush()
-        time.sleep(.1)
+        meanwhile()
 
 
 def main():
