@@ -106,12 +106,15 @@ test: $(BOOT) $(B)/vars.fd doc
 	tools/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)
 	$(MAKE) --no-print-directory learn
 
+# QEMU itself answers in this network, and "restrict" keeps everything away from the real one.
+LEARN_NETWORK = -nic user,model=virtio-net-pci,restrict=on
+
 # Types the examples of learn/ into the OS. LESSONS="numbers memory" checks only these pages.
 learn: $(BOOT) $(B)/vars.fd doc
 	rm -f $(B)/learn-data.img
 	tools/data_disk.py create $(B)/learn-data.img 32
 	tools/check-lessons.py $(B)/learn.log $(LESSONS) -- $(QEMU) $(QEMUFLAGS) \
-	    -drive format=raw,file=$(B)/learn-data.img
+	    -drive format=raw,file=$(B)/learn-data.img $(LEARN_NETWORK)
 
 # Checks the pages in doc/ and learn/ against the source, which they link to, and makes
 # doc/source/ from it.

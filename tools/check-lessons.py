@@ -29,6 +29,8 @@ run_tests = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_tests)
 
 BEFORE_KEY = 0.5        # seconds until a key is pressed, so that what it interrupts has begun
+NEEDS_DESKTOP = {"windows"}            # The others use the text prompt.
+READS_KEYS = {"letter"}               # The next line has to wait until the one before is done.
 NEEDS_PROCESSORS = {"processors": 3}   # Its examples give work to number 1 and 2.
 
 
@@ -83,13 +85,16 @@ def pattern(kind, parts):
     return text.replace(re.escape("\0"), r"(?:.|\n)*?").replace(re.escape("\1"), r"[^\n]+?")
 
 
-def type_example(machine, kind, parts):
+def type_example(machine, parts, patient):
     for part, content in parts:
         if part == "key":
             time.sleep(BEFORE_KEY)
             machine.type(run_tests.KEYS.get(content.lower(), content))
         elif part == "typed":
-            machine.type(content.strip("\n") + "\n")
+            for text in content.strip("\n").split("\n"):
+                machine.type(text + "\n")
+                if patient:
+                    machine.wait_for(r"(?:.* )?(?:ok|compiled)")
 
 
 def processors(machine):
@@ -103,19 +108,24 @@ def processors(machine):
 def check_lesson(machine, name):
     """Returns what is wrong, and how many examples there are."""
     examples = Examples((LEARN / f"{name}.html").read_text()).found
+    if name in NEEDS_DESKTOP:
+        machine.type("gui\n")
     machine.type(f"default-words decimal new wordlist lesson-{name}\n")
     outputs = []
     for number, (_, kind, parts) in enumerate(examples):
         machine.type(f"( example {number} )\n")
         machine.wait_for(rf"\( example {number} \) +ok")
         start = machine.position
-        type_example(machine, kind, parts)
+        type_example(machine, parts, name in READS_KEYS)
         machine.type("( done )\n")
         machine.wait_for(r"(?:.* )?\( done \) +ok")
         output = machine.output[start:machine.position]
         outputs.append(tidy(output[:output.rindex("( done )")]))
         if kind == "code" and not re.fullmatch(pattern(kind, parts), outputs[-1]):
             break                       # Whatever follows needs it.
+    if name in NEEDS_DESKTOP:
+        machine.type("console\n")
+        machine.wait_for("Type gui to return to the desktop\\.")
     problems = []
     for (line, kind, parts), output in zip(examples, outputs):
         output = re.sub(r"\n\s*\n", "\n", output)

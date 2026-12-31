@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The way of a letter - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+<ul>
+<li><a href="files.html">22. Files</a></li>
+<li><a href="network.html">23. The network</a></li>
+<li><a href="graphics.html">24. Graphics</a></li>
+<li><a href="windows.html">25. Windows</a></li>
+<li><a href="letter.html">26. The way of a letter</a></li>
+</ul>
+</nav>
+<main>
+<h1>The way of a letter</h1>
+<p class="lead">A key is pressed, and a letter appears. Nearly every part of the OS takes part in this. The last lesson follows the letter, and meets all the earlier ones again.</p>
+
+<h2>Pressing a key without a keyboard</h2>
+<p>The controller of the keyboard has a command that is good for experiments. After the byte <code>$d2</code> at port <code>$64</code>, it treats the next byte as if a key had sent it. <code>$25</code> is the key K going down, and <code>$a5</code> the same key going up. This works in QEMU. Many
+laptops ignore it.</p>
+<pre class="code">
+: wait-controller ( -- ) begin $64 port-c@ 2 and 0= until ;
+: from-keyboard ( code -- )
+  wait-controller $d2 $64 port-c!  wait-controller $60 port-c! ;
+: press-k ( -- ) $25 from-keyboard  20 ms  $a5 from-keyboard ;
+</pre>
+<pre class="session">
+<kbd>press-k key emit</kbd> k ok
+</pre>
+<p><a href="../doc/words.html#key"><code>key</code></a> waits for a character, and it got one. The controller has interrupted the processor, the driver has fetched the code, and a table has made a letter of it.</p>
+
+<h2>From the key to the program</h2>
+<table>
+<tr><th></th><th>What happens</th><th>Lesson</th></tr>
+<tr><td>1</td><td>The keyboard sends a code, and the controller raises an interrupt</td><td><a href="devices.html">Devices</a></td></tr>
+<tr><td>2</td><td>The processor stops what it does, even a process, and runs a handler of the kernel. <a href="../doc/source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a> puts the code in a queue</td>
+<td><a href="interrupts.html">Interrupts</a></td></tr>
+<tr><td>3</td><td>The driver waits for the interrupt in a process. It gets a turn, and fetches the code with a system call</td><td><a href="servers.html">Servers</a></td></tr>
+<tr><td>4</td><td><a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> looks up the letter, and remembers whether Shift is down</td><td><a href="driver.html">A driver</a></td></tr>
+<tr><td>5</td><td><a href="../doc/words.html#type-key"><code>type-key</code></a> gives the letter back to the kernel, in a second queue</td><td><a href="user-mode.html">User mode</a></td></tr>
+<tr><td>6</td><td>The task of the desktop finds it there, and begins a new picture</td><td><a href="tasks.html">Taking turns</a></td></tr>
+</table>
+<p>The time for this can be measured. <a href="../doc/words.html#run-ui"><code>run-ui</code></a> runs a program that has the whole screen, and <a href="../doc/words.html#ui-key"><code>ui-key</code></a> is the letter that has come since the last picture. A second task presses the key a moment later and notes the time:</p>
+<pre class="code">
+variable pressed-at   variable seen-at   variable shown-at
+: finger ( -- ) 100 ms  cycles pressed-at !  $25 from-keyboard ;
+: watcher ( -- )
+  seen-at @ if cycles shown-at ! close-ui exit then
+  ui-key [char] k = if cycles seen-at ! then
+  s" k" $ffffff 100 100 draw-text ;
+: follow-key ( -- )
+  0 seen-at !  ['] finger start-task drop  ['] watcher run-ui  $a5 from-keyboard ;
+: cycles-per-ms ( -- n ) cycles 50 ms cycles swap - 50 / ;
+: .time ( cycles -- ) 1000 * cycles-per-ms / . ." microseconds" ;
+</pre>
+<pre class="session">
+<kbd>follow-key</kbd>  ok
+<kbd>seen-at @ pressed-at @ - .time</kbd> <var>1200</var> microseconds ok
+</pre>
+<p>Most of this is waiting. The driver gets its turn at the next tick of the timer at the latest, and the desktop looks for keys once in a millisecond. The work itself takes a small part of it.</p>
+
+<h2>Into the text</h2>
+<p>The desktop now draws all windows, and the one that is in front gets the letter. If it is the editor, there is one more border to cross, since each text has a process:</p>
+<table>
+<tr><th></th><th>What happens</th><th>Lesson</th></tr>
+<tr><td>7</td><td><a href="../doc/source/src/kernel/ui/process.fs.html#share-values"><code>share-values</code></a> copies the letter and the place of the mouse to the process</td><td><a href="processes.html">Processes</a></td></tr>
+<tr><td>8</td><td>A free processor runs the word that draws the editor</td><td><a href="processors.html">Several processors</a></td></tr>
+<tr><td>9</td><td><a href="../doc/source/src/user/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> puts the letter into the text, and notes the change for undoing it</td><td><a href="memory.html">Memory</a></td></tr>
+</table>
+<p>The text is a row of characters in memory. To insert one, all that come after it have to move by one byte. That sounds slow for a long text:</p>
+<pre class="code">
+create text 100 allot
+variable text-length
+: insert { char place -- }
+  text place +  dup 1+  text-length @ place -  move
+  char text place + c!  1 text-length +! ;
+256 pages constant book
+: insert-in-book ( -- ) cycles  book book 1+ 1000000 move  cycles swap - .time ;
+</pre>
+<pre class="session">
+<kbd>s" way of a leter" dup text-length ! text swap move</kbd>  ok
+<kbd>char t 11 insert text text-length @ type</kbd> way of a letter ok
+<kbd>insert-in-book</kbd> <var>400</var> microseconds ok
+</pre>
+<p>A million characters are a thick book, and nobody notices so short a time. Simple ways are often good enough, and a measurement tells whether they are.</p>
+
+<h2>Onto the screen</h2>
+<table>
+<tr><th></th><th>What happens</th><th>Lesson</th></tr>
+<tr><td>10</td><td>The editor goes through the visible lines, and <a href="../doc/words.html#draw-text"><code>draw-text</code></a> adds each to a list of the process</td><td><a href="graphics.html">Graphics</a></td></tr>
+<tr><td>11</td><td>The kernel copies the list, and <a href="../doc/source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks it, as it trusts no process</td><td><a href="user-mode.html">User mode</a></td></tr>
+<tr><td>12</td><td>All processors draw strips of the picture in memory, from the back to the front</td><td><a href="windows.html">Windows</a></td></tr>
+<tr><td>13</td><td>Each compares its strip with what is on the screen, and writes the pixels that are different</td><td><a href="speed.html">Speed</a></td></tr>
+<tr><td>14</td><td>The graphics card sends its memory to the monitor, 60 times per second or more</td><td><a href="devices.html">Devices</a></td></tr>
+</table>
+<p><code>watcher</code> has also noted when the picture with its letter was complete, which was at the beginning of the next one:</p>
+<pre class="session">
+<kbd>shown-at @ seen-at @ - .time</kbd> <var>598</var> microseconds ok
+</pre>
+<p>After that, the monitor takes longest. At 60 pictures per second, it needs up to 17 milliseconds until it shows the new pixels, and some have a delay of their own. A person needs about 200 milliseconds to react to something. For a computer, that is an eternity.</p>
+
+<h2>The other direction</h2>
+<p>A program can use the same way. This one types a line, and the interpreter reads it as soon as <code>typist</code> is done:</p>
+<pre class="session">
+<kbd>: typist s" 6 7 * ." bounds do i c@ type-key loop 10 type-key ;</kbd>  ok
+<kbd>typist</kbd>  ok
+6 7 * . 42  ok
+</pre>
+<p>The interpreter cannot tell the difference. Whoever may call <code>type-key</code> can enter commands, and commands may do everything. So the kernel only allows it to processes that have the line <code>uses-input</code>, which are the drivers. Following a letter also means asking at each step who could
+have changed it.</p>
+
+<h2>What comes next</h2>
+<p>The way of the letter has 14 steps, and each is a few lines of code that can be read. All the rest of an operating system is made in the same manner: small parts, each of which does one thing and passes the result on. These are some ways to continue:</p>
+<ol>
+<li>Read a part of the OS from beginning to end. The <a href="../doc/source.html">list of source files</a> says what each does. <a href="../doc/source/src/user/clock.fs.html"><code>clock.fs</code></a> is a short program with a window.</li>
+<li>Change something. The files in <code>src/</code> are loaded at each start, so after a change to a <code>.fs</code> file, <code>make run</code> shows the result. If it goes wrong, the message names the file and the line.</li>
+<li>Write a program for the desktop, and register it with <a href="../doc/words.html#process-app"><code>process-app</code></a>, so that it appears in the menu.</li>
+<li>Choose something from the <a href="../doc/roadmap.html">roadmap</a>, which lists what the OS cannot do yet.</li>
+</ol>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>At which of the 14 steps does the letter cross the border between user mode and the kernel, and in which direction?
+<details><summary>Answer</summary>
+<p>At step 3, it goes from the kernel to the driver, and at step 5 back. At step 7, it goes to the editor. At step 11, it comes back as part of a picture. If a process ran when the key was pressed, step 2 is a crossing as well, but without the letter.</p></details></li>
+<li>What would still work if the editor hung in an endless loop, and what if the driver of the keyboard did?
+<details><summary>Answer</summary>
+<p>If the editor hangs, only its window stands still. The desktop shows its last picture and says that it does not respond. If the driver hangs, no letter arrives any more. Ctrl-C still works, as the kernel looks for it in the interrupt, before the driver gets the code.</p></details></li>
+<li>Use <code>from-keyboard</code> to type a capital K. The left Shift key has the code <code>$2a</code>.
+<details><summary>Answer</summary>
+<pre class="code">
+: press-capital ( -- )
+  $2a from-keyboard 20 ms  press-k 20 ms  $aa from-keyboard ;
+</pre>
+<pre class="session">
+<kbd>press-capital key emit</kbd> K ok
+</pre>
+<p>The driver remembers Shift until the code <code>$aa</code> says that the key has been released.</p></details></li>
+</ol>
+
+<p class="next">This is the last lesson. <a href="index.html">Back to the course</a></p>
+</main>
+</body>
+</html>

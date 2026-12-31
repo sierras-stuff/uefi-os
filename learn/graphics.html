@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphics - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+<ul>
+<li><a href="files.html">22. Files</a></li>
+<li><a href="network.html">23. The network</a></li>
+<li><a href="graphics.html">24. Graphics</a></li>
+<li><a href="windows.html">25. Windows</a></li>
+<li><a href="letter.html">26. The way of a letter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Graphics</h1>
+<p class="lead">Every letter, window and picture on the screen consists of numbers for pixels. This lesson draws lines and letters in a small picture of its own, and then
+on the real screen.</p>
+
+<h2>A picture in memory</h2>
+<p>The lesson about <a href="devices.html">devices</a> has written to the memory of the screen. The same works in any memory. This picture has 32 by 10 pixels with a character for each, so that it can be printed as text:</p>
+<pre class="code">
+32 constant wide
+10 constant high
+create picture wide high * allot
+: clear ( -- ) picture wide high * [char] . fill ;
+: print ( -- ) high 0 do cr picture i wide * + wide type loop ;
+: inside? ( x y -- flag ) 0 high within  swap 0 wide within and ;
+: plot ( char x y -- )
+  2dup inside? 0= if 2drop drop exit then
+  wide * + picture + c! ;
+</pre>
+<p><code>plot</code> calculates the place: <code>y</code> full rows, and then <code>x</code> more. It leaves out what is not in the picture. Without this check, a pixel to the right of the edge would appear at the left, one row further down, and one below the picture would destroy other
+data.</p>
+<p>A rectangle is two loops, one inside of the other:</p>
+<pre class="code">
+: fill-box { char x y width height -- }
+  height 0 ?do  width 0 ?do  char  x i +  y j +  plot  loop loop ;
+</pre>
+<pre class="session">
+<kbd>clear char # 2 1 12 5 fill-box char o 8 3 14 5 fill-box char * 28 7 20 20 fill-box print</kbd>
+................................
+..############..................
+..############..................
+..######oooooooooooooo..........
+..######oooooooooooooo..........
+..######oooooooooooooo..........
+........oooooooooooooo..........
+........oooooooooooooo......****
+............................****
+............................**** ok
+</pre>
+<p>The second box covers a part of the first, only because it was drawn later. Windows on a desktop cover each other for the same reason. The third box goes over the edges, and <code>plot</code> has cut it off.</p>
+
+<h2>Lines</h2>
+<p>A slanted line has to jump from one row to the next now and then. For a flat line, <code>y</code> grows by a part of a pixel in each step. It is enough to add up these parts, and to go to the next row when they make a whole. No fractions are
+needed:</p>
+<pre class="code">
+: flat-line { char x1 y1 x2 y2 | y rest -- } \ to the right and down, less than 45 degrees
+  y1 to y
+  x2 1+ x1 do
+    char i y plot
+    y2 y1 - +to rest
+    rest 2* x2 x1 - &gt; if 1 +to y  x2 x1 - negate +to rest then
+  loop ;
+</pre>
+<pre class="session">
+<kbd>clear char # 1 1 30 8 flat-line print</kbd>
+................................
+.###............................
+....####........................
+........####....................
+............####................
+................####............
+....................####........
+........................####....
+............................###.
+................................ ok
+</pre>
+<p><code>rest</code> counts in units of one part, and is compared with half a pixel, so the line goes through the nearest pixel each time. This is the algorithm of Bresenham from 1962, made for a machine that moved a pen.</p>
+
+<h2>Letters</h2>
+<p>The letters are small pictures as well. The font of the OS has eight bytes for each character, one for each row, and begins with the blank, which has the number 32. The lowest bit is at the left here. <a href="../doc/words.html#kernel%27"><code>kernel'</code></a> finds the
+font, which is a part of the kernel:</p>
+<pre class="code">
+kernel' font_glyphs constant font
+: glyph ( char -- address ) 32 - 8 * font + ;
+: draw-char { char x y -- }
+  8 0 do  8 0 do
+    char glyph j + c@  i rshift 1 and if [char] # x i + y j + plot then
+  loop loop ;
+: draw-word { text length x y -- }
+  length 0 do text i + c@  x i 8 * +  y draw-char loop ;
+</pre>
+<pre class="session">
+<kbd>clear s" Pixe" 0 1 draw-word print</kbd>
+<var>...</var> ok
+</pre>
+<p>On the screen, each of these points is a square of 2 by 2 pixels, or larger if the screen has very many. Fonts with smooth letters describe their outlines as curves, and calculate how much of each pixel is inside.</p>
+
+<h2>Colours</h2>
+<p>A real pixel is a number with 8 bits each for red, green and blue. Something half transparent is a mixture of two colours, calculated for each of the three:</p>
+<pre class="code">
+: h. ( n -- ) hex u. decimal ;
+: part ( colour shift -- n ) rshift 255 and ;
+: mix-part { a b percent shift -- n }
+  a shift part percent *  b shift part 100 percent - *  + 100 /  shift lshift ;
+: mix { a b percent -- colour }
+  a b percent 16 mix-part  a b percent 8 mix-part or  a b percent 0 mix-part or ;
+</pre>
+<pre class="session">
+<kbd>$ff0000 $0000ff 50 mix h.</kbd> 7f007f  ok
+<kbd>$ffffff $000000 25 mix h.</kbd> 3f3f3f  ok
+</pre>
+
+<h2>On the screen</h2>
+<p>The OS has these words for the real screen. <a href="../doc/words.html#pixel"><code>pixel</code></a> sets one, <a href="../doc/words.html#line"><code>line</code></a> draws a line, <a href="../doc/words.html#box"><code>box</code></a> fills a rectangle, and <a href="../doc/words.html#draw-text"><code>draw-text</code></a> writes a text. The colour comes first, and then the place. The desktop draws everything again for each picture, so what is drawn over it by
+hand is gone at once. A window is drawn again, too. This makes one, and the <a href="windows.html">next lesson</a> explains how. <a href="../doc/words.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words.html#origin-y"><code>origin-y</code></a> are its corner:</p>
+<pre class="code">
+: sky ( -- ) \ from blue at the top to orange at the bottom
+  100 0 do
+    $ff8040 $203060 i mix  origin-x  origin-y i 2* +  300 2 box
+  loop ;
+: root ( n -- root ) 0 begin 2dup dup * &gt; while 1+ repeat nip ;
+: sun { x y radius | half -- }
+  radius 1+ radius negate do
+    radius dup * i dup * - root to half
+    $ffe060  origin-x x + half -  origin-y y + i +  half 2* 1+  1 box
+  loop ;
+960 565 300 200 window: evening-place
+: evening ( -- )
+  s" Evening" evening-place window
+  sky  150 130 30 sun
+  s" Good evening" $ffffff  origin-x 54 +  origin-y 20 +  draw-text ;
+</pre>
+<pre class="session">
+<kbd>' evening open-window</kbd>  ok
+</pre>
+<p><img src="../doc/images/evening.png" width="340" height="250" alt="A window with a sky that goes from blue to orange, a yellow sun and the words Good evening"></p>
+<p>The sun is a circle made of rows. By the theorem of Pythagoras, the half width of a row is the root of the squared radius minus the squared distance from the middle.</p>
+<p>There is a lot to do for a full screen:</p>
+<pre class="session">
+<kbd>screen-width screen-height * . screen-width screen-height * 4 * 60 * 1000000 / .</kbd> <var>1024000 245</var>  ok
+</pre>
+<p>These are the pixels, and how many million bytes would have to be written for 60 pictures per second. So the OS draws with machine code, divides the work between the <a href="processors.html">processors</a>, and only writes to the screen what has
+changed. Graphics cards have thousands of simple processors for exactly this, and can fill all pixels at once.</p>
+
+<h2>Flicker</h2>
+<p>If a picture is drawn piece by piece on the screen, the monitor also shows the moments in between: the background without the window, the window without its text. That flickers. So the desktop draws in ordinary memory, the
+canvas, and copies the finished picture to the screen. <a href="../doc/words.html#canvas"><code>canvas</code></a> switches between the two, and <a href="../doc/words.html#show"><code>show</code></a> copies. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> is the part that draws a strip of the picture and compares it with what is
+shown already.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Draw a filled circle in the small picture. A point is inside if the squares of its distances in both directions add up to less than the square of the radius.
+<details><summary>Answer</summary>
+<pre class="code">
+: disc { char x y radius -- }
+  high 0 do  wide 0 do
+    i x - dup *  j y - 2* dup *  +  radius dup * &lt; if char i j plot then
+  loop loop ;
+</pre>
+<pre class="session">
+<kbd>clear char # 15 5 10 disc print</kbd>
+<var>...</var> ok
+</pre>
+<p>The distance downwards counts twice, because characters are about twice as high as wide.</p></details></li>
+<li>Show the small picture upside down.
+<details><summary>Answer</summary>
+<pre class="code">
+: print-turned ( -- )
+  high 0 do cr picture high 1- i - wide * + wide type loop ;
+</pre>
+<pre class="session">
+<kbd>clear char # 0 0 4 2 fill-box print-turned</kbd>
+................................
+................................
+................................
+................................
+................................
+................................
+................................
+................................
+####............................
+####............................ ok
+</pre></details></li>
+<li>Let the first box of the example shine through the second one, by letting <code>plot</code> look at what is there already.
+<details><summary>Answer</summary>
+<pre class="code">
+: plot-through { char x y -- }
+  x y inside? 0= if exit then
+  picture y wide * + x +  dup c@ [char] . = if char else [char] % then swap c! ;
+: glass-box { char x y width height -- }
+  height 0 ?do  width 0 ?do  char  x i +  y j +  plot-through  loop loop ;
+</pre>
+<pre class="session">
+<kbd>clear char # 2 1 12 5 fill-box char o 8 3 14 5 glass-box print</kbd>
+................................
+..############..................
+..############..................
+..######%%%%%%oooooooo..........
+..######%%%%%%oooooooo..........
+..######%%%%%%oooooooo..........
+........oooooooooooooo..........
+........oooooooooooooo..........
+................................
+................................ ok
+</pre></details></li>
+</ol>
+
+<p class="next">Next: <a href="windows.html">Windows</a></p>
+</main>
+</body>
+</html>

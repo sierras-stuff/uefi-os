@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The network - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+<ul>
+<li><a href="files.html">22. Files</a></li>
+<li><a href="network.html">23. The network</a></li>
+<li><a href="graphics.html">24. Graphics</a></li>
+<li><a href="windows.html">25. Windows</a></li>
+<li><a href="letter.html">26. The way of a letter</a></li>
+</ul>
+</nav>
+<main>
+<h1>The network</h1>
+<p class="lead">A network carries small packets from one computer to another, and may lose any of them. This lesson sends some, and builds a reliable connection out of an unreliable
+one.</p>
+
+<h2>Addresses</h2>
+<p>With <code>make run</code>, QEMU gives the OS a network card and plays the part of a small network around it. <a href="../doc/words.html#network"><code>network</code></a> shows what the OS has learned about it:</p>
+<pre class="session">
+<kbd>network</kbd>
+<var>...</var>
+network card <var>52:54:00:12:34:56</var>
+ ok
+</pre>
+<p>There are two kinds of addresses. The one of the card, with six bytes, was given to it by its maker and only matters within one local network. The other one, such as <code>10.0.2.15</code>, says where the computer is in the Internet. It is written as four
+numbers, but it is one number of 32 bits:</p>
+<pre class="session">
+<kbd>: h. hex u. decimal ;</kbd>  ok
+<kbd>s" 10.0.2.15" find-address h.</kbd> a00020f  ok
+</pre>
+<p>The network mask has a 1 for each bit that is the same in the whole local network. So a single <code>and</code> decides whether another computer is nearby, or whether a packet has to go to the gateway, which passes it on:</p>
+<pre class="code">
+$0a00020f constant own-address
+$ffffff00 constant mask
+: nearby? ( address -- flag ) mask and  own-address mask and = ;
+</pre>
+<pre class="session">
+<kbd>s" 10.0.2.2" find-address nearby? .</kbd> -1  ok
+<kbd>s" 192.0.2.1" find-address nearby? .</kbd> 0  ok
+</pre>
+<p>10.0.2.2 is QEMU itself. <a href="../doc/words.html#ping"><code>ping</code></a> sends a packet that asks for an answer, and measures how long it takes:</p>
+<pre class="session">
+<kbd>ping 10.0.2.2</kbd>
+<var>...</var>
+ ok
+</pre>
+
+<h2>Letters in letters</h2>
+<p>What goes over the wire is a row of bytes, a frame. It is made like a letter in an envelope that is in another envelope. Each layer adds a header in front, and does not care what is behind it:</p>
+<table>
+<tr><th>Layer</th><th>Bytes</th><th>What its header says</th></tr>
+<tr><td>Ethernet</td><td>14</td><td>From which card to which card in the local network</td></tr>
+<tr><td>IP</td><td>20</td><td>From which computer to which in the whole Internet</td></tr>
+<tr><td>UDP or TCP</td><td>8 or 20</td><td>From which program to which, as a number that is called a port</td></tr>
+<tr><td>The program</td><td></td><td>The message itself</td></tr>
+</table>
+<p>A header is nothing mysterious. This is one of IP for a packet with 100 bytes from 10.0.2.15 to 10.0.2.2. On the network, the highest byte comes first, so <code>w&gt;net</code> puts two bytes in that order:</p>
+<pre class="code">
+create header 20 allot
+: w&gt;net ( n address -- ) over 8 rshift over c!  1+ c! ;
+: make-header ( -- )
+  header 20 erase
+  $45 header c!                 \ version 4, and five times four bytes of header
+  100 header 2 + w&gt;net          \ the length of all
+  64 header 8 + c!              \ how many computers may pass it on
+  17 header 9 + c!              \ what is inside: UDP
+  $0a00 header 12 + w&gt;net  $020f header 14 + w&gt;net
+  $0a00 header 16 + w&gt;net  $0202 header 18 + w&gt;net ;
+</pre>
+<p>Two bytes are left, for a checksum. It is the sum of all pairs of bytes, in which whatever does not fit in 16 bits is added again at the lower end. The header gets the opposite of that, so the sum over the finished one has only ones:</p>
+<pre class="code">
+: net@ ( address -- n ) dup c@ 8 lshift swap 1+ c@ + ;
+: sum16 ( address length -- n )
+  0 -rot bounds do i net@ + 2 +loop
+  begin dup $ffff &gt; while dup $ffff and swap 16 rshift + repeat ;
+: finish-header ( -- ) header 20 sum16 $ffff xor  header 10 + w&gt;net ;
+</pre>
+<pre class="session">
+<kbd>make-header finish-header header 20 sum16 h.</kbd> ffff  ok
+<kbd>header 14 + c@ 1+ header 14 + c! header 20 sum16 h.</kbd> 100  ok
+</pre>
+<p>The second line changes one byte, as a bad cable might do. The result is wrong, and whoever receives the packet throws it away. Nobody tells the sender.</p>
+
+<h2>Sending a message</h2>
+<p>The simplest way to talk to another program is UDP: one message, one packet. <a href="../doc/words.html#open-udp"><code>open-udp</code></a> gets a port for the answers. Computers that start without a disk use the protocol TFTP to load files, and it needs no more than this. A request
+has the number 1 in two bytes, the name of the file and the word <code>octet</code>, each with a 0 at the end:</p>
+<pre class="code">
+create request 100 allot
+variable filled
+: add ( text length -- ) request filled @ + swap  dup filled +!  move ;
+: add-byte ( n -- ) request filled @ + c!  1 filled +! ;
+: ask-for ( name length -- )
+  0 filled !  0 add-byte 1 add-byte
+  add 0 add-byte  s" octet" add 0 add-byte ;
+0 value mailbox
+: exchange ( port -- text length true | false ) \ sends it, and waits for a second
+  &gt;r request filled @ s" 10.0.2.2" find-address r&gt; mailbox send-udp
+  1000 mailbox receive-udp if 2drop true else false then ;
+</pre>
+<pre class="session">
+<kbd>0 open-udp to mailbox</kbd>  ok
+<kbd>s" readme" ask-for request filled @ dump</kbd>
+<var>...</var> ok
+<kbd>69 exchange . over net@ . 4 /string type</kbd> -1 5 Access violation<var>.</var> ok
+</pre>
+<p>69 is the port for this protocol. QEMU has answered with a 5, which means an error, and a text that explains it. It does not give out files unless it is told to. The refusal is a success all the same, as two programs have understood each
+other.</p>
+<p>If nobody listens at a port, nothing comes back, and the sender cannot know why. The message or the answer may have been lost, or there may be no program:</p>
+<pre class="session">
+<kbd>9 exchange .</kbd> 0  ok
+<kbd>mailbox close-udp</kbd>  ok
+</pre>
+
+<h2>When packets get lost</h2>
+<p>Packets do get lost. A cable has a fault, or a computer on the way has more to pass on than it can. The network makes no promise, so the two ends have to deal with it. This is a model of a bad one, which loses every third packet on average:</p>
+<pre class="code">
+variable seed
+: random ( n -- 0..n-1 )
+  seed @ 1103515245 * 12345 + $7fffffff and  dup seed !  16 rshift swap mod ;
+: lost? ( -- flag ) 3 random 0= ;
+create received 100 allot
+: arrives ( char -- ) received append-char ;
+: once ( char -- ) lost? if drop else arrives then ;
+: result ( -- ) received count type ;
+: send-all { text length xt -- }
+  4 seed !  0 received c!
+  length 0 do text i + c@ xt execute loop  result ;
+</pre>
+<pre class="session">
+<kbd>s" The quick brown fox" ' once send-all</kbd> Thquicrownfox ok
+</pre>
+<p>The obvious cure is to have each packet confirmed. If no confirmation comes, the sender tries again:</p>
+<pre class="code">
+: until-confirmed { char -- }
+  begin
+    lost? 0= if char arrives  lost? 0= if exit then then
+  again ;
+</pre>
+<pre class="session">
+<kbd>s" The quick brown fox" ' until-confirmed send-all</kbd> The quickk broooown fox ok
+</pre>
+<p>Nothing is missing now, but some letters came twice. The confirmation can be lost as well, and then the sender repeats what has already arrived. The remedy is a number on each packet. The receiver knows which one is next, and drops all
+others, but confirms them:</p>
+<pre class="code">
+variable expected   variable current   variable sent
+: arrives-numbered ( char n -- )
+  expected @ = if arrives 1 expected +! else drop then ;
+: reliably { char -- }
+  begin
+    1 sent +!
+    lost? 0= if char current @ arrives-numbered  lost? 0= if 1 current +! exit then then
+  again ;
+: start-numbers 0 expected ! 0 current ! 0 sent ! ;
+</pre>
+<pre class="session">
+<kbd>start-numbers s" The quick brown fox" ' reliably send-all</kbd> The quick brown fox ok
+<kbd>sent @ .</kbd> 36  ok
+</pre>
+<p>The 19 letters have needed 36 packets. That is the heart of TCP, the protocol under every web page. The rest makes it faster. Waiting for each confirmation would take one journey to the other side and back for every packet, so TCP sends several in a row. How many depends on how much the other side can take, and on
+how many are lost, because loss means that the network is too busy.</p>
+
+<h2>Connections</h2>
+<p>The words for TCP hide all of this. <a href="../doc/words.html#open-tcp"><code>open-tcp</code></a> connects to a program at an address and a port. If no program listens there, the other computer says so:</p>
+<pre class="session">
+<kbd>s" 10.0.2.2" find-address 9 open-tcp</kbd>
+error: nothing listens at that port
+</pre>
+<p>With a connection to the Internet, this fetches a web page. A web server listens at port 80, and expects lines of text with an empty one at the end:</p>
+<pre>
+0 value c
+create new-line 13 c, 10 c,
+: say ( text length -- ) c send-tcp  new-line 2 c send-tcp ;
+: show-all ( -- )
+  begin 5000 c receive-tcp 0= abort" no answer" dup while type repeat 2drop ;
+: page ( -- )
+  s" example.com" find-address 80 open-tcp to c
+  s" GET / HTTP/1.0" say  s" Host: example.com" say  s" " say
+  ['] show-all catch  c close-tcp  throw ;
+page
+</pre>
+<p><a href="../doc/words.html#find-address"><code>find-address</code></a> has a job of its own here. The network does not know names, so it asks a name server with a UDP message. <code>dig example.com</code> shows what one of these says.</p>
+<p>All that arrives was written by somebody else, perhaps with bad intentions. A packet can claim to be longer than it is, for example. So the code that reads packets is a <a href="servers.html">server</a> in user mode, and compares every length with what has really
+arrived. Its parts are in <a href="../doc/network.html">Network</a>.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>The mask <code>$ffffff00</code> leaves 8 bits for the computers of a network. How many addresses are nearby with the mask 255.255.240.0?
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>s" 255.255.240.0" find-address $ffffffff xor 1+ .</kbd> 4096  ok
+</pre></details></li>
+<li>The checksum finds a changed byte. Which mistake does it not find?
+<details><summary>Answer</summary>
+<p>A sum does not depend on the order, so two pairs of bytes can trade places:</p>
+<pre class="session">
+<kbd>make-header finish-header</kbd>  ok
+<kbd>header 12 + net@ header 14 + net@ header 12 + w&gt;net header 14 + w&gt;net</kbd>  ok
+<kbd>header 20 sum16 h.</kbd> ffff  ok
+</pre>
+<p>This is a weak checksum, chosen because it is fast. Ethernet has a better one for each frame.</p></details></li>
+<li>A packet takes 50 milliseconds to the other side and back, and has 1460 bytes. How many bytes per second does <code>reliably</code> reach at best, and how many packets have to be on the way at once for 10 million bytes per second?
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>1000 50 / 1460 * .</kbd> 29200  ok
+<kbd>10000000 29200 / .</kbd> 342  ok
+</pre>
+<p>The distance decides more than the speed of the cable.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="graphics.html">Graphics</a></p>
+</main>
+</body>
+</html>

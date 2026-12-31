@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+<ul>
+<li><a href="files.html">22. Files</a></li>
+<li><a href="network.html">23. The network</a></li>
+<li><a href="graphics.html">24. Graphics</a></li>
+<li><a href="windows.html">25. Windows</a></li>
+<li><a href="letter.html">26. The way of a letter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Files</h1>
+<p class="lead">A disk only knows numbered sectors. Names, folders and sizes are an agreement about what the numbers in them mean. This lesson finds a file by hand, with nothing but the
+word that reads sectors.</p>
+
+<h2>Where to begin</h2>
+<p>With <code>make run</code>, disk 0 is the one that the OS starts from. The numbers below belong to it. On a computer that has started from a stick, they are different. All examples only read, and these words help with it:</p>
+<pre class="code">
+: h. ( n -- ) hex u. decimal ;
+create room 2048 allot
+: read-at ( sector -- ) room 2048 rot 0 drive-read ;     \ four sectors
+</pre>
+<p>Sector 0 has a table of partitions, the parts into which a disk is divided. It is at byte 446, with 16 bytes for each. At offset 8 of an entry is the first sector of the partition, and at 12 is how many it has:</p>
+<pre class="session">
+<kbd>0 read-at</kbd>  ok
+<kbd>room 446 + 8 + l@ .</kbd> 63  ok
+<kbd>room 446 + 12 + l@ .</kbd> 100000  ok
+</pre>
+<p>So the file system begins at sector 63. There, it describes itself:</p>
+<pre class="code">
+63 read-at
+room 13 + c@ constant cluster-sectors
+room 14 + w@ constant reserved
+room 16 + c@ constant tables
+room 17 + w@ constant root-entries
+room 22 + w@ constant table-sectors
+</pre>
+<pre class="session">
+<kbd>room 54 + 8 type</kbd> FAT16 ok
+<kbd>cluster-sectors . reserved . tables . root-entries . table-sectors .</kbd> 4 1 2 224 98  ok
+</pre>
+<p>This format is called FAT. It was made for floppy disks, and nearly every device can still read it. That is why the firmware of a PC expects it on the disk that it starts from. The five numbers are enough to know where everything
+is:</p>
+<pre class="code">
+63 reserved + constant table-start
+table-start tables table-sectors * + constant root-start
+root-start root-entries 32 * 512 / + constant data-start
+</pre>
+<pre class="session">
+<kbd>table-start . root-start . data-start .</kbd> 64 260 274  ok
+</pre>
+
+<h2>A folder is a table</h2>
+<p>At <code>root-start</code> is the outermost folder. A folder is a list of entries with 32 bytes each: 11 for the name, one that says what it is, and further on the place and the size. An entry that begins with 0 is the end of the
+list:</p>
+<pre class="code">
+: list-room ( -- )
+  room 2048 bounds do
+    i c@ 0= if unloop exit then
+    i 11 + c@ 15 &lt;&gt; if                  \ 15 is a piece of a long name
+      cr i 11 type  i 26 + w@ 8 .r  i 28 + l@ 10 .r
+    then
+  32 +loop ;
+</pre>
+<pre class="session">
+<kbd>root-start read-at list-room</kbd>
+BOOT              0         0
+EFI               2         0
+FILE~1 <var>242</var>         0 ok
+</pre>
+<p><code>BOOT</code> is the name of the disk, and the other two are folders. The second one is really called <code>forth</code>, and the next section shows where that is written. The first number is the place where the contents begin. It does not count sectors, but clusters, which are groups of four here. The first one has the number 2:</p>
+<pre class="code">
+: sector-of ( cluster -- sector ) 2 - cluster-sectors * data-start + ;
+: find-entry ( name length -- entry )
+  room 2048 bounds do
+    2dup i 11 text= if 2drop i unloop exit then
+  32 +loop  true abort" there is no such entry" ;
+: cluster-of ( name length -- cluster ) find-entry 26 + w@ ;
+</pre>
+
+<h2>Names that are too long</h2>
+<p>In 1981, eleven capital letters for a name were enough. When longer names were wanted, old programs still had to work with the same disks. So the long name goes into additional entries before the real one. Byte 11 of them is 15, a value that made no sense until then, and
+old programs skip such entries. They only see an invented name, such as <code>FILE~1</code>. Each piece has up to 13 characters with two bytes for each, and they lie in three groups, because byte 11 and some others were already
+taken:</p>
+<pre class="code">
+create places 1 c, 3 c, 5 c, 7 c, 9 c, 14 c, 16 c, 18 c, 20 c, 22 c, 24 c, 28 c, 30 c,
+create long-name 20 allot
+: read-piece ( entry -- ) \ the name that is in the piece before it
+  32 -  0 long-name c!
+  13 0 do
+    dup places i + c@ + c@  dup 0= if drop leave then  long-name append-char
+  loop drop ;
+: list-long ( -- )
+  room 2048 bounds do
+    i c@ 0= if unloop exit then
+    i 11 + c@ 15 = if
+      i 32 + read-piece  cr long-name count type  i 58 + w@ 8 .r  i 60 + l@ 10 .r
+    then
+  32 +loop ;
+</pre>
+<pre class="session">
+<kbd>root-start read-at list-long</kbd>
+EFI               2         0
+forth     <var>242</var>         0 ok
+<kbd>s" FILE~1     " cluster-of sector-of read-at list-long</kbd>
+common    <var>243</var>         0
+kernel    <var>340</var>         0
+load.fs   <var>470</var>      <var>1235</var>
+user      <var>471</var>         0 ok
+</pre>
+<p>A folder is a file with such a table as its contents. <code>load.fs</code> loads the rest of Forth, and its size is the last number. Now it can be read. To find it by its long name, this word goes through the pieces:</p>
+<pre class="code">
+: find-long ( name length -- cluster )
+  room 2048 bounds do
+    i 11 + c@ 15 = if
+      i 32 + read-piece
+      2dup long-name count text= if 2drop i 58 + w@ unloop exit then
+    then
+  32 +loop  true abort" there is no such name" ;
+</pre>
+<pre class="session">
+<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>470</var>  ok
+<kbd>room 60 type</kbd> \ What the system loads when it starts, from the folder fort ok
+</pre>
+<p>That was the whole way from sector 0 to the contents of a file. <a href="../doc/words.html#view"><code>view</code></a> shows the same file under the name <code>1:forth/load.fs</code>, and has done all these steps.</p>
+
+<h2>Files with more than one piece</h2>
+<p>A cluster has 2048 bytes here, and most files are larger. When files come and go, no long gap may be left, so the clusters of a file can be anywhere. The table at <code>table-start</code> keeps them together. For each cluster, it has two bytes: the
+number of the next cluster of the same file, or a number from <code>fff8</code> on for the last:</p>
+<pre class="code">
+create piece 512 allot
+: next-cluster ( cluster -- cluster )
+  dup 256 / table-start + piece 512 rot 0 drive-read
+  255 and 2* piece + w@ ;
+: follow { cluster -- } \ prints the first eight
+  8 0 do
+    cluster .  cluster next-cluster to cluster
+    cluster $fff7 &gt; if ." end" unloop exit then
+  loop ." ..." ;
+</pre>
+<pre class="session">
+<kbd>root-start read-at s" forth" find-long sector-of read-at</kbd>  ok
+<kbd>s" load.fs" find-long follow</kbd> <var>470</var> end ok
+<kbd>root-start read-at s" EFI        " cluster-of sector-of read-at</kbd>  ok
+<kbd>s" BOOT       " cluster-of sector-of read-at</kbd>  ok
+<kbd>s" BOOTX64 EFI" cluster-of follow</kbd> 4 5 6 7 8 9 10 11 ... ok
+</pre>
+<p>The table is a linked list, like the <a href="dictionary.html">dictionary</a>. It gave the format its name: file allocation table. As everything depends on it, the disk has two copies. The file with the kernel lies in one
+piece, because the disk was filled in one go. After years of use, a file can be scattered over the whole disk, which is called fragmentation.</p>
+<p>A 0 in the table means that the cluster is free. To delete a file, only its entry and its places in this table are changed. The contents stay until something else is written over them, and that is why deleted files can often be
+recovered.</p>
+
+<h2>A change that must not stop halfway</h2>
+<p>To make a file longer, three places have to change: the contents, the table and the size in the folder. The power can fail between any two of them. The lesson about <a href="disks.html">disks</a> has shown one way out, which is to write to a free place
+first and to change a single note at the end. The <a href="../doc/data.html">data disk</a> of this OS goes further. It has no table of what is where, only a diary. Every change adds a record at the end, and no record is ever
+changed.</p>
+<p>The principle fits in a few lines. This diary is in memory. Each record has a key, a value and a checksum of the two:</p>
+<pre class="code">
+create diary 240 allot   diary 240 erase
+variable written   0 written !
+: record ( n -- address ) 24 * diary + ;
+: valid? ( address -- flag ) dup 16 checksum  swap 16 + @ = ;
+: half-write ( value key -- ) written @ record  tuck !  8 + ! ;
+: write ( value key -- )
+  half-write  written @ record  dup 16 checksum swap 16 + !  1 written +! ;
+: look-up { key | found -- value }
+  10 0 do
+    i record valid? 0= if leave then
+    i record @ key = if i record 8 + @ to found then
+  loop found ;
+</pre>
+<pre class="session">
+<kbd>100 1 write  200 2 write  150 1 write</kbd>  ok
+<kbd>1 look-up . 2 look-up .</kbd> 150 200  ok
+</pre>
+<p>The last record about a key counts. Now the power fails in the middle of a change, before the checksum is written:</p>
+<pre class="session">
+<kbd>999 2 half-write</kbd>  ok
+<kbd>2 look-up .</kbd> 200  ok
+</pre>
+<p>The unfinished record is not valid, so it is ignored, and the old value still holds. There is nothing to repair. When the diary is full, what still counts is copied to a second one, and the first one can be used again.</p>
+<p>Databases work in this way, too, and the data disk is one in a small form. Its files have no folders, but attributes such as <code>kind=text</code>, and <a href="../doc/words.html#find"><code>find</code></a> looks for them.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>How many clusters does the file with the kernel have, and does that fit its size?
+<details><summary>Answer</summary>
+<pre class="code">
+: count-clusters { cluster | n -- n }
+  begin 1 +to n  cluster next-cluster to cluster  cluster $fff7 &gt; until n ;
+</pre>
+<pre class="session">
+<kbd>s" BOOTX64 EFI" find-entry 28 + l@ .</kbd> <var>486912</var>  ok
+<kbd>s" BOOTX64 EFI" cluster-of count-clusters dup . 2048 * .</kbd> <var>238 487424</var>  ok
+</pre>
+<p>The clusters have room for a little more than the size. The last one is rarely full, and the rest of it is lost.</p></details></li>
+<li>How large can a disk in this format be, with 2 bytes for the number of a cluster and 2048 bytes in each?
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>65536 2048 * 1048576 / .</kbd> 128  ok
+</pre>
+<p>That is 128 MiB. Larger clusters allow more, but waste more at the end of each file. FAT32 uses four bytes in the table instead.</p></details></li>
+<li>Count the free clusters of the first sector of the table.
+<details><summary>Answer</summary>
+<pre class="code">
+: count-free ( -- n )
+  piece 512 table-start 0 drive-read
+  0 256 0 do piece i 2* + w@ 0= if 1+ then loop ;
+</pre>
+<pre class="session">
+<kbd>count-free .</kbd> 0  ok
+</pre>
+<p>The first 256 clusters are all in use, as the files of the OS begin there.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="network.html">The network</a></p>
+</main>
+</body>
+</html>
