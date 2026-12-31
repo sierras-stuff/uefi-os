@@ -175,11 +175,12 @@ except that some texts may have been saved.
 If a process fails or hangs instead of answering, the command reports this and stops. If the command is repeated, it ignores that
 process. Ctrl-C stops a process that hangs.
 A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
-Only the process that is handling a signal can ask a question. Other processes cannot open dialogs.</p>
+A process can also ask a question without a signal. In that case, the desktop shows the question as soon as possible, and ignores the flag of the
+second word. This is one of the <a href="desktop.html#services">services for applications</a>.</p>
 
 <h2>Limits</h2>
-<p>User mode protects the system from mistakes, but not from malicious programs. A process can use every service, so it can, for
-example, print text or use up all memory.
+<p>User mode protects the system from mistakes, but not from malicious programs. A process can use every service except those that
+<a href="desktop.html#services">run commands</a>, so it can, for example, print text, delete files or use up all memory.
 An address from the kernel is not valid in a process and vice versa, except for addresses in the dictionary, of which both have a copy.
 The machine code of a word made with <code>code</code> also runs in user mode, but it cannot call a service directly. Only definitions in Forth can do this.</p>
 </main>

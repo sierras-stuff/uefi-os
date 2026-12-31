@@ -13,7 +13,3 @@
   caller-editor dup if next-text then
   ?dup if show-text else show-forth then  focus ;
 0 1 service next-window
-\ A new text, which gets the keys in the same way. The word comes later.
-0 value new-text-word
-: new-window ( -- focus ) new-text-word execute focus ;
-0 1 service new-window

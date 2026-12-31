@@ -32,3 +32,29 @@ create ed-question 240 allot
   dup stop-signal = swap close-signal = or  ed-unsaved? and if ask-to-save false else true then ;
 : ed-begin ( editor -- ) ed-init ['] ed-signal on-signal ;
 ' ed-begin to ed-start
+
+\ Opening and saving with a dialog. After an error, it comes again, and an empty question shows the error.
+
+: open-other { name length -- } \ here, or in another window
+  name length ed-named? if name length ed-open exit then
+  ed-unused? if name length open-elsewhere? 0= if name length ed-open exit then then
+  name length s" Editor" open-with ;
+0 value open-answer  0 value name-answer               \ words for the answers
+: ask-which  ( question length -- ) s" Open|Cancel" true open-answer ask-user ;
+: ask-new-name ( question length -- ) s" Save|Cancel" true name-answer ask-user ;
+: open-answered ( name length choice -- flag )
+  if 2drop true exit then
+  ['] open-other catch if 2drop s" " ask-which then true ;
+' open-answered to open-answer
+: save-under ( name length -- ) dup 0= abort" a file needs a name"  save-named ;
+: name-answered ( name length choice -- flag )
+  if 2drop true exit then
+  ['] save-under catch if 2drop s" " ask-new-name else s" saved" say then true ;
+' name-answered to name-answer
+
+\ Another command may be running, and then nobody can be asked.
+: try-question ( question length xt -- )
+  busy? if 2drop drop say-busy exit then  catch if 2drop say-error then ;
+: open-dialog-here ( -- ) s" Open which file?" ['] ask-which try-question ;
+: name-dialog-here ( -- ) s" Save it under which name?" ['] ask-new-name try-question ;
+' open-dialog-here to ask-file  ' name-dialog-here to ask-name

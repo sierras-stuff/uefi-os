@@ -7,13 +7,31 @@
 
 : (open) ( -- )
   chosen dup fx-folder? if enter-folder exit then
-  path-of open-file ;
+  path-of s" Editor" open-with ;
 
+create disk-text 64 allot
+: other-disk ( -- path length ) \ the first other disk that can be changed, or an empty text
+  { | list n name }
+  fx-limit fx-entry-size * 4095 + 4096 / to n  n pages to list  list 0= abort" there is not enough memory"
+  0 to name
+  list read-disks 0 ?do
+    name 0= if
+      i fx-entry-size * list + fx-name disk-text place-text  [char] : disk-text append-char
+      disk-text count plain-name nip if disk-text count can-change? if true to name then then
+    then
+  loop
+  list n free-pages  name if disk-text count else s" " then ;
 : find-other ( -- ) \ if no folder of another disk was shown
   fx-other c@ if exit then
   other-disk fx-other place-text
   fx-other c@ 0= abort" there is no other disk that can be changed" ;
-: (run) ( -- ) chosen-file run-file ;
+\ Types the command to load the file, so that it can be seen and repeated.
+create fx-command max-path 8 + allot
+: (run) ( -- )
+  chosen-file 2dup [char] " scan nip abort" a name cannot have quotes"
+  s" load " fx-command place-text  [char] " fx-command append-char
+  fx-command append-text  [char] " fx-command append-char
+  fx-command count enter-line show-forth ;
 : (copy) ( -- )
   chosen-file on-main-disk? 0= if
     s" " in-folder copy-file
@@ -29,4 +47,4 @@
 : (delete) ( -- )
   chosen-file check-writable
   fx-sure 0= if 2drop true to fx-sure s" Enter deletes it, any other key does not" fx-say exit then
-  delete-program refresh  s" deleted" fx-say ;
+  delete-file refresh  s" deleted" fx-say ;

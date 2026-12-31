@@ -60,8 +60,7 @@ false value ed-run-next                  \ run the text after drawing
   set-goal ;
 
 : leave-editor ( -- ) next-window to focus ;
-: ed-run ( -- )
-  busy? if say-busy else start-text then ;
+0 value ask-file                         \ a word that asks which file to open (signals.fs)
 
 : ed-key ( key -- )
   case
@@ -69,7 +68,7 @@ false value ed-run-next                  \ run the text after drawing
     key-run    of true to ed-run-next endof
     key-switch of leave-editor endof
     key-copy   of ed-copy endof
-    key-open   of job-open file-job endof
+    key-open   of ask-file execute endof
     key-find   of start-finding endof
     key-replace of replace-dialog start-search endof
     key-find-next of find-next endof

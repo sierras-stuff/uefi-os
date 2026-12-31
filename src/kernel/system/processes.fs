@@ -188,15 +188,19 @@ create service-code runs-in-kernel ,
 
 0 value asking                           \ the process that may do this now
 0 value asked                            \ the word, if it has asked
+\ Without a signal, the question comes later. The desktop sets these two (kernel/gui/services.fs).
+0 value check-question                   \ causes an error if that is not possible now
+0 value start-question
 false value asked-name
 240 buffer: asked-question  100 buffer: asked-choices
 : ask-user ( question length choices length name? xt -- )
-  true abort" only a process can ask, when it gets a signal" ;
+  true abort" only a process can ask" ;
 : ask-user-for ( question length choices length name? xt -- )
-  caller asking <> if ask-user then
+  caller asking = { signalled? }
+  signalled? 0= if check-question ?dup 0= abort" nobody can be asked now" execute then
   >r to asked-name
   borrow 99 min asked-choices place-text  borrow 239 min asked-question place-text
-  r> to asked ;
+  r> to asked  signalled? 0= if start-question execute then ;
 6 0 ' ask-user-for service-by ask-user
 
 : processes ( -- )
@@ -223,4 +227,4 @@ export borrow lend answer mail check-mail mail-size
 export service-memory
 export from-process keep-text to-caller caller process-signal
 export processes stop-signal close-signal on-signal ask-user send-signal
-export asking asked asked-name asked-question asked-choices
+export check-question start-question asking asked asked-name asked-question asked-choices

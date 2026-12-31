@@ -24,7 +24,7 @@
     key-find-next of find-next endof
     key-undo      of ed-undo show-cursor endof
     key-redo      of ed-redo show-cursor endof
-    key-open      of job-open file-job endof
+    key-open      of ask-file execute endof
     key-save      of ed-save endof
     key-run       of true to ed-run-next endof
     key-switch    of leave-editor endof

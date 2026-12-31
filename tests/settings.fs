@@ -77,7 +77,11 @@ true canvas
 : bottom settings-host host-picture @ settings-host host-length @ picture-rect rot + nip nip ;
 T{ settings-frame-now settings-host host-length @ 0> bottom -> true 412 }T
 420 165 press-at release-now
-T{ 420 192 24 larger * + press-at release-now screen-scale chosen-scale settings-state -> larger larger not-saved }T
+\ The choice is a command, as if it had been typed.
+420 192 24 larger * + press-at release-now
+T{ job @ 0<> screen-scale larger = -> true false }T
+job @ 0 job ! execute
+T{ screen-scale chosen-scale settings-state -> larger larger not-saved }T
 T{ settings-frame-now bottom screen-height > -> false }T
 0 choose-scale
 ' settings-window end-own  no-window  false canvas page

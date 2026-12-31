@@ -3,8 +3,8 @@ new
 look-inside
 \ Here its words run in the kernel, so that the tests can use its variables.
 ed-here
-: ed-evaluate fetch-text ed-evaluate ;
-: show-error error-offset show-error ;
+\ What the first task would run
+: run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
 : keys over + swap ?do i c@ ed-key loop ;
 
 \ Typing and deleting. The text is what was typed, without the gap that the editor
@@ -137,7 +137,8 @@ s" other" ed-open
 \ expect: error: the editor has unsaved changes; save or discard them
 ed-store
 T{ ed-changed s" notes" read-file 2dup + 1- c@ -rot free-file -> false 10 }T
-T{ ed-evaluate two -> 2 }T
+ed-run run-job
+T{ two -> 2 }T
 char x ed-key ed-store s" notes" ed-open
 T{ changes-done 0> -> true }T
 key-undo ed-key ed-store
@@ -160,15 +161,13 @@ T{ ed-text ed-length s" from elsewhere" text= ed-changed -> true false }T
 
 \ An error moves the cursor to its place in the text.
 key-end ed-key key-enter ed-key s" 1 drop missing 2" keys
-ed-evaluate
+ed-run run-job
 \ expect: error: from is not defined
-show-error
 T{ cursor-line cursor-column -> 0 4 }T
 \ The same behind a line with an empty comment
 s" \|missing3 2" lines ed-text swap move 12 to ed-length
-ed-evaluate
+ed-run run-job
 \ expect: error: missing3 is not defined
-show-error
 T{ cursor-line cursor-column -> 1 8 }T
 
 \ When the system stops, only a text that has changed matters, and not an empty new one.
@@ -301,8 +300,8 @@ T{ ed-dialog text-focus? -> no-dialog true }T
 ed-apart  0 to ed-length
 : in-editor ( i*x in out xt -- j*x ) current-editor in-editor ;
 : ed-fetch ( address length -- text length ) current-editor ed-fetch ;
-: ed-job current-editor to run-editor ed-job ;
 : do-there ( xt -- ) 0 0 rot in-editor ;
+: ed-job ( -- ) ['] ed-run do-there run-job ;
 : key-there ( key -- ) 1 0 ['] ed-key in-editor ;
 : keys-there ( text length -- ) over + swap ?do i c@ key-there loop ;
 : there? ( text length -- flag ) 0 2 ['] ed-contents in-editor ed-fetch 2dup >r >r text= r> r> free-file ;
@@ -475,7 +474,9 @@ false to closed
 \ Opening and saving with a dialog. At the text prompt, that asks for a name.
 close-all
 s" pear" s" kept" write-file
-cr open-job
+: open-job ( -- ) ['] open-dialog-here do-there run-job ;
+: save-as-job ( -- ) ['] name-dialog-here do-there run-job ;
+new-text cr open-job
 1kept
 \ expect: Open which file?
 T{ s" pear" there? -> true }T
@@ -489,7 +490,7 @@ cr open-job
 \ expect: error: that is not a text file
 \ expect: Try again?
 delete zeros
-current-editor to file-editor  key-end key-there s" s" keys-there
+key-end key-there s" s" keys-there
 cr save-as-job
 1kept
 1kept2
@@ -500,7 +501,7 @@ T{ s" kept2" named-there? unsaved-there? -> true false }T
 T{ s" kept2" read-file 2dup s" pears|" lines text= -rot free-file -> true }T
 \ Saving a new text asks for a name as well.
 unused-editor to current-editor  s" new" keys-there  ' ed-save do-there
-T{ job @ ' save-as-job = file-editor current-editor = -> true true }T
+T{ job @ ' question-job = question-process current-editor process-of = -> true true }T
 0 job !
 \ Not while a command runs
 ' other-job job !  ' ed-save do-there

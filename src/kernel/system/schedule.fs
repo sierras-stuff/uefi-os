@@ -19,6 +19,8 @@
 248 offset: process-not-yet              \ whether its last service has to be tried again
 256 offset: process-server               \ for servers.fs
 264 offset: process-number               \ not used again for another one, unlike the address
+272 offset: process-rights               \ bits, such as MAY-COMMAND
+  1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
 
@@ -127,7 +129,7 @@ false value only-servers
     dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-server process-number process-exists? process-next process-ready process-state
+export process-rights may-command process-server process-number process-exists? process-next process-ready process-state
 export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

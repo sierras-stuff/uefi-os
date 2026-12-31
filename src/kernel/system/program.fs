@@ -42,4 +42,12 @@ max-typed buffer: typed-line
     state @ if ."  compiled" else ."  ok" then cr
   again ;
 
-export program-text clear-program add-to-program interpret-line (prompt)
+\ SAVE has to keep the line with this, although it defines nothing.
+: part-of-program ( -- ) 1 definition-changes +! ;
+\ Whether a word is a new version of another one: loading a program again defines all of its words again.
+: replaces? { new old -- flag }
+  new old = if true exit then
+  old current-wordlist link-to 0= if false exit then
+  new word-name old word-name text= ;
+
+export part-of-program replaces? program-text clear-program add-to-program interpret-line (prompt)

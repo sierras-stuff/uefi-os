@@ -15,3 +15,4 @@ include common/ui/file-list.fs
 include kernel/gui/dialog.fs
 include kernel/gui/desktop.fs
 include kernel/gui/stop.fs
+include kernel/gui/services.fs

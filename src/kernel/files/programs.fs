@@ -18,9 +18,12 @@ create current-file max-path 1+ allot    \ what the program was saved as
   clear-program 0 current-file c! 0 to saved-length ;
 : program-changed? ( -- flag ) program-text nip saved-length <> ;
 
+\ The name is of no use after the file has been deleted, whoever did that.
+: current-name ( -- name length ) \ or an empty one
+  current-file c@ if current-file count file-exists? 0= if 0 current-file c! then then  current-file count ;
 \ Without a name, saves to the same file as before.
 : save-program ( name length -- )
-  alone dup 0= if 2drop current-file count then
+  alone dup 0= if 2drop current-name then
   check-name check-writable { name length | stamp }
   program-text nip 0= abort" there is no program to save"
   name length file-stamp to stamp
@@ -35,11 +38,7 @@ create current-file max-path 1+ allot    \ what the program was saved as
   name length current! ." saved " program-text nip . ." bytes" ;
 : save ( "name" -- ) file-name save-program ;
 
-: delete-program ( name length -- )
-  check-name 2dup delete-file  current? if 0 current-file c! then ;
-: delete-program-for ( name length -- ) borrow delete-program ;
-2 0 ' delete-program-for service-by delete-program
-: delete ( "name" -- ) file-name delete-program ;
+: delete ( "name" -- ) file-name check-name delete-file ;
 
 \ Files may load other files. Only the outermost becomes part of the program,
 \ because it contains the commands that load the others.

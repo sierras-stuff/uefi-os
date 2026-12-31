@@ -5,6 +5,7 @@
 
 : both ( "name" -- ) ' >body , ;
 6 constant changeable-count              \ the first ones, which a window can change
+64 constant max-shared-values
 create shared-values
   both focus  both dragged  both drag-x  both drag-y  both press-x  both press-y
   both ui-key  both top-so-far  both closed  both current-window
@@ -17,17 +18,34 @@ create shared-values
   both disk-changes  both data-drive
   both screen-width  both screen-height  both screen-scale
   area area-width ,  area area-height ,  \ what BOX and DRAW-TEXT cut off
-here shared-values - 8 / constant shared-count
+here shared-values - 8 /
+max-shared-values over - cells allot  dup constant system-values  value shared-count
+\ Applications add those of their own that change in the kernel. A process only gets them.
+: publish ( "name" -- ) \ of a VALUE
+  part-of-program  ' { new }
+  shared-count system-values ?do
+    new  i cells shared-values + @ 0 >body -  replaces? if new >body  i cells shared-values + !  unloop exit then
+  loop
+  shared-count max-shared-values = abort" too many values are published"
+  new >body  shared-count cells shared-values + !  1 +to shared-count ;
 : shared-value ( n -- address ) cells shared-values + @ ;
 
-: share-values ( process -- )
-  shared-count 0 ?do i shared-value dup 8 3 pick copy-to-process loop drop ;
 \ One value of the process, by the address that it has in both
 variable passing
 : send-value ( n address process -- )
   { address process }  passing !  passing address 8 process copy-to-process ;
 : get-value ( address process -- n )
   { address process }  address passing 8 process copy-from-process  passing @ ;
+
+\ A process only has the values that had been published when it began, and its own list says which.
+: has-shared? { n process -- flag }
+  n system-values < if true exit then
+  n ['] shared-count >body process get-value < 0= if false exit then
+  n cells shared-values + process get-value  n shared-value = ;
+: share-values { process -- }
+  shared-count 0 ?do
+    i process has-shared? if i shared-value dup 8 process copy-to-process then
+  loop ;
 
 \ Drawing in a process. The machine code of BOX and DRAW-TEXT works there on a picture of its own.
 \ In a process that has none, they are services and draw on the canvas or the screen.
@@ -61,3 +79,5 @@ variable passing
 2 1 ' clip@-for service-by clip@
 : transcript-for ( line -- text length ) transcript answer ;
 1 2 ' transcript-for service-by transcript
+
+export publish

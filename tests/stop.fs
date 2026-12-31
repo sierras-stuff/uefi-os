@@ -57,12 +57,22 @@ cr ." question" cr processes-ready?
 \ press: ctrl-c
 \ until: stopped
 T{ asker process-ready @ -> 0 }T
-\ Only a process that has got a signal can ask.
+\ Without a signal, the question is a job for the first task.
 1 1 1 ' ask-both asker in-process
-\ expect: error: only a process can ask, when it gets a signal
+: run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
+drop cr run-job
+1other name
+1
+\ expect: the name is other name
+\ While that waits, or another command runs, nobody can be asked.
+1 1 1 ' ask-both asker in-process drop
+1 1 1 ' ask-both asker in-process
+\ expect: error: a command is still running
+\ If the process has ended before, there is no question.
 asker end-process
+T{ run-job job @ -> 0 }T
 s" ?" s" Yes" false 0 ask-user
-\ expect: error: only a process can ask, when it gets a signal
+\ expect: error: only a process can ask
 0 on-signal
 \ expect: error: only a process can get signals
 

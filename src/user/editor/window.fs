@@ -57,11 +57,11 @@ create ed-title 60 allot
 \ What the menus do
 
 : ed-press ( key -- ) editor-frame to focus ed-key ;   \ as if it had been typed
-: ed-new ( -- ) ['] new-window catch if say-error else to focus then ;
+: ed-new ( -- ) s" Editor" ['] start-application catch if 2drop say-error then ;
 : select-all ( -- ) end-step  0 to ed-mark  ed-length to ed-cursor  set-goal ;
 : start-line ( -- ) line-dialog open-ed-dialog  line-field clear-field  line-field to focus ;
 
-: save-as ( -- ) job-save-as file-job ;
+: save-as ( -- ) ask-name execute ;
 : ed-close ( -- ) true to closed ;
 
 items: file-items
@@ -98,7 +98,7 @@ items: search-items
 : draw-editor ( -- )
   title-text editor-frame window
   editor-frame key-for? if
-    ed-running? if pass-typed then
+    own-text-runs? if pass-typed then
     ui-key ?dup if ed-key then
     0 to ui-key
   then

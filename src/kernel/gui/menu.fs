@@ -1,13 +1,14 @@
 \ Applications, and the menu bar at the top of the desktop that starts them.
 \
 \ An application is a word that has been registered under a name. For each, there are
-\ the word, a second word that gets it and starts it, and the name.
+\ the word, a second word that gets it and starts it, and the name. There can be a third word that opens a file.
 
 24 constant max-applications
 24 constant max-title
 structure
   cell: entry-word
   cell: entry-starter
+  cell: entry-opener                     \ a word that gets a text, such as the name of a file, or 0
   max-title 8 + bytes: entry-title
 end-structure application-size
 max-applications application-size table: application
@@ -22,7 +23,7 @@ max-applications application-size table: application
 
 \ Fills in an entry of a menu.
 : fill-entry ( xt starter title length entry -- )
-  >r  r@ entry-title place-text  r@ entry-starter !  r> entry-word ! ;
+  >r  0 r@ entry-opener !  r@ entry-title place-text  r@ entry-starter !  r> entry-word ! ;
 
 \ One with the same name is replaced, so that a program can be loaded again.
 : register ( xt starter title length -- )
@@ -34,13 +35,15 @@ max-applications application-size table: application
     1 +to application-count
   then application fill-entry ;
 
+: check-application ( title length -- entry )
+  find-application dup 0< abort" there is no application of that name"  application ;
+: opens-with ( xt title length -- ) check-application entry-opener !  part-of-program ;   \ xt: text length --
+
 \ The rest of the line, without blanks around it
 : rest-of-line ( -- text length )
   10 parse
   begin dup if over c@ bl <= else false then while 1 /string repeat
   begin dup if 2dup last-char bl <= else false then while 1- repeat ;
-\ SAVE has to keep the line with this, although it defines nothing.
-: part-of-program ( -- ) 1 definition-changes +! ;
 
 \ A window is only shown, and can have a process of its own. A command runs in the first task like one that was typed,
 \ so it can take its time, print, and use the whole screen with RUN-UI.

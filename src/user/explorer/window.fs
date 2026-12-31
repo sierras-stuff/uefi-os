@@ -59,10 +59,20 @@ items: fx-search-items
   s" Go" menu if fx-go-items ['] fx-press menu-items then
   s" Search" menu if fx-search-items ['] fx-press menu-items then ;
 
-: note-place ( -- ) \ tells the kernel when it is another one
-  fx-path count start-path count text=  fx-disks? start-disks? =  and if exit then
-  fx-path count start-path place-text  fx-disks? to start-disks?
-  fx-path count fx-other count fx-disks? keep-place ;
+\ A new process shows the same folder as the last one. That one has left a note: whether it was the list of all
+\ disks, the folder, and the last one of another disk, each text with its length in front.
+max-path 2* 3 + constant place-size
+create fx-place place-size allot         \ the note
+create new-place place-size allot
+: second-text ( place -- address ) 1+ dup c@ + 1+ ;
+: note-place ( -- )
+  new-place place-size erase
+  fx-disks? 1 and new-place c!  fx-path count new-place 1+ place-text  fx-other count new-place second-text place-text
+  new-place place-size fx-place place-size text= if exit then
+  new-place fx-place place-size move  fx-place place-size s" Files" keep-note ;
+: find-place ( -- )
+  fx-place place-size erase  s" Files" note place-size min fx-place swap move
+  fx-place c@ 0<> to fx-disks?  fx-place 1+ count fx-path place-text  fx-place second-text count fx-other place-text ;
 
 : explorer-window ( -- )
   fx-title explorer-frame window  send-keys
@@ -74,9 +84,10 @@ items: fx-search-items
 
 : begin-explorer ( -- )
   fx-init  0 to fx-dialog
-  start-path count fx-path place-text  start-disks? to fx-disks?  refresh ;
+  find-place refresh ;
 : show-explorer ( -- )
   ['] begin-explorer ['] explorer-window open-prepared  fx-path to focus ;
 ' show-explorer ' execute s" Files" register
+' explorer-window allow-commands
 
 export show-explorer

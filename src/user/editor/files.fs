@@ -62,13 +62,12 @@ create line-feed 10 c,
   ed-name count file-stamp to ed-stamp  false to ed-changed ;
 
 : say-busy ( -- ) s" a command is still running" say ;
-: file-job ( n -- ) busy? if drop say-busy else start-file-job then ;
-
+0 value ask-name                         \ a word that asks under which name to save (signals.fs)
 : ed-save ( -- )
-  ed-unnamed? if job-save-as file-job exit then
+  ed-unnamed? if ask-name execute exit then
   ['] ed-store catch if say-error else s" saved" say then ;
 
-\ For running the text, which the kernel does (see kernel/editor/run.fs)
+\ Running the text, which the kernel does, as that is where its definitions have to be
 
 : ed-contents ( -- address length ) ed-text ed-length ;
 : ed-file ( -- address length ) ed-name count ;
@@ -76,3 +75,9 @@ create line-feed 10 c,
   dup 0 ed-length 1+ within if
     1- 0 max to ed-cursor select-none end-step set-goal show-cursor
   else drop then ;
+: ed-ran ( offset -- ) dup 0< if drop s" finished" say else show-error say-error then ;
+: start-text ( -- )
+  ed-contents  ed-file dup 0= if 2drop s" new file" then  ['] ed-ran run-text ;
+: ed-run ( -- )
+  busy? if say-busy exit then
+  ['] start-text catch if say-error else s" running; Ctrl-C stops it" say then ;

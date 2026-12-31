@@ -85,5 +85,5 @@ true value starting
 \ Leaves the desktop for a text prompt on the whole screen.
 : console ( -- ) false in-desktop ! close-ui ;
 
-export open-window window-app command-app process-app drop-app
+export opens-with open-window window-app command-app process-app drop-app
 export gui console run-desktop start-desktop

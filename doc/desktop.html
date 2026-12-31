@@ -197,18 +197,41 @@ step.</p>
 (<a href="source/src/user/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). The desktop treats both as one window, so <a href="source/src/user/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> reports at the end which of the two was clicked.
 Unlike the dialogs for questions, they do not block other work.</p>
 <h3>Files</h3>
-<p><a href="source/src/user/editor/keys.fs.html#ed-run"><code>ed-run</code></a> runs the text as a job (<a href="source/src/kernel/editor/run.fs.html#ed-job"><code>ed-job</code></a>). Its definitions have to be added to the kernel's dictionary, so the kernel copies
-the text and runs the copy (<a href="source/src/kernel/editor/run.fs.html#fetch-text"><code>fetch-text</code></a>). While the text runs, it receives the typed keys. After an error, <a href="source/src/user/editor/files.fs.html#show-error"><code>show-error</code></a> uses
-<a href="words.html#error-place"><code>error-place</code></a> to move the cursor to the place where the error occurred.</p>
+<p><a href="source/src/user/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
+the text runs, it receives the typed keys. Afterwards, the kernel runs <a href="source/src/user/editor/files.fs.html#ed-ran"><code>ed-ran</code></a> in the process. After an error, that word moves the
+cursor to the place where the error occurred.</p>
 <p><a href="source/src/user/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
-<p>Opening and saving under a name need an answer from the user, and opening needs another process. The process therefore requests
-a job by its number (<a href="source/src/kernel/editor/jobs.fs.html#start-file-job"><code>start-file-job</code></a>). The jobs are <a href="source/src/kernel/editor/commands.fs.html#open-job"><code>open-job</code></a> and
-<a href="source/src/kernel/editor/commands.fs.html#save-as-job"><code>save-as-job</code></a>. After an error, they ask again.</p>
+<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words.html#ask-user"><code>ask-user</code></a>. <a href="source/src/user/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
+<a href="source/src/user/editor/signals.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a text,
+<a href="words.html#open-with"><code>open-with</code></a> opens the file in another window.</p>
 <p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. If the text is not saved, <a href="source/src/user/editor/signals.fs.html#ed-signal"><code>ed-signal</code></a> asks
 what to do with it, and <a href="source/src/user/editor/signals.fs.html#ed-answered"><code>ed-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
 for another name.</p>
 <p>A window without unsaved changes closes at once (<a href="source/src/kernel/editor/commands.fs.html#ask-or-close"><code>ask-or-close</code></a>). Otherwise the question is a job for the first task (<a href="source/src/kernel/editor/commands.fs.html#close-job"><code>close-job</code></a>),
 because the task of the desktop has to draw the dialog and therefore cannot wait for the answer.</p>
+
+<h2 id="services">Services for applications</h2>
+<p>The window of an application has a <a href="processes.html">process</a>, which cannot reach other windows, the dictionary of the kernel or the user's
+answers. <a href="source/src/kernel/gui/services.fs.html"><code>src/kernel/gui/services.fs</code></a> contains <a href="processes.html#services">services</a> for this. They know nothing about the application that uses
+them, so the applications of the system and those of the user have the same possibilities.</p>
+<table>
+<tr><th>Task</th><th>Words</th></tr>
+<tr><td>Run a command, as if it had been typed in the Forth window</td><td><a href="words.html#enter-line"><code>enter-line</code></a></td></tr>
+<tr><td>Run a text of several lines, and find out where an error occurred</td><td><a href="words.html#run-text"><code>run-text</code></a></td></tr>
+<tr><td>Start another application, or have it open a file</td><td><a href="words.html#start-application"><code>start-application</code></a>, <a href="words.html#open-with"><code>open-with</code></a>, <a href="words.html#opens-with"><code>opens-with</code></a></td></tr>
+<tr><td>Ask the user a question</td><td><a href="words.html#ask-user"><code>ask-user</code></a></td></tr>
+<tr><td>Keep a short text for the next process of the application</td><td><a href="words.html#keep-note"><code>keep-note</code></a>, <a href="words.html#note"><code>note</code></a></td></tr>
+<tr><td>Show a value that changes in the kernel</td><td><a href="words.html#publish"><code>publish</code></a></td></tr>
+</table>
+<p>A command runs in the kernel and can change everything there. The first two services therefore cause an error unless the application has
+permission, which the kernel gives with <a href="words.html#allow-commands"><code>allow-commands</code></a>:</p>
+<pre>
+: beeper s" Beeper" beeper-frame window  s" List" 20 20 100 40 button if s" files" enter-line then ;
+' beeper allow-commands
+' beeper process-app Beeper
+</pre>
+<p>The process continues while the command or the question is a job for the first task. There can only be one job at a time, so these words
+cause an error if a command is running. <a href="source/src/kernel/gui/apps.fs.html#busy%3F"><code>busy?</code></a> tells whether that is the case.</p>
 
 <h2>The file explorer</h2>
 <p><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a> contains the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time.
@@ -228,10 +251,10 @@ folder ends the query.</p>
 change on a disk. It changes them with the same words as <a href="words.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
 <a href="source/src/user/explorer/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
 <p>The window has a <a href="processes.html">process</a>, in which <a href="source/src/user/explorer/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
-Anything that involves other windows is a <a href="processes.html#services">service</a> of the kernel:
-<a href="source/src/kernel/apps/explorer.fs.html#open-file"><code>open-file</code></a> and <a href="source/src/kernel/apps/explorer.fs.html#run-file"><code>run-file</code></a> pass a file to the editor or the Forth window. Copying and deleting are the same words as at the prompt.</p>
-<p>The process ends when the window closes. Before that, <a href="source/src/kernel/apps/explorer.fs.html#keep-place"><code>keep-place</code></a> tells the kernel which folder was shown, so that the next
-window starts there.</p>
+Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words.html#open-with"><code>open-with</code></a>, and Run uses
+<a href="words.html#enter-line"><code>enter-line</code></a>. Copying and deleting are the same words as at the prompt.</p>
+<p>The process ends when the window closes. <a href="source/src/user/explorer/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words.html#keep-note">note</a> whenever another folder is shown, and
+<a href="source/src/user/explorer/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
 
 <h2 id="web">The page viewer</h2>
 <p>The page viewer has four steps, one in each file of <code>src/user/web/</code>. All of them run in the <a href="processes.html">process</a> of the window. A web
@@ -260,9 +283,10 @@ of the hour hand. <a href="source/src/user/clock.fs.html#across"><code>across</c
 <code>uptime</code> in between.</p>
 
 <h2>The settings</h2>
-<p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process, and <a href="source/src/kernel/apps/settings.fs.html"><code>src/kernel/apps/settings.fs</code></a> contains the services that make
-changes. Saving has to wait for the server for files, which a service must not do, so <a href="source/src/kernel/apps/settings.fs.html#keep-settings"><code>keep-settings</code></a> passes this work to the
-first task. The system disk is protected against writing, except while <a href="source/src/kernel/apps/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
+<p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
+everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
+writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
+<p>The window shows values that change in the kernel. <a href="words.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
 <p><a href="source/src/kernel/apps/mandelbrot.fs.html"><code>src/kernel/apps/mandelbrot.fs</code></a> is an example of a command that uses the whole screen. For each pixel, it repeats the calculation

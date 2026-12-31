@@ -150,12 +150,13 @@ false value going-back
 : open-address ( text length -- ) \ in the process
   fetching abort" a page is still loading"
   2dup web-address set-field  set-target false start-loading ;
-: web ( "address" -- ) \ the window, with this page if there is one
-  parse-name dup 0= if 2drop show-web exit then
+: open-page ( address length -- ) \ in the window
   2dup set-target                        \ An error in the address should come before the window.
   show-web  web-frame to focus
   ['] web-window own-host dup 0= if drop 2drop exit then
   host-process @ { text length process }
   text length process mail 2 0 ['] open-address process in-process ;
+' open-page s" Web" opens-with
+: web ( "address" -- ) parse-name dup if open-page else 2drop show-web then ;
 
 export web

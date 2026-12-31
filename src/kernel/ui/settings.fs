@@ -1,5 +1,5 @@
-\ What the kernel does for the settings program (user/settings.fs): it changes the scale, and writes settings.txt,
-\ which the loader reads at the next start (kernel/boot/settings.c).
+\ Commands for the settings: they change the scale, and write settings.txt, which the loader reads at the next start
+\ (kernel/boot/settings.c). The settings program (user/settings.fs) enters the same commands.
 
 \ What the loader has found, see struct framebuffer in boot.h. For what the user has not chosen, there is a 0.
 framebuffer 36 + l@ 1 max constant automatic-scale
@@ -46,17 +46,7 @@ create settings-path 32 allot
   dup if nip nip throw then drop
   saved to settings-state ;
 
-\ Services. Writing takes a while, so the first task does it.
-
-1 0 service choose-scale
-2 0 service choose-resolution
-: state-for ( -- n ) settings-state ;
-: saved-state ( -- n ) settings-state ;
-0 1 ' state-for service-by saved-state
-: keep-settings ( -- )
-  busy? if ." A command is still running." cr else ['] save-settings job ! then ;
-0 0 service keep-settings
-: restart-soon ( -- ) ['] reboot start-command ;
-0 0 service restart-soon
+\ The settings program shows these.
+publish chosen-scale  publish chosen-width  publish chosen-height  publish settings-state
 
 export choose-scale choose-resolution save-settings

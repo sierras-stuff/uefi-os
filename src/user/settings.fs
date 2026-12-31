@@ -1,9 +1,9 @@
-\ The settings program: a window with menus for the scale and the resolution of the screen. It has a process. The
-\ kernel's side is in kernel/apps/settings.fs.
+\ The settings program: a window with menus for the scale and the resolution of the screen. It has a process, and
+\ enters commands (kernel/ui/settings.fs) for what the menus do.
 
 default-words system-words internals file-words internals driver-words internals ui-words internals gui-words internals
 part settings-words
-include kernel/apps/settings.fs
+include kernel/ui/settings.fs
 
 300 120 560 292 window: settings-frame
 
@@ -18,10 +18,15 @@ create line-text 64 allot
 : add-scale ( n -- ) dup n>text add-line  1 = if s"  time" else s"  times" then add-line ;
 : begin-choice ( chosen? -- ) if s" * " else s"   " then begin-line ;    \ a star for what is used now
 
-\ The menus. The kernel changes its values, and these are the copies in the process.
+\ The menus. The values change after the command has run, and each frame has the current ones.
 
-: use-scale ( n -- ) dup choose-scale to chosen-scale ;
-: use-resolution ( width height -- ) 2dup choose-resolution to chosen-height to chosen-width ;
+false value had-to-wait                  \ whether the last choice came while another command was running
+: order ( text length -- ) busy? dup to had-to-wait  if 2drop else enter-line then ;
+: use-scale ( n -- ) n>text begin-line  s"  choose-scale" add-line  line-text count order ;
+: use-resolution ( width height -- )
+  swap n>text begin-line  s"  " add-line  n>text add-line  s"  choose-resolution" add-line  line-text count order ;
+: keep-settings ( -- ) s" save-settings" order ;
+: restart-soon ( -- ) show-forth s" reboot" order ;       \ There may be messages.
 : automatic-item ( chosen? -- flag ) begin-choice s" Automatic" add-line  line-text count s" " menu-item ;
 : scale-items ( -- )
   chosen-scale 0= automatic-item if 0 use-scale then
@@ -59,7 +64,8 @@ items: settings-file-items
   s" Resolution:  " begin-line  full-width full-height size-name add-line  line-text count 2 row
   s" Next start:  " begin-line
   chosen-width if chosen-width chosen-height size-name else s" automatic" then add-line  line-text count 3 row
-  saved-state case
+  had-to-wait if s" A command is still running" 5 row exit then
+  settings-state case
     not-saved of s" Not saved yet" endof
     saved     of s" Saved in settings.txt" endof
     s" " rot
@@ -80,5 +86,6 @@ items: settings-file-items
   show-values draw-settings-menus ;
 : show-settings ( -- ) ['] settings-window open-app  settings-frame to focus ;
 ' show-settings ' execute s" Settings" register
+' settings-window allow-commands
 
 export show-settings

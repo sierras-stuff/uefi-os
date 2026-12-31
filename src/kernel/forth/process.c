@@ -46,6 +46,7 @@ struct process {
      * be tried again, and the server that it is, or 0 (servers.fs) */
     cell started, not_yet, server;
     cell number;                /* Never used again, unlike the address */
+    cell rights;                /* Only for Forth: what the process may ask for */
     struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
@@ -65,6 +66,7 @@ _Static_assert(offsetof(struct process, next) == 200, "layout");
 _Static_assert(offsetof(struct process, processor) == 232, "layout");
 _Static_assert(offsetof(struct process, server) == 256, "layout");
 _Static_assert(offsetof(struct process, number) == 264, "layout");
+_Static_assert(offsetof(struct process, rights) == 272, "layout");
 
 bool user_mode;
 

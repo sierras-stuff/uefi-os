@@ -31,8 +31,20 @@ false value copies
 \ another processor. The other windows are drawn by the task of the desktop.
 : own-host ( xt -- host | 0 ) find-host dup if dup host-owned @ 0= if drop 0 then then ;
 : end-own ( xt -- ) own-host ?dup if end-host then ;
+\ Windows whose processes may run commands, as these run in the kernel
+16 constant max-command-apps
+max-command-apps cells buffer: command-apps
+0 value command-app-count
+: may-command? ( xt -- flag ) false command-app-count 0 ?do over i cells command-apps + @ = or loop nip ;
+: allow-commands ( xt -- ) \ from the next start of the application on
+  part-of-program  { new }
+  command-app-count 0 ?do
+    new i cells command-apps + @ replaces? if new i cells command-apps + ! unloop exit then
+  loop
+  command-app-count max-command-apps = abort" too many applications may run commands"
+  new command-app-count cells command-apps + !  1 +to command-app-count ;
 : new-app { xt | new -- }
-  process to new
+  process to new  xt may-command? if may-command new process-rights ! then
   xt xt new ['] new-host catch ?dup if new end-process throw then
   true swap host-owned ! ;
 
@@ -124,4 +136,4 @@ variable job  0 job !
 \ "error: " that it starts with.
 : last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;
 
-export open-app
+export open-app allow-commands

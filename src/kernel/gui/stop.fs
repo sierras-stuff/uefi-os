@@ -40,13 +40,15 @@
 
 \ Processes
 
-: agreed? { signal process | choice -- flag }
-  process to asking  0 to asked
-  signal process send-signal
+\ As long as the process asks, the flag of the last answer replaces the one before.
+: keep-asking { process | choice -- } \ flag -- flag
   begin asked while
     drop asked-question count asked-choices count asked-name ask to choice
+    process process-exists? 0= if 2drop true exit then
     process mail choice  3 1 asked  0 to asked  process in-process
   repeat ;
+: agreed? { signal process -- flag }
+  process to asking  0 to asked  signal process send-signal  process keep-asking ;
 \ PROCESS-READY is 1 if it has agreed, and 2 if it could not even answer.
 : ask-process { signal process -- flag }
   process process-ready @ 2 = if true exit then
@@ -83,7 +85,7 @@
 : save-choices ( -- text length ) s" Save|Don't save|Cancel" ;
 : program-ready? ( -- flag )
   program-changed? 0= if true exit then
-  s" Save what was defined at the prompt?"  current-file c@ 0=
+  s" Save what was defined at the prompt?"  current-name nip 0=
   begin
     >r save-choices r> ask
     dup if nip nip 1 = exit then drop

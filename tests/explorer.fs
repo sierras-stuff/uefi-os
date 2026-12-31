@@ -331,17 +331,18 @@ true canvas
   0 to ui-key  false to mouse-pressed false to mouse-released ;
 : frame-with ( key pressed? released? -- ) explorer-frame frame-on ;
 : type-key ( key -- ) fx-path to focus  false false frame-with ;
-s" " start-path place-text  false to start-disks?  s" 3:" go-to
+: place-is ( text length -- flag ) fx-place 1+ text-of text= ;    \ in the note
+s" " s" Files" keep-note  s" 3:" go-to
 show-explorer
 T{ s" " path-is ' fx-count value-of 5 > fx-path count s" 3:" text= focus fx-path = -> true true true true }T
 key-backspace type-key
-T{ ' fx-disks? value-of start-disks? fx-disks? -> true true false }T
+T{ ' fx-disks? value-of s" Files" note drop c@ 1 = fx-disks? -> true true false }T
 \ Going into a disk and a folder there. The third disk is the first one of fat.fs.
 key-home type-key key-down type-key key-down type-key key-enter type-key
-T{ ' fx-disks? value-of start-disks? start-path count s" TWELVE:" text= -> false false true }T
-T{ fx-other count s" TWELVE:" text= -> true }T
+T{ ' fx-disks? value-of s" Files" note drop c@ s" TWELVE:" place-is -> false 0 true }T
+T{ fx-other text-of s" TWELVE:" text= -> true }T
 key-home type-key key-down type-key key-enter type-key
-T{ s" TWELVE:DOCS" path-is start-path count s" TWELVE:DOCS" text= -> true true }T
+T{ s" TWELVE:DOCS" path-is s" TWELVE:DOCS" place-is -> true true }T
 \ An error in a service is shown in the window.
 : status-is ( text length -- flag ) fx-status text-of text= ;
 s" 2:" ' explorer-window find-host host-process @ mail 2 0 ' go-to ' explorer-window find-host host-process @ in-process
@@ -392,9 +393,6 @@ ed-apart
 s" zebra" choose-in key-enter type-key
 T{ current-editor text-focus focus = 0 next-text 0<> -> true true }T
 current-editor end-editor
-\ Names that a process should not use
-char " wanted c!  wanted 1 run-file
-\ expect: error: a name cannot have quotes
 \ Opened again, it shows the folder that was shown last.
 s" 2:docs" host host-process @ mail 2 0 ' go-to host host-process @ in-process  0 false false frame-with
 ' explorer-window close-window
