@@ -64,6 +64,7 @@ create offered-setting 256 allot
 \ ---- Words
 
 ' offer-words 1 completes see     ' offer-words 1 completes '
+' offer-words 1 completes help
 ' offer-words 1 completes [']     ' offer-words 1 completes postpone
 ' offer-wordlists 1 completes forget
 

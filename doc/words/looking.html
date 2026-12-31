@@ -42,6 +42,7 @@
 <p class="lead">These words show what is in the dictionary and in memory. An xt is the address of a word.</p>
 <ul class="columns">
 <li><a href="#words"><code>words</code></a></li>
+<li><a href="#help"><code>help</code></a></li>
 <li><a href="#see"><code>see</code></a></li>
 <li><a href="#see-word"><code>see-word</code></a></li>
 <li><a href="#see-text"><code>see-text</code></a></li>
@@ -91,6 +92,39 @@ asm-words: code internals
 <p>With fewer lists available, the list is shorter.</p>
 <pre class="session"><kbd>only words forth default-words</kbd>
 <var class="lines">only: wordlist forget wordlists words default-words export end-wordlist forth only</var>  ok</pre>
+<h2 id="help"><a href="../source/src/kernel/files/help.fs.html#help"><code>help</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show the entry for a word in this reference, or the words about a subject.</p>
+<pre class="session"><kbd>help nip</kbd>
+nip  a b -- b
+
+  Remove the second item.
+
+    1 2 nip .s drop &lt;1&gt; 2  ok
+    17 5 /mod nip . 3  ok
+    : larger ( a b -- n ) 2dup &lt; if nip else drop then ;  ok
+    3 8 larger . 8 3 larger . 8 8  ok
+
+ ok
+<kbd>help stack</kbd>
+stack  (a subject)
+
+  <var class="lines">dup drop swap over nip tuck rot -rot ?dup pick 2dup 2drop
+  2swap 2over depth .s &gt;r r&gt; r@</var>
+
+ ok</pre>
+<p>Without a name, it lists the subjects. Words of a program are not in the reference, but <a href="#see"><code>see</code></a> shows them.</p>
+<pre class="session"><kbd>help</kbd>
+subjects
+<var class="lines">
+  help and the name of a word shows what the word does, with
+  examples. help and one of these subjects lists its words:
+
+    stack       Stack
+    arithmetic  Arithmetic
+    ...</var>
+ ok
+<kbd>help no-such-word</kbd>
+error: no-such-word is not in the word reference</pre>
 <h2 id="see"><a href="../source/src/common/see/see.fs.html#see"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show how a word is defined.</p>
 <pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok

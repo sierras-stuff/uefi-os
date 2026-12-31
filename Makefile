@@ -128,11 +128,12 @@ $(EFI): $(B)/kernel.elf
 
 # All are copied anew, so that none stays there that is not in src/ any more. load.fs is the
 # last one, because its time says when this was done. The folders are in the list as they change
-# when a file is removed.
-$(FORTH)/load.fs: $(DISK_FORTH) $(wildcard src src/*/ src/*/*/) src/kernel/forth/core.asm Makefile
+# when a file is removed. The text for the word HELP comes from the word reference.
+$(FORTH)/load.fs: $(DISK_FORTH) tools/make-help.py doc/words.html $(wildcard doc/words/*.html) $(wildcard src src/*/ src/*/*/) src/kernel/forth/core.asm Makefile
 	rm -rf $(FORTH)
 	for f in $(filter-out load.fs,$(DISK_FORTH:src/%=%)); do \
 	    install -D -m 644 src/$$f $(FORTH)/$$f || exit 1; done
+	tools/make-help.py $(FORTH)/help.txt
 	install -m 644 src/load.fs $@
 
 # This also undoes what the OS has changed on that disk.
