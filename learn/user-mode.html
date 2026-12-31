@@ -72,7 +72,7 @@ end-code
 <kbd>show-mode</kbd> 0  ok
 <kbd>safely show-mode</kbd> 3  ok
 </pre>
-<p><a href="../doc/words.html#safely"><code>safely</code></a> runs a word in user mode. The word is the same in both cases, and works in the same way until it tries a forbidden operation.</p>
+<p><a href="../doc/words/processes.html#safely"><code>safely</code></a> runs a word in user mode. The word is the same in both cases, and works in the same way until it tries a forbidden operation.</p>
 
 <h2>Forbidden operations</h2>
 <p>The first group consists of instructions that control the computer. <code>cli</code> turns off interrupts, including those of the timer. A
@@ -120,9 +120,9 @@ millisecond, regardless of what the program does.</p>
 <p>Printing requires access to the screen and the serial port, but <code>show-mode</code> was able to print a number in user mode. It did
 this by asking the kernel. The instruction <code>int 48</code> causes an interrupt on purpose. The handler determines which word was called,
 checks whether it is permitted in user mode, does the work, and returns. This is called a system call. In this OS, the words that
-can be called in this way are called services. <a href="../doc/words.html#."><code>.</code></a> and <a href="../doc/words.html#type"><code>type</code></a> use such a service for printing, so definitions that use them
+can be called in this way are called services. <a href="../doc/words/text.html#."><code>.</code></a> and <a href="../doc/words/text.html#type"><code>type</code></a> use such a service for printing, so definitions that use them
 work in both modes.</p>
-<p>A system call takes much longer than a call within a program. <a href="../doc/words.html#key%3F"><code>key?</code></a> only checks whether a key has been pressed, so the
+<p>A system call takes much longer than a call within a program. <a href="../doc/words/text.html#key%3F"><code>key?</code></a> only checks whether a key has been pressed, so the
 measured time is mostly the cost of the system call:</p>
 <pre class="code">
 : cost ( -- )
@@ -144,7 +144,7 @@ read:</p>
 <kbd>safely spy</kbd>
 error: the process has no such memory
 </pre>
-<p>Before the kernel uses an address, it checks the page tables of the program, and only accepts memory that the program could have read itself. The word for this is <a href="../doc/words.html#borrow"><code>borrow</code></a>, and <a href="../doc/source/src/kernel/system/processes.fs.html"><code>processes.fs</code></a> lists all services. Each service is a possible way to attack the kernel, so there should only be a few, and each has to be written carefully.</p>
+<p>Before the kernel uses an address, it checks the page tables of the program, and only accepts memory that the program could have read itself. The word for this is <a href="../doc/words/processes.html#borrow"><code>borrow</code></a>, and <a href="../doc/source/src/kernel/system/processes.fs.html"><code>processes.fs</code></a> lists all services. Each service is a possible way to attack the kernel, so there should only be a few, and each has to be written carefully.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -167,7 +167,7 @@ error: divide error
 <kbd class="key">Ctrl-C</kbd>
 stopped
 </pre></details></li>
-<li>Machine code of the kernel can be read and run in user mode. Try to change the first byte of <a href="../doc/words.html#dup"><code>dup</code></a> there.
+<li>Machine code of the kernel can be read and run in user mode. Try to change the first byte of <a href="../doc/words/stack.html#dup"><code>dup</code></a> there.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: damage 0 ['] dup code-of drop c! ;</kbd>  ok

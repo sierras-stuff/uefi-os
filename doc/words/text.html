@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text and numbers - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Text and numbers</h1>
+<p class="lead">A text is an address and a length on the stack. Words that print or read characters use the text prompt, or the Forth window of the desktop.</p>
+<ul class="columns">
+<li><a href="#s%22"><code>s"</code></a></li>
+<li><a href="#.%22"><code>."</code></a></li>
+<li><a href="#.%28"><code>.(</code></a></li>
+<li><a href="#%28"><code>(</code></a></li>
+<li><a href="#%5C"><code>\</code></a></li>
+<li><a href="#char"><code>char</code></a></li>
+<li><a href="#%5Bchar%5D"><code>[char]</code></a></li>
+<li><a href="#bl"><code>bl</code></a></li>
+<li><a href="#type"><code>type</code></a></li>
+<li><a href="#emit"><code>emit</code></a></li>
+<li><a href="#cr"><code>cr</code></a></li>
+<li><a href="#space"><code>space</code></a></li>
+<li><a href="#spaces"><code>spaces</code></a></li>
+<li><a href="#page"><code>page</code></a></li>
+<li><a href="#."><code>.</code></a></li>
+<li><a href="#u."><code>u.</code></a></li>
+<li><a href="#.r"><code>.r</code></a></li>
+<li><a href="#u.r"><code>u.r</code></a></li>
+<li><a href="#n%3Etext"><code>n&gt;text</code></a></li>
+<li><a href="#number-buffer"><code>number-buffer</code></a></li>
+<li><a href="#text%3En"><code>text&gt;n</code></a></li>
+<li><a href="#hex"><code>hex</code></a></li>
+<li><a href="#decimal"><code>decimal</code></a></li>
+<li><a href="#base"><code>base</code></a></li>
+<li><a href="#scan"><code>scan</code></a></li>
+<li><a href="#count-char"><code>count-char</code></a></li>
+<li><a href="#first-of"><code>first-of</code></a></li>
+<li><a href="#split"><code>split</code></a></li>
+<li><a href="#last-char"><code>last-char</code></a></li>
+<li><a href="#/string"><code>/string</code></a></li>
+<li><a href="#-trailing"><code>-trailing</code></a></li>
+<li><a href="#append-text"><code>append-text</code></a></li>
+<li><a href="#append-char"><code>append-char</code></a></li>
+<li><a href="#key"><code>key</code></a></li>
+<li><a href="#key%3F"><code>key?</code></a></li>
+<li><a href="#accept"><code>accept</code></a></li>
+<li><a href="#key-task"><code>key-task</code></a></li>
+<li><a href="#pass-key"><code>pass-key</code></a></li>
+<li><a href="#passed-key"><code>passed-key</code></a></li>
+<li><a href="#typed%3F"><code>typed?</code></a></li>
+<li><a href="#take-typed"><code>take-typed</code></a></li>
+<li><a href="#type-key"><code>type-key</code></a></li>
+<li><a href="#show-cursor"><code>show-cursor</code></a></li>
+<li><a href="#erase-char"><code>erase-char</code></a></li>
+</ul>
+<h2 id="s&quot;"><a href="../source/src/kernel/forth/words/source.asm.html#s%22"><code>s"</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>The text up to the next <code>"</code>.</p>
+<pre class="session"><kbd>s" Hello" type</kbd> Hello ok
+<kbd>s" Hello" nip .</kbd> 5  ok
+<kbd>: greeting ( -- text length ) s" Good morning" ;</kbd>  ok
+<kbd>greeting type</kbd> Good morning ok</pre>
+<h2 id=".&quot;"><a href="../source/src/common/language/core.fs.html#.%22"><code>."</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Print a text up to the next <code>"</code>.</p>
+<pre class="session"><kbd>: hello ( -- ) ." Hello, world" ;</kbd>  ok
+<kbd>hello</kbd> Hello, world ok
+<kbd>: report ( n -- ) ." There are " . ." files." ;</kbd>  ok
+<kbd>12 report</kbd> There are 12 files. ok</pre>
+<h2 id=".("><a href="../source/src/common/language/core.fs.html#.%28"><code>.(</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Print a text up to <code>)</code>, even while compiling.</p>
+<pre class="session"><kbd>.( loading the example)</kbd> loading the example ok
+<kbd>: quiet ( -- ) .( this is printed while compiling) 5 . ;</kbd> this is printed while compiling ok
+<kbd>quiet</kbd> 5  ok</pre>
+<h2 id="("><a href="../source/src/common/language/first.fs.html#%28"><code>(</code></a> <span class="effect"><code>--</code></span></h2>
+<p>A comment up to <code>)</code>. After the name of a definition, it usually describes the stack.</p>
+<pre class="session"><kbd>1 ( this is ignored ) 2 + .</kbd> 3  ok
+<kbd>: area ( width height -- n ) * ;</kbd>  ok
+<kbd>3 4 area .</kbd> 12  ok</pre>
+<h2 id="\"><a href="../source/src/common/language/first.fs.html#%5C"><code>\</code></a> <span class="effect"><code>--</code></span></h2>
+<p>A comment up to the end of the line.</p>
+<pre class="session"><kbd>5 2 * . \ prints ten</kbd> 10  ok</pre>
+<pre class="code">\ A line can also be only a comment.
+: half ( n -- n )
+  2/ ;    \ rounds down</pre>
+<pre class="session"><kbd>9 half .</kbd> 4  ok</pre>
+<h2 id="char"><a href="../source/src/common/language/core.fs.html#char"><code>char</code></a> <span class="effect"><code>"x" -- char</code></span></h2>
+<p>Code of the next character.</p>
+<pre class="session"><kbd>char A .</kbd> 65  ok
+<kbd>char A emit char B emit</kbd> AB ok
+<kbd>char Hello .</kbd> 72  ok</pre>
+<h2 id="[char]"><a href="../source/src/common/language/core.fs.html#%5Bchar%5D"><code>[char]</code></a> <span class="effect"><code>-- char</code></span></h2>
+<p>Like <code>char</code>, for use in a definition.</p>
+<pre class="session"><kbd>: .star ( -- ) [char] * emit ;</kbd>  ok
+<kbd>.star</kbd> * ok
+<kbd>: letter? ( char -- flag ) [char] a [char] z 1+ within ;</kbd>  ok
+<kbd>char m letter? . char 5 letter? .</kbd> -1 0  ok</pre>
+<h2 id="bl"><a href="../source/src/common/language/core.fs.html#bl"><code>bl</code></a> <span class="effect"><code>-- char</code></span></h2>
+<p>A space.</p>
+<pre class="session"><kbd>bl .</kbd> 32  ok
+<kbd>: dots ( text length -- ) bounds ?do i c@ dup bl = if drop [char] . then emit loop ;</kbd>  ok
+<kbd>s" a b c" dots</kbd> a.b.c ok</pre>
+<h2 id="type"><a href="../source/src/common/language/first.fs.html#type"><code>type</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Print a text.</p>
+<pre class="session"><kbd>s" some text" type</kbd> some text ok
+<kbd>s" some text" 4 min type</kbd> some ok
+<kbd>create name 10 allot s" Forth" name place-text name count type</kbd> Forth ok</pre>
+<h2 id="emit"><a href="../source/src/common/language/first.fs.html#emit"><code>emit</code></a> <span class="effect"><code>char --</code></span></h2>
+<p>Print a character.</p>
+<pre class="session"><kbd>72 emit 105 emit</kbd> Hi ok
+<kbd>: alphabet ( -- ) 26 0 do [char] a i + emit loop ;</kbd>  ok
+<kbd>alphabet</kbd> abcdefghijklmnopqrstuvwxyz ok</pre>
+<h2 id="cr"><a href="../source/src/common/language/first.fs.html#cr"><code>cr</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Start a new line.</p>
+<pre class="session"><kbd>cr ." a new line"</kbd>
+a new line ok
+<kbd>: list ( n -- ) 0 do cr i . loop ;</kbd>  ok
+<kbd>3 list</kbd>
+0
+1
+2  ok</pre>
+<h2 id="space"><a href="../source/src/common/language/core.fs.html#space"><code>space</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Print a space.</p>
+<pre class="session"><kbd>1 0 .r space 2 0 .r</kbd> 1 2 ok
+<kbd>: spread ( text length -- ) bounds ?do i c@ emit space loop ;</kbd>  ok
+<kbd>s" wide" spread</kbd> w i d e  ok</pre>
+<h2 id="spaces"><a href="../source/src/common/language/core.fs.html#spaces"><code>spaces</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Print n spaces. Nothing happens if n is negative.</p>
+<pre class="session"><kbd>char | emit 5 spaces char | emit</kbd> |     | ok
+<kbd>: stairs ( n -- ) 0 do cr i spaces ." x" loop ;</kbd>  ok
+<kbd>4 stairs</kbd>
+x
+ x
+  x
+   x ok</pre>
+<h2 id="page"><a href="../source/src/common/language/functions.fs.html#page"><code>page</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Clear the screen.</p>
+<pre>page
+: fresh ( -- ) page ." A clean screen" cr ;</pre>
+<p>In the Forth window, the earlier lines stay in the transcript.</p>
+<h2 id="."><a href="../source/src/common/language/numbers.fs.html#."><code>.</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Print a number and a space.</p>
+<pre class="session"><kbd>42 .</kbd> 42  ok
+<kbd>-42 .</kbd> -42  ok
+<kbd>1 2 3 . . .</kbd> 3 2 1  ok
+<kbd>hex 255 decimal .</kbd> 597  ok</pre>
+<h2 id="u."><a href="../source/src/common/language/numbers.fs.html#u."><code>u.</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Print a number without a sign.</p>
+<pre class="session"><kbd>42 u.</kbd> 42  ok
+<kbd>-1 u.</kbd> 18446744073709551615  ok
+<kbd>hex -1 decimal u. hex -1 u. decimal</kbd> 18446744073709551615 ffffffffffffffff  ok</pre>
+<h2 id=".r"><a href="../source/src/common/language/numbers.fs.html#.r"><code>.r</code></a> <span class="effect"><code>n width --</code></span></h2>
+<p>Print a number at the right of a column of this width.</p>
+<pre class="session"><kbd>42 6 .r</kbd>     42 ok
+<kbd>42 0 .r ." kg"</kbd> 42kg ok
+<kbd>: column ( -- ) 1001 995 do cr i 6 .r loop ;</kbd>  ok
+<kbd>column</kbd>
+   995
+   996
+   997
+   998
+   999
+  1000 ok</pre>
+<h2 id="u.r"><a href="../source/src/common/language/numbers.fs.html#u.r"><code>u.r</code></a> <span class="effect"><code>n width --</code></span></h2>
+<p>Like <code>.r</code>, for a number without a sign.</p>
+<pre class="session"><kbd>42 6 u.r</kbd>     42 ok
+<kbd>-1 25 u.r</kbd>      18446744073709551615 ok
+<kbd>7 0 u.r ." %"</kbd> 7% ok</pre>
+<h2 id="n&gt;text"><a href="../source/src/common/language/numbers.fs.html#n%3Etext"><code>n&gt;text</code></a> <span class="effect"><code>n -- text length</code></span></h2>
+<p>Convert a number to text, which stays valid until the next <code>n&gt;text</code>.</p>
+<pre class="session"><kbd>1234 n&gt;text type</kbd> 1234 ok
+<kbd>1234 n&gt;text nip .</kbd> 4  ok
+<kbd>create label 20 allot</kbd>  ok
+<kbd>s" file" label place-text 7 n&gt;text label append-text label count type</kbd> file7 ok</pre>
+<h2 id="number-buffer"><a href="../source/src/common/language/first.fs.html#number-buffer"><code>number-buffer</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The memory of the current task for the results of <code>n&gt;text</code>.</p>
+<pre class="session"><kbd>5 n&gt;text drop number-buffer - 100 &lt; .</kbd> -1  ok
+<kbd>number-buffer 0&lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="text&gt;n"><a href="../source/src/common/language/functions.fs.html#text%3En"><code>text&gt;n</code></a> <span class="effect"><code>text length -- n true, or false</code></span></h2>
+<p>Convert a text to a number.</p>
+<pre class="session"><kbd>s" 123" text&gt;n . .</kbd> -1 123  ok
+<kbd>s" abc" text&gt;n .</kbd> 0  ok
+<kbd>: plus-one ( text length -- ) text&gt;n if 1+ . else ." not a number" then ;</kbd>  ok
+<kbd>s" 99" plus-one</kbd> 100  ok
+<kbd>s" $ff" plus-one</kbd> 256  ok
+<kbd>s" 9 apples" plus-one</kbd> not a number ok</pre>
+<h2 id="hex"><a href="../source/src/common/language/core.fs.html#hex"><code>hex</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Use hexadecimal numbers from now on.</p>
+<pre class="session"><kbd>hex ff 1+ . decimal</kbd> 100  ok
+<kbd>255 hex . decimal</kbd> ff  ok
+<kbd>: h. ( n -- ) hex u. decimal ;</kbd>  ok
+<kbd>4096 h.</kbd> 1000  ok</pre>
+<h2 id="decimal"><a href="../source/src/common/language/core.fs.html#decimal"><code>decimal</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Use decimal numbers from now on.</p>
+<pre class="session"><kbd>hex 10 decimal .</kbd> 16  ok
+<kbd>decimal 10 .</kbd> 10  ok</pre>
+<h2 id="base"><a href="../source/src/common/language/first.fs.html#base"><code>base</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the base for numbers.</p>
+<pre class="session"><kbd>base @ .</kbd> 10  ok
+<kbd>2 base ! 10 decimal .</kbd> 2  ok
+<kbd>: binary. ( n -- ) base @ swap 2 base ! . base ! ;</kbd>  ok
+<kbd>10 binary. 10 .</kbd> 1010 10  ok</pre>
+<h2 id="scan"><a href="../source/src/kernel/forth/words/source.asm.html#scan"><code>scan</code></a> <span class="effect"><code>text length char -- text length</code></span></h2>
+<p>The rest of a text, starting at the first occurrence of a character.</p>
+<pre class="session"><kbd>s" name=value" char = scan type</kbd> =value ok
+<kbd>s" name=value" char = scan 1 /string type</kbd> value ok
+<kbd>s" no sign here" char = scan nip .</kbd> 0  ok</pre>
+<h2 id="count-char"><a href="../source/src/common/language/code-words.fs.html#count-char"><code>count-char</code></a> <span class="effect"><code>text length char -- n</code></span></h2>
+<p>The number of times that a character occurs in a text.</p>
+<pre class="session"><kbd>s" banana" char a count-char .</kbd> 3  ok
+<kbd>: words-in ( text length -- n ) bl count-char 1+ ;</kbd>  ok
+<kbd>s" one two three" words-in .</kbd> 3  ok</pre>
+<h2 id="first-of"><a href="../source/src/common/language/core.fs.html#first-of"><code>first-of</code></a> <span class="effect"><code>text length char -- n</code></span></h2>
+<p>The position of the first occurrence of a character, or the length if there is none.</p>
+<pre class="session"><kbd>s" hello" char l first-of .</kbd> 2  ok
+<kbd>s" hello" char x first-of .</kbd> 5  ok
+<kbd>: before ( text length char -- text length ) &gt;r 2dup r&gt; first-of nip ;</kbd>  ok
+<kbd>s" left:right" char : before type</kbd> left ok</pre>
+<h2 id="split"><a href="../source/src/common/language/core.fs.html#split"><code>split</code></a> <span class="effect"><code>text length char -- rest length first length</code></span></h2>
+<p>Divide a text at the first occurrence of a character, which is included in neither part.</p>
+<pre class="session"><kbd>s" left:right" char : split type space type</kbd> left right ok
+<kbd>: .fields ( text length -- ) begin dup while [char] , split cr type repeat 2drop ;</kbd>  ok
+<kbd>s" red,green,blue" .fields</kbd>
+red
+green
+blue ok</pre>
+<h2 id="last-char"><a href="../source/src/common/language/core.fs.html#last-char"><code>last-char</code></a> <span class="effect"><code>text length -- char</code></span></h2>
+<p>The last character of a text.</p>
+<pre class="session"><kbd>s" Hello!" last-char emit</kbd> ! ok
+<kbd>: question? ( text length -- flag ) last-char [char] ? = ;</kbd>  ok
+<kbd>s" Why?" question? . s" Because." question? .</kbd> -1 0  ok</pre>
+<h2 id="/string"><a href="../source/src/common/language/core.fs.html#%2Fstring"><code>/string</code></a> <span class="effect"><code>text length n -- text length</code></span></h2>
+<p>Remove the first n characters.</p>
+<pre class="session"><kbd>s" abcdef" 2 /string type</kbd> cdef ok
+<kbd>: after-first ( text length -- text length ) 1 /string ;</kbd>  ok
+<kbd>s" xForth" after-first type</kbd> Forth ok</pre>
+<h2 id="-trailing"><a href="../source/src/common/language/core.fs.html#-trailing"><code>-trailing</code></a> <span class="effect"><code>text length -- text length</code></span></h2>
+<p>Remove the spaces at the end.</p>
+<pre class="session"><kbd>s" text   " -trailing type char | emit</kbd> text| ok
+<kbd>s" text   " nip . s" text   " -trailing nip .</kbd> 7 4  ok</pre>
+<h2 id="append-text"><a href="../source/src/common/language/core.fs.html#append-text"><code>append-text</code></a> <span class="effect"><code>text length address --</code></span></h2>
+<p>Add a text to one that is stored with its length in front, as for <code>count</code>.</p>
+<pre class="session"><kbd>create line 80 allot</kbd>  ok
+<kbd>s" one" line place-text s" , two" line append-text line count type</kbd> one, two ok
+<kbd>: path ( folder length name length -- text length ) 2swap line place-text s" /" line append-text line append-text line count ;</kbd>  ok
+<kbd>s" docs" s" letter" path type</kbd> docs/letter ok</pre>
+<h2 id="append-char"><a href="../source/src/common/language/core.fs.html#append-char"><code>append-char</code></a> <span class="effect"><code>char address --</code></span></h2>
+<p>Add a character to a text that is stored with its length in front.</p>
+<pre class="session"><kbd>s" abc" line place-text char ! line append-char line count type</kbd> abc! ok
+<kbd>: repeat-char ( char n -- ) 0 line c! 0 do dup line append-char loop drop line count type ;</kbd>  ok
+<kbd>char z 8 repeat-char</kbd> zzzzzzzz ok</pre>
+<h2 id="key"><a href="../source/src/kernel/system/keys.fs.html#key"><code>key</code></a> <span class="effect"><code>-- char</code></span></h2>
+<p>Wait for a key.</p>
+<p>The key after the command is typed here, and the word gets it.</p>
+<pre class="session"><kbd>key emit</kbd> <kbd class="key">Q</kbd> Q ok
+<kbd>: confirm ( -- ) key capital [char] Y = if ." yes" else ." no" then ;</kbd>  ok
+<kbd>confirm</kbd> <kbd class="key">y</kbd> yes ok</pre>
+<h2 id="key?"><a href="../source/src/kernel/system/keys.fs.html#key%3F"><code>key?</code></a> <span class="effect"><code>-- flag</code></span></h2>
+<p>Whether a typed character is waiting.</p>
+<pre class="session"><kbd>key? .</kbd> 0  ok
+<kbd>: wait-or-key ( ms -- ) uptime + begin key? if key drop ." a key" drop exit then dup uptime &lt; until drop ." time is over" ;</kbd>  ok
+<kbd>20 wait-or-key</kbd> time is over ok</pre>
+<h2 id="accept"><a href="../source/src/kernel/system/keys.fs.html#accept"><code>accept</code></a> <span class="effect"><code>address size -- length</code></span></h2>
+<p>Read a line.</p>
+<pre class="session"><kbd>create answer-room 40 allot</kbd>  ok
+<kbd>answer-room 40 accept .</kbd> <kbd>hello</kbd> 5  ok
+<kbd>: ask-name ( -- ) answer-room 40 accept answer-room swap ." Hello " type ;</kbd>  ok
+<kbd>ask-name</kbd> <kbd>Ada</kbd> Hello Ada ok</pre>
+<h2 id="key-task"><a href="../source/src/common/language/functions.fs.html#key-task"><code>key-task</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the task that <code>key</code> and <code>accept</code> work for. Other tasks have to wait. Normally the first task.</p>
+<pre class="session"><kbd>key-task @ first-task = .</kbd> -1  ok
+<kbd>: gets-keys? ( -- flag ) key-task @ this-task = ;</kbd>  ok
+<kbd>gets-keys? .</kbd> -1  ok</pre>
+<h2 id="pass-key"><a href="../source/src/kernel/system/keys.fs.html#pass-key"><code>pass-key</code></a> <span class="effect"><code>char --</code></span></h2>
+<p>For a task with an interface: pass a key to <code>key-task</code>.</p>
+<p>The desktop passes the keys on that are for a running command.</p>
+<pre class="session"><kbd>char k pass-key passed-key emit</kbd> k ok</pre>
+<pre>: draw-game ( -- )
+  ui-key ?dup if dup [char] q = if drop close-ui else pass-key then then ;</pre>
+<h2 id="passed-key"><a href="../source/src/kernel/system/keys.fs.html#passed-key"><code>passed-key</code></a> <span class="effect"><code>-- char, or 0</code></span></h2>
+<p>Take back a passed key that was not read.</p>
+<pre class="session"><kbd>char 1 pass-key char 2 pass-key passed-key emit passed-key emit</kbd> 12 ok
+<kbd>passed-key .</kbd> 0  ok</pre>
+<h2 id="typed?"><a href="../source/src/kernel/drivers/input.fs.html#typed%3F"><code>typed?</code></a> <span class="effect"><code>-- flag</code></span></h2>
+<p>Whether there is a typed character that no task has taken. <code>key?</code> also checks whether it is for the current task.</p>
+<pre class="session"><kbd>typed? .</kbd> 0  ok
+<kbd>: anything? ( -- ) typed? if ." yes" else ." nothing yet" then ;</kbd>  ok
+<kbd>anything?</kbd> nothing yet ok</pre>
+<h2 id="take-typed"><a href="../source/src/kernel/drivers/input.fs.html#take-typed"><code>take-typed</code></a> <span class="effect"><code>-- char</code></span></h2>
+<p>Take the next typed character, if there is one.</p>
+<p><a href="#key"><code>key</code></a> is better in most programs, because it waits and respects which task gets the keys.</p>
+<pre class="session"><kbd>: take-if-any ( -- char | 0 ) typed? if take-typed else 0 then ;</kbd>  ok
+<kbd>take-if-any .</kbd> 0  ok</pre>
+<h2 id="type-key"><a href="../source/src/kernel/system/input.fs.html#type-key"><code>type-key</code></a> <span class="effect"><code>char --</code></span></h2>
+<p>For drivers: add a typed character.</p>
+<pre class="session"><kbd>: type-hi ( -- ) [char] h type-key ;</kbd>  ok
+<kbd>: type-it ( -- ) [char] x type-key key emit ;</kbd>  ok
+<kbd>type-it</kbd> x ok
+<kbd>: types-line ( -- ) s" 5 5 + ." bounds do i c@ type-key loop 10 type-key ;</kbd>  ok</pre>
+<pre>types-line                             the prompt then runs 5 5 + .</pre>
+<h2 id="show-cursor"><a href="../source/src/common/language/functions.fs.html#show-cursor"><code>show-cursor</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>Show or hide the block at the text prompt.</p>
+<pre class="session"><kbd>: with-cursor ( -- ) true show-cursor 20 ms false show-cursor ;</kbd>  ok
+<kbd>with-cursor</kbd>  ok</pre>
+<pre>: wait-for-key ( -- char ) true show-cursor key false show-cursor ;</pre>
+<h2 id="erase-char"><a href="../source/src/common/language/functions.fs.html#erase-char"><code>erase-char</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Remove the last character from the screen.</p>
+<pre class="session"><kbd>char a emit char b emit erase-char</kbd> a ok
+<kbd>: wheel ( -- ) 4 0 do [char] . emit 5 ms erase-char loop ;</kbd>  ok
+<kbd>wheel</kbd>  ok</pre>
+</main>
+</body>
+</html>

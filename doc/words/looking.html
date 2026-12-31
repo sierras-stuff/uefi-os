@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looking at the system - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Looking at the system</h1>
+<p class="lead">These words show what is in the dictionary and in memory. An xt is the address of a word.</p>
+<ul class="columns">
+<li><a href="#words"><code>words</code></a></li>
+<li><a href="#see"><code>see</code></a></li>
+<li><a href="#see-word"><code>see-word</code></a></li>
+<li><a href="#see-text"><code>see-text</code></a></li>
+<li><a href="#%27"><code>'</code></a></li>
+<li><a href="#%5B%27%5D"><code>[']</code></a></li>
+<li><a href="#%3Ebody"><code>&gt;body</code></a></li>
+<li><a href="#execute"><code>execute</code></a></li>
+<li><a href="#code-of"><code>code-of</code></a></li>
+<li><a href="#word-kind"><code>word-kind</code></a></li>
+<li><a href="#newest"><code>newest</code></a></li>
+<li><a href="#current-wordlist"><code>current-wordlist</code></a></li>
+<li><a href="#enter-wordlist"><code>enter-wordlist</code></a></li>
+<li><a href="#available"><code>available</code></a></li>
+<li><a href="#create-word"><code>create-word</code></a></li>
+<li><a href="#next-wordlist"><code>next-wordlist</code></a></li>
+<li><a href="#word-exists%3F"><code>word-exists?</code></a></li>
+<li><a href="#word-name"><code>word-name</code></a></li>
+<li><a href="#word-flags"><code>word-flags</code></a></li>
+<li><a href="#claim-wordlist"><code>claim-wordlist</code></a></li>
+<li><a href="#defining"><code>defining</code></a></li>
+<li><a href="#next-pointer"><code>next-pointer</code></a></li>
+<li><a href="#sp%40"><code>sp@</code></a></li>
+<li><a href="#rp%40"><code>rp@</code></a></li>
+<li><a href="#kernel-sp"><code>kernel-sp</code></a></li>
+<li><a href="#code-area"><code>code-area</code></a></li>
+<li><a href="#code-area-size"><code>code-area-size</code></a></li>
+<li><a href="#free-code-blocks"><code>free-code-blocks</code></a></li>
+<li><a href="#drop-wordlist"><code>drop-wordlist</code></a></li>
+<li><a href="#remember-line-order"><code>remember-line-order</code></a></li>
+</ul>
+<h2 id="words"><a href="../source/src/common/language/show-words.fs.html#words"><code>words</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List the available words, by wordlist.</p>
+<pre class="session"><kbd>words</kbd>
+<var class="lines">mandelbrot-words: mandelbrot internals
+settings-words: show-settings save-settings choose-resolution choose-scale internals
+clock-words: show-clock internals
+web-words: web download internals
+explorer-words: show-explorer internals
+editor-words: edit-as discard edit internals
+gui-words: offer-earlier offer-disks offer-files note keep-note open-with start-application runs-text-of? run-text enter-line ask-process save-choices ask reboot shutdown start-desktop run-desktop console gui drop-app process-app command-app window-app open-window opens-with earlier-argument argument-number argument offer-wordlists offer-words offered offer-part offer completes allow-commands open-app internals
+ui-words: set-scale publish menu-items presses: runs: items: menu-item menu menu-bar ui-demo window window: text-field set-field clear-field field-text field: progress scrollbar slider checkbox button label run-ui close-ui ui-key line frame origin-y origin-x internals
+see-words: see see-word see-text internals
+net-words: dig host ping network receive-tcp send-tcp close-tcp connected? try-open open-tcp receive-udp send-udp close-udp open-udp .address text&gt;address try-address find-address use-address need-network internals
+driver-words: serial-driver ps2-driver time&amp;date clock-driver add-picture valid-picture? picture-rect picture-ends clear-picture begin-picture picture-bytes scale-fits? show canvas canvas? colour&gt;pixel draw-image pixel draw-text box move-mouse mouse-wheel mouse take-typed typed? shared-sum shared-loop start-slice processor-tables interrupt-processor free-processor? processor-stack processor-work processor-total stop-processor processor-working? processor-results run-on processor-count processors irq-count allow-irq take-irqs irqs-pending keep-irq interrupts-on interrupts-off irq-now disconnect-irq connect-irq internals
+asm-words: code internals
+...</var>  ok</pre>
+<p>With fewer lists available, the list is shorter.</p>
+<pre class="session"><kbd>only words forth default-words</kbd>
+<var class="lines">only: wordlist forget wordlists words default-words export end-wordlist forth only</var>  ok</pre>
+<h2 id="see"><a href="../source/src/common/see/see.fs.html#see"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show how a word is defined.</p>
+<pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok
+<kbd>see square</kbd>
+: square dup * ;
+ ok
+<kbd>: larger ( a b -- n ) 2dup &lt; if nip else drop then ;</kbd>  ok
+<kbd>see larger</kbd>
+: larger 2dup &lt; if nip else drop then ;
+ ok
+<kbd>see dup</kbd>
+<var class="lines">code dup
+  mov rax, [rbp]                  ; 488b4500
+  dpush rax                       ; 488d6df848894500
+  ret                             ; c3
+end-code</var>
+ ok</pre>
+<h2 id="see-word"><a href="../source/src/common/see/see.fs.html#see-word"><code>see-word</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Like <code>see</code>, but stores the result in <code>see-text</code> instead of printing it.</p>
+<pre class="session"><kbd>' square see-word see-text type</kbd> : square dup * ; ok
+<kbd>newest see-word see-text nip 0&gt; .</kbd> -1  ok</pre>
+<h2 id="see-text"><a href="../source/src/common/see/definitions.fs.html#see-text"><code>see-text</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>The result of <code>see-word</code>.</p>
+<pre class="session"><kbd>' square see-word see-text type</kbd> : square dup * ; ok
+<kbd>: lines ( text length -- n ) 10 count-char 1+ ;</kbd>  ok
+<kbd>' larger see-word see-text lines .</kbd> <var>1</var>  ok</pre>
+<h2 id="&#x27;"><a href="../source/src/kernel/forth/words/functions.asm.html#%27"><code>'</code></a> <span class="effect"><code>"name" -- xt</code></span></h2>
+<p>The address of a word.</p>
+<pre class="session"><kbd>' square 0&lt;&gt; .</kbd> -1  ok
+<kbd>5 ' square execute .</kbd> 25  ok
+<kbd>' no-such-word</kbd>
+error: no-such-word is not defined</pre>
+<h2 id="[&#x27;]"><a href="../source/src/common/language/core.fs.html#%5B%27%5D"><code>[']</code></a> <span class="effect"><code>-- xt</code></span></h2>
+<p>Like <code>'</code>, for use in a definition.</p>
+<pre class="session"><kbd>: twice { xt -- } xt execute xt execute ;</kbd>  ok
+<kbd>: four-times ( n -- n ) ['] 2* twice ;</kbd>  ok
+<kbd>5 four-times .</kbd> 20  ok
+<kbd>: hi ( -- ) ." hi " ; : two-his ( -- ) ['] hi twice ; two-his</kbd> hi hi  ok</pre>
+<h2 id="&gt;body"><a href="../source/src/common/language/first.fs.html#%3Ebody"><code>&gt;body</code></a> <span class="effect"><code>xt -- address</code></span></h2>
+<p>The address of the data of a word.</p>
+<pre class="session"><kbd>variable apples 7 apples !</kbd>  ok
+<kbd>' apples &gt;body @ .</kbd> 7  ok
+<kbd>' apples &gt;body apples = .</kbd> -1  ok
+<kbd>10 value speed ' speed &gt;body @ .</kbd> 10  ok</pre>
+<h2 id="execute"><a href="../source/src/kernel/forth/words/compiling.asm.html#execute"><code>execute</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Run a word.</p>
+<pre class="session"><kbd>3 4 ' + execute .</kbd> 7  ok</pre>
+<pre class="code">create actions ' 1+ , ' 1- , ' negate ,
+: act ( n which -- n ) cells actions + @ execute ;</pre>
+<pre class="session"><kbd>10 0 act . 10 1 act . 10 2 act .</kbd> 11 9 -10  ok</pre>
+<h2 id="code-of"><a href="../source/src/common/language/word-kinds.fs.html#code-of"><code>code-of</code></a> <span class="effect"><code>xt -- address length</code></span></h2>
+<p>The machine code of a word.</p>
+<pre class="session"><kbd>' dup code-of nip .</kbd> 13  ok
+<kbd>: code-bytes ( xt -- n ) code-of nip ;</kbd>  ok
+<kbd>' swap code-bytes 0&gt; .</kbd> -1  ok
+<kbd>' dup code-of dump</kbd>
+<var class="lines">3e0450f0: 48 8b 45 00 48 8d 6d f8 48 89 45 00 c3 90 90 90 H.E.H.m.H.E.....</var>  ok</pre>
+<h2 id="word-kind"><a href="../source/src/common/language/word-kinds.fs.html#word-kind"><code>word-kind</code></a> <span class="effect"><code>xt -- n</code></span></h2>
+<p>The kind of a word. <code>see.fs</code> has names for the numbers.</p>
+<pre class="session"><kbd>' square word-kind ' larger word-kind = .</kbd> -1  ok
+<kbd>' square word-kind ' dup word-kind = .</kbd> 0  ok
+<kbd>: same-kind? ( xt xt -- flag ) word-kind swap word-kind = ;</kbd>  ok
+<kbd>' apples ' square same-kind? .</kbd> 0  ok</pre>
+<h2 id="newest"><a href="../source/src/common/language/first.fs.html#newest"><code>newest</code></a> <span class="effect"><code>-- xt</code></span></h2>
+<p>The newest word in the current wordlist.</p>
+<pre class="session"><kbd>: first-try ( -- ) ;</kbd>  ok
+<kbd>newest word-name type</kbd> first-try ok
+<kbd>newest ' first-try = .</kbd> -1  ok</pre>
+<h2 id="current-wordlist"><a href="../source/src/common/language/first.fs.html#current-wordlist"><code>current-wordlist</code></a> <span class="effect"><code>-- wordlist</code></span></h2>
+<p>The list to which new words are added.</p>
+<pre class="session"><kbd>current-wordlist 0&lt;&gt; .</kbd> -1  ok
+<kbd>wordlist small-list : inside ( -- ) ;</kbd>  ok
+<kbd>current-wordlist @ word-name type end-wordlist</kbd> inside ok</pre>
+<h2 id="enter-wordlist"><a href="../source/src/common/language/first.fs.html#enter-wordlist"><code>enter-wordlist</code></a> <span class="effect"><code>wordlist --</code></span></h2>
+<p>Make a list available and enter it, as its name does.</p>
+<pre class="session"><kbd>small-list current-wordlist end-wordlist constant kept-list</kbd>  ok
+<kbd>kept-list enter-wordlist newest word-name type end-wordlist</kbd> inside ok</pre>
+<h2 id="available"><a href="../source/src/common/language/functions.fs.html#available"><code>available</code></a> <span class="effect"><code>n -- wordlist, or 0</code></span></h2>
+<p>The lists that are searched for names. 0 returns the current one.</p>
+<pre class="session"><kbd>0 available current-wordlist = .</kbd> -1  ok
+<kbd>: available-count ( -- n ) 0 begin dup available while 1+ repeat ;</kbd>  ok
+<kbd>available-count .</kbd> <var>16</var>  ok
+<kbd>only available-count</kbd>
+error: available-count is not defined
+<kbd>forth default-words</kbd>  ok</pre>
+<h2 id="create-word"><a href="../source/src/common/language/first.fs.html#create-word"><code>create-word</code></a> <span class="effect"><code>text length machine-code -- xt</code></span></h2>
+<p>Define a word that runs this machine code. <code>(create)</code> takes the name from the source.</p>
+<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<pre class="session"><kbd>system-words internals</kbd>  ok
+<kbd>s" ten-more" ' dup code-of drop create-word word-name type</kbd> ten-more ok</pre>
+<p>The new word runs the same machine code as <a href="stack.html#dup"><code>dup</code></a>.</p>
+<pre class="session"><kbd>5 ten-more . .</kbd> 5 5  ok
+<kbd>end-wordlist forth</kbd>  ok</pre>
+<h2 id="next-wordlist"><a href="../source/src/common/language/first.fs.html#next-wordlist"><code>next-wordlist</code></a> <span class="effect"><code>wordlist, or 0 -- wordlist, or 0</code></span></h2>
+<p>Go through the tree of wordlists, and then through the forgotten lists with words in use. 0 marks the start and the end. The first cell of a list contains its newest word.</p>
+<pre class="session"><kbd>0 next-wordlist 0&lt;&gt; .</kbd> -1  ok
+<kbd>: count-lists ( -- n ) 0 0 begin next-wordlist dup while swap 1+ swap repeat drop ;</kbd>  ok
+<kbd>count-lists .</kbd> <var>32</var>  ok
+<kbd>: count-all ( -- n ) 0 0 begin next-wordlist dup while dup begin @ dup while rot 1+ -rot repeat drop repeat drop ;</kbd>  ok
+<kbd>count-all .</kbd> <var>4739</var>  ok</pre>
+<h2 id="word-exists?"><a href="../source/src/common/language/wordlists.fs.html#word-exists%3F"><code>word-exists?</code></a> <span class="effect"><code>xt -- flag</code></span></h2>
+<p>Whether the xt belongs to a word in a list, or to a forgotten word that is still in use.</p>
+<pre class="session"><kbd>' square word-exists? .</kbd> -1  ok
+<kbd>12345 word-exists? .</kbd> 0  ok</pre>
+<h2 id="word-name"><a href="../source/src/common/language/wordlists.fs.html#word-name"><code>word-name</code></a> <span class="effect"><code>xt -- text length</code></span></h2>
+<p>The name of a word.</p>
+<pre class="session"><kbd>' square word-name type</kbd> square ok
+<kbd>: .name ( xt -- ) word-name type space ;</kbd>  ok
+<kbd>' dup .name ' swap .name</kbd> dup swap  ok
+<kbd>' square word-name nip .</kbd> 6  ok</pre>
+<h2 id="word-flags"><a href="../source/src/common/language/wordlists.fs.html#word-flags"><code>word-flags</code></a> <span class="effect"><code>xt -- flags</code></span></h2>
+<p>See <code>struct word</code> in <a href="../source/src/kernel/forth/internal.h.html"><code>internal.h</code></a>.</p>
+<pre class="session"><kbd>' square word-flags 0= .</kbd> -1  ok
+<kbd>: shout ( -- ) ." !" ; immediate</kbd>  ok
+<kbd>' shout word-flags 0&lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="claim-wordlist"><a href="../source/src/kernel/forth/words/functions.asm.html#claim-wordlist"><code>claim-wordlist</code></a> <span class="effect"><code>wordlist --</code></span></h2>
+<p>Make sure that no other task is adding words to a list.</p>
+<pre class="session"><kbd>current-wordlist claim-wordlist</kbd>  ok
+<kbd>: safe-list ( -- list ) current-wordlist dup claim-wordlist ;</kbd>  ok
+<kbd>safe-list current-wordlist = .</kbd> -1  ok</pre>
+<h2 id="defining"><a href="../source/src/common/language/first.fs.html#defining"><code>defining</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: not 0 between <code>:</code> and <code>;</code>.</p>
+<pre class="session"><kbd>defining @ .</kbd> 0  ok
+<kbd>: show-state ( -- ) defining @ 0&lt;&gt; . ; immediate</kbd>  ok
+<kbd>show-state</kbd> 0  ok
+<kbd>: inside-it show-state ;</kbd> -1  ok</pre>
+<h2 id="next-pointer"><a href="../source/src/common/language/code-words.fs.html#next-pointer"><code>next-pointer</code></a> <span class="effect"><code>address end low high -- address end</code></span></h2>
+<p>Find the next number from low to high in an area of memory. If there is none, return its end. <code>forget</code> uses this word and the next seven.</p>
+<pre class="session"><kbd>create few 5 , 1000 , 7 , 2000 ,</kbd>  ok
+<kbd>few few 32 + 900 1100 next-pointer drop @ .</kbd> 1000  ok
+<kbd>few few 32 + 5000 6000 next-pointer = .</kbd> -1  ok</pre>
+<h2 id="sp@"><a href="../source/src/kernel/forth/words/stack.asm.html#sp%40"><code>sp@</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>Top of the data stack.</p>
+<pre class="session"><kbd>42 sp@ @ . drop</kbd> 42  ok
+<kbd>1 2 sp@ cell+ @ . 2drop</kbd> 1  ok
+<kbd>: depth2 ( -- n ) sp@ sp@ - ;</kbd>  ok
+<kbd>depth2 .</kbd> 8  ok</pre>
+<h2 id="rp@"><a href="../source/src/common/language/code-words.fs.html#rp%40"><code>rp@</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>Top of the return stack.</p>
+<pre class="session"><kbd>: top-of-return ( -- ) 77 &gt;r rp@ @ . r&gt; drop ;</kbd>  ok
+<kbd>top-of-return</kbd> 77  ok
+<kbd>rp@ 0&lt;&gt; .</kbd>
+error: rp@ only works inside a definition</pre>
+<h2 id="kernel-sp"><a href="../source/src/common/language/code-words.fs.html#kernel-sp"><code>kernel-sp</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>Top of the kernel stack.</p>
+<pre class="session"><kbd>kernel-sp 0&lt;&gt; .</kbd> -1  ok
+<kbd>kernel-sp kernel-sp = .</kbd> -1  ok</pre>
+<h2 id="code-area"><a href="../source/src/common/language/functions.fs.html#code-area"><code>code-area</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The memory for machine code made with <code>code</code>.</p>
+<pre class="session"><kbd>code-area 0&lt;&gt; .</kbd> -1  ok
+<kbd>' dup code-of drop code-area code-area code-area-size + within .</kbd> 0  ok</pre>
+<h2 id="code-area-size"><a href="../source/src/common/language/functions.fs.html#code-area-size"><code>code-area-size</code></a> <span class="effect"><code>-- bytes</code></span></h2>
+<p>The size of this memory.</p>
+<pre class="session"><kbd>code-area-size 1024 / .</kbd> 1024  ok
+<kbd>code nothing ret end-code</kbd>  ok
+<kbd>' nothing code-of drop code-area - 0 code-area-size within .</kbd> -1  ok</pre>
+<h2 id="free-code-blocks"><a href="../source/src/common/language/functions.fs.html#free-code-blocks"><code>free-code-blocks</code></a> <span class="effect"><code>wordlist --</code></span></h2>
+<p>Free the blocks of the code area that a list no longer uses.</p>
+<p><a href="wordlists.html#forget"><code>forget</code></a> calls it for each list that it changes.</p>
+<pre class="session"><kbd>current-wordlist free-code-blocks</kbd>  ok
+<kbd>code still-works ( -- n ) mov eax, 3 dpush rax ret end-code current-wordlist free-code-blocks still-works .</kbd> 3  ok</pre>
+<h2 id="drop-wordlist"><a href="../source/src/common/language/functions.fs.html#drop-wordlist"><code>drop-wordlist</code></a> <span class="effect"><code>wordlist --</code></span></h2>
+<p>Make a list unavailable for all tasks, even after an error.</p>
+<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<pre class="session"><kbd>system-words internals</kbd>  ok
+<kbd>kept-list enter-wordlist</kbd>  ok
+<kbd>kept-list drop-wordlist</kbd>  ok
+<kbd>current-wordlist kept-list = .</kbd> 0  ok
+<kbd>end-wordlist forth</kbd>  ok</pre>
+<h2 id="remember-line-order"><a href="../source/src/common/language/functions.fs.html#remember-line-order"><code>remember-line-order</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Record the available wordlists, so that they are restored after an error in the first task.</p>
+<p>The prompt calls it before each line. After an error, the available lists are again those from the start of the line.</p>
+<pre class="session"><kbd>only forth no-such-word</kbd>
+error: no-such-word is not defined
+<kbd>s" default" nip .</kbd> 7  ok</pre>
+<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<pre class="session"><kbd>system-words internals</kbd>  ok
+<kbd>: change-and-fail ( -- ) remember-line-order 5 throw ;</kbd>  ok
+<kbd>change-and-fail</kbd>
+error: nothing caught 5
+<kbd>end-wordlist forth</kbd>  ok</pre>
+</main>
+</body>
+</html>

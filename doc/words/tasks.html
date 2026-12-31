@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Tasks</h1>
+<p class="lead">Several tasks can run at the same time on the first processor, and share all words and variables. <a href="../using.html#tasks">Using the OS</a> shows an example, and <a href="../forth.html#tasks">Forth</a> explains how they work.</p>
+<ul class="columns">
+<li><a href="#start-task"><code>start-task</code></a></li>
+<li><a href="#pause"><code>pause</code></a></li>
+<li><a href="#alone"><code>alone</code></a></li>
+<li><a href="#undisturbed"><code>undisturbed</code></a></li>
+<li><a href="#wait-turn"><code>wait-turn</code></a></li>
+<li><a href="#check-stop"><code>check-stop</code></a></li>
+<li><a href="#stop-task"><code>stop-task</code></a></li>
+<li><a href="#tasks"><code>tasks</code></a></li>
+<li><a href="#this-task"><code>this-task</code></a></li>
+<li><a href="#first-task"><code>first-task</code></a></li>
+<li><a href="#task-exists%3F"><code>task-exists?</code></a></li>
+</ul>
+<h2 id="start-task"><a href="../source/src/common/language/functions.fs.html#start-task"><code>start-task</code></a> <span class="effect"><code>xt -- task</code></span></h2>
+<p>Create a task that runs a word and then ends.</p>
+<pre class="session"><kbd>variable beats</kbd>  ok
+<kbd>: beating ( -- ) begin 1 beats +! 10 ms again ;</kbd>  ok
+<kbd>' beating start-task constant beater</kbd>  ok
+<kbd>100 ms beats @ 0&gt; .</kbd> -1  ok
+<kbd>beater stop-task</kbd>  ok</pre>
+<p>A task that is not needed any more ends together with its word.</p>
+<pre class="session"><kbd>: later ( -- ) 50 ms 1000 beats ! ;</kbd>  ok
+<kbd>' later start-task drop 100 ms beats @ .</kbd> 1000  ok</pre>
+<h2 id="pause"><a href="../source/src/common/language/functions.fs.html#pause"><code>pause</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Let the other tasks run now. This also happens automatically every millisecond, and while a task waits.</p>
+<pre class="session"><kbd>: count-pauses ( n -- ) 0 do pause loop ." done" ;</kbd>  ok
+<kbd>1000 count-pauses</kbd> done ok</pre>
+<p>A loop that waits for another task can use it, but <a href="#wait-turn"><code>wait-turn</code></a> is better for that.</p>
+<pre class="session"><kbd>variable ready</kbd>  ok
+<kbd>: prepare ( -- ) 20 ms true ready ! ;</kbd>  ok
+<kbd>: wait-for-it ( -- ) false ready ! ['] prepare start-task drop begin ready @ 0= while pause repeat ." ready" ;</kbd>  ok
+<kbd>wait-for-it</kbd> ready ok</pre>
+<h2 id="alone"><a href="../source/src/kernel/forth/words/tasks.asm.html#alone"><code>alone</code></a> <span class="effect"><code>--</code></span></h2>
+<p>At the start of a definition: no other task runs until it ends.</p>
+<pre class="session"><kbd>variable apples 100 apples ! variable pears</kbd>  ok
+<kbd>: exchange ( -- ) alone -1 apples +! 1 pears +! ;</kbd>  ok
+<kbd>exchange exchange apples @ . pears @ .</kbd> 98 2  ok</pre>
+<p>Without it, another task could run between the two changes, and see an apple less but no pear more.</p>
+<pre class="session"><kbd>: both ( -- n ) alone apples @ pears @ + ;</kbd>  ok
+<kbd>both .</kbd> 100  ok</pre>
+<h2 id="undisturbed"><a href="../source/src/kernel/forth/words/tasks.asm.html#undisturbed"><code>undisturbed</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Like <code>alone</code>, but Ctrl-C also has to wait. Only for short definitions that would leave the system inconsistent if they were stopped halfway.</p>
+<pre class="session"><kbd>variable first-half variable second-half</kbd>  ok
+<kbd>: set-both ( n -- ) undisturbed dup first-half ! second-half ! ;</kbd>  ok
+<kbd>7 set-both first-half @ second-half @ = .</kbd> -1  ok
+<kbd>: swap-halves ( -- ) undisturbed first-half @ second-half @ first-half ! second-half ! ;</kbd>  ok
+<kbd>1 first-half ! 2 second-half ! swap-halves first-half @ .</kbd> 2  ok</pre>
+<h2 id="wait-turn"><a href="../source/src/common/language/functions.fs.html#wait-turn"><code>wait-turn</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Let other tasks run while this task waits for something. Returns after a moment, so it has to be repeated until the event has happened.</p>
+<pre class="session"><kbd>variable parcel</kbd>  ok
+<kbd>: deliver ( -- ) 30 ms 42 parcel ! ;</kbd>  ok
+<kbd>: receive ( -- n ) begin parcel @ 0= while wait-turn repeat parcel @ ;</kbd>  ok
+<kbd>' deliver start-task drop receive .</kbd> 42  ok
+<kbd>: wait-until ( ms -- ) uptime + begin dup uptime &gt; while wait-turn repeat drop ." on time" ;</kbd>  ok
+<kbd>20 wait-until</kbd> on time ok</pre>
+<h2 id="check-stop"><a href="../source/src/common/language/functions.fs.html#check-stop"><code>check-stop</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Stop here if Ctrl-C was typed for this task. This also happens automatically between two words, but possibly a little later.</p>
+<p>A word that is <a href="#undisturbed"><code>undisturbed</code></a> for a longer time can call it where stopping does no harm.</p>
+<pre class="session"><kbd>: long-work ( -- ) 1000 0 do check-stop loop ." finished" ;</kbd>  ok
+<kbd>long-work</kbd> finished ok
+<kbd>: endless ( -- ) begin check-stop again ;</kbd>  ok
+<kbd>endless</kbd><kbd class="key">Ctrl-C</kbd>
+stopped</pre>
+<h2 id="stop-task"><a href="../source/src/common/language/functions.fs.html#stop-task"><code>stop-task</code></a> <span class="effect"><code>task --</code></span></h2>
+<p>End a task. This can be the current task, but not the first one.</p>
+<pre class="session"><kbd>: idle ( -- ) begin 1000 ms again ;</kbd>  ok
+<kbd>' idle start-task constant sleeper</kbd>  ok
+<kbd>sleeper task-exists? . sleeper stop-task sleeper task-exists? .</kbd> -1 0  ok
+<kbd>first-task stop-task</kbd>
+error: the first task cannot be stopped</pre>
+<h2 id="tasks"><a href="../source/src/kernel/system/tasks.fs.html#tasks"><code>tasks</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show all tasks.</p>
+<pre class="session"><kbd>: waiting ( -- ) begin 1000 ms again ;</kbd>  ok
+<kbd>' waiting start-task constant waiter</kbd>  ok
+<kbd>tasks</kbd>
+<var class="lines">$3e0713e0: the first task (running)
+$1fb0000: attend-servers
+$406b000: waiting</var>
+ ok
+<kbd>waiter stop-task</kbd>  ok</pre>
+<h2 id="this-task"><a href="../source/src/kernel/forth/words/tasks.asm.html#this-task"><code>this-task</code></a> <span class="effect"><code>-- task</code></span></h2>
+<p>The task that is running.</p>
+<pre class="session"><kbd>this-task first-task = .</kbd> -1  ok
+<kbd>variable who</kbd>  ok
+<kbd>: note-task ( -- ) this-task who ! ;</kbd>  ok
+<kbd>' note-task start-task 20 ms who @ = .</kbd> -1  ok</pre>
+<h2 id="first-task"><a href="../source/src/common/language/functions.fs.html#first-task"><code>first-task</code></a> <span class="effect"><code>-- task</code></span></h2>
+<p>The task that runs the commands.</p>
+<pre class="session"><kbd>first-task this-task = .</kbd> -1  ok
+<kbd>first-task task-exists? .</kbd> -1  ok
+<kbd>: at-prompt? ( -- flag ) this-task first-task = ;</kbd>  ok
+<kbd>at-prompt? .</kbd> -1  ok</pre>
+<h2 id="task-exists?"><a href="../source/src/kernel/system/tasks.fs.html#task-exists%3F"><code>task-exists?</code></a> <span class="effect"><code>task -- flag</code></span></h2>
+<p>Whether a task has not ended yet.</p>
+<pre class="session"><kbd>: short-work ( -- ) 50 ms ;</kbd>  ok
+<kbd>' short-work start-task dup task-exists? . 200 ms task-exists? .</kbd> -1 0  ok
+<kbd>: finish ( task -- ) begin dup task-exists? while wait-turn repeat drop ." ended" ;</kbd>  ok
+<kbd>' short-work start-task finish</kbd> ended ok</pre>
+</main>
+</body>
+</html>

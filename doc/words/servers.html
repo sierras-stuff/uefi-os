@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servers - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Servers</h1>
+<p class="lead">A server is a process that answers messages, and a driver is a server that may use a device. <a href="../servers.html">Servers and drivers</a> explains them. Most examples on this page use this small server, which adds a number to the code of each message and returns the text as it is.</p>
+<ul class="columns">
+<li><a href="#server%3A"><code>server:</code></a></li>
+<li><a href="#uses-ports"><code>uses-ports</code></a></li>
+<li><a href="#uses-interrupt"><code>uses-interrupt</code></a></li>
+<li><a href="#collects"><code>collects</code></a></li>
+<li><a href="#uses-input"><code>uses-input</code></a></li>
+<li><a href="#uses-network"><code>uses-network</code></a></li>
+<li><a href="#uses-disks"><code>uses-disks</code></a></li>
+<li><a href="#wakes-on"><code>wakes-on</code></a></li>
+<li><a href="#uses-device"><code>uses-device</code></a></li>
+<li><a href="#ask-server"><code>ask-server</code></a></li>
+<li><a href="#tell-server"><code>tell-server</code></a></li>
+<li><a href="#start-server"><code>start-server</code></a></li>
+<li><a href="#stop-server"><code>stop-server</code></a></li>
+<li><a href="#watch-server"><code>watch-server</code></a></li>
+<li><a href="#serve-messages"><code>serve-messages</code></a></li>
+<li><a href="#serve-message"><code>serve-message</code></a></li>
+<li><a href="#wait-message"><code>wait-message</code></a></li>
+<li><a href="#message%3F"><code>message?</code></a></li>
+<li><a href="#answer-message"><code>answer-message</code></a></li>
+<li><a href="#refuse-message"><code>refuse-message</code></a></li>
+<li><a href="#message-sender"><code>message-sender</code></a></li>
+<li><a href="#sender-exists%3F"><code>sender-exists?</code></a></li>
+<li><a href="#shared-by-sender%3F"><code>shared-by-sender?</code></a></li>
+<li><a href="#wait-interrupt"><code>wait-interrupt</code></a></li>
+<li><a href="#wait-interrupt-until"><code>wait-interrupt-until</code></a></li>
+<li><a href="#interrupts"><code>interrupts</code></a></li>
+<li><a href="#wait-event"><code>wait-event</code></a></li>
+<li><a href="#share-pages"><code>share-pages</code></a></li>
+<li><a href="#unshare-memory"><code>unshare-memory</code></a></li>
+</ul>
+<pre class="code">: reply ( text length code -- text length code )
+  dup 99 = if 1 0 / drop then  100 + ;
+: run-echo ( -- ) ['] reply serve-messages ;
+server: echo run-echo
+: ask-echo ( code -- code ) here 0 rot echo ask-server nip nip ;</pre>
+<h2 id="server:"><a href="../source/src/kernel/system/servers.fs.html#server%3A"><code>server:</code></a> <span class="effect"><code>&quot;name&quot; &quot;main&quot; --</code></span></h2>
+<p>Define a server. Its name returns the server, and the main word runs in its process.</p>
+<pre class="session"><kbd>: add-up ( text length code -- text length sum ) drop 2dup 0 -rot bounds ?do i c@ + loop ;</kbd>  ok
+<kbd>: run-adder ( -- ) ['] add-up serve-messages ;</kbd>  ok
+<kbd>server: adder run-adder</kbd>  ok
+<kbd>s" abc" 0 adder ask-server . type</kbd> 294 abc ok
+<kbd>s" " 0 adder ask-server . 2drop</kbd> 0  ok</pre>
+<h2 id="uses-ports"><a href="../source/src/kernel/system/servers.fs.html#uses-ports"><code>uses-ports</code></a> <span class="effect"><code>first count --</code></span></h2>
+<p>Permit the newest server to use these ports. A server can have up to four ranges.</p>
+<pre class="code">: .second ( text length code -- text length n ) drop 0 $70 port-c! $71 port-c@ ;
+: run-seconds ( -- ) ['] .second serve-messages ;</pre>
+<pre class="session"><kbd>server: closed run-seconds</kbd>  ok
+<kbd>here 0 0 closed ask-server</kbd>
+error: that is not allowed in user mode
+<kbd>server: seconds run-seconds $70 2 uses-ports</kbd>  ok
+<kbd>here 0 0 seconds ask-server nip nip -1 &gt; .</kbd> -1  ok</pre>
+<h2 id="uses-interrupt"><a href="../source/src/kernel/system/servers.fs.html#uses-interrupt"><code>uses-interrupt</code></a> <span class="effect"><code>irq --</code></span></h2>
+<p>Assign this interrupt to the newest server. A server can have up to four.</p>
+<p>This is how the driver of the keyboard and the mouse begins. Two servers cannot have the same interrupt, so the example is only shown.</p>
+<pre>server: my-driver run-driver
+  $60 1 uses-ports  $64 1 uses-ports
+  1 uses-interrupt  12 uses-interrupt</pre>
+<pre class="session"><kbd>server: wrong run-echo</kbd>  ok
+<kbd>99 uses-interrupt</kbd>
+error: there is no such interrupt</pre>
+<h2 id="collects"><a href="../source/src/kernel/system/servers.fs.html#collects"><code>collects</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Set a word that runs in the kernel during these interrupts, for work that cannot wait. It has to be short.</p>
+<pre>: fetch-byte ( -- ) $60 port-c@ last-byte ! ;
+server: my-driver run-driver
+  1 uses-interrupt
+  ' fetch-byte collects</pre>
+<p>The driver for the serial port has such a word, which stores the characters in a queue until the server asks for them. <a href="../servers.html#input">Keyboard, mouse and serial port</a> describes it.</p>
+<pre>server: serial-driver run-serial
+  serial-irq uses-interrupt
+  ' collect-serial collects</pre>
+<h2 id="uses-input"><a href="../source/src/kernel/system/servers.fs.html#uses-input"><code>uses-input</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Permit the server to use <a href="text.html#type-key"><code>type-key</code></a>, <a href="drawing.html#move-mouse"><code>move-mouse</code></a>, <a href="drawing.html#take-input"><code>take-input</code></a>, <a href="drawing.html#received-text"><code>received-text</code></a> and <a href="drawing.html#type-serial"><code>type-serial</code></a>.</p>
+<pre class="code">: typist ( text length code -- text length code ) dup type-key ;
+: run-typist ( -- ) ['] typist serve-messages ;</pre>
+<pre class="session"><kbd>server: no-typist run-typist</kbd>  ok
+<kbd>here 0 char x no-typist ask-server</kbd>
+error: this server is no driver for input
+<kbd>server: robot run-typist uses-input</kbd>  ok</pre>
+<pre>here 0 char x robot ask-server 2drop drop      types an x</pre>
+<h2 id="uses-network"><a href="../source/src/kernel/system/servers.fs.html#uses-network"><code>uses-network</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Permit the server to use the network card.</p>
+<p>Only one server at a time can use the card, and that is the one with the protocols.</p>
+<pre>server: network-server run-network
+  uses-network
+  ' network-event? wakes-on</pre>
+<h2 id="uses-disks"><a href="../source/src/kernel/system/servers.fs.html#uses-disks"><code>uses-disks</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Permit the server to read disks, and to write to those that are writable.</p>
+<pre>server: file-server run-files
+  uses-disks</pre>
+<p>Without it, a server cannot read a disk directly. The words for files still work, as they ask the server for files.</p>
+<pre class="session"><kbd>: look ( -- ) here 512 0 0 drive-read ;</kbd>  ok
+<kbd>safely look</kbd>
+error: this process is not a server</pre>
+<h2 id="wakes-on"><a href="../source/src/kernel/system/servers.fs.html#wakes-on"><code>wakes-on</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Set a word that runs in the kernel and returns whether the server has work to do other than messages and interrupts.</p>
+<pre>variable alarm-time
+: alarm-due? ( -- flag ) alarm-time @ uptime &lt; ;
+server: alarm run-alarm
+  ' alarm-due? wakes-on</pre>
+<p>For a server that only waits for a certain time, <a href="#wait-interrupt-until"><code>wait-interrupt-until</code></a> is simpler.</p>
+<h2 id="uses-device"><a href="../source/src/kernel/system/servers.fs.html#uses-device"><code>uses-device</code></a> <span class="effect"><code>address bytes --</code></span></h2>
+<p>Permit the server to use the registers of a device in memory.</p>
+<p>The registers of the interrupt controller are at $fec00000. The first one there chooses which of the others can be read at the address 16 bytes later.</p>
+<pre class="code">: version ( text length code -- text length n ) drop 1 $fec00000 l! $fec00010 l@ 255 and ;
+: run-version ( -- ) ['] version serve-messages ;</pre>
+<pre class="session"><kbd>server: reader run-version $fec00000 4096 uses-device</kbd>  ok
+<kbd>here 0 0 reader ask-server nip nip 0&gt; .</kbd> -1  ok</pre>
+<h2 id="ask-server"><a href="../source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a> <span class="effect"><code>text length code server -- text length code</code></span></h2>
+<p>Send a message and wait for the answer. If the server had an error, throw it. The text stays valid until the next message.</p>
+<pre class="session"><kbd>s" hello" 5 echo ask-server . type</kbd> 105 hello ok
+<kbd>7 ask-echo .</kbd> 107  ok
+<kbd>99 ask-echo</kbd>
+error: divide error</pre>
+<p>The server has ended because of the error, and the next message starts a new one.</p>
+<pre class="session"><kbd>8 ask-echo .</kbd> 108  ok</pre>
+<h2 id="tell-server"><a href="../source/src/common/system/servers.fs.html#tell-server"><code>tell-server</code></a> <span class="effect"><code>text length code server --</code></span></h2>
+<p>Send a message without waiting for an answer.</p>
+<pre class="session"><kbd>variable heard</kbd>  ok
+<kbd>: note-it ( text length code -- text length code ) dup if heard +! 0 else drop heard @ then ;</kbd>  ok
+<kbd>: run-notes ( -- ) 0 heard ! ['] note-it serve-messages ;</kbd>  ok
+<kbd>server: notes run-notes</kbd>  ok
+<kbd>here 0 5 notes tell-server here 0 6 notes tell-server</kbd>  ok
+<kbd>here 0 0 notes ask-server . 2drop</kbd> 11  ok</pre>
+<h2 id="start-server"><a href="../source/src/kernel/system/servers.fs.html#start-server"><code>start-server</code></a> <span class="effect"><code>server --</code></span></h2>
+<p>Start a server if it is not running.</p>
+<pre class="session"><kbd>notes stop-server notes start-server</kbd>  ok</pre>
+<p>The new one has a new copy of the variables.</p>
+<pre class="session"><kbd>here 0 0 notes ask-server . 2drop</kbd> 0  ok</pre>
+<h2 id="stop-server"><a href="../source/src/kernel/system/servers.fs.html#stop-server"><code>stop-server</code></a> <span class="effect"><code>server --</code></span></h2>
+<p>End the process of a server. It starts again when it is needed.</p>
+<pre class="session"><kbd>here 0 5 notes tell-server here 0 0 notes ask-server . 2drop</kbd> 5  ok
+<kbd>notes stop-server</kbd>  ok
+<kbd>here 0 0 notes ask-server . 2drop</kbd> 0  ok</pre>
+<p>This restarts the driver of the keyboard if it no longer works. It has to be entered over the serial port.</p>
+<pre>ps2-driver stop-server  ps2-driver watch-server</pre>
+<h2 id="watch-server"><a href="../source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a> <span class="effect"><code>server --</code></span></h2>
+<p>Start a server that uses interrupts, and a task that attends to servers. After an error, the server is restarted up to five times.</p>
+<pre>server: my-driver run-driver
+  5 uses-interrupt
+my-driver watch-server</pre>
+<pre class="session"><kbd>echo watch-server 1 ask-echo .</kbd> 101  ok</pre>
+<h2 id="serve-messages"><a href="../source/src/common/system/servers.fs.html#serve-messages"><code>serve-messages</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>In a server: run a word, <code>text length code -- text length code</code>, for each message, and send its results as the answer.</p>
+<pre class="session"><kbd>: count-letters ( text length code -- text length n ) drop dup ;</kbd>  ok
+<kbd>: run-counter ( -- ) ['] count-letters serve-messages ;</kbd>  ok
+<kbd>server: counter run-counter</kbd>  ok
+<kbd>s" twelve chars" 0 counter ask-server . 2drop</kbd> 12  ok</pre>
+<h2 id="serve-message"><a href="../source/src/common/system/servers.fs.html#serve-message"><code>serve-message</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Like <code>serve-messages</code>, but for a single message.</p>
+<pre class="code">: run-two ( -- )                     \ answers in a different way each time
+  begin ['] reply serve-message  ['] count-letters serve-message again ;</pre>
+<pre class="session"><kbd>server: changing run-two</kbd>  ok
+<kbd>s" abcd" 1 changing ask-server . 2drop</kbd> 101  ok
+<kbd>s" abcd" 1 changing ask-server . 2drop</kbd> 4  ok</pre>
+<h2 id="wait-message"><a href="../source/src/kernel/system/messages.fs.html#wait-message"><code>wait-message</code></a> <span class="effect"><code>-- text length code</code></span></h2>
+<p>In a server: wait for the next message. The text stays valid until the next service that returns a text.</p>
+<pre class="code">: run-shouter ( -- )
+  begin
+    wait-message drop  2dup bounds ?do i c@ capital i c! loop
+    0 answer-message
+  again ;</pre>
+<pre class="session"><kbd>server: shouter run-shouter</kbd>  ok
+<kbd>s" quiet" 0 shouter ask-server drop type</kbd> QUIET ok
+<kbd>s" Forth" 0 shouter ask-server drop type</kbd> FORTH ok</pre>
+<h2 id="message?"><a href="../source/src/kernel/system/messages.fs.html#message%3F"><code>message?</code></a> <span class="effect"><code>-- flag</code></span></h2>
+<p>In a server: whether a message is waiting.</p>
+<p>A server can do other work until there is a message.</p>
+<pre class="code">variable rounds
+: run-worker ( -- )
+  0 rounds !
+  begin
+    message? if ['] reply serve-message else 1 rounds +! 1 ms then
+  again ;</pre>
+<pre class="session"><kbd>server: worker run-worker</kbd>  ok
+<kbd>here 0 1 worker ask-server . 2drop</kbd> 101  ok</pre>
+<h2 id="answer-message"><a href="../source/src/kernel/system/messages.fs.html#answer-message"><code>answer-message</code></a> <span class="effect"><code>text length code --</code></span></h2>
+<p>In a server: answer the latest message.</p>
+<pre class="code">: run-yes ( -- ) begin wait-message 2drop drop s" yes" 1 answer-message again ;</pre>
+<pre class="session"><kbd>server: agreeable run-yes</kbd>  ok
+<kbd>s" Is it late?" 0 agreeable ask-server . type</kbd> 1 yes ok</pre>
+<h2 id="refuse-message"><a href="../source/src/kernel/system/messages.fs.html#refuse-message"><code>refuse-message</code></a> <span class="effect"><code>code --</code></span></h2>
+<p>In a server: answer the latest message with an error, which is thrown for the sender. The code has to be greater than 0, or it becomes -1.</p>
+<pre class="code">: run-strict ( -- )
+  begin
+    wait-message  dup 0= if drop 2drop 42 refuse-message else answer-message then
+  again ;</pre>
+<pre class="session"><kbd>server: strict run-strict</kbd>  ok
+<kbd>here 0 1 strict ask-server . 2drop</kbd> 1  ok
+<kbd>: ask-badly ( -- ) here 0 0 strict ask-server 2drop drop ;</kbd>  ok
+<kbd>' ask-badly catch .</kbd> 42  ok</pre>
+<h2 id="message-sender"><a href="../source/src/kernel/system/messages.fs.html#message-sender"><code>message-sender</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a server: the sender of the latest message. 0 is the kernel, other numbers identify processes, and -1 means that the process has ended.</p>
+<pre class="session"><kbd>: tell-sender ( text length code -- text length n ) drop message-sender ;</kbd>  ok
+<kbd>: run-teller ( -- ) ['] tell-sender serve-messages ;</kbd>  ok
+<kbd>server: teller run-teller</kbd>  ok
+<kbd>: who-am-i ( -- ) here 0 0 teller ask-server . 2drop ;</kbd>  ok
+<kbd>who-am-i</kbd> 0  ok
+<kbd>safely who-am-i</kbd> <var>22</var>  ok</pre>
+<h2 id="sender-exists?"><a href="../source/src/kernel/system/messages.fs.html#sender-exists%3F"><code>sender-exists?</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>In a server: whether this process still exists.</p>
+<pre class="session"><kbd>: there? ( text length code -- text length flag ) sender-exists? ;</kbd>  ok
+<kbd>: run-there ( -- ) ['] there? serve-messages ;</kbd>  ok
+<kbd>server: lookout run-there</kbd>  ok
+<kbd>here 0 123456 lookout ask-server . 2drop</kbd> 0  ok
+<kbd>here 0 first-process @ process-number @ lookout ask-server . 2drop</kbd> -1  ok</pre>
+<h2 id="shared-by-sender?"><a href="../source/src/kernel/system/messages.fs.html#shared-by-sender%3F"><code>shared-by-sender?</code></a> <span class="effect"><code>address bytes -- flag</code></span></h2>
+<p>In a server: whether the sender of the message shares this memory with the server. This must be checked before using an address from a message.</p>
+<pre class="code">: check-block ( text length address -- text length n )
+  dup 4096 shared-by-sender? if @ else drop -1 then ;
+: run-checker ( -- ) ['] check-block serve-messages ;</pre>
+<pre class="session"><kbd>server: checker run-checker</kbd>  ok
+<kbd>1 checker share-pages constant block 77 block !</kbd>  ok
+<kbd>here 0 block checker ask-server . 2drop</kbd> 77  ok
+<kbd>here 0 $100000 checker ask-server . 2drop</kbd> -1  ok
+<kbd>block unshare-memory</kbd>  ok</pre>
+<h2 id="wait-interrupt"><a href="../source/src/kernel/system/servers.fs.html#wait-interrupt"><code>wait-interrupt</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a server: wait for interrupts of its device, and return their number.</p>
+<pre>: run-driver ( -- )
+  begin wait-interrupt drop  take-bytes use-bytes again ;</pre>
+<p>In a process that is no server, it causes an error.</p>
+<pre class="session"><kbd>: wait-wrongly ( -- ) wait-interrupt drop ;</kbd>  ok
+<kbd>safely wait-wrongly</kbd>
+error: this process is not a server</pre>
+<h2 id="wait-interrupt-until"><a href="../source/src/kernel/system/servers.fs.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> <span class="effect"><code>time -- n</code></span></h2>
+<p>The same, but only until <code>uptime</code> reaches this time. Then the number is 0.</p>
+<p>The driver for USB keyboards repeats a key that is held in this way.</p>
+<pre>: wait-for-input ( -- )
+  repeated-key if repeat-time wait-interrupt-until else wait-interrupt then drop ;
+: blink ( -- ) begin uptime 500 + wait-interrupt-until 0= if change-light then again ;</pre>
+<h2 id="interrupts"><a href="../source/src/kernel/system/servers.fs.html#interrupts"><code>interrupts</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a server: the number of interrupts since the last call, without waiting.</p>
+<pre>: wait-ready ( -- flag )               \ for at most a second
+  uptime 1000 + { end }
+  begin interrupts if true exit then  uptime end &gt; until  false ;</pre>
+<pre class="session"><kbd>interrupts</kbd>
+error: only a server can wait for interrupts</pre>
+<h2 id="wait-event"><a href="../source/src/kernel/system/messages.fs.html#wait-event"><code>wait-event</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a server: wait for interrupts or a message. 0 means that there is a message.</p>
+<pre>: run-driver ( -- )
+  begin
+    wait-event ?dup if use-interrupts then
+    message? if ['] reply serve-message then
+  again ;</pre>
+<pre class="session"><kbd>wait-event</kbd>
+error: only a server can wait for interrupts</pre>
+<h2 id="share-pages"><a href="../source/src/kernel/system/sharing.fs.html#share-pages"><code>share-pages</code></a> <span class="effect"><code>n server -- address</code></span></h2>
+<p>Allocate pages that the server can also use, at the same address.</p>
+<pre class="session"><kbd>2 checker share-pages constant shared-room</kbd>  ok
+<kbd>1234 shared-room ! here 0 shared-room checker ask-server . 2drop</kbd> 1234  ok
+<kbd>5678 shared-room ! here 0 shared-room checker ask-server . 2drop</kbd> 5678  ok</pre>
+<h2 id="unshare-memory"><a href="../source/src/kernel/system/sharing.fs.html#unshare-memory"><code>unshare-memory</code></a> <span class="effect"><code>address --</code></span></h2>
+<p>Free the shared pages.</p>
+<pre class="session"><kbd>shared-room unshare-memory</kbd>  ok</pre>
+<pre class="code">: with-shared ( n -- n )
+  1 checker share-pages { n room }
+  n room !  here 0 room checker ask-server nip nip  room unshare-memory ;</pre>
+<pre class="session"><kbd>55 with-shared .</kbd> 55  ok</pre>
+</main>
+</body>
+</html>

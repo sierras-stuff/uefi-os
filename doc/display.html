@@ -46,7 +46,7 @@
 (<a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>,
 <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a>). The Forth window shows them.
 Capturing is on from the start, so the messages from booting are at the top of that window. When it is off, for example after
-<a href="words.html#console"><code>console</code></a>, text goes directly to the screen.</p>
+<a href="words/desktop.html#console"><code>console</code></a>, text goes directly to the screen.</p>
 <p>Reading the screen's memory is very slow on real hardware. The console therefore keeps a copy of all characters on the screen
 in <a href="source/src/kernel/display/console.c.html#cells"><code>cells</code></a>, and uses this copy when it scrolls.</p>
 <p><a href="source/src/kernel/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/kernel/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel cannot recover from, and halts.
@@ -67,12 +67,12 @@ remain for the desktop.</li>
 <li>Otherwise, the kernel draws each pixel as a square of several real pixels. A screen with 3000 by 2000 pixels then looks like
 one with 1500 by 1000 to all programs.</li>
 </ol>
-<p>In the last case, <a href="words.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and the picture is only enlarged when it is
+<p>In the last case, <a href="words/drawing.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and the picture is only enlarged when it is
 written to the screen: <code>show</code> with <a href="source/src/kernel/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>, and the console.
-A program that writes to <a href="words.html#screen"><code>screen</code></a> directly has to work with the real pixels.</p>
+A program that writes to <a href="words/drawing.html#screen"><code>screen</code></a> directly has to work with the real pixels.</p>
 <p id="scale">The <a href="using.html#settings">settings</a> can override this choice. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
 <a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a> reads them from a file with the help of the firmware. The scale can also change while the OS runs, with
-<a href="words.html#set-scale"><code>set-scale</code></a> (<a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a>). <a href="source/src/kernel/drivers/graphics.fs.html#change-scale"><code>change-scale</code></a> waits until no processor is drawing
+<a href="words/drawing.html#set-scale"><code>set-scale</code></a> (<a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a>). <a href="source/src/kernel/drivers/graphics.fs.html#change-scale"><code>change-scale</code></a> waits until no processor is drawing
 (<a href="source/src/kernel/drivers/graphics.fs.html#stop-strips"><code>stop-strips</code></a>), makes a canvas of the new size, and tells the console. The current frame is lost, so the next one follows immediately.
 Processes receive the new size with the other <a href="desktop.html#hosts">shared values</a>. A picture that a process began before the change is discarded,
 because it could extend beyond the edges
@@ -82,12 +82,12 @@ writes and send up to 64 bytes at once.</p>
 
 <h2>Drawing</h2>
 <p><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a> has two basic operations:
-<a href="words.html#box"><code>box</code></a> fills a rectangle, and <a href="words.html#draw-text"><code>draw-text</code></a> draws characters from the
+<a href="words/drawing.html#box"><code>box</code></a> fills a rectangle, and <a href="words/drawing.html#draw-text"><code>draw-text</code></a> draws characters from the
 8&times;8 font in <a href="source/src/kernel/display/font.c.html"><code>src/kernel/display/font.c</code></a> (<a href="source/src/kernel/display/font.h.html"><code>src/kernel/display/font.h</code></a>) at twice their size. Everything else is built from
 these. A line, for example, consists of many boxes of one pixel. The two words are written in machine code, because they handle
 every single pixel. They leave out everything that is outside the screen.</p>
 <p>Drawing directly on the screen would cause flickering, because the steps would be visible. The desktop therefore draws on a
-<strong>canvas</strong> in memory, which <a href="words.html#canvas"><code>canvas</code></a> turns on, and <a href="words.html#show"><code>show</code></a> copies the result to the screen. As screen memory is slow,
+<strong>canvas</strong> in memory, which <a href="words/drawing.html#canvas"><code>canvas</code></a> turns on, and <a href="words/drawing.html#show"><code>show</code></a> copies the result to the screen. As screen memory is slow,
 <code>show</code> keeps a second copy of the screen contents and only writes the pixels that have changed. Most frames change little, so it
 compares
 eight pixels at a time (<a href="source/src/kernel/drivers/graphics.fs.html#show-rows"><code>show-rows</code></a>).</p>
@@ -113,7 +113,7 @@ and removes it again (<a href="source/src/kernel/drivers/graphics.fs.html#uncove
 the canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
 any data there, <a href="source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. <a href="source/src/kernel/drivers/graphics.fs.html#add-picture"><code>add-picture</code></a> then adds
 the commands to the list of the canvas, and they are drawn like everything else.</p>
-<p><a href="words.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
+<p><a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
 <code>add-picture</code> reaches such a command, it first draws what is in the list so far, and then copies the pixels from the memory of the process to the canvas
 (<a href="source/src/kernel/drivers/graphics.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the process may read each page. If the process has freed the memory in the meantime, the image is left out.</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.

@@ -76,8 +76,8 @@ a time one such as 190500. <code>date&gt;=20261201</code> finds the files that h
 replaced, its attributes are kept. A copy of a file does not include its attributes. All settings in one line form a single
 <a href="#order">change</a>, which happens completely or not at all.</p>
 <p>The <a href="using.html#explorer">file explorer</a> has dialogs for queries and for the attributes of a file.</p>
-<p>Programs use <a href="words.html#set-attributes"><code>set-attributes</code></a>, <a href="words.html#attribute"><code>attribute</code></a>, <a href="words.html#each-attribute"><code>each-attribute</code></a> and
-<a href="words.html#each-found"><code>each-found</code></a>, in the kernel and in processes. This prints the names of all large texts:</p>
+<p>Programs use <a href="words/files.html#set-attributes"><code>set-attributes</code></a>, <a href="words/files.html#attribute"><code>attribute</code></a>, <a href="words/files.html#each-attribute"><code>each-attribute</code></a> and
+<a href="words/files.html#each-found"><code>each-found</code></a>, in the kernel and in processes. This prints the names of all large texts:</p>
 <pre>: .name ( name length size folder? -- ) 2drop type cr ;
 s" kind=text size&gt;100000" ' .name each-found</pre>
 
@@ -90,7 +90,7 @@ whole disk. The OS can only write inside of the partition, and the rest of the d
 disks last. A partition of this type is ignored if the mark at its start is missing.</p>
 
 <h2 id="create">Creating a data disk</h2>
-<p>On a computer without a data disk, <a href="words.html#create-data-disk"><code>create-data-disk</code></a> lists the places where the OS can create one. A number chooses
+<p>On a computer without a data disk, <a href="words/files.html#create-data-disk"><code>create-data-disk</code></a> lists the places where the OS can create one. A number chooses
 a place, and the word <code>erase</code> confirms that everything there can be deleted:</p>
 <pre>create-data-disk
   1    20480 MiB  a USB disk, empty
@@ -119,7 +119,7 @@ tools/data_disk.py check data.img</pre>
 <a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a> creates such a disk.</p>
 
 <h2>The format</h2>
-<p>The disk consists of blocks of 4096 bytes. All numbers are stored with the lowest byte first, and all checksums are calculated with <a href="words.html#checksum"><code>checksum</code></a>.</p>
+<p>The disk consists of blocks of 4096 bytes. All numbers are stored with the lowest byte first, and all checksums are calculated with <a href="words/computer.html#checksum"><code>checksum</code></a>.</p>
 <table>
 <tr><th>Blocks</th><th>Contents</th></tr>
 <tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html#partitions">kernel</a> recognizes the disk

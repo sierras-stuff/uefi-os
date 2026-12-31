@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordlists - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Wordlists</h1>
+<p class="lead">Words are kept in lists, and only the available ones are searched for a name. <a href="../using.html#wordlists">Using the OS</a> shows an example, and lists the wordlists of the system.</p>
+<ul class="columns">
+<li><a href="#wordlist"><code>wordlist</code></a></li>
+<li><a href="#end-wordlist"><code>end-wordlist</code></a></li>
+<li><a href="#only"><code>only</code></a></li>
+<li><a href="#forth"><code>forth</code></a></li>
+<li><a href="#default-words"><code>default-words</code></a></li>
+<li><a href="#export"><code>export</code></a></li>
+<li><a href="#part"><code>part</code></a></li>
+<li><a href="#forget"><code>forget</code></a></li>
+<li><a href="#wordlists"><code>wordlists</code></a></li>
+</ul>
+<h2 id="wordlist"><a href="../source/src/kernel/system/forget.fs.html#wordlist"><code>wordlist</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Create a wordlist inside the current one, and enter it. Its name enters it again later.</p>
+<pre class="session"><kbd>wordlist shapes</kbd>  ok
+<kbd>: area ( w h -- n ) * ;</kbd>  ok
+<kbd>3 4 area .</kbd> 12  ok
+<kbd>end-wordlist</kbd>  ok</pre>
+<p>After <a href="#end-wordlist"><code>end-wordlist</code></a>, the words are not available. The name of the list enters it again.</p>
+<pre class="session"><kbd>3 4 area</kbd>
+error: area is not defined
+<kbd>shapes 3 4 area . end-wordlist</kbd> 12  ok</pre>
+<h2 id="end-wordlist"><a href="../source/src/common/language/first.fs.html#end-wordlist"><code>end-wordlist</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Make the current list unavailable, and return to the list that contains it.</p>
+<pre class="session"><kbd>wordlist secret</kbd>  ok
+<kbd>: code-number 1234 ;</kbd>  ok
+<kbd>code-number . end-wordlist</kbd> 1234  ok
+<kbd>code-number .</kbd>
+error: code-number is not defined</pre>
+<h2 id="only"><a href="../source/src/kernel/forth/wordlists.c.html#wordlists_init"><code>only</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Make all lists unavailable except for the one that manages wordlists.</p>
+<p>Not even <a href="arithmetic.html#%2B"><code>+</code></a> is available after it. The error makes the lists available again that were available before the line.</p>
+<pre class="session"><kbd>only 1 2 + .</kbd>
+error: + is not defined</pre>
+<p>This is the way to choose exactly which lists are available.</p>
+<pre class="session"><kbd>only forth net-words</kbd>  ok
+<kbd>default-words</kbd>  ok</pre>
+<h2 id="forth"><a href="../source/src/kernel/forth/wordlists.c.html#wordlists_init"><code>forth</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Enter the list of the basic words.</p>
+<pre class="session"><kbd>forth</kbd>  ok
+<kbd>only forth 1 2 + .</kbd> 3  ok
+<kbd>default-words</kbd>  ok</pre>
+<h2 id="default-words"><a href="../source/src/common/language/wordlists.fs.html#default-words"><code>default-words</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Make the lists available that are available after the start, and enter <code>forth</code>.</p>
+<pre class="session"><kbd>only forth default-words</kbd>  ok
+<kbd>s" wide" nip .</kbd> 4  ok</pre>
+<p>It is useful at the start of a file, which then does not depend on what was available before.</p>
+<pre>default-words
+wordlist my-program</pre>
+<h2 id="export"><a href="../source/src/common/language/wordlists.fs.html#export"><code>export</code></a> <span class="effect"><code>"names" --</code></span></h2>
+<p>Move the words named on the rest of the line to the list that contains the current one.</p>
+<pre class="session"><kbd>wordlist tools</kbd>  ok
+<kbd>: one-more ( n -- n ) 1+ ;</kbd>  ok
+<kbd>: improve ( n -- n ) one-more one-more ;</kbd>  ok
+<kbd>export improve</kbd>  ok
+<kbd>end-wordlist</kbd>  ok
+<kbd>5 improve .</kbd> 7  ok
+<kbd>5 one-more .</kbd>
+error: one-more is not defined</pre>
+<h2 id="part"><a href="../source/src/common/language/wordlists.fs.html#part"><code>part</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Create a list in <code>forth</code> that <code>default-words</code> includes, with a list called <code>internals</code> inside it, and enter <code>internals</code>.</p>
+<p>A program with several files can use this to keep its helpers to itself, and its other words available after <a href="#default-words"><code>default-words</code></a>.</p>
+<pre class="session"><kbd>part game-words</kbd>  ok
+<kbd>: ten-times ( n -- n ) 10 * ;</kbd>  ok
+<kbd>: points ( n -- n ) ten-times ;</kbd>  ok
+<kbd>export points</kbd>  ok
+<kbd>default-words 3 points .</kbd> 30  ok
+<kbd>3 ten-times</kbd>
+error: ten-times is not defined
+<kbd>forget game-words</kbd>  ok</pre>
+<h2 id="forget"><a href="../source/src/kernel/system/forget.fs.html#forget"><code>forget</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Remove a wordlist and all lists inside it. Words that are still in use continue to work, but can no longer be found by name.</p>
+<pre class="session"><kbd>wordlist trial</kbd>  ok
+<kbd>variable numbers 1000 allot</kbd>  ok
+<kbd>end-wordlist</kbd>  ok
+<kbd>forget trial</kbd>  ok
+<kbd>trial</kbd>
+error: trial is not defined</pre>
+<p>Lists that are in use cannot be removed, and neither can those that the system needs.</p>
+<pre class="session"><kbd>forget system-words</kbd>
+error: system-words is needed by the system</pre>
+<h2 id="wordlists"><a href="../source/src/common/language/show-words.fs.html#wordlists"><code>wordlists</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the tree of wordlists, the memory that each list uses, and forgotten words that are still in use.</p>
+<p>The list depends on what has been loaded. This is the first part of it.</p>
+<pre class="session"><kbd>wordlists</kbd>
+<var class="lines">only: 9 words, 1 KiB (available)
+  forth: 268 words, 23 KiB (current)
+    tools: 1 words, 1 KiB
+      secret: 1 words, 1 KiB
+      shapes: 1 words, 1 KiB
+    mandelbrot-words: 2 words, 1 KiB (available)
+      internals: 45 words, 8 KiB
+    settings-words: 5 words, 1 KiB (available)
+      internals: 45 words, 9 KiB
+    clock-words: 2 words, 1 KiB (available)
+      internals: 18 words, 5 KiB
+    web-words: 3 words, 1 KiB (available)
+...</var>
+ ok</pre>
+<p>Only the lists marked with <code>(available)</code> are searched for names. After this, few of them are.</p>
+<pre class="session"><kbd>only forth wordlists</kbd>
+<var class="lines">only: 9 words, 1 KiB (available)
+  forth: 268 words, 23 KiB (current)
+    tools: 1 words, 1 KiB
+      secret: 1 words, 1 KiB
+      shapes: 1 words, 1 KiB
+    mandelbrot-words: 2 words, 1 KiB
+      internals: 45 words, 8 KiB
+    settings-words: 5 words, 1 KiB
+      internals: 45 words, 9 KiB
+    clock-words: 2 words, 1 KiB
+      internals: 18 words, 5 KiB
+    web-words: 3 words, 1 KiB
+...</var>
+ ok
+<kbd>default-words</kbd>  ok</pre>
+</main>
+</body>
+</html>

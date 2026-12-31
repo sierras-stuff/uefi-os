@@ -1,15 +1,4 @@
-/* What lessons need in addition to doc/style.css: sessions with the OS, exercises, and pictures of bits. */
-pre.session, pre.code { border-left: 3px solid var(--link); }
-pre kbd { font: inherit; font-weight: 700; color: var(--text); }
-pre.session { color: var(--quiet); }
-pre var { font-style: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
-kbd.key {
-    padding: 0 .4rem;
-    border: 1px solid var(--quiet);
-    border-radius: 3px;
-    font-weight: 400;
-}
-
+/* What lessons need in addition to doc/style.css: exercises, and pictures of bits. */
 .bits { width: auto; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: .9em; }
 .bits th, .bits td { padding: .3rem .6rem; text-align: center; border: 1px solid var(--edge); }
 .bits th { font-weight: 400; }

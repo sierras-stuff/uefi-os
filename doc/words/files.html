@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Files</h1>
+<p class="lead">Names without a disk are on the data disk. <a href="../using.html#data">Using the OS</a> explains how disks and folders are named. The examples on this page create small files and delete them again. They would replace files that have the same names, such as <code>letter</code>, <code>numbers</code> and <code>fox</code>.</p>
+<ul class="columns">
+<li><a href="#save"><code>save</code></a></li>
+<li><a href="#load"><code>load</code></a></li>
+<li><a href="#include"><code>include</code></a></li>
+<li><a href="#program"><code>program</code></a></li>
+<li><a href="#new"><code>new</code></a></li>
+<li><a href="#files"><code>files</code></a></li>
+<li><a href="#folder"><code>folder</code></a></li>
+<li><a href="#disks"><code>disks</code></a></li>
+<li><a href="#allow-writing"><code>allow-writing</code></a></li>
+<li><a href="#create-data-disk"><code>create-data-disk</code></a></li>
+<li><a href="#find"><code>find</code></a></li>
+<li><a href="#set"><code>set</code></a></li>
+<li><a href="#attributes"><code>attributes</code></a></li>
+<li><a href="#view"><code>view</code></a></li>
+<li><a href="#copy"><code>copy</code></a></li>
+<li><a href="#delete"><code>delete</code></a></li>
+<li><a href="#edit"><code>edit</code></a></li>
+<li><a href="#edit-as"><code>edit-as</code></a></li>
+<li><a href="#discard"><code>discard</code></a></li>
+<li><a href="#read-file"><code>read-file</code></a></li>
+<li><a href="#free-file"><code>free-file</code></a></li>
+<li><a href="#write-file"><code>write-file</code></a></li>
+<li><a href="#file-exists%3F"><code>file-exists?</code></a></li>
+<li><a href="#delete-file"><code>delete-file</code></a></li>
+<li><a href="#copy-file"><code>copy-file</code></a></li>
+<li><a href="#set-attributes"><code>set-attributes</code></a></li>
+<li><a href="#attribute"><code>attribute</code></a></li>
+<li><a href="#each-attribute"><code>each-attribute</code></a></li>
+<li><a href="#each-found"><code>each-found</code></a></li>
+<li><a href="#each-file"><code>each-file</code></a></li>
+<li><a href="#file-name"><code>file-name</code></a></li>
+</ul>
+<h2 id="save"><a href="../source/src/kernel/files/programs.fs.html#save"><code>save</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Save the program.</p>
+<pre class="session"><kbd>new</kbd>  ok
+<kbd>: square ( n -- n ) dup * ;</kbd>  ok
+<kbd>save my-program</kbd> saved 28 bytes ok
+<kbd>delete my-program</kbd>  ok</pre>
+<p>A program that was loaded or saved before is saved again under the same name if the name is left out.</p>
+<pre>load my-program
+: cube ( n -- n ) dup square * ;
+save</pre>
+<h2 id="load"><a href="../source/src/kernel/files/programs.fs.html#load"><code>load</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Run a file and add it to the program.</p>
+<pre class="session"><kbd>new : triple ( n -- n ) 3 * ;</kbd>  ok
+<kbd>save three</kbd> saved 30 bytes ok
+<kbd>new load three 5 triple .</kbd> 15  ok
+<kbd>load no-such-file</kbd>
+error: there is no file of that name
+<kbd>delete three</kbd>  ok</pre>
+<h2 id="include"><a href="../source/src/kernel/files/boot.fs.html#include"><code>include</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<p>Load a system file from the folder <code>forth</code> on the disk that the OS started from. <a href="../boot.html#files">More</a>.</p>
+<p>The files of the system are loaded in this way. <a href="#load"><code>load</code></a> is the word for programs.</p>
+<pre>include common/language/core.fs
+include user/clock.fs</pre>
+<h2 id="program"><a href="../source/src/kernel/files/programs.fs.html#program"><code>program</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the program.</p>
+<pre class="session"><kbd>new variable apples</kbd>  ok
+<kbd>: more ( n -- ) apples +! ;</kbd>  ok
+<kbd>program</kbd>
+new variable apples
+: more ( n -- ) apples +! ;
+ ok</pre>
+<h2 id="new"><a href="../source/src/kernel/files/programs.fs.html#new"><code>new</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Start an empty program.</p>
+<pre class="session"><kbd>: temporary ( -- ) ;</kbd>  ok
+<kbd>new program</kbd>
+ ok
+<kbd>new</kbd>  ok</pre>
+<h2 id="files"><a href="../source/src/common/files/commands.fs.html#files"><code>files</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List the files on the data disk.</p>
+<pre class="session"><kbd>s" some text" s" letter" write-file</kbd>  ok
+<kbd>files</kbd>
+       9 letter
+ ok
+<kbd>delete letter</kbd>  ok</pre>
+<h2 id="folder"><a href="../source/src/common/files/commands.fs.html#folder"><code>folder</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>List a folder, such as <code>1:</code> or <code>shared:docs</code>.</p>
+<pre class="session"><kbd>folder 1:</kbd>
+<var class="lines">         EFI/
+         forth/</var>
+ ok
+<kbd>folder 1:efi</kbd>
+<var class="lines">         BOOT/</var>
+ ok
+<kbd>folder 1:no-such-folder</kbd>
+
+error: there is no folder of that name</pre>
+<h2 id="disks"><a href="../source/src/common/files/commands.fs.html#disks"><code>disks</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List all disks with their numbers and names.</p>
+<pre class="session"><kbd>disks</kbd>
+<var class="lines">   32768 KiB  data: (can be changed)
+   50000 KiB  1: or BOOT:</var>
+ ok
+<kbd>: room ( -- ) ." The disks of this computer:" disks ;</kbd>  ok
+<kbd>room</kbd> <var class="lines">The disks of this computer:
+   32768 KiB  data: (can be changed)
+   50000 KiB  1: or BOOT:</var>
+ ok</pre>
+<h2 id="allow-writing"><a href="../source/src/kernel/files/allow.fs.html#allow-writing"><code>allow-writing</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Permit changes to the files on a FAT disk until the system restarts, as in <code>allow-writing 2:</code>.</p>
+<pre>allow-writing 2:
+copy letter 2:</pre>
+<p>Until then, such a disk can only be read.</p>
+<pre class="session"><kbd>s" text" s" 1:letter" write-file</kbd>
+error: that disk can only be read; see allow-writing</pre>
+<h2 id="create-data-disk"><a href="../source/src/kernel/files/new-data.fs.html#create-data-disk"><code>create-data-disk</code></a> <span class="effect"><code>"number" "erase" --</code></span></h2>
+<p>Erase an empty disk or a partition and make it the <a href="../data.html#create">data disk</a>. Without a number, the word lists the possible places. Without <code>erase</code>, it only shows what would be erased.</p>
+<pre class="session"><kbd>create-data-disk</kbd>
+error: there is a data disk already</pre>
+<pre>create-data-disk                 lists the possible places
+create-data-disk 1               shows what would be erased
+create-data-disk 1 erase         erases it</pre>
+<h2 id="find"><a href="../source/src/common/files/commands.fs.html#find"><code>find</code></a> <span class="effect"><code>"query" --</code></span></h2>
+<p>List the files on the data disk that fit a <a href="../data.html#attributes">query</a>, as in <code>find kind=text year&gt;2020</code>.</p>
+<pre class="session"><kbd>s" Dear Ann" s" letter" write-file s" 1 2 3" s" numbers" write-file</kbd>  ok
+<kbd>set letter kind=text year=2026</kbd>  ok
+<kbd>find kind=text</kbd>
+       8 letter
+ ok
+<kbd>find numb</kbd>
+       5 numbers
+ ok
+<kbd>find size&lt;100 sort:size</kbd>
+       5 numbers
+       8 letter
+ ok
+<kbd>find kind=text year&gt;2030</kbd>
+ ok</pre>
+<h2 id="set"><a href="../source/src/common/files/commands.fs.html#set"><code>set</code></a> <span class="effect"><code>"name" "settings" --</code></span></h2>
+<p>Change <a href="../data.html#attributes">attributes</a> of a file, as in <code>set letter kind=text</code>.</p>
+<pre class="session"><kbd>set letter author="Ann Lee"</kbd>  ok
+<kbd>attributes letter</kbd>
+name        letter
+size        8
+<var>date        20261231</var>
+<var>time        171024</var>
+kind        text
+year        2026
+author      Ann Lee
+ ok</pre>
+<p>A value without text removes the attribute, and <code>name</code> renames the file.</p>
+<pre class="session"><kbd>set letter author=</kbd>  ok
+<kbd>set letter name=old-letter</kbd>  ok
+<kbd>find letter</kbd>
+       8 old-letter
+ ok</pre>
+<h2 id="attributes"><a href="../source/src/common/files/commands.fs.html#attributes"><code>attributes</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show the attributes of a file.</p>
+<pre class="session"><kbd>attributes old-letter</kbd>
+name        old-letter
+size        8
+<var>date        20261231</var>
+<var>time        171024</var>
+kind        text
+year        2026
+ ok
+<kbd>attributes no-such-file</kbd>
+
+error: there is no file of that name</pre>
+<h2 id="view"><a href="../source/src/common/files/commands.fs.html#view"><code>view</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show a file.</p>
+<pre class="session"><kbd>view old-letter</kbd>
+Dear Ann ok
+<kbd>view no-such-file</kbd>
+error: there is no file of that name</pre>
+<pre>view "shared:my notes.txt"</pre>
+<h2 id="copy"><a href="../source/src/common/files/commands.fs.html#copy"><code>copy</code></a> <span class="effect"><code>"from" "to" --</code></span></h2>
+<p>Copy a file. If the second name is missing or is a folder, such as <code>shared:</code> or <code>shared:docs/</code>, the copy has the same name.</p>
+<pre class="session"><kbd>copy old-letter new-letter</kbd>  ok
+<kbd>find letter</kbd>
+       8 old-letter
+       8 new-letter
+ ok
+<kbd>copy old-letter new-letter</kbd>
+error: that file exists already</pre>
+<pre>copy old-letter shared:
+copy shared:docs/plan.txt plan</pre>
+<h2 id="delete"><a href="../source/src/kernel/files/programs.fs.html#delete"><code>delete</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Delete a file.</p>
+<pre class="session"><kbd>delete new-letter</kbd>  ok
+<kbd>find letter</kbd>
+       8 old-letter
+ ok
+<kbd>delete new-letter</kbd>
+error: there is no file of that name
+<kbd>delete old-letter delete numbers</kbd>  ok</pre>
+<h2 id="edit"><a href="../source/src/kernel/editor/commands.fs.html#edit"><code>edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Open a file in the editor, or go to its window if it is already open. Without a name, go to the text that was used last.</p>
+<pre>edit letter
+edit "shared:my notes.txt"
+edit                             goes to the text that was used last</pre>
+<h2 id="edit-as"><a href="../source/src/kernel/editor/commands.fs.html#edit-as"><code>edit-as</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Continue the text that was used last under another name.</p>
+<pre>edit letter
+edit-as second-letter            the next save writes the new file</pre>
+<h2 id="discard"><a href="../source/src/kernel/editor/commands.fs.html#discard"><code>discard</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Discard the changes in the text that was used last. If its editor no longer works, this also creates a new one.</p>
+<pre>edit letter
+discard                          shows again what is in the file</pre>
+<pre class="session"><kbd>discard</kbd>
+error: no text is open</pre>
+<h2 id="read-file"><a href="../source/src/common/files/files.fs.html#read-file"><code>read-file</code></a> <span class="effect"><code>name length -- text length</code></span></h2>
+<p>Read a file into new memory.</p>
+<pre class="session"><kbd>s" The quick brown fox" s" fox" write-file</kbd>  ok
+<kbd>s" fox" read-file 2dup type free-file</kbd> The quick brown fox ok
+<kbd>: file-size ( name length -- n ) read-file tuck free-file ;</kbd>  ok
+<kbd>s" fox" file-size .</kbd> 19  ok</pre>
+<h2 id="free-file"><a href="../source/src/common/files/fat.fs.html#free-file"><code>free-file</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Free the memory of a text from <code>read-file</code>.</p>
+<pre class="session"><kbd>s" fox" read-file free-file</kbd>  ok
+<kbd>: .first ( name length -- ) read-file 2dup 9 min type free-file ;</kbd>  ok
+<kbd>s" fox" .first</kbd> The quick ok</pre>
+<h2 id="write-file"><a href="../source/src/common/files/changes.fs.html#write-file"><code>write-file</code></a> <span class="effect"><code>text length name length --</code></span></h2>
+<p>Create or replace a file.</p>
+<pre class="session"><kbd>s" new contents" s" fox" write-file</kbd>  ok
+<kbd>view fox</kbd>
+new contents ok
+<kbd>: log ( n -- ) n&gt;text s" log" write-file ;</kbd>  ok
+<kbd>42 log view log</kbd>
+42 ok</pre>
+<h2 id="file-exists?"><a href="../source/src/common/files/files.fs.html#file-exists%3F"><code>file-exists?</code></a> <span class="effect"><code>name length -- flag</code></span></h2>
+<p>Whether there is a file of this name.</p>
+<pre class="session"><kbd>s" fox" file-exists? . s" wolf" file-exists? .</kbd> -1 0  ok
+<kbd>: .if-there ( name length -- ) 2dup file-exists? if read-file 2dup type free-file else type ."  is missing" then ;</kbd>  ok
+<kbd>s" wolf" .if-there</kbd> wolf is missing ok</pre>
+<h2 id="delete-file"><a href="../source/src/common/files/changes.fs.html#delete-file"><code>delete-file</code></a> <span class="effect"><code>name length --</code></span></h2>
+<p>Delete a file.</p>
+<pre class="session"><kbd>s" log" delete-file s" log" file-exists? .</kbd> 0  ok
+<kbd>: remove ( name length -- ) 2dup file-exists? if delete-file else 2drop then ;</kbd>  ok
+<kbd>s" log" remove</kbd>  ok</pre>
+<h2 id="copy-file"><a href="../source/src/common/files/changes.fs.html#copy-file"><code>copy-file</code></a> <span class="effect"><code>from length to length --</code></span></h2>
+<p>Copy a file, unless the second one already exists.</p>
+<pre class="session"><kbd>s" fox" s" fox2" copy-file</kbd>  ok
+<kbd>s" fox2" file-exists? .</kbd> -1  ok
+<kbd>s" fox" s" fox2" copy-file</kbd>
+error: that file exists already
+<kbd>delete fox2</kbd>  ok</pre>
+<h2 id="set-attributes"><a href="../source/src/common/files/attributes.fs.html#set-attributes"><code>set-attributes</code></a> <span class="effect"><code>settings length name length --</code></span></h2>
+<p>Change <a href="../data.html#attributes">attributes</a> of a file on the data disk, with a text such as <code>kind=text year=2026</code>.</p>
+<pre class="session"><kbd>s" kind=animal legs=4" s" fox" set-attributes</kbd>  ok
+<kbd>: mark ( name length -- ) s" done=yes" 2swap set-attributes ;</kbd>  ok
+<kbd>s" fox" mark</kbd>  ok
+<kbd>find done=yes</kbd>
+      12 fox
+ ok</pre>
+<h2 id="attribute"><a href="../source/src/common/files/attributes.fs.html#attribute"><code>attribute</code></a> <span class="effect"><code>attribute length name length -- value length true | false</code></span></h2>
+<p>The value of an attribute, until the next use of this word.</p>
+<pre class="session"><kbd>s" legs" s" fox" attribute . type</kbd> -1 4 ok
+<kbd>s" wings" s" fox" attribute .</kbd> 0  ok
+<kbd>: legs ( name length -- n ) { name size } s" legs" name size attribute if text&gt;n 0= if 0 then else 0 then ;</kbd>  ok
+<kbd>s" fox" legs .</kbd> 4  ok</pre>
+<h2 id="each-attribute"><a href="../source/src/common/files/attributes.fs.html#each-attribute"><code>each-attribute</code></a> <span class="effect"><code>name length xt --</code></span></h2>
+<p>Run a word for each attribute of a file. The word gets <code>attribute length value length</code>.</p>
+<pre class="session"><kbd>: .name ( attribute length value length -- ) 2drop type space ;</kbd>  ok
+<kbd>s" fox" ' .name each-attribute</kbd> name size date time kind legs done  ok
+<kbd>variable how-many</kbd>  ok
+<kbd>: count-one ( attribute length value length -- ) 2drop 2drop 1 how-many +! ;</kbd>  ok
+<kbd>0 how-many ! s" fox" ' count-one each-attribute how-many @ .</kbd> 7  ok</pre>
+<h2 id="each-found"><a href="../source/src/common/files/attributes.fs.html#each-found"><code>each-found</code></a> <span class="effect"><code>query length xt --</code></span></h2>
+<p>Like <code>each-file</code>, for the files that fit a query, in the order that the query asks for. An empty query matches all files on the data disk.</p>
+<pre class="session"><kbd>: .found ( name length size folder? -- ) drop . type space ;</kbd>  ok
+<kbd>s" kind=animal" ' .found each-found</kbd> 12 fox  ok
+<kbd>s" " ' .found each-found</kbd> 12 fox  ok</pre>
+<h2 id="each-file"><a href="../source/src/common/files/files.fs.html#each-file"><code>each-file</code></a> <span class="effect"><code>folder length xt --</code></span></h2>
+<p>Run a word for each entry of a folder. The word gets <code>name length size folder?</code>. An empty name stands for the data disk.</p>
+<pre class="session"><kbd>variable bytes</kbd>  ok
+<kbd>: add-size ( name length size folder? -- ) drop bytes +! 2drop ;</kbd>  ok
+<kbd>0 bytes ! s" " ' add-size each-file bytes @ .</kbd> 12  ok
+<kbd>: .folder ( name length size folder? -- ) nip if type space else 2drop then ;</kbd>  ok
+<kbd>s" 1:" ' .folder each-file</kbd> <var class="lines">EFI forth</var>  ok</pre>
+<h2 id="file-name"><a href="../source/src/common/files/files.fs.html#file-name"><code>file-name</code></a> <span class="effect"><code>"name" -- text length</code></span></h2>
+<p>Read a file name from the source text. A name with spaces has to be in quotes.</p>
+<pre class="session"><kbd>: show-name ( "name" -- ) file-name type ;</kbd>  ok
+<kbd>show-name letter</kbd> letter ok
+<kbd>show-name "a name with spaces"</kbd> a name with spaces ok
+<kbd>: size-of ( "name" -- ) file-name read-file tuck free-file . ;</kbd>  ok
+<kbd>size-of fox</kbd> 12  ok
+<kbd>delete fox</kbd>  ok</pre>
+</main>
+</body>
+</html>

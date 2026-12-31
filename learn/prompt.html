@@ -79,7 +79,7 @@ its work immediately. When the interpreter reaches <code>+</code>, both numbers 
 as <a href="processor.html">a later lesson</a> shows, so Forth is close to how the machine works.</p>
 
 <h2>The stack</h2>
-<p><a href="../doc/words.html#.s"><code>.s</code></a> shows the contents of the stack without changing it. The first number is the number of items, and the last item is the top of the stack:</p>
+<p><a href="../doc/words/stack.html#.s"><code>.s</code></a> shows the contents of the stack without changing it. The first number is the number of items, and the last item is the top of the stack:</p>
 <pre class="session">
 <kbd>10 20 30</kbd>  ok
 <kbd>.s</kbd> &lt;3&gt; 10 20 30  ok
@@ -88,7 +88,7 @@ as <a href="processor.html">a later lesson</a> shows, so Forth is close to how t
 <kbd>.</kbd> 500  ok
 </pre>
 <p>The stack keeps its items from one line to the next. Words use it to pass results to other words.</p>
-<p>Some words only move items around. <a href="../doc/words.html#dup"><code>dup</code></a> copies the top item, <a href="../doc/words.html#swap"><code>swap</code></a> exchanges the top two, and <a href="../doc/words.html#drop"><code>drop</code></a> removes the top item:</p>
+<p>Some words only move items around. <a href="../doc/words/stack.html#dup"><code>dup</code></a> copies the top item, <a href="../doc/words/stack.html#swap"><code>swap</code></a> exchanges the top two, and <a href="../doc/words/stack.html#drop"><code>drop</code></a> removes the top item:</p>
 <pre class="session">
 <kbd>7 dup .s</kbd> &lt;2&gt; 7 7  ok
 <kbd>* .</kbd> 49  ok
@@ -126,7 +126,7 @@ stopped
 <kbd>5 cube .</kbd> 125  ok
 </pre>
 <p><code>square</code> can now be used like any built-in word, and <code>cube</code> uses it. Nearly everything in this OS is built in this way: from
-small words, and larger ones that use them. <a href="../doc/words.html#see"><code>see</code></a> shows how a word is defined. This also works for words that belong to the OS:</p>
+small words, and larger ones that use them. <a href="../doc/words/looking.html#see"><code>see</code></a> shows how a word is defined. This also works for words that belong to the OS:</p>
 <pre class="session">
 <kbd>see cube</kbd>
 : cube dup square * ;
@@ -135,9 +135,9 @@ small words, and larger ones that use them. <a href="../doc/words.html#see"><cod
 : abs dup 0&lt; if negate then ;
  ok
 </pre>
-<p><code>abs</code> removes the sign of a number. It checks whether the number is less than zero (<a href="../doc/words.html#0%3C"><code>0&lt;</code></a>). The words between <a href="../doc/words.html#if"><code>if</code></a> and
-<a href="../doc/words.html#then"><code>then</code></a> only run if this is true.</p>
-<p><a href="../doc/words.html#do"><code>do</code></a> and <a href="../doc/words.html#loop"><code>loop</code></a> repeat the words between them. <a href="../doc/words.html#do"><code>do</code></a> takes two numbers: the end and the start of the count. <a href="../doc/words.html#i"><code>i</code></a> returns
+<p><code>abs</code> removes the sign of a number. It checks whether the number is less than zero (<a href="../doc/words/comparing.html#0%3C"><code>0&lt;</code></a>). The words between <a href="../doc/words/control.html#if"><code>if</code></a> and
+<a href="../doc/words/control.html#then"><code>then</code></a> only run if this is true.</p>
+<p><a href="../doc/words/control.html#do"><code>do</code></a> and <a href="../doc/words/control.html#loop"><code>loop</code></a> repeat the words between them. <a href="../doc/words/control.html#do"><code>do</code></a> takes two numbers: the end and the start of the count. <a href="../doc/words/control.html#i"><code>i</code></a> returns
 the current value of the count:</p>
 <pre class="session">
 <kbd>: squares 6 1 do i square . loop ;</kbd>  ok
@@ -145,7 +145,7 @@ the current value of the count:</p>
 </pre>
 <p>The end is not included. Many languages do this, because a loop from 0 to 6 then runs exactly six times.</p>
 <p>These words are gone after a restart. <a href="../doc/using.html">Using the OS</a> explains how to save a program, and
-describes the desktop in more detail. The <a href="../doc/words.html">word reference</a> lists all words, and <a href="../doc/words.html#words"><code>words</code></a> prints
+describes the desktop in more detail. The <a href="../doc/words.html">word reference</a> lists all words, and <a href="../doc/words/looking.html#words"><code>words</code></a> prints
 their names.</p>
 
 <h2>Exercises</h2>
@@ -170,7 +170,7 @@ in the order in which they are written.</p></details></li>
 <kbd>: sum 0 swap 1+ 1 do i + loop ;</kbd>  ok
 <kbd>100 sum .</kbd> 5050  ok
 </pre>
-<p>The 0 is the initial value of the sum. <code>swap</code> brings the limit back to the top, and <a href="../doc/words.html#1%2B"><code>1+</code></a> makes the loop include it.</p></details></li>
+<p>The 0 is the initial value of the sum. <code>swap</code> brings the limit back to the top, and <a href="../doc/words/arithmetic.html#1%2B"><code>1+</code></a> makes the loop include it.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="numbers.html">Numbers</a></p>

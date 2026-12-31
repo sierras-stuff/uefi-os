@@ -56,7 +56,7 @@
 possible for a computer to do more than simple arithmetic.</p>
 
 <h2>Instructions are bytes</h2>
-<p>An assembler translates names to bytes, one instruction after the other. <a href="../doc/words.html#code-of"><code>code-of</code></a> returns the address and the number of the bytes of a word:</p>
+<p>An assembler translates names to bytes, one instruction after the other. <a href="../doc/words/looking.html#code-of"><code>code-of</code></a> returns the address and the number of the bytes of a word:</p>
 <pre class="code">
 code double ( n -- 2n )
   mov rax, [rbp]
@@ -189,7 +189,7 @@ end-code
 address, counted from the end of the instruction. The three instructions of the loop have 3 + 3 + 2 = 8 bytes. Code with such
 distances works at any address. The name of the label is not stored, so <code>see</code> creates a new one. <code>jnz</code> and <code>jne</code> are two names for
 the same instruction.</p>
-<p>In the end, words like <a href="../doc/words.html#if"><code>if</code></a> and <a href="../doc/words.html#do"><code>do</code></a> are also carried out with such jumps, as the processor has no other way to make decisions.</p>
+<p>In the end, words like <a href="../doc/words/control.html#if"><code>if</code></a> and <a href="../doc/words/control.html#do"><code>do</code></a> are also carried out with such jumps, as the processor has no other way to make decisions.</p>
 
 <h2>Calls and the second stack</h2>
 <p><code>call</code> also jumps, but first stores the address of the instruction after it. <code>ret</code> jumps back to this address. These return

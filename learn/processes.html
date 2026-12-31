@@ -56,8 +56,8 @@
 without affecting anything else.</p>
 
 <h2>Private memory</h2>
-<p><code>safely</code> creates a process, runs one word in it and ends the process. A process can also be kept. <a href="../doc/words.html#process"><code>process</code></a> creates one, and
-<a href="../doc/words.html#in-process"><code>in-process</code></a> runs a word in it. Two numbers come before the word: the number of items that it takes from the stack, and the
+<p><code>safely</code> creates a process, runs one word in it and ends the process. A process can also be kept. <a href="../doc/words/processes.html#process"><code>process</code></a> creates one, and
+<a href="../doc/words/processes.html#in-process"><code>in-process</code></a> runs a word in it. Two numbers come before the word: the number of items that it takes from the stack, and the
 number of items that it returns:</p>
 <pre class="code">
 variable apples   5 apples !
@@ -108,7 +108,7 @@ unknown sources and could exploit a mistake in the program that reads them, so i
 isolated.</p>
 
 <h2>Several at the same time</h2>
-<p><code>in-process</code> waits until the word is done. <a href="../doc/words.html#start-in-process"><code>start-in-process</code></a> only starts it. If the computer has several processors, the
+<p><code>in-process</code> waits until the word is done. <a href="../doc/words/processes.html#start-in-process"><code>start-in-process</code></a> only starts it. If the computer has several processors, the
 kernel assigns the processes to free ones:</p>
 <pre class="code">
 : sum ( n -- sum ) 0 swap 0 ?do i + loop ;
@@ -126,8 +126,8 @@ process constant first   process constant second   process constant third
 <kbd>once</kbd> <var>81</var> ms ok
 <kbd>thrice</kbd> <var>93</var> ms ok
 </pre>
-<p>Three sums take about as long as one. With a single processor, they would take three times as long. <a href="../doc/words.html#wait-for-process"><code>wait-for-process</code></a> waits
-until the word is done, and <a href="../doc/words.html#finish-process"><code>finish-process</code></a> gets the results.</p>
+<p>Three sums take about as long as one. With a single processor, they would take three times as long. <a href="../doc/words/processes.html#wait-for-process"><code>wait-for-process</code></a> waits
+until the word is done, and <a href="../doc/words/processes.html#finish-process"><code>finish-process</code></a> gets the results.</p>
 <p>If there are more processes than processors, they take turns. Unlike the tasks of the <a href="tasks.html">first lesson of this
 part</a>, a process can be interrupted at any point, even in the middle of machine code. An interrupt saves all registers, and the
 memory of a process is not used by any other program. A race condition like the one with the bank account therefore cannot occur
@@ -143,7 +143,7 @@ between processes, because they do not share any variables.</p>
 
 <h2>Asking a process to stop</h2>
 <p>The kernel can end a process at any time. However, a process may have unsaved work that the kernel has no information about.
-For this reason, a process can use <a href="../doc/words.html#on-signal"><code>on-signal</code></a> to choose a word that handles signals. Before the computer is turned off, the
+For this reason, a process can use <a href="../doc/words/processes.html#on-signal"><code>on-signal</code></a> to choose a word that handles signals. Before the computer is turned off, the
 kernel runs this word, and the returned flag shows whether the process agrees:</p>
 <pre class="code">
 variable unsaved
@@ -163,7 +163,7 @@ process constant writer
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li><a href="../doc/words.html#catch"><code>catch</code></a> runs a word and returns the number of the error, or 0. Does it work in a process, and does the process survive an error?
+<li><a href="../doc/words/errors.html#catch"><code>catch</code></a> runs a word and returns the number of the error, or 0. Does it work in a process, and does the process survive an error?
 <details><summary>Answer</summary>
 <pre class="code">
 variable orders   0 orders !
@@ -199,7 +199,7 @@ process constant lower   process constant upper
 </pre>
 <p>The work can be divided because the order of the additions does not matter. A calculation in which each step needs the result
 of the previous one cannot be made faster in this way.</p></details></li>
-<li>What happens to memory that a process has requested with <a href="../doc/words.html#pages"><code>pages</code></a> and not returned?
+<li>What happens to memory that a process has requested with <a href="../doc/words/memory.html#pages"><code>pages</code></a> and not returned?
 <details><summary>Answer</summary>
 <p>The kernel frees it when the process ends:</p>
 <pre class="session">

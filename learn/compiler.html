@@ -57,7 +57,7 @@ extended while it is running.</p>
 
 <h2>Two ways to read a word</h2>
 <p>The interpreter reads one word after the other and looks it up in the dictionary. The next step depends on a variable named
-<a href="../doc/words.html#state"><code>state</code></a>. If it is 0, the word runs immediately. After <code>:</code>, it is 1, and the xt of the word is added to the new definition, which
+<a href="../doc/words/extending.html#state"><code>state</code></a>. If it is 0, the word runs immediately. After <code>:</code>, it is 1, and the xt of the word is added to the new definition, which
 is a list of such addresses, as shown in <a href="threaded-code.html">Threaded code</a>. <code>;</code> sets <code>state</code> back to 0. These are the
 complete rules:</p>
 <table>
@@ -76,7 +76,7 @@ complete rules:</p>
 <kbd>quiet</kbd>  ok
 </pre>
 <p>The 42 was printed once during compilation, and <code>quiet</code> itself is empty. This is useful for a calculation that only has to be
-done once. <a href="../doc/words.html#literal"><code>literal</code></a> takes the result from the stack and puts it into the definition as
+done once. <a href="../doc/words/extending.html#literal"><code>literal</code></a> takes the result from the stack and puts it into the definition as
 a number:</p>
 <pre class="session">
 <kbd>: day ( -- seconds ) [ 24 60 * 60 * ] literal ;</kbd>  ok
@@ -87,18 +87,18 @@ a number:</p>
 <p>Compilers of other languages find calculations like this and do them automatically. In Forth, the programmer decides.</p>
 
 <h2>Immediate words</h2>
-<p><a href="../doc/words.html#immediate"><code>immediate</code></a> after a definition sets the flag for it:</p>
+<p><a href="../doc/words/defining.html#immediate"><code>immediate</code></a> after a definition sets the flag for it:</p>
 <pre class="session">
 <kbd>: note ." (being compiled) " ; immediate</kbd>  ok
 <kbd>: nothing note ;</kbd> (being compiled)  ok
 <kbd>nothing</kbd>  ok
 </pre>
 <p>In most languages, comments, decisions and loops are built into the compiler. In Forth, they are ordinary immediate words. The
-simplest example is a comment: <a href="../doc/words.html#%28"><code>(</code></a> reads the text up to the next closing parenthesis and ignores it. The compiler continues
+simplest example is a comment: <a href="../doc/words/text.html#%28"><code>(</code></a> reads the text up to the next closing parenthesis and ignores it. The compiler continues
 after it.</p>
 <p>The word <code>if</code> is more complex. It has to add a jump, <code>0branch</code>, to the definition, but the target is not known yet. It
 therefore adds an empty cell for the target, and puts the address of this cell on the stack. <code>then</code> takes this address and stores
-the target there, which is the current end of the definition. <a href="../doc/words.html#here"><code>here</code></a> returns the current end, and <a href="../doc/words.html#%2C"><code>,</code></a> adds a number to the
+the target there, which is the current end of the definition. <a href="../doc/words/defining.html#here"><code>here</code></a> returns the current end, and <a href="../doc/words/defining.html#%2C"><code>,</code></a> adds a number to the
 definition:</p>
 <pre class="code">
 : my-if ['] 0branch ,  here  0 , ; immediate
@@ -120,7 +120,7 @@ closed first. If an item is left over at the end, <code>;</code> reports it:</p>
 <kbd>: unfinished if ;</kbd>
 error: unfinished IF, DO, BEGIN or similar in this definition
 </pre>
-<p>Loops need a jump backwards, which is easier, because the target is already known. <a href="../doc/words.html#begin"><code>begin</code></a> only needs <code>here</code>, and <code>until</code>
+<p>Loops need a jump backwards, which is easier, because the target is already known. <a href="../doc/words/control.html#begin"><code>begin</code></a> only needs <code>here</code>, and <code>until</code>
 adds <code>0branch</code> and the address from <code>begin</code>:</p>
 <pre class="code">
 : my-begin here ; immediate
@@ -133,7 +133,7 @@ adds <code>0branch</code> and the address from <code>begin</code>:</p>
 
 <h2>Words that use immediate words</h2>
 <p>The next example defines <code>unless</code>, which is the opposite of <code>if</code>. It has to add <code>0=</code> to the definition, and then do the work of
-<code>if</code>. An ordinary <code>if</code> in the definition of <code>unless</code> would run too early, because it is immediate. <a href="../doc/words.html#postpone"><code>postpone</code></a> delays a word by
+<code>if</code>. An ordinary <code>if</code> in the definition of <code>unless</code> would run too early, because it is immediate. <a href="../doc/words/extending.html#postpone"><code>postpone</code></a> delays a word by
 one step, for both kinds of words: <code>postpone 0=</code> means that <code>unless</code> adds <code>0=</code>, and <code>postpone if</code> means that <code>unless</code> runs
 <code>if</code>.</p>
 <pre class="code">
@@ -150,7 +150,7 @@ one step, for both kinds of words: <code>postpone 0=</code> means that <code>unl
 <code>{</code>, which gives names to items on the stack, is also an immediate word.</p>
 
 <h2>A compiler in Forth</h2>
-<p>The missing part is the loop that reads the text. It needs <a href="../doc/words.html#parse-name"><code>parse-name</code></a>, which reads the next word and returns it as a text,
+<p>The missing part is the loop that reads the text. It needs <a href="../doc/words/extending.html#parse-name"><code>parse-name</code></a>, which reads the next word and returns it as a text,
 and a search through the dictionary, as in
 <a href="dictionary.html">The dictionary</a>:</p>
 <pre class="code">
@@ -164,7 +164,7 @@ and a search through the dictionary, as in
     1 +to n
   repeat 0 ;
 </pre>
-<p>The rules from the table at the top of this page fit in one word. For numbers, it uses <a href="../doc/words.html#evaluate"><code>evaluate</code></a>, which runs a text as if it had been typed:</p>
+<p>The rules from the table at the top of this page fit in one word. For numbers, it uses <a href="../doc/words/extending.html#evaluate"><code>evaluate</code></a>, which runs a text as if it had been typed:</p>
 <pre class="code">
 : compile-one { text length -- }
   text length find-everywhere ?dup if
@@ -173,7 +173,7 @@ and a search through the dictionary, as in
     text length evaluate  ['] (literal) , ,
   then ;
 </pre>
-<p><code>define</code> replaces <code>:</code>. <a href="../doc/words.html#create"><code>create</code></a> creates the description of a new word, but one that contains data. <code>define</code> therefore changes
+<p><code>define</code> replaces <code>:</code>. <a href="../doc/words/defining.html#create"><code>create</code></a> creates the description of a new word, but one that contains data. <code>define</code> therefore changes
 the address of the machine code at offset 8 to the one for definitions, which it copies from an existing definition. At the end,
 it adds <code>exit</code> and stores the length for <code>see</code>:</p>
 <pre class="code">
@@ -196,7 +196,7 @@ it adds <code>exit</code> and stores the length for <code>see</code>:</p>
 </pre>
 <p>This compiler has about 25 lines. It even handles <code>if</code>, <code>unless</code> and nearly every other immediate word, because these words
 contain their own part of the compiler. It has some limits. The definition has to fit on one line. After an error, an incomplete
-word remains, while <code>:</code> would remove it. In addition, words that check <code>state</code>, such as <a href="../doc/words.html#.%22"><code>."</code></a>, do not recognize that a definition
+word remains, while <code>:</code> would remove it. In addition, words that check <code>state</code>, such as <a href="../doc/words/text.html#.%22"><code>."</code></a>, do not recognize that a definition
 is being compiled.</p>
 
 <h2>Other compilers</h2>
@@ -233,7 +233,7 @@ and <code>loop</code> can do most of the work.
 <kbd>12 line</kbd> ------------ ok
 <kbd>0 line</kbd>  ok
 </pre>
-<p><code>0 postpone literal</code> first puts a 0 on the stack while <code>times</code> runs, and then <code>literal</code> adds it to the definition. <a href="../doc/words.html#%3Fdo"><code>?do</code></a> is
+<p><code>0 postpone literal</code> first puts a 0 on the stack while <code>times</code> runs, and then <code>literal</code> adds it to the definition. <a href="../doc/words/control.html#%3Fdo"><code>?do</code></a> is
 like <code>do</code>, but skips the loop if the number of repetitions is 0.</p></details></li>
 <li>Why does the following line print 5 and not 25, and what does <code>[</code> have to do with it? <code>: square dup * ; : test 5 [ ' square drop ] ; test .</code>
 <details><summary>Answer</summary>

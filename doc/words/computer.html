@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The computer - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>The computer</h1>
+<p class="lead">Time, processors, devices and disks. Words such as <a href="#port-c%21"><code>port-c!</code></a> and <a href="#drive-write"><code>drive-write</code></a> control the hardware directly, so an error there can have effects outside of the program.</p>
+<ul class="columns">
+<li><a href="#uptime"><code>uptime</code></a></li>
+<li><a href="#time%26date"><code>time&amp;date</code></a></li>
+<li><a href="#ms"><code>ms</code></a></li>
+<li><a href="#cycles"><code>cycles</code></a></li>
+<li><a href="#processors"><code>processors</code></a></li>
+<li><a href="#usb"><code>usb</code></a></li>
+<li><a href="#processor-count"><code>processor-count</code></a></li>
+<li><a href="#run-on"><code>run-on</code></a></li>
+<li><a href="#processor-results"><code>processor-results</code></a></li>
+<li><a href="#processor-working%3F"><code>processor-working?</code></a></li>
+<li><a href="#stop-processor"><code>stop-processor</code></a></li>
+<li><a href="#shared-loop"><code>shared-loop</code></a></li>
+<li><a href="#shared-sum"><code>shared-sum</code></a></li>
+<li><a href="#shutdown"><code>shutdown</code></a></li>
+<li><a href="#reboot"><code>reboot</code></a></li>
+<li><a href="#ask"><code>ask</code></a></li>
+<li><a href="#ask-process"><code>ask-process</code></a></li>
+<li><a href="#save-choices"><code>save-choices</code></a></li>
+<li><a href="#port-c%40"><code>port-c@</code></a></li>
+<li><a href="#port-c%21"><code>port-c!</code></a></li>
+<li><a href="#port-w%40"><code>port-w@</code></a></li>
+<li><a href="#port-w%21"><code>port-w!</code></a></li>
+<li><a href="#port-l%40"><code>port-l@</code></a></li>
+<li><a href="#port-l%21"><code>port-l!</code></a></li>
+<li><a href="#map-device"><code>map-device</code></a></li>
+<li><a href="#acpi-table"><code>acpi-table</code></a></li>
+<li><a href="#drives"><code>drives</code></a></li>
+<li><a href="#drive-size"><code>drive-size</code></a></li>
+<li><a href="#drive-read"><code>drive-read</code></a></li>
+<li><a href="#drive-write"><code>drive-write</code></a></li>
+<li><a href="#drive-flush"><code>drive-flush</code></a></li>
+<li><a href="#drive-writable%3F"><code>drive-writable?</code></a></li>
+<li><a href="#disk-changes"><code>disk-changes</code></a></li>
+<li><a href="#allow-drive"><code>allow-drive</code></a></li>
+<li><a href="#checksum"><code>checksum</code></a></li>
+</ul>
+<h2 id="uptime"><a href="../source/src/common/language/first.fs.html#uptime"><code>uptime</code></a> <span class="effect"><code>-- ms</code></span></h2>
+<p>Time since the start.</p>
+<pre class="session"><kbd>uptime .</kbd> <var>326</var>  ok
+<kbd>: timed ( xt -- ) uptime swap execute uptime swap - . ." ms" ;</kbd>  ok
+<kbd>: wait-a-bit ( -- ) 50 ms ;</kbd>  ok
+<kbd>' wait-a-bit timed</kbd> <var>50</var> ms ok</pre>
+<h2 id="time&amp;date"><a href="../source/src/user/drivers/clock.fs.html#time%26date"><code>time&amp;date</code></a> <span class="effect"><code>-- seconds minutes hours day month year</code></span></h2>
+<p>Read the clock of the computer.</p>
+<pre class="session"><kbd>time&amp;date . . . . . .</kbd> <var>2026</var> <var>12</var> <var>31</var> <var>17</var> <var>9</var> <var>58</var>  ok
+<kbd>: .date ( -- ) time&amp;date 0 .r ." -" 0 .r ." -" 0 .r 2drop drop ;</kbd>  ok
+<kbd>.date</kbd> <var>2026</var>-<var>12</var>-<var>31</var> ok
+<kbd>: morning? ( -- flag ) time&amp;date 2drop drop nip nip 12 &lt; ;</kbd>  ok</pre>
+<h2 id="ms"><a href="../source/src/kernel/system/tasks.fs.html#ms"><code>ms</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Wait for n milliseconds.</p>
+<pre class="session"><kbd>100 ms</kbd>  ok
+<kbd>: count-slowly ( n -- ) 0 do i . 20 ms loop ;</kbd>  ok
+<kbd>5 count-slowly</kbd> 0 1 2 3 4  ok</pre>
+<h2 id="cycles"><a href="../source/src/common/language/code-words.fs.html#cycles"><code>cycles</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>A counter in the processor, for measuring short times.</p>
+<pre class="session"><kbd>: cost ( xt -- ) cycles swap execute cycles swap - . ." cycles" ;</kbd>  ok
+<kbd>: nothing ( -- ) ;</kbd>  ok
+<kbd>' nothing cost</kbd> <var>158</var> cycles ok
+<kbd>: thousand ( -- ) 1000 0 do loop ;</kbd>  ok
+<kbd>' thousand cost</kbd> <var>2304</var> cycles ok</pre>
+<h2 id="processors"><a href="../source/src/kernel/drivers/processors.fs.html#processors"><code>processors</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show all <a href="../cpu.html#processors">processors</a> and their current work.</p>
+<pre class="session"><kbd>processors</kbd>
+<var class="lines">0: runs Forth (APIC 0)
+1: has nothing to do (APIC 1)
+2: has nothing to do (APIC 2)
+3: has nothing to do (APIC 3)</var>
+ ok</pre>
+<p>While a processor works, the list shows what it runs.</p>
+<pre class="session"><kbd>: busy ( -- ) begin again ;</kbd>  ok
+<kbd>0 ' busy 1 run-on processors</kbd>
+<var class="lines">0: runs Forth (APIC 0)
+1: runs busy (APIC 1)
+2: has nothing to do (APIC 2)
+3: has nothing to do (APIC 3)</var>
+ ok
+<kbd>1 stop-processor</kbd>  ok</pre>
+<h2 id="usb"><a href="../source/src/kernel/drivers/usb-input.fs.html#usb"><code>usb</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show all <a href="../devices.html#usb">USB devices</a>: the port, including the ports of hubs, the numbers of the manufacturer and the model, the speed, and the use of the device in the OS.</p>
+<pre class="session"><kbd>usb</kbd> <var class="lines">There is no USB controller.</var>
+ ok</pre>
+<p>With a keyboard and a mouse, it prints lines like these.</p>
+<pre>port 5: 0627:0001 high speed keyboard
+port 6: 0627:0001 high speed mouse</pre>
+<h2 id="processor-count"><a href="../source/src/kernel/drivers/processors.fs.html#processor-count"><code>processor-count</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The number of processors that have started, including the first one.</p>
+<pre class="session"><kbd>processor-count .</kbd> <var>4</var>  ok
+<kbd>: alone? ( -- flag ) processor-count 1 = ;</kbd>  ok
+<kbd>alone? .</kbd> <var>0</var>  ok</pre>
+<h2 id="run-on"><a href="../source/src/kernel/drivers/processors.fs.html#run-on"><code>run-on</code></a> <span class="effect"><code>i*x n xt processor --</code></span></h2>
+<p>Run a word on <a href="../using.html#processors">another processor</a> with <code>n</code> items from the stack. The numbers of the other processors start at 1. Causes an error if the word needs the first processor.</p>
+<pre class="session"><kbd>: sum ( n -- sum ) 0 swap 0 ?do i + loop ;</kbd>  ok
+<kbd>1000 1 ' sum 1 run-on</kbd>  ok
+<kbd>1 processor-results .</kbd> 499500  ok
+<kbd>: greet ( -- ) ." hello" ;</kbd>  ok
+<kbd>0 ' greet 1 run-on</kbd>
+error: type only works on the first processor</pre>
+<h2 id="processor-results"><a href="../source/src/kernel/drivers/processors.fs.html#processor-results"><code>processor-results</code></a> <span class="effect"><code>processor -- i*x</code></span></h2>
+<p>Wait until the word has ended, and get the items on its stack. Errors of the word are reported here.</p>
+<pre class="session"><kbd>100 1 ' sum 1 run-on 200 1 ' sum 2 run-on 1 processor-results 2 processor-results + .</kbd> 24850  ok
+<kbd>: fails ( -- ) 1 0 / drop ;</kbd>  ok
+<kbd>0 ' fails 1 run-on</kbd>  ok
+<kbd>1 processor-results</kbd>
+error: divide error on another processor</pre>
+<h2 id="processor-working?"><a href="../source/src/kernel/drivers/processors.fs.html#processor-working%3F"><code>processor-working?</code></a> <span class="effect"><code>processor -- flag</code></span></h2>
+<p>Whether it is still running the word.</p>
+<pre class="session"><kbd>: long-sum ( -- n ) 100000000 sum ;</kbd>  ok
+<kbd>0 ' long-sum 1 run-on 1 processor-working? .</kbd> -1  ok
+<kbd>1 processor-results . 1 processor-working? .</kbd> 4999999950000000 0  ok</pre>
+<h2 id="stop-processor"><a href="../source/src/kernel/drivers/processors.fs.html#stop-processor"><code>stop-processor</code></a> <span class="effect"><code>processor --</code></span></h2>
+<p>Stop the word that a processor is running. The processor can then be used again.</p>
+<pre class="session"><kbd>: endless ( -- ) begin again ;</kbd>  ok
+<kbd>0 ' endless 1 run-on 1 processor-working? .</kbd> -1  ok
+<kbd>1 stop-processor 1 processor-working? .</kbd> 0  ok</pre>
+<h2 id="shared-loop"><a href="../source/src/kernel/drivers/shared-loops.fs.html#shared-loop"><code>shared-loop</code></a> <span class="effect"><code>end start xt --</code></span></h2>
+<p>Run a word for each number from <code>start</code> to <code>end - 1</code>, <a href="../using.html#shared-loops">divided between all processors</a>. The word takes the number and returns nothing.</p>
+<pre class="session"><kbd>create table 100 cells allot</kbd>  ok
+<kbd>: fill-one ( n -- ) dup dup * swap cells table + ! ;</kbd>  ok
+<kbd>100 0 ' fill-one shared-loop</kbd>  ok
+<kbd>table 9 cells + @ . table 99 cells + @ .</kbd> 81 9801  ok</pre>
+<h2 id="shared-sum"><a href="../source/src/kernel/drivers/shared-loops.fs.html#shared-sum"><code>shared-sum</code></a> <span class="effect"><code>end start xt -- sum</code></span></h2>
+<p>Like <code>shared-loop</code>, for a word that returns a number. The sum of these numbers is the result.</p>
+<pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok
+<kbd>1000 0 ' square shared-sum .</kbd> 332833500  ok
+<kbd>: multiple-of-7? ( n -- 0 | 1 ) 7 mod 0= 1 and ;</kbd>  ok
+<kbd>1000 1 ' multiple-of-7? shared-sum .</kbd> 142  ok</pre>
+<h2 id="shutdown"><a href="../source/src/kernel/gui/stop.fs.html#shutdown"><code>shutdown</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Turn the computer off, after asking about unsaved work.</p>
+<pre>shutdown
+: later ( minutes -- ) 60000 * ms shutdown ;</pre>
+<h2 id="reboot"><a href="../source/src/kernel/gui/stop.fs.html#reboot"><code>reboot</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Restart the computer, after asking about unsaved work.</p>
+<pre>reboot
+save-settings reboot             for settings that need a restart</pre>
+<h2 id="ask"><a href="../source/src/kernel/gui/stop.fs.html#ask"><code>ask</code></a> <span class="effect"><code>question length choices length name? -- name length choice</code></span></h2>
+<p>Ask the user a question, in a dialog or at the text prompt. The choices are separated by <code>|</code>, and the answer is the number of the chosen one, starting at 0. If NAME? is true, the user can also choose or type the name of a file.</p>
+<pre>s" Delete everything?" s" Yes|No" false ask nip nip .</pre>
+<pre class="code">: really? ( -- flag ) s" Are you sure?" s" Yes|No" false ask nip nip 0= ;</pre>
+<pre>really? .</pre>
+<p>With a name, the answer also has a text.</p>
+<pre>s" Save as?" s" Save|Cancel" true ask . type</pre>
+<h2 id="ask-process"><a href="../source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a> <span class="effect"><code>signal process -- flag</code></span></h2>
+<p>Send a signal to a process and show its questions to the user. True if the process agrees.</p>
+<pre class="session"><kbd>process constant plain</kbd>  ok
+<kbd>stop-signal plain ask-process .</kbd> -1  ok
+<kbd>: closes ( process -- ) close-signal over ask-process if end-process else drop then ;</kbd>  ok
+<kbd>plain closes</kbd>  ok</pre>
+<h2 id="save-choices"><a href="../source/src/kernel/gui/stop.fs.html#save-choices"><code>save-choices</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>The choices “save”, “don’t save” and “cancel” for <code>ask</code>.</p>
+<pre class="session"><kbd>save-choices type</kbd> Save|Don't save|Cancel ok</pre>
+<pre class="code">: ask-to-save ( -- n ) s" Save the picture?" save-choices false ask nip nip ;</pre>
+<h2 id="port-c@"><a href="../source/src/common/language/code-words.fs.html#port-c%40"><code>port-c@</code></a> <span class="effect"><code>port -- byte</code></span></h2>
+<p>Read from a device port.</p>
+<p>This port belongs to the serial port, and shows whether it can take a character.</p>
+<pre class="session"><kbd>$3fd port-c@ 32 and .</kbd> 32  ok
+<kbd>$61 port-c@ -1 &gt; .</kbd> -1  ok</pre>
+<h2 id="port-c!"><a href="../source/src/common/language/code-words.fs.html#port-c%21"><code>port-c!</code></a> <span class="effect"><code>byte port --</code></span></h2>
+<p>Write a byte to a device port.</p>
+<p>The clock chooses with the first port what the second one returns. This reads the minutes.</p>
+<pre class="session"><kbd>2 $70 port-c! $71 port-c@ -1 &gt; .</kbd> -1  ok</pre>
+<pre class="code">: tone-on ( hertz -- )                 \ the speaker
+  1193182 swap /  $b6 $43 port-c!  dup $42 port-c!  8 rshift $42 port-c!
+  $61 port-c@ 3 or $61 port-c! ;
+: tone-off ( -- ) $61 port-c@ $fc and $61 port-c! ;</pre>
+<pre class="session"><kbd>440 tone-on 50 ms tone-off</kbd>  ok</pre>
+<h2 id="port-w@"><a href="../source/src/common/language/code-words.fs.html#port-w%40"><code>port-w@</code></a> <span class="effect"><code>port -- n</code></span></h2>
+<p>Read 16 bits from a device port.</p>
+<pre>$1f0 port-w@ .                   two bytes from an old disk controller</pre>
+<pre class="code">: port-count ( port -- n ) port-w@ 255 and ;</pre>
+<h2 id="port-w!"><a href="../source/src/common/language/code-words.fs.html#port-w%21"><code>port-w!</code></a> <span class="effect"><code>n port --</code></span></h2>
+<p>Write 16 bits to a device port.</p>
+<p>Old emulators turn the computer off after this.</p>
+<pre>$2000 $604 port-w!
+: power-off ( -- ) $2000 $604 port-w! ;</pre>
+<h2 id="port-l@"><a href="../source/src/kernel/forth/words/memory.asm.html#port-l%40"><code>port-l@</code></a> <span class="effect"><code>port -- n</code></span></h2>
+<p>Read 32 bits from a device port.</p>
+<p>These two ports lead to the settings of all PCI devices. The first number is the maker of the first device and its model.</p>
+<pre class="session"><kbd>$80000000 $cf8 port-l! $cfc port-l@ 0&lt;&gt; .</kbd> -1  ok</pre>
+<pre class="code">: maker ( device -- n ) 11 lshift $80000000 or $cf8 port-l!  $cfc port-l@ $ffff and ;</pre>
+<pre class="session"><kbd>0 maker hex . decimal</kbd> <var>8086</var>  ok</pre>
+<h2 id="port-l!"><a href="../source/src/kernel/forth/words/memory.asm.html#port-l%21"><code>port-l!</code></a> <span class="effect"><code>n port --</code></span></h2>
+<p>Write 32 bits to a device port.</p>
+<pre class="session"><kbd>$80000008 $cf8 port-l! $cfc port-l@ 24 rshift hex . decimal</kbd> <var>6</var>  ok
+<kbd>: pci-exists? ( device -- flag ) 11 lshift $80000000 or $cf8 port-l! $cfc port-l@ $ffffffff &lt;&gt; ;</kbd>  ok
+<kbd>0 pci-exists? .</kbd> -1  ok</pre>
+<h2 id="map-device"><a href="../source/src/common/language/first.fs.html#map-device"><code>map-device</code></a> <span class="effect"><code>address size -- address</code></span></h2>
+<p>Make registers of a device accessible.</p>
+<pre class="session"><kbd>$fec00000 4096 map-device constant io-apic</kbd>  ok
+<kbd>1 io-apic l! io-apic 16 + l@ 0&gt; .</kbd> -1  ok</pre>
+<pre class="code">: io-register ( n -- n ) io-apic l!  io-apic 16 + l@ ;</pre>
+<pre class="session"><kbd>1 io-register 16 rshift 255 and 1+ .</kbd> <var>24</var>  ok</pre>
+<h2 id="acpi-table"><a href="../source/src/common/language/functions.fs.html#acpi-table"><code>acpi-table</code></a> <span class="effect"><code>name n -- table | 0</code></span></h2>
+<p>Find a table of the firmware by its name of four letters. <code>n</code> selects one of several tables with the same name, starting at 0.</p>
+<pre class="session"><kbd>s" APIC" drop 0 acpi-table 4 type</kbd> APIC ok
+<kbd>s" NONE" drop 0 acpi-table .</kbd> 0  ok
+<kbd>: table-length ( name length -- n ) drop 0 acpi-table 4 + l@ ;</kbd>  ok
+<kbd>s" APIC" table-length .</kbd> <var>144</var>  ok</pre>
+<h2 id="drives"><a href="../source/src/kernel/system/drives.fs.html#drives"><code>drives</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The number of disks, including those of other systems. Disks are numbered from 0.</p>
+<pre class="session"><kbd>drives 0&gt; .</kbd> -1  ok
+<kbd>: .drives ( -- ) drives 0 ?do cr i . i drive-size 2048 / . ." MiB" loop ;</kbd>  ok
+<kbd>.drives</kbd>
+<var class="lines">0 48 MiB
+1 32 MiB</var>  ok</pre>
+<h2 id="drive-size"><a href="../source/src/kernel/system/drives.fs.html#drive-size"><code>drive-size</code></a> <span class="effect"><code>drive -- sectors</code></span></h2>
+<p>The size of a disk in sectors of 512 bytes.</p>
+<pre class="session"><kbd>0 drive-size 0&gt; .</kbd> -1  ok
+<kbd>: drive-mib ( drive -- n ) drive-size 2048 / ;</kbd>  ok
+<kbd>0 drive-mib .</kbd> <var>48</var>  ok</pre>
+<h2 id="drive-read"><a href="../source/src/kernel/system/drives.fs.html#drive-read"><code>drive-read</code></a> <span class="effect"><code>address bytes sector drive --</code></span></h2>
+<p>Read from any disk.</p>
+<pre class="session"><kbd>create sector 512 allot</kbd>  ok
+<kbd>sector 512 0 0 drive-read</kbd>  ok
+<kbd>sector 510 + w@ hex . decimal</kbd> aa55  ok</pre>
+<p>The number of bytes has to be a multiple of 512. The next sector of a disk with a GPT begins with this text.</p>
+<pre class="session"><kbd>: same-twice? ( -- flag ) sector 512 0 0 drive-read sector 8 checksum sector 512 0 0 drive-read sector 8 checksum = ;</kbd>  ok
+<kbd>same-twice? .</kbd> -1  ok</pre>
+<h2 id="drive-write"><a href="../source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> <span class="effect"><code>address bytes sector drive --</code></span></h2>
+<p>Write to the data disk, the disk of the shared folder, or a disk that was permitted with <code>allow-drive</code>.</p>
+<p>This replaces what is on the disk. The example only works if writing is permitted, and the data disk would be damaged by it.</p>
+<pre>sector 512 100 2 drive-write  2 drive-flush</pre>
+<pre class="session"><kbd>sector 512 0 0 drive-write</kbd>
+error: cannot write to that disk</pre>
+<h2 id="drive-flush"><a href="../source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> <span class="effect"><code>drive --</code></span></h2>
+<p>Wait until all written data is stored permanently.</p>
+<pre>sector 512 100 2 drive-write  2 drive-flush</pre>
+<pre class="session"><kbd>0 drive-flush</kbd>  ok</pre>
+<h2 id="drive-writable?"><a href="../source/src/kernel/system/drives.fs.html#drive-writable%3F"><code>drive-writable?</code></a> <span class="effect"><code>drive -- flag</code></span></h2>
+<p>Whether writing to a disk is permitted.</p>
+<pre class="session"><kbd>0 drive-writable? .</kbd> 0  ok
+<kbd>: .writable ( -- ) drives 0 ?do i drive-writable? if i . then loop ;</kbd>  ok
+<kbd>.writable</kbd> <var>1</var>  ok</pre>
+<h2 id="disk-changes"><a href="../source/src/kernel/system/drives.fs.html#disk-changes"><code>disk-changes</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>A number that changes whenever a disk is written to.</p>
+<pre class="session"><kbd>disk-changes disk-changes = .</kbd> -1  ok
+<kbd>variable seen</kbd>  ok
+<kbd>: changed? ( -- flag ) disk-changes seen @ &lt;&gt; disk-changes seen ! ;</kbd>  ok
+<kbd>changed? drop s" x" s" test-file" write-file changed? . changed? .</kbd> -1 0  ok
+<kbd>delete test-file</kbd>  ok</pre>
+<h2 id="allow-drive"><a href="../source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> <span class="effect"><code>drive --</code></span></h2>
+<p>Permit writing to a disk until the system restarts.</p>
+<pre>2 allow-drive  2 drive-writable? .</pre>
+<p><a href="files.html#allow-writing"><code>allow-writing</code></a> does the same for the name of a disk.</p>
+<pre>allow-writing 2:</pre>
+<h2 id="checksum"><a href="../source/src/common/language/code-words.fs.html#checksum"><code>checksum</code></a> <span class="effect"><code>text length -- n</code></span></h2>
+<p>The checksum FNV-1a with 32 bits.</p>
+<pre class="session"><kbd>s" hello" checksum hex . decimal</kbd> 4f9f2cab  ok
+<kbd>s" hello" checksum s" hellp" checksum = .</kbd> 0  ok
+<kbd>: same-file? ( name length name length -- flag ) read-file 2dup checksum &gt;r free-file read-file 2dup checksum &gt;r free-file r&gt; r&gt; = ;</kbd>  ok</pre>
+</main>
+</body>
+</html>

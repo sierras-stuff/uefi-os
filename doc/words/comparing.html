@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparing - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Comparing</h1>
+<p class="lead">These words return a flag: -1 for true and 0 for false. <a href="control.html#if"><code>if</code></a>, <a href="control.html#while"><code>while</code></a> and <a href="control.html#until"><code>until</code></a> treat every number except 0 as true.</p>
+<ul class="columns">
+<li><a href="#%3D"><code>=</code></a></li>
+<li><a href="#%3C%3E"><code>&lt;&gt;</code></a></li>
+<li><a href="#%3C"><code>&lt;</code></a></li>
+<li><a href="#%3E"><code>&gt;</code></a></li>
+<li><a href="#%3C%3D"><code>&lt;=</code></a></li>
+<li><a href="#%3E%3D"><code>&gt;=</code></a></li>
+<li><a href="#u%3C"><code>u&lt;</code></a></li>
+<li><a href="#u%3E"><code>u&gt;</code></a></li>
+<li><a href="#0%3D"><code>0=</code></a></li>
+<li><a href="#0%3C%3E"><code>0&lt;&gt;</code></a></li>
+<li><a href="#0%3C"><code>0&lt;</code></a></li>
+<li><a href="#0%3E"><code>0&gt;</code></a></li>
+<li><a href="#within"><code>within</code></a></li>
+<li><a href="#true"><code>true</code></a></li>
+<li><a href="#false"><code>false</code></a></li>
+<li><a href="#text%3D"><code>text=</code></a></li>
+<li><a href="#printable%3F"><code>printable?</code></a></li>
+<li><a href="#lower-case%3F"><code>lower-case?</code></a></li>
+<li><a href="#capital"><code>capital</code></a></li>
+</ul>
+<h2 id="="><a href="../source/src/kernel/forth/words/arithmetic.asm.html#%3D"><code>=</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether two numbers are equal.</p>
+<pre class="session"><kbd>5 5 = . 5 6 = .</kbd> -1 0  ok
+<kbd>char a 97 = .</kbd> -1  ok
+<kbd>: answer? ( n -- ) 42 = if ." right" else ." wrong" then ;</kbd>  ok
+<kbd>42 answer?</kbd> right ok
+<kbd>41 answer?</kbd> wrong ok</pre>
+<h2 id="&lt;&gt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#%3C%3E"><code>&lt;&gt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether two numbers differ.</p>
+<pre class="session"><kbd>5 5 &lt;&gt; . 5 6 &lt;&gt; .</kbd> 0 -1  ok
+<kbd>: check ( n -- ) 7 &lt;&gt; if ." not " then ." seven" ;</kbd>  ok
+<kbd>7 check</kbd> seven ok
+<kbd>8 check</kbd> not seven ok</pre>
+<h2 id="&lt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#%3C"><code>&lt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether the first number is smaller.</p>
+<pre class="session"><kbd>3 5 &lt; . 5 3 &lt; . 5 5 &lt; .</kbd> -1 0 0  ok
+<kbd>-1 0 &lt; .</kbd> -1  ok
+<kbd>: child? ( age -- flag ) 18 &lt; ;</kbd>  ok
+<kbd>12 child? . 40 child? .</kbd> -1 0  ok</pre>
+<h2 id="&gt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#%3E"><code>&gt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether the first number is larger.</p>
+<pre class="session"><kbd>3 5 &gt; . 5 3 &gt; . 5 5 &gt; .</kbd> 0 -1 0  ok
+<kbd>: larger. ( a b -- ) 2dup &gt; if drop else nip then . ;</kbd>  ok
+<kbd>10 30 larger.</kbd> 30  ok</pre>
+<h2 id="&lt;="><a href="../source/src/common/language/core.fs.html#%3C%3D"><code>&lt;=</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether the first number is smaller than the second or equal to it.</p>
+<pre class="session"><kbd>3 5 &lt;= . 5 5 &lt;= . 6 5 &lt;= .</kbd> -1 -1 0  ok
+<kbd>: fits? ( length -- flag ) 80 &lt;= ;</kbd>  ok
+<kbd>80 fits? . 81 fits? .</kbd> -1 0  ok</pre>
+<h2 id="&gt;="><a href="../source/src/common/language/core.fs.html#%3E%3D"><code>&gt;=</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether the first number is larger than the second or equal to it.</p>
+<pre class="session"><kbd>3 5 &gt;= . 5 5 &gt;= . 6 5 &gt;= .</kbd> 0 -1 -1  ok
+<kbd>: adult? ( age -- flag ) 18 &gt;= ;</kbd>  ok
+<kbd>18 adult? .</kbd> -1  ok</pre>
+<h2 id="u&lt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#u%3C"><code>u&lt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Compares numbers without signs, such as addresses.</p>
+<pre class="session"><kbd>3 5 u&lt; .</kbd> -1  ok</pre>
+<p>Without a sign, -1 is the largest number.</p>
+<pre class="session"><kbd>-1 5 &lt; . -1 5 u&lt; .</kbd> -1 0  ok</pre>
+<p>For this reason, one comparison is enough to check that a number is from 0 to 9.</p>
+<pre class="session"><kbd>: digit? ( n -- flag ) 10 u&lt; ;</kbd>  ok
+<kbd>5 digit? . 10 digit? . -3 digit? .</kbd> -1 0 0  ok</pre>
+<h2 id="u&gt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#u%3E"><code>u&gt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<pre class="session"><kbd>5 3 u&gt; .</kbd> -1  ok
+<kbd>-1 5 &gt; . -1 5 u&gt; .</kbd> 0 -1  ok
+<kbd>here $1000 u&gt; .</kbd> -1  ok</pre>
+<h2 id="0="><a href="../source/src/kernel/forth/words/arithmetic.asm.html#0%3D"><code>0=</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether a number is 0. For a flag, this is the opposite.</p>
+<pre class="session"><kbd>0 0= . 5 0= .</kbd> -1 0  ok
+<kbd>3 5 &lt; 0= .</kbd> 0  ok
+<kbd>: empty? ( text length -- flag ) nip 0= ;</kbd>  ok
+<kbd>s" " empty? . s" abc" empty? .</kbd> -1 0  ok</pre>
+<h2 id="0&lt;&gt;"><a href="../source/src/common/language/core.fs.html#0%3C%3E"><code>0&lt;&gt;</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether a number is not 0. This turns any number into a flag of -1 or 0.</p>
+<pre class="session"><kbd>0 0&lt;&gt; . 5 0&lt;&gt; .</kbd> 0 -1  ok</pre>
+<p><a href="arithmetic.html#and"><code>and</code></a> works bit by bit, so 4 and 2 give 0, although both count as true. As flags, they give the expected result.</p>
+<pre class="session"><kbd>4 2 and . 4 0&lt;&gt; 2 0&lt;&gt; and .</kbd> 0 -1  ok</pre>
+<h2 id="0&lt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#0%3C"><code>0&lt;</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether a number is negative.</p>
+<pre class="session"><kbd>-5 0&lt; . 0 0&lt; . 5 0&lt; .</kbd> -1 0 0  ok
+<kbd>: .sign ( n -- ) 0&lt; if ." minus" else ." plus" then ;</kbd>  ok
+<kbd>-3 .sign</kbd> minus ok</pre>
+<h2 id="0&gt;"><a href="../source/src/common/language/core.fs.html#0%3E"><code>0&gt;</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether a number is larger than 0.</p>
+<pre class="session"><kbd>5 0&gt; . 0 0&gt; . -5 0&gt; .</kbd> -1 0 0  ok
+<kbd>: .credit ( n -- ) dup 0&gt; if . ." left" else drop ." nothing left" then ;</kbd>  ok
+<kbd>20 .credit</kbd> 20 left ok
+<kbd>0 .credit</kbd> nothing left ok</pre>
+<h2 id="within"><a href="../source/src/common/language/core.fs.html#within"><code>within</code></a> <span class="effect"><code>n low high -- flag</code></span></h2>
+<p>Whether low ≤ n &lt; high.</p>
+<pre class="session"><kbd>5 1 10 within . 10 1 10 within . 1 1 10 within .</kbd> -1 0 -1  ok
+<kbd>: month? ( n -- flag ) 1 13 within ;</kbd>  ok
+<kbd>12 month? . 13 month? .</kbd> -1 0  ok</pre>
+<h2 id="true"><a href="../source/src/common/language/core.fs.html#true"><code>true</code></a> <span class="effect"><code>-- -1</code></span></h2>
+<p>The flag for true.</p>
+<pre class="session"><kbd>true .</kbd> -1  ok
+<kbd>variable ready</kbd>  ok
+<kbd>true ready ! ready @ .</kbd> -1  ok
+<kbd>true 0= .</kbd> 0  ok</pre>
+<h2 id="false"><a href="../source/src/common/language/core.fs.html#false"><code>false</code></a> <span class="effect"><code>-- 0</code></span></h2>
+<p>The flag for false.</p>
+<pre class="session"><kbd>false .</kbd> 0  ok
+<kbd>false 0= .</kbd> -1  ok
+<kbd>: any-zero? ( a b c -- flag ) false swap 0= or swap 0= or swap 0= or ;</kbd>  ok
+<kbd>1 0 3 any-zero? . 1 2 3 any-zero? .</kbd> -1 0  ok</pre>
+<h2 id="text="><a href="../source/src/kernel/forth/words/source.asm.html#text%3D"><code>text=</code></a> <span class="effect"><code>text length text length -- flag</code></span></h2>
+<p>Compares two texts. Upper and lower case are treated as equal.</p>
+<pre class="session"><kbd>s" Forth" s" FORTH" text= .</kbd> -1  ok
+<kbd>s" Forth" s" Fort" text= .</kbd> 0  ok
+<kbd>: colour? ( text length -- flag ) 2dup s" red" text= -rot s" green" text= or ;</kbd>  ok
+<kbd>s" red" colour? . s" seven" colour? .</kbd> -1 0  ok</pre>
+<h2 id="printable?"><a href="../source/src/common/language/core.fs.html#printable%3F"><code>printable?</code></a> <span class="effect"><code>char -- flag</code></span></h2>
+<p>Whether the font has this character, which is the case for printable ASCII characters.</p>
+<pre class="session"><kbd>char a printable? . bl printable? .</kbd> -1 -1  ok
+<kbd>10 printable? . 200 printable? .</kbd> 0 0  ok
+<kbd>: show-char ( char -- ) dup printable? if emit else drop ." ?" then ;</kbd>  ok
+<kbd>65 show-char 7 show-char 66 show-char</kbd> A?B ok</pre>
+<h2 id="lower-case?"><a href="../source/src/common/language/core.fs.html#lower-case%3F"><code>lower-case?</code></a> <span class="effect"><code>char -- flag</code></span></h2>
+<p>Whether the character is one of a to z.</p>
+<pre class="session"><kbd>char a lower-case? . char A lower-case? . char 5 lower-case? .</kbd> -1 0 0  ok
+<kbd>: count-small ( text length -- n ) 0 -rot bounds ?do i c@ lower-case? if 1+ then loop ;</kbd>  ok
+<kbd>s" Hello World" count-small .</kbd> 8  ok</pre>
+<h2 id="capital"><a href="../source/src/common/language/core.fs.html#capital"><code>capital</code></a> <span class="effect"><code>char -- char</code></span></h2>
+<p>Converts a to z to A to Z.</p>
+<pre class="session"><kbd>char q capital emit</kbd> Q ok
+<kbd>char Q capital emit char 7 capital emit</kbd> Q7 ok
+<kbd>: shout ( text length -- ) bounds ?do i c@ capital emit loop ;</kbd>  ok
+<kbd>s" hello" shout</kbd> HELLO ok</pre>
+</main>
+</body>
+</html>

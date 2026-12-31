@@ -44,8 +44,8 @@
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files of <code>tests/</code></td></tr>
-<tr><td><code>make learn</code></td><td>Runs only the examples of the <a href="#lessons">lessons</a></td></tr>
-<tr><td><code>make learn LESSONS="numbers memory"</code></td><td>Runs only the examples of these lessons</td></tr>
+<tr><td><code>make learn</code></td><td>Runs only the examples of the <a href="#lessons">lessons and the word reference</a></td></tr>
+<tr><td><code>make learn LESSONS="numbers words/stack"</code></td><td>Runs only the examples of these pages</td></tr>
 </table>
 <p>The tests use a separate shared folder, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> creates this folder,
 three more FAT disks, and a small data disk. Changes to the disk that the OS starts from are discarded when QEMU ends.
@@ -80,7 +80,7 @@ On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, an
 PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. Others restart in each of the possible ways, or have settings that the loader has to
 read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are
 slow to start, that need a hub to translate for them, or that send wrong answers, so these cases are not tested.</li>
-<li>Finally, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> runs the examples of the lessons, as described <a href="#lessons">below</a>.</li>
+<li>Finally, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> runs the examples of the lessons and the word reference, as described <a href="#lessons">below</a>.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>
@@ -168,7 +168,7 @@ of a line:</p>
 <tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
 <tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code> or another letter with Ctrl, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
 <tr><td><code>\ restart</code></td><td>Turns the OS off and starts it again with the same disk</td></tr>
-<tr><td><code>\ reboot</code></td><td>Restarts it with <a href="words.html#reboot"><code>reboot</code></a>, while QEMU goes on</td></tr>
+<tr><td><code>\ reboot</code></td><td>Restarts it with <a href="words/computer.html#reboot"><code>reboot</code></a>, while QEMU goes on</td></tr>
 </table>
 
 <h3>Rules</h3>
@@ -185,8 +185,8 @@ were defined before <code>test-network</code>, which starts it.</li>
 <li>Add a new file to <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and to the table above.</li>
 </ul>
 
-<h2 id="lessons">The examples in the lessons</h2>
-<p>The <a href="../learn/index.html">lessons</a> show what to type and what the OS prints. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> reads both from the pages, types the
+<h2 id="lessons">The examples in the lessons and the word reference</h2>
+<p>The <a href="../learn/index.html">lessons</a> and the pages of the <a href="words.html">word reference</a> show what to type and what the OS prints. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> reads both from the pages, types the
 examples in order, and compares the output. The number of spaces does not matter. The class of a <code>pre</code> element defines the kind of
 an example. Elements without a class are not tested:</p>
 <table>
@@ -196,17 +196,19 @@ an example. Elements without a class are not tested:</p>
 <tr><td><code>&lt;kbd class="key"&gt;</code></td><td>A key that is pressed half a second later, while the line before is running</td></tr>
 <tr><td><code>&lt;var&gt;</code></td><td>Output that is different each time or on other computers. If it contains only three dots, it stands for any
 number of lines</td></tr>
+<tr><td><code>&lt;var class="lines"&gt;</code></td><td>The same for any number of lines, with some of them as a sample</td></tr>
 <tr><td><code>&lt;pre class="code"&gt;</code></td><td>Lines to type that print nothing but <code>ok</code> or <code>compiled</code></td></tr>
 </table>
 <p>The contents of <code>var</code> are not compared, so they can be wrong without causing an error. The complete output is in
-<code>build/learn.log</code>. Check it if a lesson draws a conclusion from such numbers. Each lesson has its own wordlist, which other
-lessons cannot use. A lesson therefore has to define all words that it needs, and also works on its own. Examples must not write
-to a disk, as readers may have files there.
-The lesson about several processors is skipped if the computer has fewer than it needs.</p>
-<p>The network of the simulated computer only contains QEMU itself, so no data reaches the real network. The lesson about windows
-runs in the desktop, and all others run at the text prompt. In a lesson whose examples read keys, each line is typed after the
-previous one is done. Lists at the start of the script name these lessons.</p>
-<p>A new lesson has to be added to the menu of all pages in <code>learn/</code>, and to the table of <code>learn/index.html</code>.</p>
+<code>build/learn.log</code>. Check it if a lesson draws a conclusion from such numbers. Each page has its own wordlist, which other
+pages cannot use. A page therefore has to define all words that it needs, and also works on its own. Examples of lessons must not write
+to a disk, as readers may have files there. The page about <a href="words/files.html">files</a> has to, and warns the reader.
+Pages about several processors are skipped if the computer has fewer than they need.</p>
+<p>The network of the simulated computer only contains QEMU itself, so no data reaches the real network. The pages about windows
+run in the desktop, and all others run at the text prompt. On a page whose examples read keys, each line is typed after the
+previous one is done. Lists at the start of the script name these pages.</p>
+<p>A new lesson has to be added to the menu of all pages in <code>learn/</code>, and to the table of <code>learn/index.html</code>.
+A new word goes on the page of its subject in <code>doc/words/</code>, with a few examples, and in the list of <code>doc/words.html</code>.</p>
 
 <h2>Limits of the tests</h2>
 <p>The tests read some pixels, but a person has to judge whether the desktop looks right.

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Types the examples of learn/ into the OS and compares the output with that in the pages.
+"""Types the examples of learn/ and doc/words/ into the OS and compares the output with that in the pages.
 
 Usage: check-lessons.py LOG [NAME...] -- QEMU FLAGS...
 
-NAME is a page in learn/ without its ending. Without names, all of them are checked, in the order of
-their links in learn/index.html. doc/tests.html explains how examples are written:
+NAME is a page in learn/ without its ending, or one in doc/words/, such as words/stack. Without names, all of
+them are checked, in the order of their links in learn/index.html and doc/words.html. doc/tests.html explains
+how examples are written:
 
 - <pre class="session"> has lines to type, in <kbd>, and the output as it appears. What differs from one run
-  or computer to another is in <var>. A line with only <var>...</var> stands for any number of lines.
-  <kbd class="key"> is a key that is pressed while something runs.
+  or computer to another is in <var>. A line with only <var>...</var> stands for any number of lines,
+  and so does <var class="lines">, which shows some of them. <kbd class="key"> is a key that is pressed while something runs.
 - <pre class="code"> is typed as it is, and has to be accepted without output.
 
 Each lesson has a wordlist for itself, so it cannot depend on words from the one before.
@@ -22,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEARN = ROOT / "learn"
+DOC = ROOT / "doc"
 
 # The name of that file is not one that import accepts.
 spec = importlib.util.spec_from_file_location("run_tests", ROOT / "tools/run-tests.py")
@@ -29,9 +31,19 @@ run_tests = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_tests)
 
 BEFORE_KEY = 0.5        # seconds until a key is pressed, so that what it interrupts has begun
-NEEDS_DESKTOP = {"windows"}            # The others use the text prompt.
-READS_KEYS = {"letter"}               # The next line has to wait until the one before is done.
-NEEDS_PROCESSORS = {"processors": 3}   # Its examples give work to number 1 and 2.
+NEEDS_DESKTOP = {"windows", "words/desktop", "words/widgets"}  # The others use the text prompt.
+READS_KEYS = {"letter", "words/text"}  # The next line has to wait until the one before is done.
+# The examples give work to number 1, and some to number 2.
+NEEDS_PROCESSORS = {"processors": 3, "words/computer": 3, "words/defining": 2, "words/extending": 2}
+# A desktop has room for a limited number of windows, so each page closes those that it opened.
+CLOSE_WINDOWS = """gui-words internals
+: close-others ( -- ) 0 begin dup app-count < while dup app @ ['] forth-window = if 1+ else dup app @ close-window then repeat drop ;
+close-others
+"""
+
+
+def page_file(name):
+    return (DOC if name.startswith("words/") else LEARN) / f"{name}.html"
 
 
 class Examples(HTMLParser):
@@ -50,7 +62,7 @@ class Examples(HTMLParser):
         elif self.kind and tag == "kbd":
             self.kind = "key" if name == "key" else "typed"
         elif self.kind and tag == "var":
-            self.kind = "varies"
+            self.kind = "lines" if name == "lines" else "varies"
 
     def handle_endtag(self, tag):
         if tag == "pre":
@@ -68,6 +80,11 @@ def tidy(text):
     return "\n".join(re.sub(" +", " ", line).strip() for line in text.strip("\n").split("\n")).strip()
 
 
+def as_shown(output):
+    """Without characters that the OS has erased again, as on the screen."""
+    return re.sub(".\b \b", "", output)
+
+
 def pattern(kind, parts):
     """A regular expression for what the OS should print, after `tidy`."""
     if kind == "code":
@@ -79,22 +96,32 @@ def pattern(kind, parts):
     for part, content in parts:
         if part == "key":
             continue
-        text += "\0" if part == "varies" and content == "..." else \
+        text += "\0" if part == "lines" or part == "varies" and content == "..." else \
                 "\1" if part == "varies" else content
     text = re.escape(tidy(re.sub(r"\n\s*\n", "\n", text))).replace(r"\ ", " ")
     return text.replace(re.escape("\0"), r"(?:.|\n)*?").replace(re.escape("\1"), r"[^\n]+?")
 
 
-def type_example(machine, parts, patient):
+def goes_on(parts):
+    """Whether something else is typed on the same line of the page: a word of that line reads it."""
     for part, content in parts:
+        if part in ("key", "typed"):
+            return True
+        if "\n" in content:
+            return False
+    return False
+
+
+def type_example(machine, parts, patient):
+    for i, (part, content) in enumerate(parts):
         if part == "key":
             time.sleep(BEFORE_KEY)
             machine.type(run_tests.KEYS.get(content.lower(), content))
         elif part == "typed":
             for text in content.strip("\n").split("\n"):
                 machine.type(text + "\n")
-                if patient:
-                    machine.wait_for(r"(?:.* )?(?:ok|compiled)")
+                if patient and not goes_on(parts[i + 1:]):
+                    machine.wait_for(r"(?:.*[ )])?(?:ok|compiled)|error: .*|stopped")
 
 
 def processors(machine):
@@ -107,7 +134,7 @@ def processors(machine):
 
 def check_lesson(machine, name):
     """Returns what is wrong, and how many examples there are."""
-    examples = Examples((LEARN / f"{name}.html").read_text()).found
+    examples = Examples(page_file(name).read_text()).found
     if name in NEEDS_DESKTOP:
         machine.type("gui\n")
     machine.type(f"default-words decimal new wordlist lesson-{name}\n")
@@ -118,13 +145,13 @@ def check_lesson(machine, name):
         start = machine.position
         type_example(machine, parts, name in READS_KEYS)
         machine.type("( done )\n")
-        machine.wait_for(r"(?:.* )?\( done \) +ok")
+        machine.wait_for(r".*\( done \) +ok")
         output = machine.output[start:machine.position]
-        outputs.append(tidy(output[:output.rindex("( done )")]))
+        outputs.append(tidy(as_shown(output[:output.rindex("( done )")])))
         if kind == "code" and not re.fullmatch(pattern(kind, parts), outputs[-1]):
             break                       # Whatever follows needs it.
     if name in NEEDS_DESKTOP:
-        machine.type("console\n")
+        machine.type(CLOSE_WINDOWS + "console\n")
         machine.wait_for("Type gui to return to the desktop\\.")
     problems = []
     for (line, kind, parts), output in zip(examples, outputs):
@@ -139,7 +166,9 @@ def main():
     split = arguments.index("--")
     log, *names = arguments[:split]
     index = (LEARN / "index.html").read_text()
-    order = list(dict.fromkeys(re.findall(r'href="([\w-]+)\.html"', index)))
+    words = (DOC / "words.html").read_text()
+    order = list(dict.fromkeys(re.findall(r'href="([\w-]+)\.html"', index) +
+                               re.findall(r'href="(words/\w+)\.html"', words)))
     if unknown := sorted(set(names) - set(order)):
         sys.exit(f"There is no page named {', '.join(unknown)}. There are: {' '.join(order)}")
 
@@ -153,15 +182,15 @@ def main():
             if names and name not in names:
                 continue
             if there < (needed := NEEDS_PROCESSORS.get(name, 1)):
-                print(f"skip {name:13} needs {needed} processors, and there are {there}", flush=True)
+                print(f"skip {name:16} needs {needed} processors, and there are {there}", flush=True)
                 continue
             began = time.monotonic()
             problems, count = check_lesson(machine, name)
             total += count
-            print(f"{'FAIL' if problems else 'ok  '} {name:13}{count:4} examples "
+            print(f"{'FAIL' if problems else 'ok  '} {name:16}{count:4} examples "
                   f"{time.monotonic() - began:5.1f} s", flush=True)
             for line, output in problems:
-                print(f"  learn/{name}.html:{line}: the OS printed something else:")
+                print(f"  {page_file(name).relative_to(ROOT)}:{line}: the OS printed something else:")
                 print("\n".join("    " + text for text in output.split("\n")))
             if problems:
                 failed.append(name)
@@ -174,7 +203,7 @@ def main():
         machine.stop()
     if failed:
         sys.exit(f"FAIL: {' '.join(failed)}. Full output: {log}")
-    print(f"PASS: {total} examples in learn/")
+    print(f"PASS: {total} examples in learn/ and doc/words/")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errors - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Errors</h1>
+<p class="lead">An error ends the running words and returns to the prompt, with an empty stack. <a href="#catch"><code>catch</code></a> handles errors in a program.</p>
+<ul class="columns">
+<li><a href="#abort%22"><code>abort"</code></a></li>
+<li><a href="#abort"><code>abort</code></a></li>
+<li><a href="#catch"><code>catch</code></a></li>
+<li><a href="#throw"><code>throw</code></a></li>
+<li><a href="#error"><code>error</code></a></li>
+<li><a href="#error-about"><code>error-about</code></a></li>
+<li><a href="#error-place"><code>error-place</code></a></li>
+</ul>
+<h2 id="abort&quot;"><a href="../source/src/common/language/first.fs.html#abort%22"><code>abort"</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>If the flag is not 0, report the text up to the next <code>"</code> as an error.</p>
+<pre class="session"><kbd>: checked/ ( a b -- n ) dup 0= abort" dividing by zero is not possible" / ;</kbd>  ok
+<kbd>10 2 checked/ .</kbd> 5  ok
+<kbd>10 0 checked/</kbd>
+error: dividing by zero is not possible
+<kbd>: set-volume ( n -- ) 0 101 within 0= abort" the volume goes from 0 to 100" ." set" ;</kbd>  ok
+<kbd>50 set-volume</kbd> set ok
+<kbd>500 set-volume</kbd>
+error: the volume goes from 0 to 100</pre>
+<h2 id="abort"><a href="../source/src/common/language/first.fs.html#abort"><code>abort</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Return to the prompt.</p>
+<pre class="session"><kbd>1 2 3 abort</kbd></pre>
+<p>It prints nothing, not even <code>ok</code>. The stack is empty after it.</p>
+<pre class="session"><kbd>.s</kbd> &lt;0&gt;  ok
+<kbd>: stop-if ( flag -- ) if ." enough" abort then ." going on" ;</kbd>  ok
+<kbd>false stop-if</kbd> going on ok
+<kbd>true stop-if</kbd> enough</pre>
+<h2 id="catch"><a href="../source/src/common/language/first.fs.html#catch"><code>catch</code></a> <span class="effect"><code>xt -- 0, or code</code></span></h2>
+<p>Run a word and return what it threw, or 0.</p>
+<pre class="session"><kbd>: divide ( a b -- n ) / ;</kbd>  ok
+<kbd>10 2 ' divide catch . .</kbd> 0 5  ok</pre>
+<p>After an error, the stack has as many items as before, but their values are of no use.</p>
+<pre class="session"><kbd>10 0 ' divide catch . 2drop</kbd>
+error: divide error
+-1  ok</pre>
+<pre class="code">: try-to ( a b -- )
+  ['] divide catch if 2drop ." no result" else . then ;</pre>
+<pre class="session"><kbd>9 3 try-to</kbd> 3  ok
+<kbd>9 0 try-to</kbd>
+error: divide error
+no result ok</pre>
+<h2 id="throw"><a href="../source/src/common/language/first.fs.html#throw"><code>throw</code></a> <span class="effect"><code>code --</code></span></h2>
+<p>Return to <code>catch</code>, unless the code is 0.</p>
+<pre class="session"><kbd>: fails ( -- ) 7 throw ;</kbd>  ok
+<kbd>' fails catch .</kbd> 7  ok
+<kbd>7 throw</kbd>
+error: nothing caught 7</pre>
+<p>0 is no error. So a code from <a href="#catch"><code>catch</code></a> can be thrown again, after something has been tidied up.</p>
+<pre class="session"><kbd>: with-hex ( xt -- ) hex catch decimal throw ;</kbd>  ok
+<kbd>: show ( -- ) 255 . ;</kbd>  ok
+<kbd>' show with-hex</kbd> ff  ok
+<kbd>0 throw</kbd>  ok</pre>
+<h2 id="error"><a href="../source/src/common/language/first.fs.html#error"><code>error</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Report an error.</p>
+<pre class="session"><kbd>: no-paper ( -- ) s" the printer has no paper" error ;</kbd>  ok
+<kbd>no-paper</kbd>
+error: the printer has no paper
+<kbd>' no-paper catch 0&lt;&gt; .</kbd>
+error: the printer has no paper
+-1  ok</pre>
+<h2 id="error-about"><a href="../source/src/kernel/forth/words/source.asm.html#error-about"><code>error-about</code></a> <span class="effect"><code>name length text length --</code></span></h2>
+<p>Report an error about a name.</p>
+<pre class="session"><kbd>s" printer" s" is not connected" error-about</kbd>
+error: printer is not connected
+<kbd>: need-file ( name length -- ) 2dup file-exists? if 2drop else s" does not exist" error-about then ;</kbd>  ok
+<kbd>s" no-such-file" need-file</kbd>
+error: no-such-file does not exist</pre>
+<h2 id="error-place"><a href="../source/src/common/language/first.fs.html#error-place"><code>error-place</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The position in the source text at which the last error occurred.</p>
+<p><a href="desktop.html#run-text"><code>run-text</code></a> gives an editor the place in this form. It is an address in the text that was interpreted.</p>
+<pre class="session"><kbd>error-place @ 0&lt;&gt; .</kbd> -1  ok
+<kbd>1 0 /</kbd>
+error: divide error
+<kbd>error-place @ here &lt; .</kbd> 0  ok</pre>
+</main>
+</body>
+</html>

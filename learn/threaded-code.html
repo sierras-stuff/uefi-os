@@ -56,7 +56,7 @@
 what a definition contains instead, and how five instructions are enough to run it.</p>
 
 <h2>A list of addresses</h2>
-<p>These words print the contents of a definition. <a href="../doc/words.html#%3Ebody"><code>&gt;body</code></a> skips the description of the word, which the lesson about <a href="dictionary.html">the dictionary</a> explains:</p>
+<p>These words print the contents of a definition. <a href="../doc/words/looking.html#%3Ebody"><code>&gt;body</code></a> skips the description of the word, which the lesson about <a href="dictionary.html">the dictionary</a> explains:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 : .name ( xt -- ) dup 24 + @ swap 32 + l@ type space ;
@@ -69,7 +69,7 @@ what a definition contains instead, and how five instructions are enough to run 
 <kbd>' square h. ' exit h.</kbd> <var>3d57178 3e14ce28</var>  ok
 </pre>
 <p>The dump contains three numbers of eight bytes, each with the lowest byte first. The first two are both the address of
-<code>square</code>. The third is the address of <a href="../doc/words.html#exit"><code>exit</code></a>, which <code>;</code> has added. A definition is therefore a list of the addresses of its
+<code>square</code>. The third is the address of <a href="../doc/words/control.html#exit"><code>exit</code></a>, which <code>;</code> has added. A definition is therefore a list of the addresses of its
 words:</p>
 <pre class="session">
 <kbd>' fourth &gt;body @ .name</kbd> square  ok
@@ -105,8 +105,8 @@ machine code.</p>
 
 <h2>The return stack</h2>
 <p>The places to return to are stored on a separate stack, the return stack. The data stack is not suitable for this, because
-words leave their results there. <a href="../doc/words.html#%3Er"><code>&gt;r</code></a> moves
-a number to the return stack, <a href="../doc/words.html#r%3E"><code>r&gt;</code></a> brings it back, and <a href="../doc/words.html#r%40"><code>r@</code></a> copies it:</p>
+words leave their results there. <a href="../doc/words/stack.html#%3Er"><code>&gt;r</code></a> moves
+a number to the return stack, <a href="../doc/words/stack.html#r%3E"><code>r&gt;</code></a> brings it back, and <a href="../doc/words/stack.html#r%40"><code>r@</code></a> copies it:</p>
 <pre class="session">
 <kbd>: under ( a b -- a+1 b ) &gt;r 1+ r&gt; ;</kbd>  ok
 <kbd>10 20 under .s</kbd> &lt;2&gt; 11 20  ok
@@ -172,7 +172,7 @@ part ends with <code>branch</code>, which always jumps. All loops and decisions 
 <code>jmp</code> and <code>jnz</code>.</p>
 
 <h2>An interpreter in Forth</h2>
-<p>With this knowledge, the inner interpreter can be rewritten in Forth. The variable <code>place</code> replaces <code>rbx</code>. <a href="../doc/words.html#execute"><code>execute</code></a> runs a
+<p>With this knowledge, the inner interpreter can be rewritten in Forth. The variable <code>place</code> replaces <code>rbx</code>. <a href="../doc/words/looking.html#execute"><code>execute</code></a> runs a
 word whose xt is on the stack. To make the steps visible, this version prints each word and then the stack:</p>
 <pre class="code">
 : step ( -- flag )
@@ -196,7 +196,7 @@ dup &lt;2&gt; 0 0
  ok
 <kbd>drop</kbd>  ok
 </pre>
-<p><a href="../doc/words.html#%5B%27%5D"><code>[']</code></a> is <code>'</code> for use inside a definition. <code>walk</code> works like a debugger: it runs a program one step at a time, and shows the
+<p><a href="../doc/words/looking.html#%5B%27%5D"><code>[']</code></a> is <code>'</code> for use inside a definition. <code>walk</code> works like a debugger: it runs a program one step at a time, and shows the
 effect of each step. It only handles some of the words that are followed by data, so it cannot run a definition with a text or
 with <code>do</code>.</p>
 

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Network</h1>
+<p class="lead">These words also work in processes, except for those that read a name after them. The examples use 10.0.2.2, which is the computer that runs QEMU. Examples with other computers are only shown here, because they need a connection to the internet.</p>
+<ul class="columns">
+<li><a href="#network"><code>network</code></a></li>
+<li><a href="#ping"><code>ping</code></a></li>
+<li><a href="#host"><code>host</code></a></li>
+<li><a href="#dig"><code>dig</code></a></li>
+<li><a href="#web"><code>web</code></a></li>
+<li><a href="#download"><code>download</code></a></li>
+<li><a href="#find-address"><code>find-address</code></a></li>
+<li><a href="#try-address"><code>try-address</code></a></li>
+<li><a href="#text%3Eaddress"><code>text&gt;address</code></a></li>
+<li><a href="#.address"><code>.address</code></a></li>
+<li><a href="#open-udp"><code>open-udp</code></a></li>
+<li><a href="#close-udp"><code>close-udp</code></a></li>
+<li><a href="#send-udp"><code>send-udp</code></a></li>
+<li><a href="#receive-udp"><code>receive-udp</code></a></li>
+<li><a href="#open-tcp"><code>open-tcp</code></a></li>
+<li><a href="#try-open"><code>try-open</code></a></li>
+<li><a href="#connected%3F"><code>connected?</code></a></li>
+<li><a href="#close-tcp"><code>close-tcp</code></a></li>
+<li><a href="#send-tcp"><code>send-tcp</code></a></li>
+<li><a href="#receive-tcp"><code>receive-tcp</code></a></li>
+<li><a href="#need-network"><code>need-network</code></a></li>
+<li><a href="#use-address"><code>use-address</code></a></li>
+<li><a href="#net-words"><code>net-words</code></a></li>
+</ul>
+<h2 id="network"><a href="../source/src/common/net/commands.fs.html#network"><code>network</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the address of the OS and other information about the network.</p>
+<pre class="session"><kbd>network</kbd>
+<var class="lines">address       10.0.2.15
+network mask  255.255.255.0
+gateway       none
+name server   none
+network card  52:54:00:12:34:56</var>
+ ok</pre>
+<p>Without a network card, <a href="#need-network"><code>need-network</code></a> ends this definition with an error.</p>
+<pre class="session"><kbd>: my-network ( -- ) need-network network ;</kbd>  ok
+<kbd>my-network</kbd>
+<var class="lines">address       10.0.2.15
+network mask  255.255.255.0
+gateway       none
+name server   none
+network card  52:54:00:12:34:56</var>
+ ok</pre>
+<h2 id="ping"><a href="../source/src/common/net/commands.fs.html#ping"><code>ping</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<p>Send four echo requests to a computer.</p>
+<pre class="session"><kbd>ping 10.0.2.2</kbd>
+<var class="lines">10.0.2.2: less than 1 ms
+10.0.2.2: less than 1 ms
+10.0.2.2: less than 1 ms
+10.0.2.2: less than 1 ms</var>
+ ok</pre>
+<pre>ping example.com</pre>
+<h2 id="host"><a href="../source/src/common/net/commands.fs.html#host"><code>host</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<p>Show the address of a computer.</p>
+<pre class="session"><kbd>host 10.0.2.2</kbd>
+10.0.2.2
+ ok</pre>
+<pre>host example.com</pre>
+<h2 id="dig"><a href="../source/src/common/net/dig.fs.html#dig"><code>dig</code></a> <span class="effect"><code>&quot;name&quot; &quot;kind&quot; &quot;@server&quot; --</code></span></h2>
+<p>Show the records of a name server for a name. The last two arguments can be left out. <a href="../network.html#dig">More</a>.</p>
+<pre>dig example.com                  the address
+dig example.com mx               the mail servers
+dig example.com any @1.1.1.1     everything, from another name server
+dig 1.1.1.1                      the name that belongs to an address</pre>
+<h2 id="web"><a href="../source/src/user/web/window.fs.html#web"><code>web</code></a> <span class="effect"><code>&quot;address&quot; --</code></span></h2>
+<p>Show a web page in a window. Without an address, only open the window. <a href="../using.html#web">More</a>.</p>
+<pre>web example.com
+web example.com/page?name=value
+web                              only opens the window</pre>
+<h2 id="download"><a href="../source/src/user/web/download.fs.html#download"><code>download</code></a> <span class="effect"><code>&quot;address&quot; &quot;name&quot; --</code></span></h2>
+<p>Save a file from a web server. Without a name, the file gets the last part of the address as its name. An existing file is not replaced. <a href="../using.html#download">More</a>.</p>
+<pre>download example.com/notes.txt
+download example.com/notes.txt letter
+download example.com/notes.txt shared:</pre>
+<h2 id="find-address"><a href="../source/src/common/net/network.fs.html#find-address"><code>find-address</code></a> <span class="effect"><code>text length -- address</code></span></h2>
+<p>Get the address that belongs to a name. The text can also be an address such as <code>10.0.2.2</code>. Addresses are numbers, in this case <code>$0a000202</code>.</p>
+<pre class="session"><kbd>s" 10.0.2.2" find-address .address</kbd> 10.0.2.2 ok
+<kbd>s" 10.0.2.2" find-address hex . decimal</kbd> a000202  ok
+<kbd>: same-computer? ( text length text length -- flag ) find-address &gt;r find-address r&gt; = ;</kbd>  ok
+<kbd>s" 10.0.2.2" s" 10.0.2.3" same-computer? .</kbd> 0  ok</pre>
+<pre>s" example.com" find-address .address</pre>
+<h2 id="try-address"><a href="../source/src/common/net/network.fs.html#try-address"><code>try-address</code></a> <span class="effect"><code>text length -- address true | false</code></span></h2>
+<p>Like <code>find-address</code>, but without waiting. False means that the name server has not answered yet.</p>
+<pre class="session"><kbd>s" 10.0.2.2" try-address . .address</kbd> -1 10.0.2.2 ok</pre>
+<pre class="code">: address-soon ( text length -- address | 0 )     \ waits for at most a second
+  uptime 1000 + { name size end }
+  begin name size try-address if exit then  uptime end &lt; while 10 ms repeat  0 ;</pre>
+<pre class="session"><kbd>s" 10.0.2.2" address-soon .address</kbd> 10.0.2.2 ok</pre>
+<h2 id="text&gt;address"><a href="../source/src/common/net/addresses.fs.html#text%3Eaddress"><code>text&gt;address</code></a> <span class="effect"><code>text length -- address true | false</code></span></h2>
+<p>Convert an address from text to a number, without looking up names.</p>
+<pre class="session"><kbd>s" 192.168.1.20" text&gt;address . .address</kbd> -1 192.168.1.20 ok
+<kbd>s" example.com" text&gt;address .</kbd> 0  ok
+<kbd>: address? ( text length -- flag ) text&gt;address dup if nip then ;</kbd>  ok
+<kbd>s" 10.0.2.2" address? . s" 10.0.2.999" address? .</kbd> -1 0  ok</pre>
+<h2 id=".address"><a href="../source/src/common/net/addresses.fs.html#.address"><code>.address</code></a> <span class="effect"><code>address --</code></span></h2>
+<p>Print an address with dots.</p>
+<pre class="session"><kbd>$0a000202 .address</kbd> 10.0.2.2 ok
+<kbd>: .neighbours ( address -- ) 3 0 do cr dup i + .address loop drop ;</kbd>  ok
+<kbd>$0a000201 .neighbours</kbd>
+10.0.2.1
+10.0.2.2
+10.0.2.3 ok</pre>
+<h2 id="open-udp"><a href="../source/src/common/net/network.fs.html#open-udp"><code>open-udp</code></a> <span class="effect"><code>port -- socket</code></span></h2>
+<p>Create a socket that collects messages for a port. 0 selects any free port.</p>
+<pre class="session"><kbd>5000 open-udp constant mailbox</kbd>  ok
+<kbd>mailbox close-udp</kbd>  ok
+<kbd>0 open-udp close-udp</kbd>  ok</pre>
+<h2 id="close-udp"><a href="../source/src/common/net/network.fs.html#close-udp"><code>close-udp</code></a> <span class="effect"><code>socket --</code></span></h2>
+<pre class="session"><kbd>5000 open-udp close-udp 5000 open-udp close-udp</kbd>  ok</pre>
+<p>A socket stays open until it is closed, even after an error.</p>
+<pre class="code">: with-socket ( xt -- )
+  0 open-udp { word socket }
+  socket word catch  socket close-udp  throw ;</pre>
+<h2 id="send-udp"><a href="../source/src/common/net/network.fs.html#send-udp"><code>send-udp</code></a> <span class="effect"><code>text length address port socket --</code></span></h2>
+<p>Send a message of up to 1472 bytes.</p>
+<pre class="session"><kbd>0 open-udp constant sender</kbd>  ok
+<kbd>s" hello" s" 10.0.2.2" find-address 9 sender send-udp</kbd>  ok</pre>
+<pre class="code">: send-number ( n address port -- ) { address port } n&gt;text address port sender send-udp ;</pre>
+<pre class="session"><kbd>42 s" 10.0.2.2" find-address 9 send-number</kbd>  ok</pre>
+<h2 id="receive-udp"><a href="../source/src/common/net/network.fs.html#receive-udp"><code>receive-udp</code></a> <span class="effect"><code>ms socket -- text length address port true | false</code></span></h2>
+<p>Wait for a message, for at most the given number of milliseconds.</p>
+<pre class="session"><kbd>100 sender receive-udp .</kbd> 0  ok</pre>
+<pre class="code">: show-message ( ms socket -- )
+  receive-udp if ." port " . ." of " .address ." : " type else ." nothing came" then ;</pre>
+<pre class="session"><kbd>50 sender show-message</kbd> nothing came ok
+<kbd>sender close-udp</kbd>  ok</pre>
+<h2 id="open-tcp"><a href="../source/src/common/net/network.fs.html#open-tcp"><code>open-tcp</code></a> <span class="effect"><code>address port -- connection</code></span></h2>
+<p>Open a connection to a program on another computer. <a href="../network.html#connections">More</a>.</p>
+<pre class="session"><kbd>s" 10.0.2.2" find-address 9 open-tcp</kbd>
+error: nothing listens at that port</pre>
+<pre class="code">: can-connect? ( address port -- flag )
+  ['] open-tcp catch if 2drop false else close-tcp true then ;</pre>
+<pre class="session"><kbd>s" 10.0.2.2" find-address 9 can-connect? .</kbd>
+error: nothing listens at that port
+0  ok</pre>
+<pre>s" example.com" find-address 80 open-tcp constant server-line</pre>
+<h2 id="try-open"><a href="../source/src/common/net/network.fs.html#try-open"><code>try-open</code></a> <span class="effect"><code>address port -- connection true | false</code></span></h2>
+<p>Like <code>open-tcp</code>, but without waiting. False means that the call has to be repeated. The connection can be used when <code>connected?</code> returns true.</p>
+<pre class="code">: open-soon ( address port -- connection | 0 )     \ waits for at most a second
+  uptime 1000 + { address port end }
+  begin address port try-open if exit then  uptime end &lt; while 1 ms repeat  0 ;</pre>
+<pre class="session"><kbd>s" 10.0.2.2" find-address 9 open-soon 0&lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="connected?"><a href="../source/src/common/net/network.fs.html#connected%3F"><code>connected?</code></a> <span class="effect"><code>connection -- flag</code></span></h2>
+<p>Whether the other side has answered. Causes an error if it has refused the connection.</p>
+<pre>: wait-for-answer ( connection -- )
+  begin dup connected? 0= while 1 ms repeat drop ;</pre>
+<pre class="session"><kbd>: refused ( -- ) s" 10.0.2.2" find-address 9 try-open drop 100 ms connected? . ;</kbd>  ok
+<kbd>refused</kbd>
+error: nothing listens at that port</pre>
+<h2 id="close-tcp"><a href="../source/src/common/net/network.fs.html#close-tcp"><code>close-tcp</code></a> <span class="effect"><code>connection --</code></span></h2>
+<p>Close a connection. Data that was sent before still arrives.</p>
+<pre>server-line close-tcp
+: with-line ( address port xt -- )      \ closes the connection also after an error
+  &gt;r open-tcp r&gt; { line word }  line word catch  line close-tcp  throw ;</pre>
+<h2 id="send-tcp"><a href="../source/src/common/net/network.fs.html#send-tcp"><code>send-tcp</code></a> <span class="effect"><code>text length connection --</code></span></h2>
+<p>Send a text of any length.</p>
+<pre>s" example.com" find-address 80 open-tcp constant server-line
+s" some text" server-line send-tcp</pre>
+<pre class="code">create line-end 13 c, 10 c,
+: send-line ( text length connection -- )
+  &gt;r r@ send-tcp  line-end 2 r&gt; send-tcp ;</pre>
+<h2 id="receive-tcp"><a href="../source/src/common/net/network.fs.html#receive-tcp"><code>receive-tcp</code></a> <span class="effect"><code>ms connection -- text length true | false</code></span></h2>
+<p>Wait for text, for at most the given number of milliseconds. The length is 0 if the other side has closed the connection.</p>
+<pre class="code">: show-answer ( connection -- )         \ until the other side closes it
+  { line }
+  begin 5000 line receive-tcp 0= abort" no answer"  dup while type repeat 2drop ;</pre>
+<pre>s" GET / HTTP/1.0" server-line send-line  s" " server-line send-line
+server-line show-answer</pre>
+<h2 id="need-network"><a href="../source/src/common/net/network.fs.html#need-network"><code>need-network</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Start the network and get an address. Most of the words above do this automatically.</p>
+<pre class="session"><kbd>need-network</kbd>  ok
+<kbd>: online? ( -- flag ) ['] need-network catch 0= ;</kbd>  ok
+<kbd>online? .</kbd> -1  ok</pre>
+<h2 id="use-address"><a href="../source/src/common/net/network.fs.html#use-address"><code>use-address</code></a> <span class="effect"><code>address mask gateway name-server --</code></span></h2>
+<p>Set the address of the OS and the others without DHCP. The last two can be 0.</p>
+<pre class="session"><kbd>s" 10.0.2.15" find-address s" 255.255.255.0" find-address s" 10.0.2.2" find-address s" 10.0.2.3" find-address use-address</kbd>  ok
+<kbd>host 10.0.2.2</kbd>
+10.0.2.2
+ ok</pre>
+<pre>$c0a80114 $ffffff00 $c0a80101 $c0a80101 use-address     192.168.1.20, and the router</pre>
+<h2 id="net-words"><a href="../source/src/kernel/net/main.fs.html#net-words"><code>net-words</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Enter the wordlist of the network.</p>
+<pre class="session"><kbd>only forth net-words</kbd>  ok
+<kbd>s" 10.0.2.2" find-address .address</kbd> 10.0.2.2 ok
+<kbd>default-words</kbd>  ok</pre>
+</main>
+</body>
+</html>

@@ -57,8 +57,8 @@ measures such differences and explains them.</p>
 
 <h2>A stopwatch in the processor</h2>
 <p>A processor works at the pace of a clock signal, and one tick of this clock is called a cycle. At 3 GHz, a cycle takes a third
-of a nanosecond. In this time, light travels ten centimetres. <a href="../doc/words.html#cycles"><code>cycles</code></a>
-reads a counter in the processor. The speed of this counter can be measured with <a href="../doc/words.html#ms"><code>ms</code></a>, which waits for a number of milliseconds:</p>
+of a nanosecond. In this time, light travels ten centimetres. <a href="../doc/words/computer.html#cycles"><code>cycles</code></a>
+reads a counter in the processor. The speed of this counter can be measured with <a href="../doc/words/computer.html#ms"><code>ms</code></a>, which waits for a number of milliseconds:</p>
 <pre class="code">
 : megahertz ( -- n )
   cycles 100 ms cycles swap - 100000 / ;

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widgets - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Widgets</h1>
+<p class="lead">A word that draws a window runs again for every frame. Each widget draws itself and returns what the user has done with it since the last frame. The examples need the desktop, and open each window with <a href="desktop.html#open-window"><code>open-window</code></a>.</p>
+<ul class="columns">
+<li><a href="#menu-bar"><code>menu-bar</code></a></li>
+<li><a href="#menu"><code>menu</code></a></li>
+<li><a href="#menu-item"><code>menu-item</code></a></li>
+<li><a href="#items%3A"><code>items:</code></a></li>
+<li><a href="#runs%3A"><code>runs:</code></a></li>
+<li><a href="#presses%3A"><code>presses:</code></a></li>
+<li><a href="#menu-items"><code>menu-items</code></a></li>
+<li><a href="#window%3A"><code>window:</code></a></li>
+<li><a href="#window"><code>window</code></a></li>
+<li><a href="#label"><code>label</code></a></li>
+<li><a href="#button"><code>button</code></a></li>
+<li><a href="#checkbox"><code>checkbox</code></a></li>
+<li><a href="#slider"><code>slider</code></a></li>
+<li><a href="#field%3A"><code>field:</code></a></li>
+<li><a href="#text-field"><code>text-field</code></a></li>
+<li><a href="#field-text"><code>field-text</code></a></li>
+<li><a href="#set-field"><code>set-field</code></a></li>
+<li><a href="#clear-field"><code>clear-field</code></a></li>
+<li><a href="#scrollbar"><code>scrollbar</code></a></li>
+<li><a href="#progress"><code>progress</code></a></li>
+<li><a href="#ui-key"><code>ui-key</code></a></li>
+<li><a href="#origin-x"><code>origin-x</code></a></li>
+<li><a href="#origin-y"><code>origin-y</code></a></li>
+</ul>
+<h2 id="menu-bar"><a href="../source/src/common/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a> <span class="effect"><code>width --</code></span></h2>
+<p>Begin the menu bar of a window, below its title. It has to be drawn last.</p>
+<pre class="code">100 100 420 200 window: menu-frame
+variable apples
+: menu-window ( -- )
+  s" Menus" menu-frame window
+  apples @ n&gt;text 20 60 label
+  420 menu-bar
+  s" Apples" menu if
+    s" Add" s" +" menu-item if 1 apples +! then
+    s" Eat" s" -" menu-item if -1 apples +! then
+  then ;</pre>
+<pre class="session"><kbd>' menu-window open-window</kbd>  ok</pre>
+<p>The width is that of the window.</p>
+<pre class="session"><kbd>menu-frame 16 + @ .</kbd> 420  ok</pre>
+<h2 id="menu"><a href="../source/src/common/ui/menus.fs.html#menu"><code>menu</code></a> <span class="effect"><code>text length -- open?</code></span></h2>
+<p>Draw a menu in the menu bar. If it is open, its items have to follow.</p>
+<p>A window can have several menus. Only one is open at a time.</p>
+<pre class="code">: two-menus ( -- )
+  420 menu-bar
+  s" File" menu if s" New" s" " menu-item drop then
+  s" Help" menu if s" About" s" " menu-item drop then ;
+: second-window ( -- ) s" Two menus" menu-frame window two-menus ;</pre>
+<pre class="session"><kbd>' second-window open-window</kbd>  ok</pre>
+<h2 id="menu-item"><a href="../source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> <span class="effect"><code>text length key length -- chosen?</code></span></h2>
+<p>Draw an item, with the name of the key that has the same effect.</p>
+<pre class="code">variable size
+: size-menu ( -- )
+  s" Size" menu if
+    s" Small" s" 1" menu-item if 1 size ! then
+    s" Large" s" 2" menu-item if 2 size ! then
+  then ;
+: size-window ( -- ) s" Size" menu-frame window  size @ n&gt;text 20 60 label  420 menu-bar size-menu ;</pre>
+<pre class="session"><kbd>' size-window open-window</kbd>  ok</pre>
+<h2 id="items:"><a href="../source/src/common/ui/menus.fs.html#items%3A"><code>items:</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Begin a list of items for a menu.</p>
+<pre class="code">: add-one ( -- ) 1 apples +! ;
+: no-apples ( -- ) 0 apples ! ;
+items: apple-items
+  ' add-one    runs: Add
+  ' no-apples  runs: Remove all</pre>
+<pre class="session"><kbd>apple-items @ .</kbd> 2  ok</pre>
+<h2 id="runs:"><a href="../source/src/common/ui/menus.fs.html#runs%3A"><code>runs:</code></a> <span class="effect"><code>xt "text" --</code></span></h2>
+<p>Add an item that runs a word to the list. The text is the rest of the line.</p>
+<pre class="code">items: size-items
+  ' add-one runs: One more|Ctrl-A</pre>
+<pre class="session"><kbd>size-items @ .</kbd> 1  ok</pre>
+<h2 id="presses:"><a href="../source/src/common/ui/menus.fs.html#presses%3A"><code>presses:</code></a> <span class="effect"><code>key "text|shortcut" --</code></span></h2>
+<p>Add an item that stands for a key to the list, with the name of that key.</p>
+<p><a href="#ui-key"><code>ui-key</code></a> lists the codes of the keys.</p>
+<pre class="code">items: edit-items
+  4 presses: Delete|Del
+  1 presses: Go to the start|Home</pre>
+<pre class="session"><kbd>edit-items @ .</kbd> 2  ok</pre>
+<h2 id="menu-items"><a href="../source/src/common/ui/menus.fs.html#menu-items"><code>menu-items</code></a> <span class="effect"><code>items xt --</code></span></h2>
+<p>Draw the items of an open menu. When an item is chosen, it runs its word, or passes its key to <code>xt</code>.</p>
+<pre class="code">: use-key ( key -- ) 4 = if no-apples then ;
+: items-window ( -- )
+  s" Items" menu-frame window  apples @ n&gt;text 20 60 label
+  420 menu-bar
+  s" Apples" menu if apple-items ['] use-key menu-items then
+  s" Edit" menu if edit-items ['] use-key menu-items then ;</pre>
+<pre class="session"><kbd>' items-window open-window</kbd>  ok</pre>
+<h2 id="window:"><a href="../source/src/common/ui/windows.fs.html#window%3A"><code>window:</code></a> <span class="effect"><code>x y width height "name" --</code></span></h2>
+<p>Create a window.</p>
+<pre class="session"><kbd>550 100 300 160 window: tool-frame</kbd>  ok</pre>
+<p>The four numbers are the first cells at the address. Dragging the title changes the position.</p>
+<pre class="session"><kbd>tool-frame @ . tool-frame cell+ @ . tool-frame 16 + @ .</kbd> 550 100 300  ok</pre>
+<h2 id="window"><a href="../source/src/common/ui/windows.fs.html#window"><code>window</code></a> <span class="effect"><code>text length window --</code></span></h2>
+<p>Draw a window with this title. The widgets that follow are placed inside.</p>
+<pre class="code">: plain-window ( -- ) s" Empty" tool-frame window ;</pre>
+<pre class="session"><kbd>' plain-window open-window</kbd>  ok</pre>
+<pre class="code">: named-window ( -- )               \ the title can change
+  uptime 1000 / 2 mod if s" Tick" else s" Tock" then tool-frame window ;</pre>
+<pre class="session"><kbd>' named-window open-window</kbd>  ok</pre>
+<h2 id="label"><a href="../source/src/common/ui/widgets.fs.html#label"><code>label</code></a> <span class="effect"><code>text length x y --</code></span></h2>
+<p>Draw a text.</p>
+<pre class="code">: label-window ( -- )
+  s" Labels" tool-frame window
+  s" At the top" 10 10 label
+  s" Further right" 60 40 label
+  apples @ n&gt;text 10 70 label ;</pre>
+<pre class="session"><kbd>' label-window open-window</kbd>  ok</pre>
+<h2 id="button"><a href="../source/src/common/ui/widgets.fs.html#button"><code>button</code></a> <span class="effect"><code>text length x y width height -- flag</code></span></h2>
+<p>Draw a button. True if it was clicked.</p>
+<pre class="code">: button-window ( -- )
+  s" Buttons" tool-frame window
+  s" Add" 10 10 100 32 button if 1 apples +! then
+  s" Clear" 120 10 120 32 button if 0 apples ! then
+  apples @ n&gt;text 10 60 label ;</pre>
+<pre class="session"><kbd>' button-window open-window</kbd>  ok</pre>
+<h2 id="checkbox"><a href="../source/src/common/ui/widgets.fs.html#checkbox"><code>checkbox</code></a> <span class="effect"><code>text length variable x y --</code></span></h2>
+<p>Draw a box that switches a variable on and off.</p>
+<pre class="code">variable loud
+: checkbox-window ( -- )
+  s" Choices" tool-frame window
+  s" Loud" loud 10 10 checkbox
+  loud @ if s" LOUD" else s" quiet" then 10 50 label ;</pre>
+<pre class="session"><kbd>' checkbox-window open-window</kbd>  ok</pre>
+<h2 id="slider"><a href="../source/src/common/ui/widgets.fs.html#slider"><code>slider</code></a> <span class="effect"><code>variable max x y width --</code></span></h2>
+<p>Draw a slider that sets a variable from 0 to max.</p>
+<pre class="code">variable volume  50 volume !
+: slider-window ( -- )
+  s" Volume" tool-frame window
+  volume 100 10 20 200 slider
+  volume @ n&gt;text 230 16 label ;</pre>
+<pre class="session"><kbd>' slider-window open-window</kbd>  ok</pre>
+<p>Three of them choose a colour.</p>
+<pre class="code">variable red  variable green  variable blue
+: colour ( -- colour ) red @ 16 lshift green @ 8 lshift or blue @ or ;
+: colour-window ( -- )
+  s" Colour" tool-frame window
+  red 255 10 10 200 slider  green 255 10 40 200 slider  blue 255 10 70 200 slider
+  colour origin-x 230 + origin-y 10 + 50 80 box ;</pre>
+<pre class="session"><kbd>' colour-window open-window</kbd>  ok</pre>
+<h2 id="field:"><a href="../source/src/common/ui/fields.fs.html#field%3A"><code>field:</code></a> <span class="effect"><code>size "name" --</code></span></h2>
+<p>Create a text field.</p>
+<pre class="session"><kbd>40 field: name-field</kbd>  ok
+<kbd>name-field field-text nip .</kbd> 0  ok
+<kbd>10 field: short-field s" more than ten letters" short-field set-field</kbd>  ok
+<kbd>short-field field-text type</kbd> more than  ok</pre>
+<h2 id="text-field"><a href="../source/src/common/ui/fields.fs.html#text-field"><code>text-field</code></a> <span class="effect"><code>field x y width -- flag</code></span></h2>
+<p>Draw and edit a text field. True if Enter was pressed.</p>
+<pre class="code">: field-window ( -- )
+  s" Your name" tool-frame window
+  name-field 10 10 270 text-field if 1 apples +! then
+  s" Hello " 10 60 label  name-field field-text 106 60 label ;</pre>
+<pre class="session"><kbd>' field-window open-window</kbd>  ok</pre>
+<h2 id="field-text"><a href="../source/src/common/ui/fields.fs.html#field-text"><code>field-text</code></a> <span class="effect"><code>field -- text length</code></span></h2>
+<p>The text in a field.</p>
+<pre class="session"><kbd>s" Ada" name-field set-field name-field field-text type</kbd> Ada ok
+<kbd>: named? ( -- flag ) name-field field-text nip 0&lt;&gt; ;</kbd>  ok
+<kbd>named? .</kbd> -1  ok</pre>
+<h2 id="set-field"><a href="../source/src/common/ui/fields.fs.html#set-field"><code>set-field</code></a> <span class="effect"><code>text length field --</code></span></h2>
+<p>Put a text in a field, and the cursor at its end. What does not fit is cut off.</p>
+<pre class="session"><kbd>s" Grace" name-field set-field</kbd>  ok
+<kbd>name-field field-text type</kbd> Grace ok
+<kbd>: reset-name ( -- ) s" (nobody)" name-field set-field ;</kbd>  ok
+<kbd>reset-name name-field field-text type</kbd> (nobody) ok</pre>
+<h2 id="clear-field"><a href="../source/src/common/ui/fields.fs.html#clear-field"><code>clear-field</code></a> <span class="effect"><code>field --</code></span></h2>
+<p>Remove the text from a field.</p>
+<pre class="session"><kbd>name-field clear-field name-field field-text nip .</kbd> 0  ok</pre>
+<pre class="code">: send-window ( -- )                \ empties the field after Enter
+  s" Send" tool-frame window
+  name-field 10 10 270 text-field if name-field clear-field then ;</pre>
+<pre class="session"><kbd>' send-window open-window</kbd>  ok</pre>
+<h2 id="scrollbar"><a href="../source/src/common/ui/widgets.fs.html#scrollbar"><code>scrollbar</code></a> <span class="effect"><code>variable lines visible x y height --</code></span></h2>
+<p>Draw a scrollbar. The variable contains the number of lines above the visible ones.</p>
+<pre class="code">variable first-line
+: list-window ( -- )
+  s" Hundred lines" tool-frame window
+  first-line 100 5 270 10 100 scrollbar
+  5 0 do first-line @ i + n&gt;text 10 i 20 * 10 + label loop ;</pre>
+<pre class="session"><kbd>' list-window open-window</kbd>  ok
+<kbd>first-line @ .</kbd> 0  ok</pre>
+<h2 id="progress"><a href="../source/src/common/ui/widgets.fs.html#progress"><code>progress</code></a> <span class="effect"><code>n max x y width --</code></span></h2>
+<p>Draw a bar that shows n out of max.</p>
+<pre class="code">: progress-window ( -- )
+  s" One minute" tool-frame window
+  uptime 1000 / 60 mod 60 10 20 270 progress ;</pre>
+<pre class="session"><kbd>' progress-window open-window</kbd>  ok</pre>
+<pre class="code">: apples-left ( -- ) apples @ 20 10 60 270 progress ;</pre>
+<h2 id="ui-key"><a href="../source/src/common/ui/interface.fs.html#ui-key"><code>ui-key</code></a> <span class="effect"><code>-- char</code></span></h2>
+<p>The key that was typed since the last frame, or 0.</p>
+<p>Letters and other characters have their usual codes. Of the other keys, Enter is 10, Esc 27, Tab 9, Backspace 8, Del 4, Left 2, Right 28, Up 16, Down 14, Home 1, End 5, Page Up 20 and Page Down 12.</p>
+<pre class="code">: key-window ( -- )
+  s" Keys" tool-frame window
+  ui-key ?dup if apples ! 0 to ui-key then  apples @ n&gt;text 10 10 label ;</pre>
+<pre>' key-window open-window</pre>
+<pre class="code">: arrow-keys ( -- )
+  ui-key case  2 of -1 apples +! endof  28 of 1 apples +! endof  endcase ;</pre>
+<h2 id="origin-x"><a href="../source/src/common/ui/interface.fs.html#origin-x"><code>origin-x</code></a> <span class="effect"><code>-- x</code></span></h2>
+<p>Position of the current window on the screen.</p>
+<p>Widgets add the position of the window themselves. Words for drawing need it.</p>
+<pre class="code">: flag-window ( -- )
+  s" Flag" tool-frame window
+  $ff0000 origin-x 10 + origin-y 10 + 200 30 box
+  $ffffff origin-x 10 + origin-y 40 + 200 30 box ;</pre>
+<pre>' flag-window open-window</pre>
+<h2 id="origin-y"><a href="../source/src/common/ui/interface.fs.html#origin-y"><code>origin-y</code></a> <span class="effect"><code>-- y</code></span></h2>
+<p>Its position from the top.</p>
+<pre class="code">: dots-window ( -- )
+  s" Dots" tool-frame window
+  20 0 do $00aa00 origin-x i 12 * + 10 + origin-y i 5 * + 10 + 6 6 box loop ;</pre>
+<pre>' dots-window open-window</pre>
+<pre class="code">: under-mouse ( -- x y )             \ the position of the mouse in the window
+  mouse drop origin-y - swap origin-x - swap ;</pre>
+</main>
+</body>
+</html>

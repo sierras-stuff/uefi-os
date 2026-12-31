@@ -70,7 +70,7 @@ variable frames
 <kbd>' first-window open-window</kbd>  ok
 <kbd>frames @ 1000 ms frames @ swap - .</kbd> <var>10</var>  ok
 </pre>
-<p><a href="../doc/words.html#window%3A"><code>window:</code></a> takes the position and the size, <a href="../doc/words.html#window"><code>window</code></a> draws the frame with a title, and <a href="../doc/words.html#label"><code>label</code></a> writes a text. The only
+<p><a href="../doc/words/widgets.html#window%3A"><code>window:</code></a> takes the position and the size, <a href="../doc/words/widgets.html#window"><code>window</code></a> draws the frame with a title, and <a href="../doc/words/widgets.html#label"><code>label</code></a> writes a text. The only
 information that the desktop has about the window is the xt of <code>first-window</code>. It runs this word for each new picture of the
 screen, about ten times per second, and more often while the mouse moves or keys are pressed.</p>
 <p>The contents of a window are not stored anywhere. To change a text, a program does not have to find and replace it. It only has
@@ -88,7 +88,7 @@ to draw a different text the next time:</p>
 object for each button and text, and programs change these objects. Web pages work in this way.</p>
 
 <h2>A button written by hand</h2>
-<p><a href="../doc/words.html#mouse"><code>mouse</code></a> returns the position of the pointer and the state of the mouse buttons. <a href="../doc/words.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words.html#origin-y"><code>origin-y</code></a> return the
+<p><a href="../doc/words/drawing.html#mouse"><code>mouse</code></a> returns the position of the pointer and the state of the mouse buttons. <a href="../doc/words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words/widgets.html#origin-y"><code>origin-y</code></a> return the
 position of the window that is being drawn. With these words, a button only needs a box and a comparison:</p>
 <pre class="code">
 variable presses   0 presses !
@@ -114,7 +114,7 @@ variable button-x  variable button-y
 </pre>
 <p>The box becomes lighter when the pointer is over it, and each press is counted. <code>was-down</code> is needed because the word runs many
 times while the mouse button is held down, but only the first time is a new press.</p>
-<p>A program can also move the mouse. <a href="../doc/words.html#move-mouse"><code>move-mouse</code></a> is the word that the mouse driver uses. It takes the distances to the right
+<p>A program can also move the mouse. <a href="../doc/words/drawing.html#move-mouse"><code>move-mouse</code></a> is the word that the mouse driver uses. It takes the distances to the right
 and down, the state of the buttons, and the movement of the wheel. As the current position is unknown, this example first moves
 the pointer to the corner of the screen:</p>
 <pre class="code">
@@ -131,7 +131,7 @@ the pointer to the corner of the screen:</p>
 <p>The window at the right of the picture belongs to a process, which is explained at the end of this lesson.</p>
 
 <h2>How a real button works</h2>
-<p>The word <a href="../doc/words.html#button"><code>button</code></a> of the OS has two additional features. It only recognizes a click when the mouse button is released, and
+<p>The word <a href="../doc/words/widgets.html#button"><code>button</code></a> of the OS has two additional features. It only recognizes a click when the mouse button is released, and
 only if it was pressed on the same button. An accidental press can therefore be cancelled by moving the pointer away. It also does
 not react if another window is in front of it.</p>
 <p>This is harder than it seems, because a window is drawn before the windows in front of it, and at this time, it is not known
@@ -153,7 +153,7 @@ create rectangles          \ x, y, width, height, from the back to the front
 <p>A click also brings a window to the front. Its word is moved to the end of the list, and the next picture shows the new order.</p>
 
 <h2>When a window fails</h2>
-<p>The word of a window can contain mistakes. The desktop therefore runs each of these words with <a href="../doc/words.html#catch"><code>catch</code></a>. A window that causes
+<p>The word of a window can contain mistakes. The desktop therefore runs each of these words with <a href="../doc/words/errors.html#catch"><code>catch</code></a>. A window that causes
 an error is closed, and the others continue:</p>
 <pre class="session">
 <kbd>: faulty 1 0 / . ;</kbd>  ok
@@ -163,7 +163,7 @@ That window has been closed.
  ok
 <kbd>frames @ 500 ms frames @ &lt; .</kbd> -1  ok
 </pre>
-<p>Protection against more serious mistakes requires a process. <a href="../doc/words.html#open-app"><code>open-app</code></a> opens a window whose word runs in its own <a
+<p>Protection against more serious mistakes requires a process. <a href="../doc/words/desktop.html#open-app"><code>open-app</code></a> opens a window whose word runs in its own <a
 href="processes.html">process</a>. The process creates a list of boxes and texts, and the desktop draws them on the screen. If the
 process is too slow, the desktop uses its last picture, so an endless loop in one window does not stop the others.</p>
 <pre class="code">
@@ -181,7 +181,7 @@ variable own-count
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>Create a window with two buttons that increase and decrease a number by 1. Use <a href="../doc/words.html#button"><code>button</code></a>, which takes a text and a rectangle.
+<li>Create a window with two buttons that increase and decrease a number by 1. Use <a href="../doc/words/widgets.html#button"><code>button</code></a>, which takes a text and a rectangle.
 <details><summary>Answer</summary>
 <pre class="code">
 variable level   0 level !
@@ -195,7 +195,7 @@ variable level   0 level !
 <pre class="session">
 <kbd>' level-window open-window</kbd>  ok
 </pre></details></li>
-<li><a href="../doc/words.html#slider"><code>slider</code></a> takes a variable, the largest value, a position and a width. Create a window that mixes a colour with three sliders and shows it.
+<li><a href="../doc/words/widgets.html#slider"><code>slider</code></a> takes a variable, the largest value, a position and a width. Create a window that mixes a colour with three sliders and shows it.
 <details><summary>Answer</summary>
 <pre class="code">
 variable red   variable green   variable blue

@@ -46,8 +46,8 @@
 <p><strong>PCI</strong> devices are found by checking every possible slot (<a href="source/src/kernel/system/pci.fs.html"><code>src/kernel/system/pci.fs</code></a>). <a href="source/src/kernel/system/pci.fs.html#next-device"><code>next-device</code></a> goes from
 one device to the next, <a href="source/src/kernel/system/pci.fs.html#find-device"><code>find-device</code></a> searches for a kind of device, and
 <a href="source/src/kernel/system/pci.fs.html#device-area"><code>device-area</code></a> returns the address of its registers.</p>
-<p>Most drivers are written in Forth, including the one for PCI. They access the hardware with <a href="words.html#port-c%40"><code>port-c@</code></a> and similar words, and
-with <a href="words.html#map-device"><code>map-device</code></a>. Only the timer and the output to the serial port, where the kernel reports problems, are written in C, because
+<p>Most drivers are written in Forth, including the one for PCI. They access the hardware with <a href="words/computer.html#port-c%40"><code>port-c@</code></a> and similar words, and
+with <a href="words/computer.html#map-device"><code>map-device</code></a>. Only the timer and the output to the serial port, where the kernel reports problems, are written in C, because
 they have to work without Forth.</p>
 
 <h2 id="interrupts">Interrupts</h2>
@@ -65,7 +65,7 @@ must not wait. An error in it halts the kernel, as the interrupted word cannot c
 <p>The local APIC has a timer, but the kernel has no way to look up its speed. <a href="source/src/kernel/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> measures it for 10 ms against
 the ACPI timer, whose speed is fixed. After that it
 interrupts every millisecond, and <a href="source/src/kernel/platform/apic.c.html#timer_interrupt"><code>timer_interrupt</code></a> counts. <a href="source/src/kernel/platform/apic.c.html#uptime_ms"><code>uptime_ms</code></a> and <a href="source/src/kernel/platform/apic.c.html#sleep_ms"><code>sleep_ms</code></a>
-use this count, as do the words <a href="words.html#uptime"><code>uptime</code></a> and <a href="words.html#ms"><code>ms</code></a>. <a href="source/src/kernel/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks.</p>
+use this count, as do the words <a href="words/computer.html#uptime"><code>uptime</code></a> and <a href="words/computer.html#ms"><code>ms</code></a>. <a href="source/src/kernel/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks.</p>
 
 <h2 id="clock">The time of day</h2>
 <p>A second clock keeps running while the computer is off. <a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a>, a <a href="servers.html#clock">driver in user mode</a>, reads it through
@@ -76,12 +76,12 @@ computer is set. <code>make run</code> sets the clock of QEMU to the local time.
 <h2 id="input">Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot distinguish them. The <a href="tests.html">tests</a> use this to
 type over the serial port.</p>
-<p>The queue is in <a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a>. The drivers add to it with <a href="processes.html">services</a>, <a href="words.html#type-key"><code>type-key</code></a> and <a href="words.html#type-serial"><code>type-serial</code></a>.
+<p>The queue is in <a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a>. The drivers add to it with <a href="processes.html">services</a>, <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#type-serial"><code>type-serial</code></a>.
 Which task reads the characters is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/kernel/system/keys.fs.html#key%3F"><code>key?</code></a>), and
-<a href="words.html#take-typed"><code>take-typed</code></a> returns the next one.</p>
+<a href="words/text.html#take-typed"><code>take-typed</code></a> returns the next one.</p>
 <p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no program reads the queue. The editor uses Ctrl-C for copying, and sets
-<a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, so that it is put in the queue like other keys. If it has not been read after half a second, the next Ctrl-C
+<a href="words/desktop.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, so that it is put in the queue like other keys. If it has not been read after half a second, the next Ctrl-C
 interrupts again
 (<a href="source/src/kernel/drivers/input.fs.html#ctrl-c-is-character%3F"><code>ctrl-c-is-character?</code></a>).</p>
 
@@ -104,8 +104,8 @@ keyboard stores keys that are pressed during this time.</p>
 code, but Ctrl-C has to stop such a word as well. <a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> therefore fetches the bytes during the interrupt
 (<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>) and checks them for Ctrl-C. It stores up to 1024 bytes until the server requests them. Keys that are pressed during
 such a loop appear after it has ended.</p>
-<p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words.html#move-mouse"><code>move-mouse</code></a>. The position and
-the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
+<p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. The position and
+the buttons are in one cell, so <a href="words/drawing.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
 
 <h3 id="serial">The serial port</h3>
 <p>The driver for input from the first serial port has two parts as well. The server <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a> turns the
@@ -113,8 +113,8 @@ characters that a terminal sends into keys. A terminal sends 13 for Enter and 12
 <a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> fetches the characters during the interrupt and checks them for Ctrl-C
 (<a href="source/src/kernel/drivers/serial.fs.html#collect-serial"><code>collect-serial</code></a>).</p>
 <p>No character is lost if text arrives faster than it is read. When the queue of typed characters is full, the server waits in
-<a href="words.html#received-text"><code>received-text</code></a>. The kernel then stores 256 more characters, and the rest stay in the port, which makes the sender wait.
-The server only gets a copy of the characters. The kernel keeps them until it receives the keys with <a href="words.html#type-serial"><code>type-serial</code></a>, so none are lost if the server is stopped in between.</p>
+<a href="words/drawing.html#received-text"><code>received-text</code></a>. The kernel then stores 256 more characters, and the rest stay in the port, which makes the sender wait.
+The server only gets a copy of the characters. The kernel keeps them until it receives the keys with <a href="words/drawing.html#type-serial"><code>type-serial</code></a>, so none are lost if the server is stopped in between.</p>
 <p>While the server is not running, the kernel also does its work (<a href="source/src/kernel/drivers/serial.fs.html#receive-serial"><code>receive-serial</code></a>). Commands can therefore be entered over the serial port
 if the files in <code>user/</code> could not be loaded, or after a driver has failed.</p>
 <p>Output is sent by the kernel, which reports errors there. <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
@@ -122,7 +122,7 @@ if the files in <code>user/</code> could not be loaded, or after a driver has fa
 <h2 id="disks">Disks</h2>
 <p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> contains the parts that all disks have in common. Each disk has a driver for SATA, USB or NVMe,
 which moves sectors between the disk and <a href="source/src/kernel/system/drives.fs.html#drive-buffer"><code>drive-buffer</code></a>. All data passes through this buffer, so callers can use any address.
-<a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. It uses <a href="words.html#undisturbed"><code>undisturbed</code></a>, so that neither another task nor Ctrl-C can interrupt it.
+<a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. It uses <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, so that neither another task nor Ctrl-C can interrupt it.
 Otherwise, the controller would continue with a command whose result is no longer expected.</p>
 <p>The disks are found when these files are loaded, first those for SATA, then USB and NVMe. <a href="source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
 <a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a>
@@ -200,7 +200,7 @@ for new devices. It checks the ports of the controllers four times a second, and
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but
-touchpads, tablets and gamepads may not. The lights of a keyboard, such as the one for Caps Lock, stay off. <a href="words.html#usb"><code>usb</code></a> lists what is
+touchpads, tablets and gamepads may not. The lights of a keyboard, such as the one for Caps Lock, stay off. <a href="words/computer.html#usb"><code>usb</code></a> lists what is
 connected.</p>
 
 <h2>Turning off and restarting</h2>

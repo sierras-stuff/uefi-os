@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extending the interpreter - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Extending the interpreter</h1>
+<p class="lead">These words are mostly used by the system itself. The first ones are also useful in programs that add their own syntax.</p>
+<ul class="columns">
+<li><a href="#postpone"><code>postpone</code></a></li>
+<li><a href="#literal"><code>literal</code></a></li>
+<li><a href="#compile%2C"><code>compile,</code></a></li>
+<li><a href="#%5B"><code>[</code></a></li>
+<li><a href="#%5D"><code>]</code></a></li>
+<li><a href="#state"><code>state</code></a></li>
+<li><a href="#evaluate"><code>evaluate</code></a></li>
+<li><a href="#interpret-line"><code>interpret-line</code></a></li>
+<li><a href="#source"><code>source</code></a></li>
+<li><a href="#%3Ein"><code>&gt;in</code></a></li>
+<li><a href="#parse"><code>parse</code></a></li>
+<li><a href="#parse-name"><code>parse-name</code></a></li>
+<li><a href="#branch"><code>branch</code></a></li>
+<li><a href="#0branch"><code>0branch</code></a></li>
+<li><a href="#leaves"><code>leaves</code></a></li>
+<li><a href="#loading"><code>loading</code></a></li>
+<li><a href="#new-process"><code>new-process</code></a></li>
+<li><a href="#first-process"><code>first-process</code></a></li>
+<li><a href="#%28in-process%29"><code>(in-process)</code></a></li>
+<li><a href="#call-handler"><code>call-handler</code></a></li>
+<li><a href="#runs-in-kernel"><code>runs-in-kernel</code></a></li>
+<li><a href="#end-loop"><code>end-loop</code></a></li>
+<li><a href="#kernel%27"><code>kernel'</code></a></li>
+<li><a href="#%5Bkernel%27%5D"><code>[kernel']</code></a></li>
+<li><a href="#any-processor"><code>any-processor</code></a></li>
+<li><a href="#function%3A"><code>function:</code></a></li>
+<li><a href="#procedure%3A"><code>procedure:</code></a></li>
+<li><a href="#test%3A"><code>test:</code></a></li>
+<li><a href="#c-word%3A"><code>c-word:</code></a></li>
+<li><a href="#%3Ebool"><code>&gt;bool</code></a></li>
+<li><a href="#start-code"><code>start-code</code></a></li>
+<li><a href="#finish-code"><code>finish-code</code></a></li>
+<li><a href="#code-origin"><code>code-origin</code></a></li>
+<li><a href="#word-value"><code>word-value</code></a></li>
+<li><a href="#find-callable"><code>find-callable</code></a></li>
+<li><a href="#program-text"><code>program-text</code></a></li>
+<li><a href="#add-to-program"><code>add-to-program</code></a></li>
+<li><a href="#clear-program"><code>clear-program</code></a></li>
+<li><a href="#program-length"><code>program-length</code></a></li>
+<li><a href="#program-finished"><code>program-finished</code></a></li>
+<li><a href="#find-local"><code>find-local</code></a></li>
+<li><a href="#local%3F"><code>local?</code></a></li>
+<li><a href="#definition-changes"><code>definition-changes</code></a></li>
+<li><a href="#capture"><code>capture</code></a></li>
+<li><a href="#transcript"><code>transcript</code></a></li>
+<li><a href="#transcript-lines"><code>transcript-lines</code></a></li>
+<li><a href="#transcript-width"><code>transcript-width</code></a></li>
+</ul>
+<h2 id="postpone"><a href="../source/src/common/language/first.fs.html#postpone"><code>postpone</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Compile an immediate word, or make the definition compile a word that is not immediate.</p>
+<pre class="session"><kbd>: unless ( -- ) postpone 0= postpone if ; immediate</kbd>  ok
+<kbd>: check ( n -- ) 5 &gt; unless ." at most five" then ;</kbd>  ok
+<kbd>3 check</kbd> at most five ok
+<kbd>: doubled ( -- ) postpone dup postpone + ; immediate</kbd>  ok
+<kbd>: twice ( n -- n ) doubled ; 21 twice .</kbd> 42  ok</pre>
+<h2 id="literal"><a href="../source/src/common/language/first.fs.html#literal"><code>literal</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Compile a number.</p>
+<pre class="session"><kbd>: seconds-of-day ( -- n ) [ 24 60 * 60 * ] literal ;</kbd>  ok
+<kbd>seconds-of-day .</kbd> 86400  ok
+<kbd>: answer ( -- ) 42 postpone literal ; immediate</kbd>  ok
+<kbd>: test ( -- ) answer . ; test</kbd> 42  ok</pre>
+<h2 id="compile,"><a href="../source/src/kernel/forth/words/functions.asm.html#compile%2C"><code>compile,</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Compile a word.</p>
+<pre class="session"><kbd>: add-word ( xt -- ) compile, ;</kbd>  ok
+<kbd>: squared ( n -- n ) [ ' dup add-word ' * add-word ] ;</kbd>  ok
+<kbd>9 squared .</kbd> 81  ok</pre>
+<h2 id="["><a href="../source/src/common/language/first.fs.html#%5B"><code>[</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Stop compiling temporarily.</p>
+<pre class="session"><kbd>: big ( -- n ) [ 1000 1000 * ] literal ; big .</kbd> 1000000  ok
+<kbd>: noisy ( -- n ) [ .( compiling now) ] 1 ;</kbd> compiling now ok</pre>
+<h2 id="]"><a href="../source/src/common/language/first.fs.html#%5D"><code>]</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Continue compiling.</p>
+<pre class="session"><kbd>: area ( -- n ) [ 12 10 * ] literal ; area .</kbd> 120  ok
+<kbd>: table-size ( -- n ) [ 4 cells ] literal ; table-size .</kbd> 32  ok</pre>
+<h2 id="state"><a href="../source/src/common/language/first.fs.html#state"><code>state</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: whether the interpreter is compiling.</p>
+<pre class="session"><kbd>state @ .</kbd> 0  ok
+<kbd>: where? ( -- ) state @ if ." compiling" else ." interpreting" then ; immediate</kbd>  ok
+<kbd>where?</kbd> interpreting ok
+<kbd>: test-state where? ;</kbd> compiling ok</pre>
+<h2 id="evaluate"><a href="../source/src/common/language/first.fs.html#evaluate"><code>evaluate</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Interpret a text.</p>
+<pre class="session"><kbd>s" 1 2 + ." evaluate</kbd> 3  ok
+<kbd>: calculate ( text length -- n ) evaluate ;</kbd>  ok
+<kbd>s" 6 7 *" calculate .</kbd> 42  ok
+<kbd>s" : made-by-text 5 ;" evaluate made-by-text .</kbd> 5  ok</pre>
+<h2 id="interpret-line"><a href="../source/src/kernel/system/program.fs.html#interpret-line"><code>interpret-line</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Interpret a typed line, which may become part of the program.</p>
+<pre class="session"><kbd>s" 3 4 + ." interpret-line</kbd> 7  ok
+<kbd>new s" : from-line 9 ;" interpret-line from-line .</kbd> 9  ok
+<kbd>program-text type</kbd> : from-line 9 ;
+ ok</pre>
+<h2 id="source"><a href="../source/src/common/language/first.fs.html#source"><code>source</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>The text that is being interpreted.</p>
+<pre class="session"><kbd>source type</kbd> source type ok
+<kbd>: line-length ( -- n ) source nip ;</kbd>  ok
+<kbd>line-length .</kbd> 13  ok</pre>
+<h2 id="&gt;in"><a href="../source/src/common/language/first.fs.html#%3Ein"><code>&gt;in</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the number of characters of the source text that have been read.</p>
+<pre class="session"><kbd>&gt;in @ .</kbd> 6  ok
+<kbd>: skip-rest ( -- ) source nip &gt;in ! ;</kbd>  ok
+<kbd>1 . skip-rest 2 . 3 .</kbd> 1  ok</pre>
+<h2 id="parse"><a href="../source/src/common/language/first.fs.html#parse"><code>parse</code></a> <span class="effect"><code>char -- text length</code></span></h2>
+<p>Read up to a character.</p>
+<pre class="session"><kbd>: quote-to-bar ( "text|" -- ) [char] | parse type ;</kbd>  ok
+<kbd>quote-to-bar hello there|</kbd> hello there ok
+<kbd>: rest ( -- ) 10 parse nip . ;</kbd>  ok
+<kbd>rest of the line</kbd> 11  ok</pre>
+<h2 id="parse-name"><a href="../source/src/common/language/first.fs.html#parse-name"><code>parse-name</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>Read the next word.</p>
+<pre class="session"><kbd>: greet ( "name" -- ) ." Hello " parse-name type ;</kbd>  ok
+<kbd>greet Ada</kbd> Hello Ada ok
+<kbd>: both ( "a" "b" -- ) parse-name parse-name type space type ;</kbd>  ok
+<kbd>both one two</kbd> two one ok</pre>
+<h2 id="branch"><a href="../source/src/kernel/forth/words/compiling.asm.html#branch"><code>branch</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Jump to the address in the next cell.</p>
+<p><a href="control.html#again"><code>again</code></a> and <a href="control.html#else"><code>else</code></a> compile it.</p>
+<pre class="session"><kbd>: endless-loop ( -- ) begin again ;</kbd>  ok
+<kbd>see endless-loop</kbd>
+: endless-loop begin again ;
+ ok
+<kbd>: forward ( -- ) [ ' branch compile, here 0 , ] ." skipped" [ here swap ! ] ." reached" ;</kbd>  ok
+<kbd>forward</kbd> reached ok</pre>
+<h2 id="0branch"><a href="../source/src/kernel/forth/words/compiling.asm.html#0branch"><code>0branch</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>Jump to the address in the next cell if the flag is 0.</p>
+<pre class="session"><kbd>: jump-if-zero ( flag -- ) [ ' 0branch compile, here 0 , ] ." not zero, " [ here swap ! ] ." end" ;</kbd>  ok
+<kbd>1 jump-if-zero</kbd> not zero, end ok
+<kbd>0 jump-if-zero</kbd> end ok</pre>
+<h2 id="leaves"><a href="../source/src/common/language/first.fs.html#leaves"><code>leaves</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable that records the <code>leave</code>s of a loop. Each task has its own.</p>
+<pre class="session"><kbd>leaves @ .</kbd> 0  ok</pre>
+<p><a href="control.html#leave"><code>leave</code></a> adds an address to the list that starts here, and <a href="#end-loop"><code>end-loop</code></a> fills them in.</p>
+<pre class="session"><kbd>: early ( -- ) 10 0 do i . i 3 = if leave then loop ;</kbd>  ok
+<kbd>early leaves @ .</kbd> 0 1 2 3 0  ok</pre>
+<h2 id="loading"><a href="../source/src/common/language/first.fs.html#loading"><code>loading</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable that is true while a file is loaded. Each task has its own.</p>
+<pre class="session"><kbd>loading @ .</kbd> 0  ok
+<kbd>: .if-typed ( -- ) loading @ 0= if ." typed at the prompt" then ;</kbd>  ok
+<kbd>.if-typed</kbd> typed at the prompt ok</pre>
+<h2 id="new-process"><a href="../source/src/common/language/functions.fs.html#new-process"><code>new-process</code></a> <span class="effect"><code>-- process</code></span></h2>
+<p>Create a process in which services do not work yet. <code>process</code> uses this.</p>
+<pre class="session"><kbd>new-process constant bare</kbd>  ok
+<kbd>bare 0&lt;&gt; .</kbd> -1  ok
+<kbd>bare end-process</kbd>  ok</pre>
+<h2 id="first-process"><a href="../source/src/common/language/functions.fs.html#first-process"><code>first-process</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the start of the list of all processes.</p>
+<pre class="session"><kbd>first-process @ 0&lt;&gt; .</kbd> -1  ok
+<kbd>process constant extra first-process @ extra = .</kbd> 0  ok
+<kbd>extra end-process</kbd>  ok</pre>
+<h2 id="(in-process)"><a href="../source/src/common/language/functions.fs.html#%28in-process%29"><code>(in-process)</code></a> <span class="effect"><code>i*x in out xt process -- j*x</code></span></h2>
+<p>Like <code>in-process</code>, for a process that is not running anything else.</p>
+<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<pre class="session"><kbd>system-words internals</kbd>  ok
+<kbd>process constant quick</kbd>  ok
+<kbd>6 7 2 1 ' * quick (in-process) .</kbd> 42  ok
+<kbd>quick end-process</kbd>  ok
+<kbd>end-wordlist forth</kbd>  ok</pre>
+<h2 id="call-handler"><a href="../source/src/common/language/functions.fs.html#call-handler"><code>call-handler</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the word that carries out services. It gets the process and the called word.</p>
+<pre class="session"><kbd>call-handler @ word-name type</kbd> handle-call ok
+<kbd>call-handler @ word-exists? .</kbd> -1  ok</pre>
+<h2 id="runs-in-kernel"><a href="../source/src/common/language/code-words.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The machine code of services in a process.</p>
+<pre class="session"><kbd>runs-in-kernel 0&lt;&gt; .</kbd> -1  ok
+<kbd>runs-in-kernel runs-in-kernel = .</kbd> -1  ok</pre>
+<h2 id="end-loop"><a href="../source/src/common/language/core.fs.html#end-loop"><code>end-loop</code></a> <span class="effect"><code>... --</code></span></h2>
+<p>Used by <code>loop</code> and <code>+loop</code>.</p>
+<p>This is how a loop that counts in steps of two could be defined.</p>
+<pre class="session"><kbd>: loop-by-2 ( -- ) 2 postpone literal postpone (+loop) , end-loop ; immediate compile-only</kbd>  ok
+<kbd>: evens ( -- ) 10 0 do i . loop-by-2 ;</kbd>  ok
+<kbd>evens</kbd> 0 2 4 6 8  ok</pre>
+<h2 id="kernel&#x27;"><a href="../source/src/common/language/first.fs.html#kernel%27"><code>kernel'</code></a> <span class="effect"><code>"name" -- address</code></span></h2>
+<p>The address of a function or variable of the kernel that is listed in <code>words/macros.asm</code>.</p>
+<pre class="session"><kbd>kernel' main_task first-task = .</kbd> -1  ok
+<kbd>kernel' uptime_ms 0&lt;&gt; .</kbd> -1  ok
+<kbd>kernel' no_such_thing</kbd>
+error: no_such_thing is not in the kernel</pre>
+<h2 id="[kernel&#x27;]"><a href="../source/src/common/language/first.fs.html#%5Bkernel%27%5D"><code>[kernel']</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Like <code>kernel'</code>, for use in a definition.</p>
+<pre class="session"><kbd>: main ( -- address ) [kernel'] main_task ;</kbd>  ok
+<kbd>main first-task = .</kbd> -1  ok
+<kbd>: key-owner ( -- task ) [kernel'] key_task @ ;</kbd>  ok
+<kbd>key-owner first-task = .</kbd> -1  ok</pre>
+<h2 id="any-processor"><a href="../source/src/common/language/first.fs.html#any-processor"><code>any-processor</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Permit other processors to run the newest word, for functions in C that work on all processors.</p>
+<p>Without it, a word for a function in C only runs on the first processor.</p>
+<pre class="session"><kbd>0 function: ticks uptime_ms</kbd>  ok
+<kbd>0 ' ticks 1 run-on</kbd>
+error: ticks only works on the first processor
+<kbd>0 function: ticks2 uptime_ms any-processor</kbd>  ok
+<kbd>0 ' ticks2 1 run-on 1 processor-results 0&gt; .</kbd> -1  ok</pre>
+<h2 id="function:"><a href="../source/src/common/language/first.fs.html#function%3A"><code>function:</code></a> <span class="effect"><code>inputs "name" "function" --</code></span></h2>
+<p>Define a word that calls a function in C with this many items, up to 5, and returns its result.</p>
+<pre class="session"><kbd>0 function: my-uptime uptime_ms</kbd>  ok
+<kbd>my-uptime uptime - abs 5 &lt; .</kbd> -1  ok
+<kbd>0 function: free-now pages_available</kbd>  ok
+<kbd>free-now pages-free = .</kbd> -1  ok</pre>
+<h2 id="procedure:"><a href="../source/src/common/language/first.fs.html#procedure%3A"><code>procedure:</code></a> <span class="effect"><code>inputs "name" "function" --</code></span></h2>
+<p>Like <code>function:</code>, for a function without a result.</p>
+<pre class="session"><kbd>1 procedure: put-char console_put</kbd>  ok
+<kbd>65 put-char</kbd> A ok
+<kbd>0 procedure: clear-screen console_clear</kbd>  ok</pre>
+<h2 id="test:"><a href="../source/src/common/language/first.fs.html#test%3A"><code>test:</code></a> <span class="effect"><code>inputs "name" "function" --</code></span></h2>
+<p>Like <code>function:</code>, for a function that returns a <code>bool</code>, which is converted to a flag.</p>
+<pre class="session"><kbd>3 test: number-in? parse_number</kbd>  ok
+<kbd>variable result</kbd>  ok
+<kbd>s" 77" result number-in? . result @ .</kbd> -1 77  ok</pre>
+<h2 id="c-word:"><a href="../source/src/common/language/first.fs.html#c-word%3A"><code>c-word:</code></a> <span class="effect"><code>"name" "function" --</code></span></h2>
+<p>Define a word for a function in C that accesses the stacks directly.</p>
+<pre class="session"><kbd>c-word: give-way w_pause</kbd>  ok
+<kbd>give-way</kbd>  ok
+<kbd>c-word: my-check w_check_stop my-check</kbd>  ok</pre>
+<h2 id="&gt;bool"><a href="../source/src/common/language/first.fs.html#%3Ebool"><code>&gt;bool</code></a> <span class="effect"><code>flag -- 0, or 1</code></span></h2>
+<p>Convert a flag to the form that functions in C expect.</p>
+<pre class="session"><kbd>5 &gt;bool . 0 &gt;bool . -1 &gt;bool .</kbd> 1 0 1  ok
+<kbd>1 procedure: (cursor) console_show_cursor</kbd>  ok
+<kbd>: cursor ( flag -- ) &gt;bool (cursor) ;</kbd>  ok
+<kbd>false cursor</kbd>  ok</pre>
+<h2 id="start-code"><a href="../source/src/common/language/first.fs.html#start-code"><code>start-code</code></a> <span class="effect"><code>xt "name" --</code></span></h2>
+<p>Start the definition of a word in machine code. The xt reads its source text.</p>
+<p>The assembler is defined with this word. The xt reads the lines up to <code>end-code</code>, and <a href="#finish-code"><code>finish-code</code></a> ends the definition.</p>
+<pre class="session"><kbd>see code</kbd>
+<var class="lines">: code
+  ['] assemble start-code 0 code-length ! 0 label-count ! 0
+  fixup-count ! -1 rip-at ! ;</var>
+ ok</pre>
+<h2 id="finish-code"><a href="../source/src/common/language/first.fs.html#finish-code"><code>finish-code</code></a> <span class="effect"><code>address length --</code></span></h2>
+<p>End the definition with this code.</p>
+<pre class="session"><kbd>see finish-code</kbd>
+<var class="lines">c-word: finish-code w_finish_code</var>
+ ok</pre>
+<h2 id="code-origin"><a href="../source/src/common/language/functions.fs.html#code-origin"><code>code-origin</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The final address of the code.</p>
+<pre class="session"><kbd>code some-code ret end-code</kbd>  ok
+<kbd>code-origin code-area - 0 code-area-size within .</kbd> -1  ok
+<kbd>code-origin code more-code ret end-code code-origin &lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="word-value"><a href="../source/src/common/language/word-kinds.fs.html#word-value"><code>word-value</code></a> <span class="effect"><code>name length -- n true, or false</code></span></h2>
+<p>The value that a name stands for in assembly.</p>
+<p>In assembly, the name of a constant or a variable stands for its number.</p>
+<pre class="session"><kbd>12 constant dozen</kbd>  ok
+<kbd>s" dozen" word-value . .</kbd> -1 12  ok
+<kbd>s" no-such-name" word-value .</kbd> 0  ok
+<kbd>code push-dozen ( -- n ) mov eax, dozen dpush rax ret end-code push-dozen .</kbd> 12  ok</pre>
+<h2 id="find-callable"><a href="../source/src/common/language/word-kinds.fs.html#find-callable"><code>find-callable</code></a> <span class="effect"><code>name length -- xt, or 0</code></span></h2>
+<p>Find a word that assembly can call.</p>
+<pre class="session"><kbd>s" dup" find-callable 0&lt;&gt; .</kbd> -1  ok
+<kbd>code quadruple ( n -- n ) call 2* call 2* ret end-code</kbd>  ok
+<kbd>5 quadruple .</kbd> 20  ok</pre>
+<h2 id="program-text"><a href="../source/src/kernel/system/program.fs.html#program-text"><code>program-text</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>The program that <code>save</code> writes.</p>
+<pre class="session"><kbd>new variable apples</kbd>  ok
+<kbd>program-text type</kbd> new variable apples
+ ok
+<kbd>program-text nip .</kbd> 20  ok</pre>
+<h2 id="add-to-program"><a href="../source/src/kernel/system/program.fs.html#add-to-program"><code>add-to-program</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Add a text to the program, which has to end with the end of a line.</p>
+<pre class="session"><kbd>create comment-line 80 allot s" \ made by a program" comment-line place-text</kbd>  ok
+<kbd>10 comment-line append-char</kbd>  ok
+<kbd>new</kbd>  ok
+<kbd>comment-line count add-to-program</kbd>  ok
+<kbd>program-text type</kbd> \ made by a program
+ ok
+<kbd>new</kbd>  ok</pre>
+<h2 id="clear-program"><a href="../source/src/kernel/system/program.fs.html#clear-program"><code>clear-program</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Empty the program, without the other effects of <a href="files.html#new"><code>new</code></a>.</p>
+<pre class="session"><kbd>variable pears program-text nip 0&gt; .</kbd> 0  ok
+<kbd>clear-program program-text nip .</kbd> 0  ok</pre>
+<h2 id="program-length"><a href="../source/src/common/language/functions.fs.html#program-length"><code>program-length</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the length of the program, including the lines of an unfinished definition.</p>
+<pre class="session"><kbd>new program-length @ .</kbd> 0  ok
+<kbd>variable plums program-length @ program-text nip = .</kbd> -1  ok</pre>
+<h2 id="program-finished"><a href="../source/src/common/language/functions.fs.html#program-finished"><code>program-finished</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the length of the program without these lines.</p>
+<pre class="session"><kbd>new variable grapes</kbd>  ok
+<kbd>program-finished @ program-length @ = .</kbd> -1  ok
+<kbd>new</kbd>  ok</pre>
+<h2 id="find-local"><a href="../source/src/common/language/first.fs.html#find-local"><code>find-local</code></a> <span class="effect"><code>text length -- place, or 0</code></span></h2>
+<p>The place of a named value in the current definition, for words that compile.</p>
+<pre class="session"><kbd>: show-place ( -- ) s" n" find-local . ; immediate</kbd>  ok
+<kbd>: with-n { n } show-place ;</kbd> -8  ok
+<kbd>: with-two { a n } show-place ;</kbd> -16  ok
+<kbd>s" n" find-local .</kbd> 0  ok</pre>
+<h2 id="local?"><a href="../source/src/common/language/core.fs.html#local%3F"><code>local?</code></a> <span class="effect"><code>"name" -- place true, or false</code></span></h2>
+<p>Like <code>find-local</code>, for the next word of the source text, which is only read if it is a named value.</p>
+<pre class="session"><kbd>: name-kind ( "name" -- ) local? if ." a named value, " . else parse-name type ."  is something else" then ; immediate</kbd>  ok
+<kbd>: try-kind { width } name-kind width ;</kbd> a named value, -8  ok
+<kbd>name-kind dup</kbd> dup is something else ok</pre>
+<h2 id="definition-changes"><a href="../source/src/common/language/first.fs.html#definition-changes"><code>definition-changes</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable that counts changes to the dictionary.</p>
+<pre class="session"><kbd>definition-changes @ variable cherries definition-changes @ &lt;&gt; .</kbd> -1  ok
+<kbd>definition-changes @ 5 drop definition-changes @ = .</kbd> -1  ok</pre>
+<h2 id="capture"><a href="../source/src/common/language/functions.fs.html#capture"><code>capture</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>Choose whether output goes to the transcript or to the screen.</p>
+<p>The desktop turns it on for its transcript.</p>
+<pre class="session"><kbd>true capture ." kept" cr false capture</kbd> kept
+ ok
+<kbd>1 transcript nip -1 &gt; .</kbd> -1  ok</pre>
+<h2 id="transcript"><a href="../source/src/common/language/functions.fs.html#transcript"><code>transcript</code></a> <span class="effect"><code>n -- text length</code></span></h2>
+<p>A line of the transcript. 0 is the newest.</p>
+<pre class="session"><kbd>: .last ( n -- ) 0 do cr i transcript type loop ;</kbd>  ok
+<kbd>." a line" cr 1 transcript nip -1 &gt; .</kbd> a line
+-1  ok</pre>
+<h2 id="transcript-lines"><a href="../source/src/common/language/functions.fs.html#transcript-lines"><code>transcript-lines</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The number of lines in the transcript.</p>
+<pre class="session"><kbd>transcript-lines -1 &gt; .</kbd> -1  ok
+<kbd>transcript-lines ." another line" cr transcript-lines swap - 0 max 2 &lt; .</kbd> another line
+-1  ok</pre>
+<h2 id="transcript-width"><a href="../source/src/common/language/functions.fs.html#transcript-width"><code>transcript-width</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The greatest length of a line in the transcript.</p>
+<pre class="session"><kbd>transcript-width .</kbd> 64  ok
+<kbd>: fits? ( text length -- flag ) nip transcript-width &lt;= ;</kbd>  ok
+<kbd>s" a short line" fits? .</kbd> -1  ok</pre>
+</main>
+</body>
+</html>

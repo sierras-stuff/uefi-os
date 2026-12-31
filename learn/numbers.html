@@ -79,7 +79,7 @@ digits: 0 to 9, and <code>a</code> to <code>f</code> for 10 to 15. One digit sta
 <kbd>$10 .</kbd> 16  ok
 </pre>
 <p><code>$2a</code> can be read without calculating: <code>2</code> is 0010, <code>a</code> is 1010, and together they are the bits from the table above.</p>
-<p><a href="../doc/words.html#hex"><code>hex</code></a> selects the hexadecimal system for reading and printing numbers, and <a href="../doc/words.html#decimal"><code>decimal</code></a> returns to the decimal system. The
+<p><a href="../doc/words/text.html#hex"><code>hex</code></a> selects the hexadecimal system for reading and printing numbers, and <a href="../doc/words/text.html#decimal"><code>decimal</code></a> returns to the decimal system. The
 bits of a number are the same in both cases. Only the way of writing it changes:</p>
 <pre class="session">
 <kbd>hex 255 . ff . decimal</kbd> 255 ff  ok
@@ -87,7 +87,7 @@ bits of a number are the same in both cases. Only the way of writing it changes:
 </pre>
 <p>In the first line, <code>255</code> was already read as a hexadecimal number, so its value in decimal is 597. If an error occurs in such a
 line, <code>decimal</code> does not run, and the hexadecimal system stays active. If numbers look strange, enter <code>decimal</code>.</p>
-<p>The variable <a href="../doc/words.html#base"><code>base</code></a> contains the base of the number system, so other systems are also possible. This word prints a number in binary:</p>
+<p>The variable <a href="../doc/words/text.html#base"><code>base</code></a> contains the base of the number system, so other systems are also possible. This word prints a number in binary:</p>
 <pre class="session">
 <kbd>: binary. base @ swap 2 base ! u. base ! ;</kbd>  ok
 <kbd>42 binary.</kbd> 101010  ok
@@ -113,8 +113,8 @@ number that becomes 0 when 1 is added.</p>
 </pre>
 <p>This is called two's complement. Its advantage is that addition works in the same way for all numbers, so the processor only
 needs one circuit for it. Half of all numbers are negative, namely those in which the highest bit is 1. Whether the bits
-<code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is not stored anywhere. It depends on the word that prints them: <a href="../doc/words.html#."><code>.</code></a> treats
-the highest bit as a sign, and <a href="../doc/words.html#u."><code>u.</code></a> does not.</p>
+<code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is not stored anywhere. It depends on the word that prints them: <a href="../doc/words/text.html#."><code>.</code></a> treats
+the highest bit as a sign, and <a href="../doc/words/text.html#u."><code>u.</code></a> does not.</p>
 <pre class="session">
 <kbd>-1 .</kbd> -1  ok
 <kbd>-1 u.</kbd> 18446744073709551615  ok
@@ -127,17 +127,17 @@ the highest bit as a sign, and <a href="../doc/words.html#u."><code>u.</code></a
 treat each bit separately:</p>
 <table>
 <tr><th>Word</th><th>A bit of the result is 1 if</th><th>Used for</th></tr>
-<tr><td><a href="../doc/words.html#and"><code>and</code></a></td><td>it is 1 in both numbers</td><td>Selecting some bits, and turning the others off</td></tr>
-<tr><td><a href="../doc/words.html#or"><code>or</code></a></td><td>it is 1 in at least one of them</td><td>Turning bits on</td></tr>
-<tr><td><a href="../doc/words.html#xor"><code>xor</code></a></td><td>it is 1 in exactly one of them</td><td>Inverting some bits</td></tr>
-<tr><td><a href="../doc/words.html#invert"><code>invert</code></a></td><td>it is 0 in the number</td><td>Inverting all bits</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#and"><code>and</code></a></td><td>it is 1 in both numbers</td><td>Selecting some bits, and turning the others off</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#or"><code>or</code></a></td><td>it is 1 in at least one of them</td><td>Turning bits on</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#xor"><code>xor</code></a></td><td>it is 1 in exactly one of them</td><td>Inverting some bits</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#invert"><code>invert</code></a></td><td>it is 0 in the number</td><td>Inverting all bits</td></tr>
 </table>
 <pre class="session">
 <kbd>%1100 %1010 and binary.</kbd> 1000  ok
 <kbd>%1100 %1010 or binary.</kbd> 1110  ok
 <kbd>%1100 %1010 xor binary.</kbd> 110  ok
 </pre>
-<p><a href="../doc/words.html#lshift"><code>lshift</code></a> moves all bits to the left and <a href="../doc/words.html#rshift"><code>rshift</code></a> to the right. Moving them by one place doubles or halves a number:</p>
+<p><a href="../doc/words/arithmetic.html#lshift"><code>lshift</code></a> moves all bits to the left and <a href="../doc/words/arithmetic.html#rshift"><code>rshift</code></a> to the right. Moving them by one place doubles or halves a number:</p>
 <pre class="session">
 <kbd>1 3 lshift .</kbd> 8  ok
 <kbd>5 1 lshift .</kbd> 10  ok
@@ -163,7 +163,7 @@ work with these results:</p>
 
 <h2>Text</h2>
 <p>Letters are stored as numbers according to a standard table. This table is called ASCII, in which <code>A</code> is 65, <code>B</code> is 66 and <code>a</code>
-is 97. <a href="../doc/words.html#char"><code>char</code></a> returns the number of a character, and <a href="../doc/words.html#emit"><code>emit</code></a> prints the character with a given number:</p>
+is 97. <a href="../doc/words/text.html#char"><code>char</code></a> returns the number of a character, and <a href="../doc/words/text.html#emit"><code>emit</code></a> prints the character with a given number:</p>
 <pre class="session">
 <kbd>char A . char B . char a .</kbd> 65 66 97  ok
 <kbd>72 emit 105 emit 33 emit</kbd> Hi! ok

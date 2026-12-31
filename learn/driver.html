@@ -195,7 +195,7 @@ halves the rate. Set it to 64 per second, measure it, and restore the old value.
 <kbd>: letter $10 - dup 10 u&lt; if s" qwertyuiop" drop + c@ else drop [char] ? then ;</kbd>  ok
 <kbd>$10 letter emit $15 letter emit $30 letter emit</kbd> qy? ok
 </pre>
-<p><a href="../doc/words.html#u%3C"><code>u&lt;</code></a> checks both limits at once: a code below <code>$10</code> gives a negative result, which is a very large number when it is treated
+<p><a href="../doc/words/comparing.html#u%3C"><code>u&lt;</code></a> checks both limits at once: a code below <code>$10</code> gives a negative result, which is a very large number when it is treated
 as a number without a sign.</p></details></li>
 </ol>
 

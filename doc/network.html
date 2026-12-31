@@ -79,7 +79,7 @@ again over a <a href="#connections">connection</a>, which allows answers of up t
 accept connections. In this case, <code>dig</code> shows the error and the first part of the answer.</p>
 
 <h2 id="messages">Messages from a program</h2>
-<p>A message goes to an address and a port, a number that identifies the receiving program on that computer. <a href="words.html#open-udp"><code>open-udp</code></a> returns a
+<p>A message goes to an address and a port, a number that identifies the receiving program on that computer. <a href="words/network.html#open-udp"><code>open-udp</code></a> returns a
 socket, which collects the messages that arrive for its own port. This example sends a text and shows the answer:</p>
 <pre>0 value s
 : say ( text length -- )
@@ -91,8 +91,8 @@ hello
 s close-udp</pre>
 <p>To answer it, run <code>nc -u -l 5000</code> on the computer with QEMU, and type a line when the text appears. Some versions of this
 program require <code>nc -u -l -p 5000</code>.</p>
-<p>Messages can get lost, so <a href="words.html#receive-udp"><code>receive-udp</code></a> gives up after a given time. A socket stores up to 8 messages. The received text stays
-valid until the next message is read from the same socket. Close the socket at the end, even after an error (see <a href="words.html#catch"><code>catch</code></a>).
+<p>Messages can get lost, so <a href="words/network.html#receive-udp"><code>receive-udp</code></a> gives up after a given time. A socket stores up to 8 messages. The received text stays
+valid until the next message is read from the same socket. Close the socket at the end, even after an error (see <a href="words/errors.html#catch"><code>catch</code></a>).
 Otherwise it keeps its port and 16 KiB of memory.</p>
 
 <h2 id="connections">Connections</h2>
@@ -110,26 +110,26 @@ create new-line 13 c, 10 c,
   ['] show-all catch  c close-tcp  throw ;
 page</pre>
 <ul>
-<li><a href="words.html#open-tcp"><code>open-tcp</code></a> waits up to about half a minute until the other side has answered. If there is no answer, or if no program listens
+<li><a href="words/network.html#open-tcp"><code>open-tcp</code></a> waits up to about half a minute until the other side has answered. If there is no answer, or if no program listens
 at this port, it causes an error.</li>
-<li><a href="words.html#send-tcp"><code>send-tcp</code></a> returns as soon as the rest of the text fits in the memory of the connection, which is 32 KiB. If the other side
+<li><a href="words/network.html#send-tcp"><code>send-tcp</code></a> returns as soon as the rest of the text fits in the memory of the connection, which is 32 KiB. If the other side
 does not accept any data, <code>send-tcp</code> waits until it does.</li>
-<li><a href="words.html#receive-tcp"><code>receive-tcp</code></a> returns all data that has arrived, and waits until there is at least one byte. This can be less or more than the
+<li><a href="words/network.html#receive-tcp"><code>receive-tcp</code></a> returns all data that has arrived, and waits until there is at least one byte. This can be less or more than the
 other side sent in one step, because TCP does not separate messages. A length of 0 means that the other side has closed the
 connection. The text stays valid until the next <code>receive-tcp</code>.</li>
-<li><a href="words.html#close-tcp"><code>close-tcp</code></a> returns at once. Data that was sent before still arrives. Without <code>close-tcp</code>, the connection stays open, and
+<li><a href="words/network.html#close-tcp"><code>close-tcp</code></a> returns at once. Data that was sent before still arrives. Without <code>close-tcp</code>, the connection stays open, and
 there can be at most 16 connections.</li>
 </ul>
 <h3 id="no-waiting">Without waiting</h3>
-<p>A program with a window has to draw it many times per second, so it cannot use words that wait. <a href="words.html#try-address"><code>try-address</code></a>, <a href="words.html#try-open"><code>try-open</code></a> and
-<a href="words.html#connected?"><code>connected?</code></a> return at once, with a flag that shows whether they are done. If not, the program calls them again later, for example
+<p>A program with a window has to draw it many times per second, so it cannot use words that wait. <a href="words/network.html#try-address"><code>try-address</code></a>, <a href="words/network.html#try-open"><code>try-open</code></a> and
+<a href="words/network.html#connected?"><code>connected?</code></a> return at once, with a flag that shows whether they are done. If not, the program calls them again later, for example
 in the next frame. <code>receive-tcp</code> and
 <code>receive-udp</code> also return at once if the given time is 0. The page viewer works in this way.</p>
 
 <p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption, which
 the OS does not support.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
-<p><a href="words.html#download"><code>download</code></a> (<a href="source/src/user/web/download.fs.html"><code>src/user/web/download.fs</code></a>) saves a file. It uses the same code as the
+<p><a href="words/network.html#download"><code>download</code></a> (<a href="source/src/user/web/download.fs.html"><code>src/user/web/download.fs</code></a>) saves a file. It uses the same code as the
 page viewer to get the answer of the server, and does this in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is
 written with a single request when all of it has arrived. If the server has sent the length of the file, the word compares it with what has arrived.</p>
 
@@ -150,7 +150,7 @@ server. Inside the server, <a href="source/src/user/net/frames.fs.html#later"><c
 and connections of another process, and its own are closed when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>). A request that is
 still waiting when its process ends is skipped.</p>
 <p>If the server fails, all waiting programs get the error <q>the server has ended</q>, and the next request starts it again. The
-server then requests a new address. All sockets and connections are lost, and an address that was set with <a href="words.html#use-address"><code>use-address</code></a> has to be
+server then requests a new address. All sockets and connections are lost, and an address that was set with <a href="words/network.html#use-address"><code>use-address</code></a> has to be
 set again.</p>
 <table>
 <tr><th>File</th><th>What it does</th></tr>
@@ -243,7 +243,7 @@ the confirmation was lost</td></tr>
 <h2>The address of the OS</h2>
 <p>The address is valid for a limited time. After half of this time, <a href="source/src/user/net/dhcp.fs.html#need-address"><code>need-address</code></a> asks to extend it, but only when a program
 uses the network. If the time ends before this happens, the next program that uses the network causes a request for a new address.
-In a network without DHCP, set the address with <a href="words.html#use-address"><code>use-address</code></a>.</p>
+In a network without DHCP, set the address with <a href="words/network.html#use-address"><code>use-address</code></a>.</p>
 
 <h2>Security</h2>
 <p>Nothing is encrypted, and any computer in the same network can pretend to be another one.

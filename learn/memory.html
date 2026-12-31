@@ -58,24 +58,24 @@ finds the OS itself in some of them.</p>
 <h2>Addresses</h2>
 <p>The number of a box is its address. A computer with 1 GiB of memory has 1,073,741,824 boxes. An address is an ordinary number,
 so it can be put on the stack and used in calculations.</p>
-<p><a href="../doc/words.html#variable"><code>variable</code></a> reserves eight bytes that nothing else uses, and defines a word that returns their address:</p>
+<p><a href="../doc/words/defining.html#variable"><code>variable</code></a> reserves eight bytes that nothing else uses, and defines a word that returns their address:</p>
 <pre class="session">
 <kbd>variable apples</kbd>  ok
 <kbd>apples hex . decimal</kbd> <var>905b18</var>  ok
 </pre>
 <p>Numbers with dots below them can be different on other computers, or after other definitions. This address is in the part of
 the memory in which Forth stores its words.</p>
-<p><a href="../doc/words.html#%21"><code>!</code></a> stores a number at an address, and <a href="../doc/words.html#%40"><code>@</code></a> fetches it again. They are pronounced store and fetch:</p>
+<p><a href="../doc/words/memory.html#%21"><code>!</code></a> stores a number at an address, and <a href="../doc/words/memory.html#%40"><code>@</code></a> fetches it again. They are pronounced store and fetch:</p>
 <pre class="session">
 <kbd>12 apples !</kbd>  ok
 <kbd>apples @ .</kbd> 12  ok
 <kbd>3 apples +!</kbd>  ok
 <kbd>apples @ .</kbd> 15  ok
 </pre>
-<p><code>apples</code> alone only returns the address. <code>@</code> gets the number that is stored there, and <a href="../doc/words.html#%2B%21"><code>+!</code></a> adds to it.</p>
+<p><code>apples</code> alone only returns the address. <code>@</code> gets the number that is stored there, and <a href="../doc/words/memory.html#%2B%21"><code>+!</code></a> adds to it.</p>
 
 <h2>How a number is stored in memory</h2>
-<p>A box has room for one byte, but a number on the stack has eight. <code>!</code> therefore uses eight consecutive boxes. <a href="../doc/words.html#dump"><code>dump</code></a> shows them. It takes an
+<p>A box has room for one byte, but a number on the stack has eight. <code>!</code> therefore uses eight consecutive boxes. <a href="../doc/words/memory.html#dump"><code>dump</code></a> shows them. It takes an
 address and a number of bytes:</p>
 <pre class="session">
 <kbd>$1122334455667788 apples !</kbd>  ok
@@ -85,24 +85,24 @@ address and a number of bytes:</p>
 <p><code>dump</code> always prints whole lines of 16 bytes, so the second half belongs to other data. The same bytes are shown as text on the
 right, with a dot for each byte that is not a printable character.</p>
 <p>The number is stored in reverse order. Its last byte, <code>88</code>, has the lowest address. This order is called little-endian. All x86
-processors use it, and it has a practical advantage: a small number can be read with any length from the same address. <a href="../doc/words.html#c%40"><code>c@</code></a>
-reads one byte, <a href="../doc/words.html#w%40"><code>w@</code></a> two, <a href="../doc/words.html#l%40"><code>l@</code></a> four and <code>@</code> eight:</p>
+processors use it, and it has a practical advantage: a small number can be read with any length from the same address. <a href="../doc/words/memory.html#c%40"><code>c@</code></a>
+reads one byte, <a href="../doc/words/memory.html#w%40"><code>w@</code></a> two, <a href="../doc/words/memory.html#l%40"><code>l@</code></a> four and <code>@</code> eight:</p>
 <pre class="session">
 <kbd>: h. hex u. decimal ;</kbd>  ok
 <kbd>apples c@ h. apples w@ h. apples l@ h. apples @ h.</kbd> 88 7788 55667788 1122334455667788  ok
 <kbd>apples 1+ c@ h.</kbd> 77  ok
 </pre>
-<p>Networks use the opposite order. The code for them has words such as <a href="../doc/words.html#net-w%40"><code>net-w@</code></a>, which reverse the bytes.</p>
+<p>Networks use the opposite order. The code for them has words such as <a href="../doc/words/memory.html#net-w%40"><code>net-w@</code></a>, which reverse the bytes.</p>
 
 <h2>Tables</h2>
-<p><a href="../doc/words.html#create"><code>create</code></a> defines a word for the address at which the next data will be stored. <a href="../doc/words.html#%2C"><code>,</code></a> (comma) stores a number there and
+<p><a href="../doc/words/defining.html#create"><code>create</code></a> defines a word for the address at which the next data will be stored. <a href="../doc/words/defining.html#%2C"><code>,</code></a> (comma) stores a number there and
 advances to the next free address. Several numbers in a row form a table:</p>
 <pre class="session">
 <kbd>create primes 2 , 3 , 5 , 7 , 11 ,</kbd>  ok
 <kbd>primes @ .</kbd> 2  ok
 <kbd>primes 24 + @ .</kbd> 7  ok
 </pre>
-<p>Each number takes eight bytes, so number 3, counting from 0, is 24 bytes after the start. <a href="../doc/words.html#cells"><code>cells</code></a> does this multiplication:</p>
+<p>Each number takes eight bytes, so number 3, counting from 0, is 24 bytes after the start. <a href="../doc/words/memory.html#cells"><code>cells</code></a> does this multiplication:</p>
 <pre class="session">
 <kbd>: prime cells primes + @ ;</kbd>  ok
 <kbd>3 prime . 4 prime .</kbd> 7 11  ok
@@ -116,7 +116,7 @@ itself contains no information about the meaning of its bytes.</p>
 
 <h2>Text</h2>
 <p>A text is a row of characters, one byte for each. In Forth, it is described by two numbers: the address of the first character,
-and the length. <a href="../doc/words.html#s%22"><code>s"</code></a> puts both on the stack, and <a href="../doc/words.html#type"><code>type</code></a> prints them:</p>
+and the length. <a href="../doc/words/text.html#s%22"><code>s"</code></a> puts both on the stack, and <a href="../doc/words/text.html#type"><code>type</code></a> prints them:</p>
 <pre class="session">
 <kbd>create greeting 5 allot</kbd>  ok
 <kbd>s" Hello" greeting swap move</kbd>  ok
@@ -125,11 +125,11 @@ and the length. <a href="../doc/words.html#s%22"><code>s"</code></a> puts both o
 <kbd>greeting 5 type</kbd> Hello ok
 <kbd>char J greeting c! greeting 5 type</kbd> Jello ok
 </pre>
-<p><a href="../doc/words.html#allot"><code>allot</code></a> only reserves room. <a href="../doc/words.html#move"><code>move</code></a> copies bytes from one address to another. <a href="../doc/words.html#c%21"><code>c!</code></a> stores one byte, which replaces the <code>H</code>
+<p><a href="../doc/words/defining.html#allot"><code>allot</code></a> only reserves room. <a href="../doc/words/memory.html#move"><code>move</code></a> copies bytes from one address to another. <a href="../doc/words/memory.html#c%21"><code>c!</code></a> stores one byte, which replaces the <code>H</code>
 in this example.</p>
 
 <h2>The OS is also in memory</h2>
-<p>The definitions of Forth words are stored in the same memory. <a href="../doc/words.html#%27"><code>'</code></a> (tick) returns the address of a word, at which its description begins:</p>
+<p>The definitions of Forth words are stored in the same memory. <a href="../doc/words/looking.html#%27"><code>'</code></a> (tick) returns the address of a word, at which its description begins:</p>
 <pre class="session">
 <kbd>: square dup * ;</kbd>  ok
 <kbd>' square 64 dump</kbd>
@@ -146,7 +146,7 @@ word that was defined before this one. The dictionary is therefore a chain, and 
 
 <h2>Asking for memory</h2>
 <p>The dictionary is meant for words and small amounts of data. Larger areas come from the kernel, which manages memory in pages
-of 4096 bytes. <a href="../doc/words.html#pages"><code>pages</code></a> requests pages, and <a href="../doc/words.html#free-pages"><code>free-pages</code></a> returns them:</p>
+of 4096 bytes. <a href="../doc/words/memory.html#pages"><code>pages</code></a> requests pages, and <a href="../doc/words/memory.html#free-pages"><code>free-pages</code></a> returns them:</p>
 <pre class="session">
 <kbd>pages-free .</kbd> <var>245724</var>  ok
 <kbd>variable room</kbd>  ok
@@ -182,8 +182,8 @@ they can be fast enough, is explained in
 <kbd>s" drawer" reversed</kbd> reward ok
 </pre>
 <p>Each repetition reduces the length by 1. The sum of address and length is then the address of the character to print.
-<a href="../doc/words.html#begin"><code>begin</code></a>, <a href="../doc/words.html#while"><code>while</code></a> and <a href="../doc/words.html#repeat"><code>repeat</code></a> form a loop that continues as long as <code>while</code> finds a number other than 0.</p></details></li>
-<li>Store <code>$1234</code> in a variable with <a href="../doc/words.html#w%21"><code>w!</code></a> and read it byte by byte. Which byte comes first?
+<a href="../doc/words/control.html#begin"><code>begin</code></a>, <a href="../doc/words/control.html#while"><code>while</code></a> and <a href="../doc/words/control.html#repeat"><code>repeat</code></a> form a loop that continues as long as <code>while</code> finds a number other than 0.</p></details></li>
+<li>Store <code>$1234</code> in a variable with <a href="../doc/words/memory.html#w%21"><code>w!</code></a> and read it byte by byte. Which byte comes first?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>variable v 0 v !</kbd>  ok
@@ -196,7 +196,7 @@ is stored in four bytes at offset 32 of the description.
 <kbd>: chain { word } 5 0 do word 24 + @ word 32 + l@ type space word @ to word loop ;</kbd>  ok
 <kbd>' square chain</kbd> square greeting all-primes prime primes  ok
 </pre>
-<p><a href="../doc/words.html#%7B"><code>{</code></a> gives a name to the item on the stack. This is easier to read than moving the item around with <code>swap</code>.</p></details></li>
+<p><a href="../doc/words/defining.html#%7B"><code>{</code></a> gives a name to the item on the stack. This is easier to read than moving the item around with <code>swap</code>.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="processor.html">The processor</a></p>

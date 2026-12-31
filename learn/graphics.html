@@ -126,7 +126,7 @@ machine that draws with a pen.</p>
 
 <h2>Letters</h2>
 <p>Letters are also small pictures. The font of the OS has eight bytes for each character, one for each row, and begins with the
-space, which has the number 32. In each byte, the lowest bit is the leftmost pixel. <a href="../doc/words.html#kernel%27"><code>kernel'</code></a> finds the font, which is part of
+space, which has the number 32. In each byte, the lowest bit is the leftmost pixel. <a href="../doc/words/extending.html#kernel%27"><code>kernel'</code></a> finds the font, which is part of
 the kernel:</p>
 <pre class="code">
 kernel' font_glyphs constant font
@@ -162,10 +162,10 @@ mixture is calculated separately for red, green and blue:</p>
 </pre>
 
 <h2>On the screen</h2>
-<p>The OS has similar words for the real screen. <a href="../doc/words.html#pixel"><code>pixel</code></a> sets a pixel, <a href="../doc/words.html#line"><code>line</code></a> draws a line, <a href="../doc/words.html#box"><code>box</code></a> fills a rectangle, and
-<a href="../doc/words.html#draw-text"><code>draw-text</code></a> writes a text. The colour comes before the position. The desktop redraws the whole screen for each picture, so
+<p>The OS has similar words for the real screen. <a href="../doc/words/drawing.html#pixel"><code>pixel</code></a> sets a pixel, <a href="../doc/words/drawing.html#line"><code>line</code></a> draws a line, <a href="../doc/words/drawing.html#box"><code>box</code></a> fills a rectangle, and
+<a href="../doc/words/drawing.html#draw-text"><code>draw-text</code></a> writes a text. The colour comes before the position. The desktop redraws the whole screen for each picture, so
 anything that is drawn directly on the screen disappears immediately. A window, in contrast, is redrawn each time. This example
-draws in a window, and the <a href="windows.html">next lesson</a> explains how windows work. <a href="../doc/words.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words.html#origin-y"><code>origin-y</code></a> return
+draws in a window, and the <a href="windows.html">next lesson</a> explains how windows work. <a href="../doc/words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words/widgets.html#origin-y"><code>origin-y</code></a> return
 the position of the window:</p>
 <pre class="code">
 : sky ( -- ) \ from blue at the top to orange at the bottom
@@ -200,7 +200,7 @@ href="processors.html">processors</a>, and only writes pixels to the screen that
 simple processors for this kind of work, and can calculate many pixels at the same time.</p>
 
 <h2>Flicker</h2>
-<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words.html#show"><code>show</code></a> copies the picture. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
+<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words/drawing.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words/drawing.html#show"><code>show</code></a> copies the picture. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

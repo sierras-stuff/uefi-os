@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Drawing</h1>
+<p class="lead">A colour is <code>$rrggbb</code>. Positions are pixels from the top left of the screen. The examples draw on the screen of the text prompt (see <a href="desktop.html#console"><code>console</code></a>). In a window of the desktop, add <a href="widgets.html#origin-x"><code>origin-x</code></a> and <a href="widgets.html#origin-y"><code>origin-y</code></a> to the positions.</p>
+<ul class="columns">
+<li><a href="#pixel"><code>pixel</code></a></li>
+<li><a href="#line"><code>line</code></a></li>
+<li><a href="#box"><code>box</code></a></li>
+<li><a href="#frame"><code>frame</code></a></li>
+<li><a href="#draw-text"><code>draw-text</code></a></li>
+<li><a href="#draw-image"><code>draw-image</code></a></li>
+<li><a href="#colour%3Epixel"><code>colour&gt;pixel</code></a></li>
+<li><a href="#canvas"><code>canvas</code></a></li>
+<li><a href="#canvas%3F"><code>canvas?</code></a></li>
+<li><a href="#show"><code>show</code></a></li>
+<li><a href="#mouse"><code>mouse</code></a></li>
+<li><a href="#mouse-wheel"><code>mouse-wheel</code></a></li>
+<li><a href="#move-mouse"><code>move-mouse</code></a></li>
+<li><a href="#take-input"><code>take-input</code></a></li>
+<li><a href="#received-text"><code>received-text</code></a></li>
+<li><a href="#type-serial"><code>type-serial</code></a></li>
+<li><a href="#serial-driver"><code>serial-driver</code></a></li>
+<li><a href="#screen"><code>screen</code></a></li>
+<li><a href="#screen-width"><code>screen-width</code></a></li>
+<li><a href="#screen-height"><code>screen-height</code></a></li>
+<li><a href="#screen-stride"><code>screen-stride</code></a></li>
+<li><a href="#screen-scale"><code>screen-scale</code></a></li>
+<li><a href="#set-scale"><code>set-scale</code></a></li>
+<li><a href="#scale-fits%3F"><code>scale-fits?</code></a></li>
+</ul>
+<h2 id="pixel"><a href="../source/src/kernel/drivers/graphics.fs.html#pixel"><code>pixel</code></a> <span class="effect"><code>colour x y --</code></span></h2>
+<p>Draw one pixel.</p>
+<pre class="session"><kbd>$ff0000 100 200 pixel</kbd>  ok
+<kbd>: slope ( -- ) 100 0 do $00ff00 i 200 + i 2/ 200 + pixel loop ;</kbd>  ok
+<kbd>slope</kbd>  ok
+<kbd>: haze ( -- ) 300 0 do $808080 i 7 * 100 mod 300 + i 13 * 100 mod 200 + pixel loop ;</kbd>  ok
+<kbd>haze</kbd>  ok</pre>
+<h2 id="line"><a href="../source/src/common/ui/interface.fs.html#line"><code>line</code></a> <span class="effect"><code>colour x1 y1 x2 y2 --</code></span></h2>
+<p>Draw a line between two points.</p>
+<pre class="session"><kbd>$ffff00 100 100 300 180 line</kbd>  ok
+<kbd>: fan ( -- ) 10 0 do $ff8000 500 300 400 i 50 * + 200 line loop ;</kbd>  ok
+<kbd>fan</kbd>  ok
+<kbd>: triangle ( -- ) $00ffff 100 300 200 300 line $00ffff 200 300 150 220 line $00ffff 150 220 100 300 line ;</kbd>  ok
+<kbd>triangle</kbd>  ok</pre>
+<h2 id="box"><a href="../source/src/kernel/drivers/graphics.fs.html#box"><code>box</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
+<p>A filled rectangle.</p>
+<pre class="session"><kbd>$3060a0 50 50 200 100 box</kbd>  ok
+<kbd>: stripes ( -- ) 5 0 do $ffffff 300 i 20 * 50 + 100 10 box loop ;</kbd>  ok
+<kbd>stripes</kbd>  ok
+<kbd>0 0 0 screen-width screen-height box page</kbd>  ok</pre>
+<h2 id="frame"><a href="../source/src/common/ui/interface.fs.html#frame"><code>frame</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
+<p>The outline of a rectangle.</p>
+<pre class="session"><kbd>$ffffff 48 48 204 104 frame</kbd>  ok
+<kbd>: nested ( -- ) 5 0 do $ff00ff 400 i 6 * + 60 i 6 * + 100 i 12 * - 80 i 12 * - frame loop ;</kbd>  ok
+<kbd>nested</kbd>  ok</pre>
+<h2 id="draw-text"><a href="../source/src/kernel/drivers/graphics.fs.html#draw-text"><code>draw-text</code></a> <span class="effect"><code>text length colour x y --</code></span></h2>
+<p>Characters are 16 pixels wide and high.</p>
+<pre class="session"><kbd>s" Hello" $ffffff 60 80 draw-text</kbd>  ok
+<kbd>: shadow-text ( text length x y -- ) { t n x y } t n $404040 x 2 + y 2 + draw-text t n $ffff00 x y draw-text ;</kbd>  ok
+<kbd>s" Shadow" 100 300 shadow-text</kbd>  ok</pre>
+<h2 id="draw-image"><a href="../source/src/kernel/drivers/graphics.fs.html#draw-image"><code>draw-image</code></a> <span class="effect"><code>address row x y width height --</code></span></h2>
+<p>Draw pixels from memory in a window. <code>row</code> is the number of pixels from the start of one row to the next. Each pixel has 4 bytes.</p>
+<pre class="code">create picture 16 16 * 4 * allot
+: make-picture ( -- )
+  16 0 do 16 0 do
+    i 16 * j 16 * 8 lshift or colour&gt;pixel  j 16 * i + 4 * picture + l!
+  loop loop ;</pre>
+<pre class="session"><kbd>make-picture</kbd>  ok</pre>
+<pre class="code">200 200 200 100 window: picture-frame
+: picture-window ( -- )
+  s" Picture" picture-frame window
+  picture 16  origin-x 20 + origin-y 20 + 16 16 draw-image ;</pre>
+<pre>' picture-window open-window</pre>
+<h2 id="colour&gt;pixel"><a href="../source/src/kernel/drivers/graphics.fs.html#colour%3Epixel"><code>colour&gt;pixel</code></a> <span class="effect"><code>colour -- pixel</code></span></h2>
+<p>The number that stands for a colour in such an image.</p>
+<pre class="session"><kbd>$ff8000 colour&gt;pixel hex . decimal</kbd> <var>ff8000</var>  ok
+<kbd>create row 8 4 * allot</kbd>  ok
+<kbd>: fill-row ( colour -- ) colour&gt;pixel 8 0 do dup row i 4 * + l! loop drop ;</kbd>  ok
+<kbd>$00ff00 fill-row row l@ row 4 + l@ = .</kbd> -1  ok</pre>
+<h2 id="canvas"><a href="../source/src/kernel/drivers/graphics.fs.html#canvas"><code>canvas</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>Choose whether to draw in memory or directly on the screen.</p>
+<p>An animation without flicker draws each picture in memory first, and <a href="#show"><code>show</code></a> makes it visible.</p>
+<pre class="code">: move-box ( -- )
+  true canvas
+  50 0 do
+    0 0 0 400 100 box  $ff8000 i 4 * 20 40 40 box  show 5 ms
+  loop
+  false canvas ;</pre>
+<pre class="session"><kbd>move-box page</kbd>  ok
+<kbd>true canvas canvas? . false canvas canvas? .</kbd> -1 0  ok</pre>
+<h2 id="canvas?"><a href="../source/src/kernel/drivers/graphics.fs.html#canvas%3F"><code>canvas?</code></a> <span class="effect"><code>-- flag</code></span></h2>
+<p>Whether drawing goes to memory.</p>
+<pre class="session"><kbd>canvas? .</kbd> 0  ok
+<kbd>: .target ( -- ) canvas? if ." memory" else ." the screen" then ;</kbd>  ok
+<kbd>.target</kbd> the screen ok</pre>
+<h2 id="show"><a href="../source/src/kernel/drivers/graphics.fs.html#show"><code>show</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Copy the picture in memory to the screen.</p>
+<pre class="session"><kbd>: draw-both ( -- ) true canvas $ff0000 0 0 50 50 box $0000ff 50 0 50 50 box show false canvas ;</kbd>  ok
+<kbd>draw-both page</kbd>  ok
+<kbd>: flash ( -- ) true canvas 0 0 0 100 100 box show 10 ms $ffffff 0 0 100 100 box show false canvas ;</kbd>  ok
+<kbd>flash page</kbd>  ok</pre>
+<h2 id="mouse"><a href="../source/src/kernel/drivers/mouse.fs.html#mouse"><code>mouse</code></a> <span class="effect"><code>-- x y buttons</code></span></h2>
+<p>Bit 0 is the left button, 1 the right and 2 the middle one.</p>
+<pre class="session"><kbd>mouse . . .</kbd> <var>0</var> <var>400</var> <var>640</var>  ok
+<kbd>: left-button? ( -- flag ) mouse 1 and 0&lt;&gt; nip nip ;</kbd>  ok
+<kbd>left-button? .</kbd> 0  ok
+<kbd>: .mouse ( -- ) mouse drop swap ." x " 0 .r ." , y " 0 .r ;</kbd>  ok
+<kbd>.mouse</kbd> x <var>640</var>, y <var>400</var> ok</pre>
+<h2 id="mouse-wheel"><a href="../source/src/kernel/drivers/mouse.fs.html#mouse-wheel"><code>mouse-wheel</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The movement of the wheel since the last call. Down is positive.</p>
+<pre class="session"><kbd>mouse-wheel drop mouse-wheel .</kbd> 0  ok
+<kbd>variable zoom 10 zoom !</kbd>  ok
+<kbd>: zoom-by-wheel ( -- ) mouse-wheel zoom +! zoom @ 1 max zoom ! ;</kbd>  ok
+<kbd>zoom-by-wheel zoom @ .</kbd> 10  ok</pre>
+<h2 id="move-mouse"><a href="../source/src/kernel/drivers/mouse.fs.html#move-mouse"><code>move-mouse</code></a> <span class="effect"><code>right down buttons turned --</code></span></h2>
+<p>For drivers: report a movement of the mouse in pixels, its buttons and its wheel.</p>
+<pre class="session"><kbd>100 50 0 0 move-mouse</kbd>  ok
+<kbd>: to-corner ( -- ) screen-width negate screen-height negate 0 0 move-mouse ;</kbd>  ok
+<kbd>to-corner mouse . . .</kbd> 0 0 0  ok
+<kbd>30 20 0 0 move-mouse mouse drop . .</kbd> 20 30  ok</pre>
+<h2 id="take-input"><a href="../source/src/kernel/system/input.fs.html#take-input"><code>take-input</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>For the driver: the bytes that keyboards and mice have sent. Each is followed by a byte that shows <a href="../devices.html#usb-input">its source</a>.</p>
+<pre class="session"><kbd>take-input</kbd>
+error: only the driver can take these</pre>
+<p>In the driver, the bytes come in pairs. This is a simplified form of its loop.</p>
+<pre>: use-bytes ( text length -- )
+  bounds ?do i c@  i 1+ c@ if receive-mouse else receive-key then 2 +loop ;
+: run-driver ( -- ) begin wait-interrupt drop  take-input use-bytes again ;</pre>
+<h2 id="received-text"><a href="../source/src/kernel/system/input.fs.html#received-text"><code>received-text</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>For the driver: a copy of the characters that the serial port has received, at most as many as can be typed. Waits if there is no room.</p>
+<pre class="session"><kbd>received-text</kbd>
+error: only the driver can read these</pre>
+<pre>: run-serial ( -- )
+  begin wait-interrupt drop  begin received-text dup while type-text repeat 2drop again ;</pre>
+<h2 id="type-serial"><a href="../source/src/kernel/system/input.fs.html#type-serial"><code>type-serial</code></a> <span class="effect"><code>keys length count --</code></span></h2>
+<p>For the driver: add these typed characters, and remove the <code>count</code> received characters that they come from.</p>
+<p><code>type-text</code> stands for a word that converts the characters. Those that stand for no key are left out, but they are counted.</p>
+<pre>: type-text ( text length -- )
+  { text length } text length convert  length type-serial ;</pre>
+<pre class="session"><kbd>s" x" 1 type-serial</kbd>
+error: only the driver can type these</pre>
+<h2 id="serial-driver"><a href="../source/src/user/drivers/serial.fs.html"><code>serial-driver</code></a> <span class="effect"><code>-- server</code></span></h2>
+<p>The driver for input from the <a href="../devices.html#serial">serial port</a>.</p>
+<pre class="session"><kbd>serial-driver 0&lt;&gt; .</kbd> -1  ok</pre>
+<p>This restarts the driver. It has to be entered with the keyboard if the driver hangs.</p>
+<pre class="session"><kbd>serial-driver stop-server serial-driver watch-server</kbd>  ok</pre>
+<h2 id="screen"><a href="../source/src/common/language/functions.fs.html#screen"><code>screen</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>The framebuffer, with 32 bits per pixel. Its pixels can be <a href="../display.html#large">smaller</a> than those of <code>pixel</code>.</p>
+<pre class="session"><kbd>screen 0&lt;&gt; .</kbd> -1  ok
+<kbd>$ff0000 screen l!</kbd>  ok
+<kbd>: white-line ( row -- ) screen-stride * 4 * screen + screen-stride 4 * 255 fill ;</kbd>  ok
+<kbd>5 white-line page</kbd>  ok</pre>
+<h2 id="screen-width"><a href="../source/src/common/language/functions.fs.html#screen-width"><code>screen-width</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The width of the screen in pixels.</p>
+<pre class="session"><kbd>screen-width .</kbd> <var>1280</var>  ok
+<kbd>: centre ( width -- x ) screen-width swap - 2/ ;</kbd>  ok
+<kbd>$ffffff 200 centre 100 200 50 box</kbd>  ok</pre>
+<h2 id="screen-height"><a href="../source/src/common/language/functions.fs.html#screen-height"><code>screen-height</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The height of the screen in pixels.</p>
+<pre class="session"><kbd>screen-height .</kbd> <var>800</var>  ok
+<kbd>: bottom-line ( -- ) $ffffff 0 screen-height 1- screen-width 1 box ;</kbd>  ok
+<kbd>bottom-line page</kbd>  ok</pre>
+<h2 id="screen-stride"><a href="../source/src/common/language/functions.fs.html#screen-stride"><code>screen-stride</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>Pixels from one row of the framebuffer to the next.</p>
+<pre class="session"><kbd>screen-stride screen-width screen-scale * &gt;= .</kbd> -1  ok
+<kbd>: address-of ( x y -- address ) screen-stride * + 4 * screen + ;</kbd>  ok
+<kbd>10 2 address-of screen - screen-stride 8 * - .</kbd> 40  ok</pre>
+<h2 id="screen-scale"><a href="../source/src/common/language/functions.fs.html#screen-scale"><code>screen-scale</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The number of framebuffer pixels in each direction that form one pixel of <code>screen-width</code> and <code>screen-height</code>. Usually 1.</p>
+<pre class="session"><kbd>screen-scale .</kbd> 1  ok
+<kbd>: real-width ( -- n ) screen-width screen-scale * ;</kbd>  ok
+<kbd>real-width .</kbd> <var>1280</var>  ok</pre>
+<h2 id="set-scale"><a href="../source/src/kernel/ui/scale.fs.html#set-scale"><code>set-scale</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Change <code>screen-scale</code>, and with it <code>screen-width</code> and <code>screen-height</code>. At least 640 by 400 pixels have to remain, except for a scale of 1.</p>
+<pre class="session"><kbd>1 set-scale screen-scale .</kbd> 1  ok</pre>
+<pre>2 set-scale</pre>
+<pre class="session"><kbd>100 set-scale</kbd>
+error: that scale does not fit the screen</pre>
+<h2 id="scale-fits?"><a href="../source/src/kernel/drivers/graphics.fs.html#scale-fits%3F"><code>scale-fits?</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether <code>set-scale</code> accepts n.</p>
+<pre class="session"><kbd>1 scale-fits? . 100 scale-fits? .</kbd> -1 0  ok
+<kbd>: largest-scale ( -- n ) 1 begin dup 1+ scale-fits? while 1+ repeat ;</kbd>  ok
+<kbd>largest-scale .</kbd> <var>2</var>  ok</pre>
+</main>
+</body>
+</html>

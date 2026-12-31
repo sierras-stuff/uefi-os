@@ -62,7 +62,7 @@ There are two ways to access them.</p>
 
 <h2>Ports</h2>
 <p>The older way is through ports. They are numbered from 0 to 65535, are separate from memory, and are accessed with two special
-instructions, <code>in</code> and <code>out</code>. The words <a href="../doc/words.html#port-c%40"><code>port-c@</code></a> and <a href="../doc/words.html#port-c%21"><code>port-c!</code></a> use these instructions for one byte. Port <code>$3fd</code> contains the
+instructions, <code>in</code> and <code>out</code>. The words <a href="../doc/words/computer.html#port-c%40"><code>port-c@</code></a> and <a href="../doc/words/computer.html#port-c%21"><code>port-c!</code></a> use these instructions for one byte. Port <code>$3fd</code> contains the
 state of the first serial port:</p>
 <pre class="session">
 <kbd>$3fd port-c@ hex . decimal</kbd> 60  ok
@@ -86,11 +86,11 @@ contains the seconds:</p>
 <p>These are hours, minutes and seconds. They only look right in hexadecimal, because the clock stores each decimal digit in four
 separate bits, so 59 is <code>$59</code>. Many devices have such peculiarities, which go back to the time when they were designed. This clock
 dates from 1984.</p>
-<p>Two problems can occur here. Another program could select a different register between the two steps. In addition, the clock can advance while its registers are being read, which can give a wrong time, such as 10:00 at 10:59:59. <a href="../doc/source/src/user/drivers/clock.fs.html"><code>The driver</code></a> handles both problems. <a href="../doc/words.html#time%26date"><code>time&amp;date</code></a> gets the time from it.</p>
+<p>Two problems can occur here. Another program could select a different register between the two steps. In addition, the clock can advance while its registers are being read, which can give a wrong time, such as 10:00 at 10:59:59. <a href="../doc/source/src/user/drivers/clock.fs.html"><code>The driver</code></a> handles both problems. <a href="../doc/words/computer.html#time%26date"><code>time&amp;date</code></a> gets the time from it.</p>
 
 <h2>Registers in memory</h2>
 <p>The newer way needs no special instructions. Some addresses belong to a device instead of memory. The best example is the
-screen. Its picture is a table with a number of 32 bits for each pixel, and <a href="../doc/words.html#screen"><code>screen</code></a> returns the address of the first one:</p>
+screen. Its picture is a table with a number of 32 bits for each pixel, and <a href="../doc/words/drawing.html#screen"><code>screen</code></a> returns the address of the first one:</p>
 <pre class="session">
 <kbd>screen h. screen-width . screen-height .</kbd> <var>80000000 1280 800</var>  ok
 </pre>
@@ -104,11 +104,11 @@ of red pixels only requires a loop that stores numbers:</p>
 <kbd>red-line 100 60 place l@ h.</kbd> ff0000  ok
 </pre>
 <p>The line stays until something else is drawn there. Windows, letters and pictures all consist of such numbers.
-<a href="../doc/words.html#screen-stride"><code>screen-stride</code></a> is the distance from one row to the next in pixels, which can be larger than the width.</p>
+<a href="../doc/words/drawing.html#screen-stride"><code>screen-stride</code></a> is the distance from one row to the next in pixels, which can be larger than the width.</p>
 <p>With a second loop for the rows, the same words can fill an area. In this picture, the colour depends on the column:</p>
 <p><img src="../doc/images/pixels.png" width="1280" height="800" alt="The desktop with a bar below the Forth window that changes from red to blue, and the definitions of the words that have drawn it"></p>
 <p>The cache must not be used for device registers, because reading a register again would then return the old value. The page
-tables therefore mark such addresses as uncached. <a href="../doc/words.html#map-device"><code>map-device</code></a> does this for drivers.</p>
+tables therefore mark such addresses as uncached. <a href="../doc/words/computer.html#map-device"><code>map-device</code></a> does this for drivers.</p>
 
 <h2>The timer</h2>
 <p>Each processor has its own timer, which is also accessed through memory, usually at <code>$fee00390</code>. It counts down to 0,
@@ -171,14 +171,14 @@ of <a href="interrupts.html">Interrupts</a>.</p>
 <kbd>: shade 50 0 do 50 0 do i 5 * i 400 + j 60 + place l! loop loop ;</kbd>  ok
 <kbd>shade 449 60 place l@ .</kbd> 245  ok
 </pre>
-<p>The lowest byte is the blue part, so the colour changes from black to blue. <a href="../doc/words.html#j"><code>j</code></a> returns the count of the outer loop.</p></details></li>
+<p>The lowest byte is the blue part, so the colour changes from black to blue. <a href="../doc/words/control.html#j"><code>j</code></a> returns the count of the outer loop.</p></details></li>
 <li>Define <code>bcd</code>, which converts a number from the clock to an ordinary one, so that <code>$59 bcd</code> is 59.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: bcd dup 4 rshift 10 * swap 15 and + ;</kbd>  ok
 <kbd>$59 bcd . $08 bcd .</kbd> 59 8  ok
 </pre></details></li>
-<li>Wait until the seconds of the clock change, and measure how long a second takes with <a href="../doc/words.html#uptime"><code>uptime</code></a>, which counts milliseconds.
+<li>Wait until the seconds of the clock change, and measure how long a second takes with <a href="../doc/words/computer.html#uptime"><code>uptime</code></a>, which counts milliseconds.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: next-second 0 clock@ begin 0 clock@ over &lt;&gt; until drop ;</kbd>  ok

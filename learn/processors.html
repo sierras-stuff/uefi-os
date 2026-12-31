@@ -56,14 +56,14 @@
 memory. This lesson uses several of them, and shows why two are not always faster than one.</p>
 
 <h2>Running words on other processors</h2>
-<p><a href="../doc/words.html#processors"><code>processors</code></a> lists the processors. With <code>make run</code>, QEMU provides four. The examples need at least three:</p>
+<p><a href="../doc/words/computer.html#processors"><code>processors</code></a> lists the processors. With <code>make run</code>, QEMU provides four. The examples need at least three:</p>
 <pre class="session">
 <kbd>processors</kbd>
 <var>...</var>
  ok
 </pre>
-<p>Processor 0 runs Forth. The others sleep until the kernel wakes them with an interrupt. <a href="../doc/words.html#run-on"><code>run-on</code></a> runs a word on one of them.
-It takes the number of items to pass, the xt and the processor, and returns at once. <a href="../doc/words.html#processor-results"><code>processor-results</code></a> waits until the word
+<p>Processor 0 runs Forth. The others sleep until the kernel wakes them with an interrupt. <a href="../doc/words/computer.html#run-on"><code>run-on</code></a> runs a word on one of them.
+It takes the number of items to pass, the xt and the processor, and returns at once. <a href="../doc/words/computer.html#processor-results"><code>processor-results</code></a> waits until the word
 has ended and gets the results:</p>
 <pre class="code">
 : sum ( n -- sum ) 0 swap 0 ?do i + loop ;
@@ -245,7 +245,7 @@ first.</p></details></li>
 <pre class="session">
 <kbd>' sum timed</kbd> <var>81</var> ms, sum 449999985000000  ok
 <kbd>' fast-sum timed</kbd> <var>43</var> ms, sum 449999985000000  ok
-</pre><p>The OS has a word that does this with all processors, <a href="../doc/words.html#shared-sum"><code>shared-sum</code></a>. It takes the end and the start of the loop, and a word that returns a
+</pre><p>The OS has a word that does this with all processors, <a href="../doc/words/computer.html#shared-sum"><code>shared-sum</code></a>. It takes the end and the start of the loop, and a word that returns a
 number for each step:</p>
 <pre class="session">
 <kbd>: itself ( n -- n ) ;</kbd>  ok

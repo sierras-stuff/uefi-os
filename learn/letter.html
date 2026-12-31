@@ -68,7 +68,7 @@ released. This works in QEMU, but many laptops ignore the command.</p>
 <pre class="session">
 <kbd>press-k key emit</kbd> k ok
 </pre>
-<p><a href="../doc/words.html#key"><code>key</code></a> waits for a character, and has received one. The controller has interrupted the processor, the driver has fetched the
+<p><a href="../doc/words/text.html#key"><code>key</code></a> waits for a character, and has received one. The controller has interrupted the processor, the driver has fetched the
 code, and has converted it to a letter with the help of a table.</p>
 
 <h2>From the key to the program</h2>
@@ -80,11 +80,11 @@ code, and has converted it to a letter with the help of a table.</p>
 <tr><td>3</td><td>The driver runs in a process that is waiting for the interrupt. It continues, and fetches the code with a system
 call</td><td><a href="servers.html">Servers</a></td></tr>
 <tr><td>4</td><td><a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> looks up the letter, and keeps track of the Shift key</td><td><a href="driver.html">A driver</a></td></tr>
-<tr><td>5</td><td><a href="../doc/words.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a second queue</td><td><a
+<tr><td>5</td><td><a href="../doc/words/text.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a second queue</td><td><a
 href="user-mode.html">User mode</a></td></tr>
 <tr><td>6</td><td>The task of the desktop finds the letter there, and begins a new picture</td><td><a href="tasks.html">Taking turns</a></td></tr>
 </table>
-<p>The time that these steps take can be measured. <a href="../doc/words.html#run-ui"><code>run-ui</code></a> runs a program that uses the whole screen, and <a href="../doc/words.html#ui-key"><code>ui-key</code></a> returns
+<p>The time that these steps take can be measured. <a href="../doc/words/desktop.html#run-ui"><code>run-ui</code></a> runs a program that uses the whole screen, and <a href="../doc/words/widgets.html#ui-key"><code>ui-key</code></a> returns
 the letter that has been typed since the last picture. A second task presses the key a moment later and records the time:</p>
 <pre class="code">
 variable pressed-at   variable seen-at   variable shown-at
@@ -136,7 +136,7 @@ enough, and measuring shows whether this is the case.</p>
 <h2>Onto the screen</h2>
 <table>
 <tr><th></th><th>What happens</th><th>Lesson</th></tr>
-<tr><td>10</td><td>The editor goes through the visible lines, and <a href="../doc/words.html#draw-text"><code>draw-text</code></a> adds each to a list of the process</td><td><a href="graphics.html">Graphics</a></td></tr>
+<tr><td>10</td><td>The editor goes through the visible lines, and <a href="../doc/words/drawing.html#draw-text"><code>draw-text</code></a> adds each to a list of the process</td><td><a href="graphics.html">Graphics</a></td></tr>
 <tr><td>11</td><td>The kernel copies the list, and <a href="../doc/source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks it, because the kernel does not trust processes</td><td><a href="user-mode.html">User mode</a></td></tr>
 <tr><td>12</td><td>All processors draw strips of the picture in memory, from the back to the front</td><td><a href="windows.html">Windows</a></td></tr>
 <tr><td>13</td><td>Each processor compares its strip with the contents of the screen, and writes the pixels that have
@@ -170,7 +170,7 @@ built in the same way, from small parts that each do one task and pass on the re
 <li>Read a part of the OS from beginning to end. The <a href="../doc/source.html">list of source files</a> describes each of them. <a href="../doc/source/src/user/clock.fs.html"><code>clock.fs</code></a> is a short program with a window.</li>
 <li>Change something. The files in <code>src/</code> are loaded at each start, so after a change to a <code>.fs</code> file,
 <code>make run</code> shows the result. If there is a mistake, the error message contains the file and the line.</li>
-<li>Write a program for the desktop, and register it with <a href="../doc/words.html#process-app"><code>process-app</code></a>, so that it appears in the menu.</li>
+<li>Write a program for the desktop, and register it with <a href="../doc/words/desktop.html#process-app"><code>process-app</code></a>, so that it appears in the menu.</li>
 <li>Choose something from the <a href="../doc/roadmap.html">roadmap</a>, which lists what the OS cannot do yet.</li>
 </ol>
 

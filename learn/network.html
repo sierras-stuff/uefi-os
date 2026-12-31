@@ -56,7 +56,7 @@
 some packets, and shows how to build a reliable connection on top of an unreliable network.</p>
 
 <h2>Addresses</h2>
-<p>With <code>make run</code>, QEMU gives the OS a virtual network card and simulates a small network around it. <a href="../doc/words.html#network"><code>network</code></a> shows
+<p>With <code>make run</code>, QEMU gives the OS a virtual network card and simulates a small network around it. <a href="../doc/words/network.html#network"><code>network</code></a> shows
 the information that the OS has about it:</p>
 <pre class="session">
 <kbd>network</kbd>
@@ -82,7 +82,7 @@ $ffffff00 constant mask
 <kbd>s" 10.0.2.2" find-address nearby? .</kbd> -1  ok
 <kbd>s" 192.0.2.1" find-address nearby? .</kbd> 0  ok
 </pre>
-<p>10.0.2.2 is QEMU itself. <a href="../doc/words.html#ping"><code>ping</code></a> sends a packet that requests an answer, and measures how long the answer takes:</p>
+<p>10.0.2.2 is QEMU itself. <a href="../doc/words/network.html#ping"><code>ping</code></a> sends a packet that requests an answer, and measures how long the answer takes:</p>
 <pre class="session">
 <kbd>ping 10.0.2.2</kbd>
 <var>...</var>
@@ -131,7 +131,7 @@ finished header, all bits are 1:</p>
 sender is not informed.</p>
 
 <h2>Sending a message</h2>
-<p>The simplest way to communicate with another program is UDP, which sends each message as one packet. <a href="../doc/words.html#open-udp"><code>open-udp</code></a> reserves a
+<p>The simplest way to communicate with another program is UDP, which sends each message as one packet. <a href="../doc/words/network.html#open-udp"><code>open-udp</code></a> reserves a
 port for the answers. TFTP is a simple protocol based on UDP. Computers without a disk use it to load files when they start. A
 request consists of the number 1 in two bytes, the name of the file, and the word <code>octet</code>. Both texts end with a 0:</p>
 <pre class="code">
@@ -216,7 +216,7 @@ in a row. Their number depends on how much the other side can accept, and on how
 mean that the network is overloaded.</p>
 
 <h2>Connections</h2>
-<p>The words for TCP handle all of this automatically. <a href="../doc/words.html#open-tcp"><code>open-tcp</code></a> connects to a program at an address and a port. If no program
+<p>The words for TCP handle all of this automatically. <a href="../doc/words/network.html#open-tcp"><code>open-tcp</code></a> connects to a program at an address and a port. If no program
 listens there, the other computer refuses the connection:</p>
 <pre class="session">
 <kbd>s" 10.0.2.2" find-address 9 open-tcp</kbd>
@@ -236,7 +236,7 @@ create new-line 13 c, 10 c,
   ['] show-all catch  c close-tcp  throw ;
 page
 </pre>
-<p><a href="../doc/words.html#find-address"><code>find-address</code></a> is needed because the network only uses addresses, and not names. It sends a UDP message to a name server,
+<p><a href="../doc/words/network.html#find-address"><code>find-address</code></a> is needed because the network only uses addresses, and not names. It sends a UDP message to a name server,
 which returns the address. <code>dig example.com</code> shows such an answer.</p>
 <p>All received data comes from other computers, and could be malicious. For example, a packet can contain a wrong length. The
 code that reads packets is therefore a <a href="servers.html">server</a> in user mode, and compares every length with the size of

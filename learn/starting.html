@@ -58,7 +58,7 @@ the steps from this moment to the prompt.</p>
 <h2>The first instruction</h2>
 <p>When a processor is switched on, it sets <code>rip</code> to a fixed address, 16 bytes below 4 GiB. At this address, the manufacturer of
 the computer has connected a chip that keeps its contents without power. It contains the firmware, a program that is built into
-the computer. The kernel does not make this address available by default, so <a href="../doc/words.html#map-device"><code>map-device</code></a> has to do this first:</p>
+the computer. The kernel does not make this address available by default, so <a href="../doc/words/computer.html#map-device"><code>map-device</code></a> has to do this first:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 $fffff000 4096 map-device drop
@@ -74,7 +74,7 @@ reached easily. The firmware switches it to 64 bits, sets up the memory chips, a
 
 <h2>Finding the OS</h2>
 <p>The firmware of current computers follows a standard called UEFI. It defines the location of an operating system: the file
-<code>EFI/BOOT/BOOTX64.EFI</code> in a FAT file system, on a partition of a certain type. <a href="../doc/words.html#drive-read"><code>drive-read</code></a> can be used to follow the same
+<code>EFI/BOOT/BOOTX64.EFI</code> in a FAT file system, on a partition of a certain type. <a href="../doc/words/computer.html#drive-read"><code>drive-read</code></a> can be used to follow the same
 steps. It takes an address, a number of bytes, the sector to start from, and the number of the
 disk. Disk 0 is the one that the OS started from:</p>
 <pre class="code">
@@ -135,7 +135,7 @@ s" APIC" drop 0 acpi-table constant apic-table
 <kbd>apic-table table-sum h.</kbd> <var>1500</var>  ok
 <kbd>apic-table table-sum 255 and .</kbd> 0  ok
 </pre>
-<p>This one lists the processors and the interrupt controllers. <a href="../doc/words.html#acpi-table"><code>acpi-table</code></a> finds a table by its name.</p>
+<p>This one lists the processors and the interrupt controllers. <a href="../doc/words/computer.html#acpi-table"><code>acpi-table</code></a> finds a table by its name.</p>
 
 <h2>Starting the parts of the kernel</h2>
 <p><a href="../doc/source/src/kernel/boot/kernel.c.html#kernel_main"><code>kernel_main</code></a> starts one part of the kernel after the other. The order is important, because each part can only use those that have already been started. This function prints the messages at the top of the Forth window:</p>
@@ -165,7 +165,7 @@ processors: 4
 <pre class="session">
 <kbd>s" BOOT:forth/load.fs" read-file 2dup 48 min type free-file</kbd> <var>\ What the system loads when it starts, from the</var> ok
 </pre>
-<p>The interpreter processes these files in the same way as typed lines. Even <a href="../doc/words.html#if"><code>if</code></a> and <a href="../doc/words.html#constant"><code>constant</code></a> are defined there, in
+<p>The interpreter processes these files in the same way as typed lines. Even <a href="../doc/words/control.html#if"><code>if</code></a> and <a href="../doc/words/defining.html#constant"><code>constant</code></a> are defined there, in
 <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a>. When all files have been loaded, the desktop starts.</p>
 
 <h2>Exercises</h2>
@@ -176,7 +176,7 @@ processors: 4
 <kbd>sector 446 + 12 + l@ 2/ 1024 / .</kbd> 48  ok
 </pre>
 <p>A sector has 512 bytes, so half the number of sectors is the size in KiB.</p></details></li>
-<li><a href="../doc/words.html#uptime"><code>uptime</code></a> returns the time since the start in milliseconds. Print it in minutes. When did the counting begin?
+<li><a href="../doc/words/computer.html#uptime"><code>uptime</code></a> returns the time since the start in milliseconds. Print it in minutes. When did the counting begin?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>uptime 60000 / .</kbd> <var>0</var>  ok

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Desktop</h1>
+<p class="lead">The desktop shows windows, each of which is drawn by a word. The examples are for the Forth window. <a href="../desktop.html">Desktop and widgets</a> explains how the desktop works.</p>
+<ul class="columns">
+<li><a href="#gui"><code>gui</code></a></li>
+<li><a href="#console"><code>console</code></a></li>
+<li><a href="#open-window"><code>open-window</code></a></li>
+<li><a href="#open-app"><code>open-app</code></a></li>
+<li><a href="#window-app"><code>window-app</code></a></li>
+<li><a href="#process-app"><code>process-app</code></a></li>
+<li><a href="#command-app"><code>command-app</code></a></li>
+<li><a href="#drop-app"><code>drop-app</code></a></li>
+<li><a href="#opens-with"><code>opens-with</code></a></li>
+<li><a href="#completes"><code>completes</code></a></li>
+<li><a href="#offer"><code>offer</code></a></li>
+<li><a href="#offer-part"><code>offer-part</code></a></li>
+<li><a href="#offered"><code>offered</code></a></li>
+<li><a href="#argument"><code>argument</code></a></li>
+<li><a href="#argument-number"><code>argument-number</code></a></li>
+<li><a href="#earlier-argument"><code>earlier-argument</code></a></li>
+<li><a href="#offer-files"><code>offer-files</code></a></li>
+<li><a href="#offer-disks"><code>offer-disks</code></a></li>
+<li><a href="#offer-earlier"><code>offer-earlier</code></a></li>
+<li><a href="#offer-words"><code>offer-words</code></a></li>
+<li><a href="#offer-wordlists"><code>offer-wordlists</code></a></li>
+<li><a href="#open-with"><code>open-with</code></a></li>
+<li><a href="#start-application"><code>start-application</code></a></li>
+<li><a href="#enter-line"><code>enter-line</code></a></li>
+<li><a href="#run-text"><code>run-text</code></a></li>
+<li><a href="#allow-commands"><code>allow-commands</code></a></li>
+<li><a href="#keep-note"><code>keep-note</code></a></li>
+<li><a href="#note"><code>note</code></a></li>
+<li><a href="#publish"><code>publish</code></a></li>
+<li><a href="#run-ui"><code>run-ui</code></a></li>
+<li><a href="#close-ui"><code>close-ui</code></a></li>
+<li><a href="#ui-demo"><code>ui-demo</code></a></li>
+<li><a href="#show-clock"><code>show-clock</code></a></li>
+<li><a href="#show-settings"><code>show-settings</code></a></li>
+<li><a href="#mandelbrot"><code>mandelbrot</code></a></li>
+<li><a href="#choose-scale"><code>choose-scale</code></a></li>
+<li><a href="#choose-resolution"><code>choose-resolution</code></a></li>
+<li><a href="#save-settings"><code>save-settings</code></a></li>
+<li><a href="#in-desktop"><code>in-desktop</code></a></li>
+<li><a href="#ui-task"><code>ui-task</code></a></li>
+<li><a href="#takes-ctrl-c"><code>takes-ctrl-c</code></a></li>
+</ul>
+<h2 id="gui"><a href="../source/src/kernel/gui/desktop.fs.html#gui"><code>gui</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Switch to the desktop.</p>
+<pre>gui</pre>
+<pre class="session"><kbd>gui</kbd> The GUI is already running.
+ ok</pre>
+<p><code>load</code> a file with this line at its end, and the program starts in the desktop.</p>
+<pre>' my-window open-window  gui</pre>
+<h2 id="console"><a href="../source/src/kernel/gui/desktop.fs.html#console"><code>console</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Switch to a text prompt on the whole screen.</p>
+<pre>console                          the prompt fills the screen
+gui                              returns to the desktop</pre>
+<pre class="session"><kbd>in-desktop @ 0&lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="open-window"><a href="../source/src/kernel/gui/apps.fs.html#open-window"><code>open-window</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Open a window that a word draws.</p>
+<pre class="code">variable clicks
+300 200 240 120 window: click-frame
+: click-window ( -- )
+  s" Clicks" click-frame window
+  clicks @ n&gt;text 20 20 label
+  s" Add" 100 14 100 32 button if 1 clicks +! then ;</pre>
+<pre class="session"><kbd>' click-window open-window</kbd>  ok
+<kbd>: reopen ( -- ) ['] click-window open-window ; reopen</kbd>  ok</pre>
+<h2 id="open-app"><a href="../source/src/kernel/gui/apps.fs.html#open-app"><code>open-app</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Open a window that a word draws in its own process. The process ends when the window closes.</p>
+<pre class="code">600 200 240 80 window: time-frame
+: time-window ( -- )
+  s" Uptime" time-frame window
+  uptime 1000 / n&gt;text 20 20 label ;</pre>
+<pre class="session"><kbd>' time-window open-app</kbd>  ok</pre>
+<p>An error in the process only ends this window.</p>
+<pre class="code">: faulty-window ( -- ) time-window 1 0 / drop ;</pre>
+<pre>' faulty-window open-app</pre>
+<h2 id="window-app"><a href="../source/src/kernel/gui/menu.fs.html#window-app"><code>window-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
+<p>Add a word that draws a window to the menu. The title is the rest of the line.</p>
+<pre class="session"><kbd>' click-window window-app Clicks</kbd>  ok
+<kbd>s" Clicks" start-application</kbd>  ok
+<kbd>drop-app Clicks</kbd>  ok</pre>
+<h2 id="process-app"><a href="../source/src/kernel/gui/menu.fs.html#process-app"><code>process-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
+<p>Like <code>window-app</code>, but the window has its own process, which other processors can run.</p>
+<pre class="session"><kbd>' time-window process-app Uptime</kbd>  ok
+<kbd>s" Uptime" start-application</kbd>  ok</pre>
+<h2 id="command-app"><a href="../source/src/kernel/gui/menu.fs.html#command-app"><code>command-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
+<p>Add a word that runs as a command to the menu.</p>
+<pre class="session"><kbd>: beep ( -- ) ." Beep!" cr ;</kbd>  ok
+<kbd>' beep command-app Beep</kbd>  ok
+<kbd>drop-app Beep</kbd>  ok</pre>
+<pre>' ui-demo command-app Demo</pre>
+<h2 id="drop-app"><a href="../source/src/kernel/gui/menu.fs.html#drop-app"><code>drop-app</code></a> <span class="effect"><code>"title" --</code></span></h2>
+<p>Remove an application from the menu.</p>
+<pre class="session"><kbd>drop-app Uptime</kbd>  ok
+<kbd>drop-app Uptime</kbd>
+error: there is no application of that name</pre>
+<h2 id="opens-with"><a href="../source/src/kernel/gui/menu.fs.html#opens-with"><code>opens-with</code></a> <span class="effect"><code>xt title length --</code></span></h2>
+<p>Set the word that opens files for an application in the menu: <code>text length --</code>.</p>
+<pre class="code">create shown-name 256 allot
+300 350 400 80 window: name-frame
+: name-window ( -- ) s" Name" name-frame window  shown-name count 20 20 label ;
+: show-file ( name length -- ) shown-name place-text ['] name-window open-window ;</pre>
+<pre class="session"><kbd>' name-window window-app Name</kbd>  ok
+<kbd>' show-file s" Name" opens-with</kbd>  ok
+<kbd>s" letter" s" Name" open-with</kbd>  ok
+<kbd>shown-name count type</kbd> letter ok
+<kbd>drop-app Name</kbd>  ok</pre>
+<h2 id="completes"><a href="../source/src/kernel/gui/completion.fs.html#completes"><code>completes</code></a> <span class="effect"><code>xt count "name" --</code></span></h2>
+<p>Set the <a href="../using.html#completion">completer</a> of a command for this number of arguments. 0 removes it.</p>
+<pre class="session"><kbd>: paint ( "colour" -- ) parse-name type ;</kbd>  ok
+<kbd>: offer-colours ( -- ) s" red" offer s" green" offer s" light green" offer ;</kbd>  ok
+<kbd>' offer-colours 1 completes paint</kbd>  ok</pre>
+<p>Now Tab after <code>paint r</code> completes <code>red</code>. This removes the completer again.</p>
+<pre class="session"><kbd>' offer-colours 0 completes paint</kbd>  ok</pre>
+<h2 id="offer"><a href="../source/src/kernel/gui/completion.fs.html#offer"><code>offer</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>In a completer: a possible argument. It is ignored if it does not begin with what has been typed.</p>
+<pre class="session"><kbd>: offer-numbers ( -- ) 10 0 do i n&gt;text offer loop ;</kbd>  ok
+<kbd>: level ( "n" -- ) parse-name type ;</kbd>  ok
+<kbd>' offer-numbers 1 completes level</kbd>  ok</pre>
+<pre>level 7                          after "level " and Tab, the list shows 0 to 9</pre>
+<h2 id="offer-part"><a href="../source/src/kernel/gui/completion.fs.html#offer-part"><code>offer-part</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>The same for the first part of an argument, such as a folder. No space is added after it.</p>
+<pre class="session"><kbd>: offer-units ( -- ) s" width=" offer-part s" height=" offer-part ;</kbd>  ok
+<kbd>: resize ( "settings" -- ) 10 parse type ;</kbd>  ok
+<kbd>' offer-units 2 completes resize</kbd>  ok</pre>
+<pre>resize width=                    after "resize w" and Tab, without a space at the end</pre>
+<h2 id="offered"><a href="../source/src/kernel/gui/completion.fs.html#offered"><code>offered</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a completer: how many texts fit so far.</p>
+<p>If nothing else fits, words are offered here.</p>
+<pre class="session"><kbd>: offer-more ( -- ) s" red" offer offered 0= if offer-words then ;</kbd>  ok
+<kbd>: use ( "name" -- ) parse-name type ;</kbd>  ok
+<kbd>' offer-more 1 completes use</kbd>  ok</pre>
+<h2 id="argument"><a href="../source/src/kernel/gui/completion.fs.html#argument"><code>argument</code></a> <span class="effect"><code>-- text length</code></span></h2>
+<p>In a completer: what has been typed of the argument, without quotes.</p>
+<pre class="session"><kbd>: offer-longer ( -- ) argument nip 3 &lt; if s" red" offer else s" red-and-green" offer then ;</kbd>  ok
+<kbd>' offer-longer 1 completes use</kbd>  ok</pre>
+<h2 id="argument-number"><a href="../source/src/kernel/gui/completion.fs.html#argument-number"><code>argument-number</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In a completer: which argument it is, counted from 0.</p>
+<pre class="session"><kbd>: offer-both ( -- ) argument-number 0= if s" big" offer s" small" offer else s" circle" offer s" square" offer then ;</kbd>  ok
+<kbd>: draw ( "size" "shape" -- ) parse-name type space parse-name type ;</kbd>  ok
+<kbd>' offer-both 2 completes draw</kbd>  ok
+<kbd>draw big circle</kbd> big circle ok</pre>
+<h2 id="earlier-argument"><a href="../source/src/kernel/gui/completion.fs.html#earlier-argument"><code>earlier-argument</code></a> <span class="effect"><code>n -- text length</code></span></h2>
+<p>In a completer: an argument before this one.</p>
+<pre class="code">: offer-animals ( -- )
+  argument-number 0= if s" cat" offer s" dog" offer exit then
+  0 earlier-argument s" cat" text= if s" meow" offer else s" bark" offer then ;</pre>
+<pre class="session"><kbd>' offer-animals 2 completes draw</kbd>  ok
+<kbd>0 earlier-argument nip .</kbd> 0  ok</pre>
+<h2 id="offer-files"><a href="../source/src/kernel/gui/completers.fs.html#offer-files"><code>offer-files</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer files and folders, and the disks.</p>
+<pre class="session"><kbd>: print-file ( "name" -- ) file-name read-file 2dup type free-file ;</kbd>  ok
+<kbd>' offer-files 1 completes print-file</kbd>  ok</pre>
+<pre>: offer-file-second ( -- ) argument-number if offer-files else offer-colours then ;</pre>
+<h2 id="offer-disks"><a href="../source/src/kernel/gui/completers.fs.html#offer-disks"><code>offer-disks</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer the disks.</p>
+<pre class="session"><kbd>: show-disk ( "name" -- ) file-name type ;</kbd>  ok
+<kbd>' offer-disks 1 completes show-disk</kbd>  ok</pre>
+<h2 id="offer-earlier"><a href="../source/src/kernel/gui/completers.fs.html#offer-earlier"><code>offer-earlier</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer what earlier lines had as this argument of commands with the same completer.</p>
+<pre class="session"><kbd>: greet ( "name" -- ) ." Hello " parse-name type ;</kbd>  ok
+<kbd>' offer-earlier 1 completes greet</kbd>  ok
+<kbd>greet Ada</kbd> Hello Ada ok</pre>
+<pre>greet Ada                        after "greet " and Tab</pre>
+<h2 id="offer-words"><a href="../source/src/kernel/gui/completion.fs.html#offer-words"><code>offer-words</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer the available words, if at least one character has been typed.</p>
+<pre class="session"><kbd>: explain ( "name" -- ) parse-name type ;</kbd>  ok
+<kbd>' offer-words 1 completes explain</kbd>  ok
+<kbd>: offer-or-word ( -- ) s" everything" offer offer-words ;</kbd>  ok
+<kbd>' offer-or-word 1 completes explain</kbd>  ok</pre>
+<h2 id="offer-wordlists"><a href="../source/src/kernel/gui/completion.fs.html#offer-wordlists"><code>offer-wordlists</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer the available wordlists.</p>
+<pre class="session"><kbd>: enter-list ( "name" -- ) parse-name evaluate ;</kbd>  ok
+<kbd>' offer-wordlists 1 completes enter-list</kbd>  ok</pre>
+<h2 id="open-with"><a href="../source/src/kernel/gui/services.fs.html#open-with"><code>open-with</code></a> <span class="effect"><code>text length title length --</code></span></h2>
+<p>Have this application open a file or an address.</p>
+<pre>s" letter" s" Editor" open-with
+s" example.com" s" Web" open-with</pre>
+<pre class="session"><kbd>s" letter" s" No such application" open-with</kbd>
+error: there is no application of that name</pre>
+<h2 id="start-application"><a href="../source/src/kernel/gui/services.fs.html#start-application"><code>start-application</code></a> <span class="effect"><code>title length --</code></span></h2>
+<p>Start an application, as from the menu.</p>
+<pre class="session"><kbd>s" Clock" start-application</kbd>  ok</pre>
+<pre>s" Files" start-application</pre>
+<pre class="session"><kbd>s" Nothing" start-application</kbd>
+error: there is no application of that name</pre>
+<h2 id="enter-line"><a href="../source/src/kernel/gui/forth-window.fs.html#enter-line"><code>enter-line</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Run a command, as if it had been typed in the Forth window. In a process, this needs <a href="../desktop.html#services">permission</a>.</p>
+<pre class="session"><kbd>s" 6 7 * ." enter-line</kbd>  ok</pre>
+<p>A button of a window can use it to run a command.</p>
+<pre class="code">: run-window ( -- )
+  s" Run" click-frame window
+  s" List the files" 10 14 220 32 button if s" files" enter-line then ;</pre>
+<h2 id="run-text"><a href="../source/src/kernel/gui/services.fs.html#run-text"><code>run-text</code></a> <span class="effect"><code>text length title length xt --</code></span></h2>
+<p>Run a text of several lines, and then a word that gets the place of the error, or -1: <code>offset --</code>. In a process, this needs permission.</p>
+<pre class="session"><kbd>: when-done ( offset -- ) dup 0&lt; if drop ." all lines were right" else ." error at " . then cr ;</kbd>  ok
+<kbd>s" 1 2 + . 3 4 * ." s" Numbers" ' when-done run-text</kbd>  ok
+<kbd>s" 1 2 + no-word" s" Numbers" ' when-done run-text</kbd>  ok</pre>
+<h2 id="allow-commands"><a href="../source/src/kernel/gui/apps.fs.html#allow-commands"><code>allow-commands</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Permit the window that this word draws to run commands from its process.</p>
+<pre class="session"><kbd>' run-window allow-commands</kbd>  ok
+<kbd>' run-window open-app</kbd>  ok</pre>
+<h2 id="keep-note"><a href="../source/src/kernel/gui/services.fs.html#keep-note"><code>keep-note</code></a> <span class="effect"><code>text length name length --</code></span></h2>
+<p>Keep a text of up to 1000 characters under a name until the computer is turned off.</p>
+<pre class="session"><kbd>s" level 5" s" game" keep-note</kbd>  ok</pre>
+<p>A window that is closed and opened again can use this to continue where it was.</p>
+<pre class="session"><kbd>: keep-clicks ( -- ) clicks @ n&gt;text s" clicks" keep-note ;</kbd>  ok
+<kbd>keep-clicks</kbd>  ok</pre>
+<h2 id="note"><a href="../source/src/kernel/gui/services.fs.html#note"><code>note</code></a> <span class="effect"><code>name length -- text length</code></span></h2>
+<p>The text that was kept under this name, or an empty one.</p>
+<pre class="session"><kbd>s" game" note type</kbd> level 5 ok
+<kbd>s" never kept" note nip .</kbd> 0  ok
+<kbd>: old-clicks ( -- n ) s" clicks" note text&gt;n 0= if 0 then ;</kbd>  ok
+<kbd>old-clicks .</kbd> 0  ok</pre>
+<h2 id="publish"><a href="../source/src/kernel/ui/process.fs.html#publish"><code>publish</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Give the current value of this <code>value</code> to each window in a process before it draws.</p>
+<pre class="session"><kbd>3 value lives</kbd>  ok
+<kbd>publish lives</kbd>  ok</pre>
+<pre class="code">: lives-window ( -- ) s" Lives" time-frame window  lives n&gt;text 20 20 label ;</pre>
+<pre class="session"><kbd>' lives-window open-app</kbd>  ok
+<kbd>2 to lives</kbd>  ok</pre>
+<h2 id="run-ui"><a href="../source/src/common/ui/interface.fs.html#run-ui"><code>run-ui</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Run an interface on the whole screen.</p>
+<pre class="code">: big-ui ( -- )
+  s" Press q" 100 100 label
+  ui-key [char] q = if close-ui then ;</pre>
+<pre>' big-ui run-ui</pre>
+<h2 id="close-ui"><a href="../source/src/common/ui/interface.fs.html#close-ui"><code>close-ui</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Close the current interface.</p>
+<pre class="code">: until-click ( -- ) mouse nip nip if close-ui then ;</pre>
+<pre>' until-click run-ui</pre>
+<h2 id="ui-demo"><a href="../source/src/common/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show an example of an interface.</p>
+<pre>ui-demo
+' ui-demo command-app Demo         adds it to the menu</pre>
+<h2 id="show-clock"><a href="../source/src/user/clock.fs.html#show-clock"><code>show-clock</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show a clock with hands. It is also in the menu Applications.</p>
+<pre>show-clock
+: with-clock ( -- ) show-clock gui ;</pre>
+<h2 id="show-settings"><a href="../source/src/user/settings.fs.html#show-settings"><code>show-settings</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the <a href="../using.html#settings">settings</a>. They are also in the menu Applications.</p>
+<pre>show-settings
+: settings-at ( n -- ) choose-scale show-settings ;</pre>
+<h2 id="mandelbrot"><a href="../source/src/user/mandelbrot.fs.html#mandelbrot"><code>mandelbrot</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the <a href="../using.html#mandelbrot">Mandelbrot set</a> in a window. It is also in the menu Applications.</p>
+<pre>mandelbrot
+' mandelbrot command-app Fractal   a second entry in the menu</pre>
+<h2 id="choose-scale"><a href="../source/src/kernel/ui/settings.fs.html#choose-scale"><code>choose-scale</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>Enlarge everything n times. 0 restores the scale that the loader would choose.</p>
+<pre>2 choose-scale
+0 choose-scale
+2 choose-scale save-settings     also after the next start</pre>
+<h2 id="choose-resolution"><a href="../source/src/kernel/ui/settings.fs.html#choose-resolution"><code>choose-resolution</code></a> <span class="effect"><code>width height --</code></span></h2>
+<p>Use this resolution after the next start, if the settings are saved. <code>0 0</code> leaves the choice to the loader.</p>
+<pre>1920 1080 choose-resolution save-settings</pre>
+<pre class="session"><kbd>123 45 choose-resolution</kbd>
+error: the screen has no such resolution
+<kbd>0 0 choose-resolution</kbd>  ok</pre>
+<h2 id="save-settings"><a href="../source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Write the scale and the resolution to <code>settings.txt</code>.</p>
+<pre>0 0 choose-resolution save-settings
+1 choose-scale save-settings</pre>
+<h2 id="in-desktop"><a href="../source/src/common/language/functions.fs.html#in-desktop"><code>in-desktop</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: whether the desktop is in use.</p>
+<pre class="session"><kbd>in-desktop @ 0&lt;&gt; .</kbd> -1  ok
+<kbd>: where ( -- ) in-desktop @ if ." in the desktop" else ." at the text prompt" then ;</kbd>  ok
+<kbd>where</kbd> in the desktop ok</pre>
+<h2 id="ui-task"><a href="../source/src/common/language/functions.fs.html#ui-task"><code>ui-task</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: the task that is running an interface and receives the keys first, or 0.</p>
+<pre class="session"><kbd>ui-task @ 0&lt;&gt; .</kbd> -1  ok
+<kbd>ui-task @ this-task = .</kbd> 0  ok</pre>
+<h2 id="takes-ctrl-c"><a href="../source/src/common/language/functions.fs.html#takes-ctrl-c"><code>takes-ctrl-c</code></a> <span class="effect"><code>-- address</code></span></h2>
+<p>A variable: whether Ctrl-C is treated like other keys. The desktop sets it in each frame.</p>
+<p>A program on the whole screen can use Ctrl-C to copy in this way.</p>
+<pre class="code">: text-ui ( -- ) true takes-ctrl-c !  ui-key 3 = if close-ui then ;</pre>
+<pre>' text-ui run-ui  false takes-ctrl-c !</pre>
+</main>
+</body>
+</html>

@@ -61,21 +61,21 @@ shows how several programs share one processor, and which kind of mistake can re
 variable beats
 : beating begin 1 beats +! again ;
 </pre>
-<p>If it were entered at the prompt, it would block the prompt until Ctrl-C is pressed. <a href="../doc/words.html#start-task"><code>start-task</code></a> runs it in the background
+<p>If it were entered at the prompt, it would block the prompt until Ctrl-C is pressed. <a href="../doc/words/tasks.html#start-task"><code>start-task</code></a> runs it in the background
 instead. It takes an xt, and returns a number that identifies the new task:</p>
 <pre class="session">
 <kbd>' beating start-task constant beater</kbd>  ok
 <kbd>beats @ .</kbd> <var>5120</var>  ok
 <kbd>100 ms beats @ .</kbd> <var>27676656</var>  ok
 </pre>
-<p>The prompt still responds, and the value of the variable increases. <a href="../doc/words.html#tasks"><code>tasks</code></a> lists all tasks:</p>
+<p>The prompt still responds, and the value of the variable increases. <a href="../doc/words/tasks.html#tasks"><code>tasks</code></a> lists all tasks:</p>
 <pre class="session">
 <kbd>tasks</kbd>
 <var>...</var>
 <var>$3d37000</var>: beating
  ok
 </pre>
-<p>In the desktop, there are more tasks. For example, a separate task draws the windows. <a href="../doc/words.html#stop-task"><code>stop-task</code></a> ends a task:</p>
+<p>In the desktop, there are more tasks. For example, a separate task draws the windows. <a href="../doc/words/tasks.html#stop-task"><code>stop-task</code></a> ends a task:</p>
 <pre class="session">
 <kbd>beater stop-task</kbd>  ok
 <kbd>beats @ 100 ms beats @ = .</kbd> -1  ok
@@ -91,7 +91,7 @@ numbers, <code>r12</code> for the return stack, <code>rbx</code> for the next wo
 <a href="threaded-code.html">Threaded code</a> explains the first three. When a task gets the processor again, all these registers
 have their previous values, so it continues as if nothing had happened. The code is in
 <a href="../doc/source/src/kernel/forth/task.c.html"><code>task.c</code></a>.</p>
-<p>A task can also end its turn early with <a href="../doc/words.html#pause"><code>pause</code></a>. If no other task has work to do, the following example mainly measures the
+<p>A task can also end its turn early with <a href="../doc/words/tasks.html#pause"><code>pause</code></a>. If no other task has work to do, the following example mainly measures the
 time for switching between tasks:</p>
 <pre class="code">
 : pauses ( n -- ) 0 do pause loop ;
@@ -104,8 +104,8 @@ time for switching between tasks:</p>
 
 <h2>Waiting</h2>
 <p>Most tasks spend most of their time waiting for a key, for the network, or for a certain moment. A loop that only checks the
-clock would use up a whole turn each time. <a href="../doc/words.html#ms"><code>ms</code></a> instead lets other tasks run until the time is over. If all tasks are waiting,
-the processor sleeps until the next interrupt. <a href="../doc/words.html#wait-turn"><code>wait-turn</code></a> does this, and a loop that contains it can wait for any kind of
+clock would use up a whole turn each time. <a href="../doc/words/computer.html#ms"><code>ms</code></a> instead lets other tasks run until the time is over. If all tasks are waiting,
+the processor sleeps until the next interrupt. <a href="../doc/words/tasks.html#wait-turn"><code>wait-turn</code></a> does this, and a loop that contains it can wait for any kind of
 event. In this example, one task produces a number and another one uses it:</p>
 <pre class="code">
 variable parcel   0 parcel !
@@ -143,7 +143,7 @@ variable finished
 <p>All deposits that B has made in its turn are lost. This is a race condition, as in the lesson about <a href="driver.html">a
 driver</a>. Such mistakes are very hard to find. With a hundred deposits instead of a million, the result would nearly always be
 correct.</p>
-<p>The three steps of <code>deposit</code> must not be separated. <a href="../doc/words.html#alone"><code>alone</code></a> at the beginning of a definition ensures this: no other task runs
+<p>The three steps of <code>deposit</code> must not be separated. <a href="../doc/words/tasks.html#alone"><code>alone</code></a> at the beginning of a definition ensures this: no other task runs
 until the definition ends.</p>
 <pre class="code">
 : deposit alone balance @ 1+ balance ! ;
@@ -157,7 +157,7 @@ until the definition ends.</p>
 <kbd>business balance @ .</kbd> 2000000  ok
 </pre>
 <p>All three words had to be defined again, because <code>customer</code> contains the address of the old <code>deposit</code>. A single word in machine
-code would also have solved the problem: <a href="../doc/words.html#%2B%21"><code>+!</code></a> cannot be interrupted by another task, because switches only happen between
+code would also have solved the problem: <a href="../doc/words/memory.html#%2B%21"><code>+!</code></a> cannot be interrupted by another task, because switches only happen between
 words.</p>
 <p><code>alone</code> should only be used where it is needed, and only for a short time, because everything else stops in the meantime, even
 the mouse pointer.</p>

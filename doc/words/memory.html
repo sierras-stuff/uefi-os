@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Memory</h1>
+<p class="lead">A word can read and write memory by its address. <a href="defining.html#variable"><code>variable</code></a>, <a href="defining.html#create"><code>create</code></a> and <a href="#pages"><code>pages</code></a> provide memory that is free to use. Other addresses belong to the system or do not exist, and <a href="processes.html#safely"><code>safely</code></a> runs a word that could use a wrong one.</p>
+<ul class="columns">
+<li><a href="#%40"><code>@</code></a></li>
+<li><a href="#%21"><code>!</code></a></li>
+<li><a href="#net-w%40"><code>net-w@</code></a></li>
+<li><a href="#net-w%21"><code>net-w!</code></a></li>
+<li><a href="#net-l%40"><code>net-l@</code></a></li>
+<li><a href="#net-l%21"><code>net-l!</code></a></li>
+<li><a href="#%2B%21"><code>+!</code></a></li>
+<li><a href="#c%40"><code>c@</code></a></li>
+<li><a href="#c%21"><code>c!</code></a></li>
+<li><a href="#w%40"><code>w@</code></a></li>
+<li><a href="#w%21"><code>w!</code></a></li>
+<li><a href="#l%40"><code>l@</code></a></li>
+<li><a href="#l%21"><code>l!</code></a></li>
+<li><a href="#%3F"><code>?</code></a></li>
+<li><a href="#dump"><code>dump</code></a></li>
+<li><a href="#move"><code>move</code></a></li>
+<li><a href="#fill"><code>fill</code></a></li>
+<li><a href="#erase"><code>erase</code></a></li>
+<li><a href="#cells"><code>cells</code></a></li>
+<li><a href="#cell%2B"><code>cell+</code></a></li>
+<li><a href="#chars"><code>chars</code></a></li>
+<li><a href="#char%2B"><code>char+</code></a></li>
+<li><a href="#bounds"><code>bounds</code></a></li>
+<li><a href="#count"><code>count</code></a></li>
+<li><a href="#place-text"><code>place-text</code></a></li>
+<li><a href="#pages"><code>pages</code></a></li>
+<li><a href="#free-pages"><code>free-pages</code></a></li>
+<li><a href="#pages-free"><code>pages-free</code></a></li>
+</ul>
+<h2 id="@"><a href="../source/src/kernel/forth/words/memory.asm.html#%40"><code>@</code></a> <span class="effect"><code>address -- n</code></span></h2>
+<p>Read 64 bits.</p>
+<pre class="session"><kbd>variable apples 5 apples !</kbd>  ok
+<kbd>apples @ .</kbd> 5  ok
+<kbd>apples @ 2* .</kbd> 10  ok</pre>
+<p>The word before it leaves an address. This reads the third number of a list.</p>
+<pre class="session"><kbd>create primes 2 , 3 , 5 , 7 ,</kbd>  ok
+<kbd>primes 2 cells + @ .</kbd> 5  ok</pre>
+<h2 id="!"><a href="../source/src/kernel/forth/words/memory.asm.html#%21"><code>!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Write 64 bits.</p>
+<pre class="session"><kbd>variable price</kbd>  ok
+<kbd>250 price ! price @ .</kbd> 250  ok
+<kbd>price @ 10 + price ! price @ .</kbd> 260  ok
+<kbd>create scores 3 cells allot</kbd>  ok
+<kbd>77 scores 1 cells + ! scores 1 cells + @ .</kbd> 77  ok</pre>
+<h2 id="net-w@"><a href="../source/src/common/language/code-words.fs.html#net-w%40"><code>net-w@</code></a> <span class="effect"><code>address -- n</code></span></h2>
+<p>Read two bytes with the highest one first, as used in network messages.</p>
+<pre class="session"><kbd>create message $12 c, $34 c, $56 c, $78 c,</kbd>  ok
+<kbd>message net-w@ hex . decimal</kbd> 1234  ok</pre>
+<p><a href="#w%40"><code>w@</code></a> reads the lowest byte first, as the processor stores it.</p>
+<pre class="session"><kbd>message w@ hex . decimal</kbd> 3412  ok</pre>
+<h2 id="net-w!"><a href="../source/src/common/language/code-words.fs.html#net-w%21"><code>net-w!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Write two bytes with the highest one first.</p>
+<pre class="session"><kbd>create port-field 2 allot</kbd>  ok
+<kbd>80 port-field net-w!</kbd>  ok
+<kbd>port-field c@ . port-field 1+ c@ .</kbd> 0 80  ok
+<kbd>port-field net-w@ .</kbd> 80  ok</pre>
+<h2 id="net-l@"><a href="../source/src/common/language/code-words.fs.html#net-l%40"><code>net-l@</code></a> <span class="effect"><code>address -- n</code></span></h2>
+<p>Read four bytes with the highest one first.</p>
+<pre class="session"><kbd>create address-field 10 c, 0 c, 2 c, 15 c,</kbd>  ok
+<kbd>address-field net-l@ .address</kbd> 10.0.2.15 ok
+<kbd>address-field net-l@ hex . decimal</kbd> a00020f  ok</pre>
+<h2 id="net-l!"><a href="../source/src/common/language/code-words.fs.html#net-l%21"><code>net-l!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Write four bytes with the highest one first.</p>
+<pre class="session"><kbd>create target 4 allot</kbd>  ok
+<kbd>$0a000202 target net-l!</kbd>  ok
+<kbd>target c@ . target 3 + c@ .</kbd> 10 2  ok
+<kbd>target net-l@ .address</kbd> 10.0.2.2 ok</pre>
+<h2 id="+!"><a href="../source/src/kernel/forth/words/memory.asm.html#%2B%21"><code>+!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Add n to the number at the address.</p>
+<pre class="session"><kbd>variable total 10 total !</kbd>  ok
+<kbd>5 total +! total @ .</kbd> 15  ok
+<kbd>-3 total +! total @ .</kbd> 12  ok
+<kbd>: count-up ( n -- ) 0 do 1 total +! loop ;</kbd>  ok
+<kbd>100 count-up total @ .</kbd> 112  ok</pre>
+<h2 id="c@"><a href="../source/src/kernel/forth/words/memory.asm.html#c%40"><code>c@</code></a> <span class="effect"><code>address -- byte</code></span></h2>
+<p>Read 8 bits.</p>
+<pre class="session"><kbd>create letters 65 c, 66 c, 67 c,</kbd>  ok
+<kbd>letters c@ . letters 1+ c@ .</kbd> 65 66  ok
+<kbd>s" hello" drop c@ emit</kbd> h ok
+<kbd>s" hello" drop 4 + c@ emit</kbd> o ok</pre>
+<h2 id="c!"><a href="../source/src/kernel/forth/words/memory.asm.html#c%21"><code>c!</code></a> <span class="effect"><code>byte address --</code></span></h2>
+<p>Write 8 bits. The higher bits of the number are ignored.</p>
+<pre class="session"><kbd>create word3 3 allot</kbd>  ok
+<kbd>char c word3 c! char a word3 1+ c! char t word3 2 + c!</kbd>  ok
+<kbd>word3 3 type</kbd> cat ok
+<kbd>$1234 word3 c! word3 c@ hex . decimal</kbd> 34  ok</pre>
+<h2 id="w@"><a href="../source/src/kernel/forth/words/memory.asm.html#w%40"><code>w@</code></a> <span class="effect"><code>address -- n</code></span></h2>
+<p>Read 16 bits.</p>
+<pre class="session"><kbd>create pair $34 c, $12 c,</kbd>  ok
+<kbd>pair w@ hex . decimal</kbd> 1234  ok
+<kbd>create sizes 640 , 480 ,</kbd>  ok
+<kbd>sizes w@ . sizes cell+ w@ .</kbd> 640 480  ok</pre>
+<h2 id="w!"><a href="../source/src/kernel/forth/words/memory.asm.html#w%21"><code>w!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Write 16 bits.</p>
+<pre class="session"><kbd>create half 8 allot half 8 erase</kbd>  ok
+<kbd>$abcd half w! half w@ hex . decimal</kbd> abcd  ok
+<kbd>half c@ hex . decimal</kbd> cd  ok</pre>
+<h2 id="l@"><a href="../source/src/kernel/forth/words/memory.asm.html#l%40"><code>l@</code></a> <span class="effect"><code>address -- n</code></span></h2>
+<p>Read 32 bits.</p>
+<pre class="session"><kbd>create data $11223344 ,</kbd>  ok
+<kbd>data l@ hex . decimal</kbd> 11223344  ok
+<kbd>data 1+ l@ hex . decimal</kbd> 112233  ok</pre>
+<h2 id="l!"><a href="../source/src/kernel/forth/words/memory.asm.html#l%21"><code>l!</code></a> <span class="effect"><code>n address --</code></span></h2>
+<p>Write 32 bits.</p>
+<pre class="session"><kbd>create pixels 4 4 * allot pixels 16 erase</kbd>  ok
+<kbd>$ff8000 pixels l! $00ff00 pixels 4 + l!</kbd>  ok
+<kbd>pixels l@ hex . decimal pixels @ hex . decimal</kbd> ff8000 ff0000ff8000  ok</pre>
+<h2 id="?"><a href="../source/src/common/language/numbers.fs.html#%3F"><code>?</code></a> <span class="effect"><code>address --</code></span></h2>
+<p>Print the number at the address.</p>
+<pre class="session"><kbd>variable level 9 level !</kbd>  ok
+<kbd>level ?</kbd> 9  ok
+<kbd>create steps 1 , 10 , 100 ,</kbd>  ok
+<kbd>steps ? steps cell+ ? steps 16 + ?</kbd> 1 10 100  ok</pre>
+<h2 id="dump"><a href="../source/src/common/language/numbers.fs.html#dump"><code>dump</code></a> <span class="effect"><code>address length --</code></span></h2>
+<p>Show memory in hexadecimal and as text.</p>
+<p>Each line has an address, 16 bytes and the same bytes as characters.</p>
+<pre class="session"><kbd>s" Memory has only numbers." dump</kbd>
+<var class="lines">458bfb: 4d 65 6d 6f 72 79 20 68 61 73 20 6f 6e 6c 79 20 Memory has only
+458c0b: 6e 75 6d 62 65 72 73 2e 22 20 64 75 6d 70 3f 65 numbers." dump?e</var>  ok
+<kbd>create few 1 , 2 ,</kbd>  ok
+<kbd>few 16 dump</kbd>
+<var class="lines">408b548: 01 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 ................</var>  ok</pre>
+<h2 id="move"><a href="../source/src/kernel/forth/words/memory.asm.html#move"><code>move</code></a> <span class="effect"><code>from to length --</code></span></h2>
+<p>Copy bytes. The areas may overlap.</p>
+<pre class="session"><kbd>create copied 5 allot</kbd>  ok
+<kbd>s" apple" copied swap move</kbd>  ok
+<kbd>copied 5 type</kbd> apple ok</pre>
+<p>The areas can overlap. This moves four letters by one place and puts another letter in front.</p>
+<pre class="session"><kbd>copied copied 1+ 4 move char s copied c!</kbd>  ok
+<kbd>copied 5 type</kbd> sappl ok</pre>
+<h2 id="fill"><a href="../source/src/kernel/forth/words/memory.asm.html#fill"><code>fill</code></a> <span class="effect"><code>address length byte --</code></span></h2>
+<p>Fill an area with the same byte.</p>
+<pre class="session"><kbd>create stars 10 allot</kbd>  ok
+<kbd>stars 10 char * fill stars 10 type</kbd> ********** ok
+<kbd>stars 3 + 4 char - fill stars 10 type</kbd> ***----*** ok</pre>
+<h2 id="erase"><a href="../source/src/common/language/core.fs.html#erase"><code>erase</code></a> <span class="effect"><code>address length --</code></span></h2>
+<p>Fill with zeros.</p>
+<pre class="session"><kbd>create table8 8 allot</kbd>  ok
+<kbd>table8 8 255 fill table8 @ .</kbd> -1  ok
+<kbd>table8 8 erase table8 @ .</kbd> 0  ok</pre>
+<h2 id="cells"><a href="../source/src/common/language/core.fs.html#cells"><code>cells</code></a> <span class="effect"><code>n -- bytes</code></span></h2>
+<p>A cell has 8 bytes.</p>
+<pre class="session"><kbd>1 cells . 10 cells .</kbd> 8 80  ok
+<kbd>create week 7 cells allot</kbd>  ok
+<kbd>: day ( n -- address ) cells week + ;</kbd>  ok
+<kbd>21 3 day ! 3 day @ .</kbd> 21  ok</pre>
+<h2 id="cell+"><a href="../source/src/common/language/core.fs.html#cell%2B"><code>cell+</code></a> <span class="effect"><code>address -- address</code></span></h2>
+<p>Add the size of a cell.</p>
+<pre class="session"><kbd>1000 cell+ .</kbd> 1008  ok
+<kbd>create point 30 , 40 ,</kbd>  ok
+<kbd>point @ . point cell+ @ .</kbd> 30 40  ok
+<kbd>: distance2 ( point -- n ) dup @ dup * swap cell+ @ dup * + ;</kbd>  ok
+<kbd>point distance2 .</kbd> 2500  ok</pre>
+<h2 id="chars"><a href="../source/src/common/language/core.fs.html#chars"><code>chars</code></a> <span class="effect"><code>n -- bytes</code></span></h2>
+<p>Does nothing, because a character has 1 byte.</p>
+<pre class="session"><kbd>10 chars .</kbd> 10  ok
+<kbd>create name-room 20 chars allot</kbd>  ok
+<kbd>char x name-room 3 chars + c! name-room 3 + c@ emit</kbd> x ok</pre>
+<h2 id="char+"><a href="../source/src/common/language/core.fs.html#char%2B"><code>char+</code></a> <span class="effect"><code>address -- address</code></span></h2>
+<p>Add 1.</p>
+<pre class="session"><kbd>1000 char+ .</kbd> 1001  ok
+<kbd>s" abc" drop char+ c@ emit</kbd> b ok
+<kbd>s" abc" drop char+ char+ c@ emit</kbd> c ok</pre>
+<h2 id="bounds"><a href="../source/src/common/language/core.fs.html#bounds"><code>bounds</code></a> <span class="effect"><code>address length -- end address</code></span></h2>
+<p>Prepares the limits for a <code>do</code> loop over an area of memory.</p>
+<pre class="session"><kbd>1000 5 bounds .s 2drop</kbd> &lt;2&gt; 1005 1000  ok
+<kbd>: codes ( text length -- ) bounds ?do i c@ . loop ;</kbd>  ok
+<kbd>s" abc" codes</kbd> 97 98 99  ok
+<kbd>: sum-bytes ( address length -- n ) 0 -rot bounds ?do i c@ + loop ;</kbd>  ok
+<kbd>s" abc" sum-bytes .</kbd> 294  ok</pre>
+<h2 id="count"><a href="../source/src/common/language/core.fs.html#count"><code>count</code></a> <span class="effect"><code>address -- text length</code></span></h2>
+<p>Convert a text that is stored with its length in the first byte.</p>
+<pre class="session"><kbd>create greeting 5 c, char h c, char e c, char l c, char l c, char o c,</kbd>  ok
+<kbd>greeting count type</kbd> hello ok
+<kbd>greeting count nip .</kbd> 5  ok
+<kbd>newest word-name type</kbd> greeting ok</pre>
+<h2 id="place-text"><a href="../source/src/common/language/core.fs.html#place-text"><code>place-text</code></a> <span class="effect"><code>text length address --</code></span></h2>
+<p>Store a text with its length in the first byte.</p>
+<p>The memory needs one byte more than the text, which can have up to 255 characters.</p>
+<pre class="session"><kbd>create owner 32 allot</kbd>  ok
+<kbd>s" Ada" owner place-text</kbd>  ok
+<kbd>owner count type owner c@ .</kbd> Ada3  ok
+<kbd>s" Grace" owner place-text owner count type</kbd> Grace ok</pre>
+<h2 id="pages"><a href="../source/src/common/language/first.fs.html#pages"><code>pages</code></a> <span class="effect"><code>n -- address</code></span></h2>
+<p>Allocate pages of 4 KiB, which are filled with zeros. The address is 0 if there is not enough memory. <a href="#free-pages"><code>free-pages</code></a> frees them.</p>
+<pre class="session"><kbd>1 pages constant block</kbd>  ok
+<kbd>block @ .</kbd> 0  ok
+<kbd>123 block ! block @ .</kbd> 123  ok
+<kbd>100 pages 0&lt;&gt; .</kbd> <var>-1</var>  ok
+<kbd>100000000 pages .</kbd> 0  ok</pre>
+<h2 id="free-pages"><a href="../source/src/common/language/first.fs.html#free-pages"><code>free-pages</code></a> <span class="effect"><code>address n --</code></span></h2>
+<p>Free pages that <a href="#pages"><code>pages</code></a> has allocated. The number has to be the same as there.</p>
+<pre class="session"><kbd>2 pages 2 free-pages</kbd>  ok
+<kbd>: with-memory ( -- ) 4 pages { block } 7 block ! block @ . block 4 free-pages ;</kbd>  ok
+<kbd>with-memory</kbd> 7  ok
+<kbd>pages-free with-memory pages-free = .</kbd> 7 -1  ok</pre>
+<h2 id="pages-free"><a href="../source/src/common/language/functions.fs.html#pages-free"><code>pages-free</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>Number of free pages.</p>
+<pre class="session"><kbd>pages-free .</kbd> <var>243895</var>  ok
+<kbd>: .free ( -- ) pages-free 4 * 1024 / . ." MiB" ;</kbd>  ok
+<kbd>.free</kbd> <var>952</var> MiB ok
+<kbd>pages-free 10 pages drop pages-free - .</kbd> 10  ok</pre>
+</main>
+</body>
+</html>

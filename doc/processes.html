@@ -47,7 +47,7 @@ that Forth has access to everything. Words that do not need this access can run 
 : broken 0 $100000 ! ;
 safely broken              error: cannot access address $100000
 </pre>
-<p>In kernel mode, this command would have overwritten memory that may be in use. <a href="words.html#safely"><code>safely</code></a> makes a process, runs one word in it and
+<p>In kernel mode, this command would have overwritten memory that may be in use. <a href="words/processes.html#safely"><code>safely</code></a> makes a process, runs one word in it and
 ends the process. A process can also be kept, and its variables then keep their values:</p>
 <pre>
 variable apples
@@ -96,7 +96,7 @@ A call (<code>int 48</code>) requests a service, or reports that the word has en
 <p>A process is not a <a href="forth.html#tasks">task</a>. With <code>in-process</code>, a task waits until the word has ended, and no other task runs in the meantime.</p>
 
 <h2 id="schedule">Several at the same time</h2>
-<p><a href="words.html#start-in-process"><code>start-in-process</code></a> does not wait. The word can then run on <a href="cpu.html#processors">another processor</a> while the first one does other work:</p>
+<p><a href="words/processes.html#start-in-process"><code>start-in-process</code></a> does not wait. The word can then run on <a href="cpu.html#processors">another processor</a> while the first one does other work:</p>
 <pre>
 : sum ( n -- sum ) 0 swap 0 ?do i + loop ;
 process constant adder
@@ -115,7 +115,7 @@ to handle this</td></tr>
 <tr><td><code>state-waiting</code></td><td>It has called a service that cannot be completed yet, such as <code>ms</code>. See <a href="servers.html#waiting">Waiting</a></td></tr>
 <tr><td><code>state-held</code></td><td>The first processor is handling its request, or a task is waiting for the process with <code>in-process</code></td></tr>
 </table>
-<p>All decisions are made on the first processor, in <a href="words.html#schedule"><code>schedule</code></a>. It first handles the stopped processes (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>) and checks
+<p>All decisions are made on the first processor, in <a href="words/processes.html#schedule"><code>schedule</code></a>. It first handles the stopped processes (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>) and checks
 whether waiting ones can continue. Then it assigns free processors to the processes that are ready, starting with the one that has
 waited longest. The assigned processor runs <a href="source/src/kernel/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>, which enters user mode. At the first interrupt or exception, it
 records the reason, marks the process as stopped, and wakes the first processor. Services therefore still run one at a time on the
@@ -125,7 +125,7 @@ that it has run for at least 10 milliseconds. This also works for loops in machi
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
 <p>Ctrl-C has no effect until <code>attend</code> is done. It is meant for the running command, and would otherwise end the process.</p>
 <p>Processes only make progress if some word calls <code>schedule</code>. The desktop calls it continuously, and so does every word that
-waits for a process. <a href="servers.html">Servers</a> can have a separate task that does this. Work from <a href="words.html#run-on"><code>run-on</code></a> has priority: it interrupts the process
+waits for a process. <a href="servers.html">Servers</a> can have a separate task that does this. Work from <a href="words/computer.html#run-on"><code>run-on</code></a> has priority: it interrupts the process
 on the requested processor (<a href="source/src/kernel/drivers/processors.fs.html#vacate"><code>vacate</code></a>), which then continues on another one.</p>
 <p>The data that a processor needs during an interrupt must be mapped in the page tables of the process that it is running.
 <a href="source/src/kernel/forth/process.c.html#process_add_tables"><code>process_add_tables</code></a> therefore adds the <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables">tables of the processor</a> before it runs a process for the first time.</p>
@@ -152,7 +152,7 @@ not mapped in the process. This is reported as an error and has no effect on the
 <p>A process can also provide services to others and use devices. See <a href="servers.html">Servers and drivers</a>.</p>
 
 <h2 id="helpers">Helpers</h2>
-<p>A process can use several processors at once. <a href="words.html#shared-loop"><code>shared-loop</code></a>, <a href="words.html#shared-sum"><code>shared-sum</code></a>, <a href="words.html#run-on"><code>run-on</code></a> and <a href="words.html#processor-results"><code>processor-results</code></a> work in
+<p>A process can use several processors at once. <a href="words/computer.html#shared-loop"><code>shared-loop</code></a>, <a href="words/computer.html#shared-sum"><code>shared-sum</code></a>, <a href="words/computer.html#run-on"><code>run-on</code></a> and <a href="words/computer.html#processor-results"><code>processor-results</code></a> work in
 a process as they do <a href="cpu.html#processors">in the kernel</a>, but the work goes to <em>helpers</em> of the process instead of processors of the kernel.
 A process gets its helpers when it first uses one of these words, one for each other processor. They end together with the process.</p>
 <pre>
@@ -171,15 +171,15 @@ helpers (<a href="source/src/kernel/system/schedule.fs.html#interrupt-helpers"><
 
 <h2 id="signals">Signals</h2>
 <p>A process may have unsaved work, such as a text, and only the process itself knows how to save it. Before the computer is
-turned off, <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a> therefore send every process a signal, and the process decides what to do:</p>
+turned off, <a href="words/computer.html#shutdown"><code>shutdown</code></a> and <a href="words/computer.html#reboot"><code>reboot</code></a> therefore send every process a signal, and the process decides what to do:</p>
 <pre>
 : tidy ( signal -- flag ) stop-signal = if finish-work then true ;
 ' tidy on-signal           in the process
 </pre>
-<p><a href="words.html#on-signal"><code>on-signal</code></a> sets the word that handles signals. It returns true if the system may stop, and false if not. A process without
-such a word always agrees. <a href="words.html#send-signal"><code>send-signal</code></a> runs the word and returns its flag.</p>
+<p><a href="words/processes.html#on-signal"><code>on-signal</code></a> sets the word that handles signals. It returns true if the system may stop, and false if not. A process without
+such a word always agrees. <a href="words/processes.html#send-signal"><code>send-signal</code></a> runs the word and returns its flag.</p>
 <p>The kernel waits for the answer, so the process must not wait for the user. If it needs a decision from the user, the word can
-call <a href="words.html#ask-user"><code>ask-user</code></a> with a question, the choices, and a second word. The kernel shows the question, and then runs the second word with
+call <a href="words/processes.html#ask-user"><code>ask-user</code></a> with a question, the choices, and a second word. The kernel shows the question, and then runs the second word with
 the answer. That word returns the flag, or asks another question:</p>
 <pre>
 : answered ( name length choice -- flag ) nip nip  0= ;
@@ -192,7 +192,7 @@ desktop.</p>
 except that some texts may have been saved.
 If a process fails or hangs instead of answering, the command reports this and stops. If the command is repeated, it ignores that
 process. Ctrl-C stops a process that hangs.
-A window that closes sends <a href="words.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
+A window that closes sends <a href="words/processes.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
 A process can also ask a question without a signal. In that case, the desktop shows the question as soon as possible, and ignores the flag of the
 second word. This is one of the <a href="desktop.html#services">services for applications</a>.</p>
 

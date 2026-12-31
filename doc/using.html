@@ -50,7 +50,7 @@
 the top of the stack. Numbers are decimal unless they start with
 <code>$</code> or <code>0x</code> (hexadecimal) or <code>%</code> (binary), and
 <code>'A'</code> is the code of a character.</p>
-<p><a href="words.html#words"><code>words</code></a> lists the words, <a href="words.html#.s"><code>.s</code></a> shows the stack, and <a href="words.html#see"><code>see</code></a> shows how a word is defined.
+<p><a href="words/looking.html#words"><code>words</code></a> lists the words, <a href="words/stack.html#.s"><code>.s</code></a> shows the stack, and <a href="words/looking.html#see"><code>see</code></a> shows how a word is defined.
 Ctrl-C stops a running program. After an error, even an invalid memory access, the prompt returns and the stack is empty.</p>
 
 <h2>The desktop</h2>
@@ -63,9 +63,9 @@ nothing to add</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
 <tr><td>Go to the next text in the editor, or the Forth window</td><td>Ctrl-W</td></tr>
-<tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words.html#console"><code>console</code></a>, and <a href="words.html#gui"><code>gui</code></a></td></tr>
-<tr><td>Turn off or restart</td><td>The menu System, or <a href="words.html#shutdown"><code>shutdown</code></a> and
-<a href="words.html#reboot"><code>reboot</code></a>. If there is unsaved work, the OS asks what to do with it. Cancel or Esc keeps the system running</td></tr>
+<tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
+<tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
+<a href="words/computer.html#reboot"><code>reboot</code></a>. If there is unsaved work, the OS asks what to do with it. Cancel or Esc keeps the system running</td></tr>
 </table>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
@@ -75,18 +75,18 @@ another window closes only that window. Commands can also be entered over the se
 QEMU. Without a usable display, this is the only prompt. If the kernel crashes, it shows a report on the whole screen.</p>
 
 <h3 id="completion">Completing arguments</h3>
-<p>After commands for files, such as <a href="words.html#load"><code>load</code></a>, <a href="words.html#edit"><code>edit</code></a> and <a href="words.html#copy"><code>copy</code></a>, Tab completes names of files, folders and disks. A name with blanks gets
-quotes. <a href="words.html#set"><code>set</code></a> also completes the attributes that the file has. For <a href="words.html#dig"><code>dig</code></a>, <a href="words.html#host"><code>host</code></a>, <a href="words.html#ping"><code>ping</code></a>, <a href="words.html#web"><code>web</code></a> and <a href="words.html#download"><code>download</code></a>, names and
-addresses come from the last 16 lines, and <code>dig</code> completes the kind of record as well. <a href="words.html#forget"><code>forget</code></a> completes wordlists. The list for an empty
+<p>After commands for files, such as <a href="words/files.html#load"><code>load</code></a>, <a href="words/files.html#edit"><code>edit</code></a> and <a href="words/files.html#copy"><code>copy</code></a>, Tab completes names of files, folders and disks. A name with blanks gets
+quotes. <a href="words/files.html#set"><code>set</code></a> also completes the attributes that the file has. For <a href="words/network.html#dig"><code>dig</code></a>, <a href="words/network.html#host"><code>host</code></a>, <a href="words/network.html#ping"><code>ping</code></a>, <a href="words/network.html#web"><code>web</code></a> and <a href="words/network.html#download"><code>download</code></a>, names and
+addresses come from the last 16 lines, and <code>dig</code> completes the kind of record as well. <a href="words/wordlists.html#forget"><code>forget</code></a> completes wordlists. The list for an empty
 argument shows everything that is possible.</p>
-<p>A program can add this for its own commands. A completer is a word that calls <a href="words.html#offer"><code>offer</code></a> for each possible text. Those that do not begin with what
+<p>A program can add this for its own commands. A completer is a word that calls <a href="words/desktop.html#offer"><code>offer</code></a> for each possible text. Those that do not begin with what
 was typed are ignored:</p>
 <pre>
 : paint ( "colour" "file" -- ) parse-name type space file-name type ;
 : complete-paint ( -- )
   argument-number if offer-files else s" red" offer s" green" offer then ;
 ' complete-paint 2 completes paint</pre>
-<p><a href="words.html#completes"><code>completes</code></a> gets the number of arguments. The <a href="words.html#desktop-words">word reference</a> lists what else a completer
+<p><a href="words/desktop.html#completes"><code>completes</code></a> gets the number of arguments. The <a href="words/desktop.html">word reference</a> lists what else a completer
 can use. It should not take long, because the desktop waits for it.</p>
 
 <h2 id="real">Starting on a real computer</h2>
@@ -109,15 +109,15 @@ sudo umount /mnt</pre>
 <p>This also keeps the <a href="#settings">settings</a>. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
 replaces it completely. The settings are then lost.</p>
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files on the stick. The same program can also <a href="data.html#partition">extract</a> them.</p>
-<p>The OS can read FAT partitions on the other disks of the computer, such as the one that the firmware uses. <a href="words.html#disks"><code>disks</code></a> shows their
-names. It does not write to them unless this is permitted with <a href="words.html#allow-writing"><code>allow-writing</code></a>. The only supported network card is the virtual one
-of QEMU. If the OS cannot start, it shows the reason on the screen. <a href="words.html#usb"><code>usb</code></a> lists the USB devices that were found.</p>
+<p>The OS can read FAT partitions on the other disks of the computer, such as the one that the firmware uses. <a href="words/files.html#disks"><code>disks</code></a> shows their
+names. It does not write to them unless this is permitted with <a href="words/files.html#allow-writing"><code>allow-writing</code></a>. The only supported network card is the virtual one
+of QEMU. If the OS cannot start, it shows the reason on the screen. <a href="words/computer.html#usb"><code>usb</code></a> lists the USB devices that were found.</p>
 <p>Most laptops connect the keyboard, the touchpad and the pointing stick through PS/2. If the pointer does not move, this command
 restarts the PS/2 <a href="devices.html#ps2">driver</a>:</p>
 <pre>ps2-driver stop-server  ps2-driver watch-server</pre>
 
 <h2>Saving a program</h2>
-<p>The OS remembers each line that defines something. <a href="words.html#save"><code>save</code></a> writes these lines to a file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
+<p>The OS remembers each line that defines something. <a href="words/files.html#save"><code>save</code></a> writes these lines to a file, and <a href="words/files.html#load"><code>load</code></a> runs them again.</p>
 <table>
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>save name</code></td><td>Save the program. After that, <code>save</code> without a name uses the same file</td></tr>
@@ -155,7 +155,7 @@ copy notes shared:docs/              the same, to a folder in it
 edit shared:notes.txt                opens the file that is there
 folder 1:                            lists another disk
 copy 1:forth/load.fs                 copies a file from there</pre>
-<p><a href="words.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
+<p><a href="words/files.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
 The data disk has the name <code>data:</code>, which is rarely needed, because names without a disk refer to this one.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS are copied to the folder when QEMU ends, either after <code>shutdown</code> or when its window is closed. Files
@@ -186,7 +186,7 @@ the Forth window. The window shows the text of the page, with its links underlin
 then shows a message. Pictures, colours, forms and scripts are left out, and only the first 256 KiB of a page are shown. The
 history of visited pages is lost when the window closes.</p>
 <h3 id="download">Saving files from a web server</h3>
-<p><a href="words.html#download"><code>download</code></a> saves a file of any kind, with up to 64 MiB:</p>
+<p><a href="words/network.html#download"><code>download</code></a> saves a file of any kind, with up to 64 MiB:</p>
 <pre>download example.com/notes.txt               saves it as notes.txt
 download example.com/notes.txt letter        under another name
 download example.com/notes.txt shared:       on another disk</pre>
@@ -230,20 +230,20 @@ end-wordlist
 shapes                               enters the list again, to add or try something
 end-wordlist
 forget shapes                        removes all of it and frees the memory</pre>
-<p>A word outside the list that uses <code>room</code> still works after <a href="words.html#forget"><code>forget</code></a>, because the words that it needs stay in memory. New
+<p>A word outside the list that uses <code>room</code> still works after <a href="words/wordlists.html#forget"><code>forget</code></a>, because the words that it needs stay in memory. New
 definitions can no longer use <code>room</code>.</p>
 <h3>Choosing which words are available</h3>
 <p>Entering the name of a wordlist makes its words available at the prompt. The list also becomes the current one, which is
 searched first and receives new definitions. The other lists remain available and are searched after it.</p>
 <table>
 <tr><th>To</th><th>Enter</th></tr>
-<tr><td>Keep only the words that manage wordlists</td><td><a href="words.html#only"><code>only</code></a></td></tr>
-<tr><td>Add the basic words of Forth</td><td><a href="words.html#forth"><code>forth</code></a></td></tr>
+<tr><td>Keep only the words that manage wordlists</td><td><a href="words/wordlists.html#only"><code>only</code></a></td></tr>
+<tr><td>Add the basic words of Forth</td><td><a href="words/wordlists.html#forth"><code>forth</code></a></td></tr>
 <tr><td>Add another list</td><td>Its name, such as <code>net-words</code></td></tr>
-<tr><td>Remove the current list from the search</td><td><a href="words.html#end-wordlist"><code>end-wordlist</code></a></td></tr>
-<tr><td>Restore the lists that are available after the start</td><td><a href="words.html#default-words"><code>default-words</code></a></td></tr>
-<tr><td>See the available words, by list</td><td><a href="words.html#words"><code>words</code></a></td></tr>
-<tr><td>See all lists, and which are available</td><td><a href="words.html#wordlists"><code>wordlists</code></a></td></tr>
+<tr><td>Remove the current list from the search</td><td><a href="words/wordlists.html#end-wordlist"><code>end-wordlist</code></a></td></tr>
+<tr><td>Restore the lists that are available after the start</td><td><a href="words/wordlists.html#default-words"><code>default-words</code></a></td></tr>
+<tr><td>See the available words, by list</td><td><a href="words/looking.html#words"><code>words</code></a></td></tr>
+<tr><td>See all lists, and which are available</td><td><a href="words/wordlists.html#wordlists"><code>wordlists</code></a></td></tr>
 </table>
 <p>The name of a list is itself a word in the list around it. So <code>net-words</code> is unknown after <code>only</code>, but known
 after <code>only forth</code>:</p>
@@ -255,18 +255,18 @@ default-words                        everything again</pre>
 <code>forth</code>, and all are available after the start. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
 <p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. After an error, the available lists are the same as
-before the line that caused it. <a href="words.html#new"><code>new</code></a> also restores the default lists, so a program that needs other lists must name them.</p>
+before the line that caused it. <a href="words/files.html#new"><code>new</code></a> also restores the default lists, so a program that needs other lists must name them.</p>
 
 <h2 id="tasks">Doing several things at once</h2>
 <p>A <strong>task</strong> runs a word while the prompt stays available:</p>
 <pre>: count-down 0 swap do i . 1000 ms -1 +loop ;
 : ten 10 count-down ;
 ' ten start-task drop                counts while the prompt accepts input</pre>
-<p><a href="words.html#start-task"><code>start-task</code></a> leaves a number that identifies the task. <a href="words.html#stop-task"><code>stop-task</code></a> takes this number and ends the task early, and <a href="words.html#tasks"><code>tasks</code></a> lists
+<p><a href="words/tasks.html#start-task"><code>start-task</code></a> leaves a number that identifies the task. <a href="words/tasks.html#stop-task"><code>stop-task</code></a> takes this number and ends the task early, and <a href="words/tasks.html#tasks"><code>tasks</code></a> lists
 all tasks with their numbers. An error only ends the task in which it occurs.</p>
 <p><strong>Ctrl-C</strong> normally stops the command that was entered at the prompt. If another task has not let anything else
 run for half a second, Ctrl-C stops that task instead.</p>
-<p><strong>Shared variables.</strong> If several tasks change the same variables, begin the words that do this with <a href="words.html#alone"><code>alone</code></a>. No
+<p><strong>Shared variables.</strong> If several tasks change the same variables, begin the words that do this with <a href="words/tasks.html#alone"><code>alone</code></a>. No
 other task runs until such a word ends, so keep it short:</p>
 <pre>variable apples  variable pears
 : swap-one alone -1 apples +! 1 pears +! ;</pre>
@@ -306,14 +306,14 @@ that instead of copying. Undo can go back to the state in which the file was ope
 Without a name, it returns to the text that was used last. Ctrl-W switches between these windows and the Forth window. Editor in
 the menu Applications starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
 saved.</p>
-<p>Two commands apply to the text that was used last. <a href="words.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words.html#edit-as"><code>edit-as</code></a> continues under
+<p>Two commands apply to the text that was used last. <a href="words/files.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words/files.html#edit-as"><code>edit-as</code></a> continues under
 another name. A new text gets its name when it is saved. If something else changes a file while it is open, the editor does not overwrite it.</p>
 
 <h2 id="clock">The clock</h2>
 <p>Choose Clock in the menu, or type <code>show-clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p>Choose Mandelbrot in the menu, or type <a href="words.html#mandelbrot"><code>mandelbrot</code></a>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
+<p>Choose Mandelbrot in the menu, or type <a href="words/desktop.html#mandelbrot"><code>mandelbrot</code></a>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
 shows how many milliseconds the calculation has taken.</p>
 <table>
 <tr><th>Input</th><th></th></tr>
@@ -324,7 +324,7 @@ shows how many milliseconds the calculation has taken.</p>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
-<p>Choose Settings in the menu Applications, or type <a href="words.html#show-settings"><code>show-settings</code></a>. The window has three menus, in which a star marks the current choice:</p>
+<p>Choose Settings in the menu Applications, or type <a href="words/desktop.html#show-settings"><code>show-settings</code></a>. The window has three menus, in which a star marks the current choice:</p>
 <table>
 <tr><th>Menu</th><th></th></tr>
 <tr><td>Scale</td><td>How much everything is enlarged. Next to each choice is the size of the desktop that results. The change
@@ -343,8 +343,8 @@ window then contain a message.</p>
 <p>In QEMU, this file is lost whenever <code>make</code> recreates the disk, which happens after a change to the source code.</p>
 
 <h2>Drawing an interface</h2>
-<p>An interface is a word that draws everything. <a href="words.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
-Widgets do not have to be registered: <a href="words.html#button"><code>button</code></a> draws a button and returns whether
+<p>An interface is a word that draws everything. <a href="words/desktop.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
+Widgets do not have to be registered: <a href="words/widgets.html#button"><code>button</code></a> draws a button and returns whether
 it was just
 clicked.</p>
 <pre>variable count
@@ -360,32 +360,32 @@ clicked.</p>
     s" Add" s" " menu-item if 1 count +! then
     s" Reset" s" " menu-item if 0 count ! then
   then</pre>
-<p>The second text of <a href="words.html#menu-item"><code>menu-item</code></a> is shown at the right. It names a key that does the same, but the menu itself does not react to this key.</p>
+<p>The second text of <a href="words/widgets.html#menu-item"><code>menu-item</code></a> is shown at the right. It names a key that does the same, but the menu itself does not react to this key.</p>
 <p>A longer menu can be written as a list. Each item runs a word, or stands for a key:</p>
 <pre>items: count-items
   ' add-one     runs: Add
   key-delete    presses: Reset|Del</pre>
 <p>Then <code>s" Count" menu if count-items ['] count-key menu-items then</code> draws it. When an item that stands for a key is chosen,
-<code>count-key</code> receives that key. The same word can therefore handle typed keys. See <a href="words.html#items%3A"><code>items:</code></a>.</p>
+<code>count-key</code> receives that key. The same word can therefore handle typed keys. See <a href="words/widgets.html#items%3A"><code>items:</code></a>.</p>
 <p>To start the interface from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
 <pre>' counter window-app Counter         a word that draws a window
 ' counter process-app Counter 2      the same, in a process of its own
 ' ui-demo command-app Demo           a word that does something else
 drop-app Counter                     takes it off the menu</pre>
-<p><a href="words.html#save"><code>save</code></a> includes these lines in the program. If the file <code>startup</code> loads the program, the application is in the menu after every start.</p>
-<p>With <a href="words.html#process-app"><code>process-app</code></a>, the window is drawn in a <a href="processes.html">process</a>, which <a href="#processors">other processors</a> can run. A slow window, or one with an endless
+<p><a href="words/files.html#save"><code>save</code></a> includes these lines in the program. If the file <code>startup</code> loads the program, the application is in the menu after every start.</p>
+<p>With <a href="words/desktop.html#process-app"><code>process-app</code></a>, the window is drawn in a <a href="processes.html">process</a>, which <a href="#processors">other processors</a> can run. A slow window, or one with an endless
 loop, then does not delay the others. If a window does not respond for a second, its title shows this, and the x still closes it.
 The process works with copies of all variables, made when the window opens. In this example, <code>count</code> at the prompt does not
 change, and its new value is lost when the window closes. A window that has to share variables with commands should use
 <code>window-app</code>.</p>
-<p><a href="words.html#open-app"><code>open-app</code></a> opens such a window without the menu.</p>
-<p><a href="words.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. <a href="words.html#ui-demo"><code>ui-demo</code></a>
+<p><a href="words/desktop.html#open-app"><code>open-app</code></a> opens such a window without the menu.</p>
+<p><a href="words/desktop.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. <a href="words/desktop.html#ui-demo"><code>ui-demo</code></a>
 is a larger example. See
 <a href="desktop.html">Desktop and
 widgets</a>.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
-<p>Between <a href="words.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
+<p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
 with the syntax of NASM.</p>
 <pre>code sum-to ( n -- sum )
   dpop rcx              ; take n from the stack of Forth
@@ -400,13 +400,13 @@ end-code
 100 sum-to .            prints 5050</pre>
 <p>The rules are in <a href="assembler.html">Assembler and see</a>.</p>
 <h2 id="processors">Using several processors</h2>
-<p>A word can run on another processor while the prompt and all tasks continue. <a href="words.html#processor-count"><code>processor-count</code></a> returns the number of
+<p>A word can run on another processor while the prompt and all tasks continue. <a href="words/computer.html#processor-count"><code>processor-count</code></a> returns the number of
 processors. Number 0 runs the rest of the system, so the numbers of the others start at 1:</p>
 <pre>: squares ( n -- sum ) 0 swap 0 ?do i i * + loop ;
 1000000 1 ' squares 1 run-on       gives processor 1 the word and 1 item from the stack
 1 processor-results .              waits for the end, and prints 333332833333500000</pre>
 <p>Words in Forth and in <a href="#assembly">assembly</a> both work, and can call each other. Some words need the first processor: those that print, read files, define words, or use
-tasks, <code>alone</code> or devices. <a href="words.html#run-on"><code>run-on</code></a> checks the word and all words that it uses. If one of them needs the first processor, the
+tasks, <code>alone</code> or devices. <a href="words/computer.html#run-on"><code>run-on</code></a> checks the word and all words that it uses. If one of them needs the first processor, the
 error message names it:</p>
 <pre>: greet ." hello" ;
 0 ' greet 1 run-on                 error: type only works on the first processor</pre>
@@ -416,13 +416,13 @@ printed afterwards. For memory, there are two rules:</p>
 <li>The word can use variables and all other memory, but another processor can change the same memory at the same time. Even <code>+!</code>
 can lose a change if two processors apply it to the same variable. The simplest solution is to give each processor its own part of
 the memory.</li>
-<li>A word that must never run on another processor can be marked with <a href="words.html#first-only"><code>first-only</code></a> after its definition, in the same way as with <code>immediate</code>.</li>
+<li>A word that must never run on another processor can be marked with <a href="words/defining.html#first-only"><code>first-only</code></a> after its definition, in the same way as with <code>immediate</code>.</li>
 </ul>
-<p><a href="words.html#processor-results"><code>processor-results</code></a> reports errors, including those from <code>abort"</code> and <code>throw</code>. If the word does not end, Ctrl-C only stops
-waiting for it. <a href="words.html#stop-processor"><code>stop-processor</code></a> ends the word itself.</p>
+<p><a href="words/computer.html#processor-results"><code>processor-results</code></a> reports errors, including those from <code>abort"</code> and <code>throw</code>. If the word does not end, Ctrl-C only stops
+waiting for it. <a href="words/computer.html#stop-processor"><code>stop-processor</code></a> ends the word itself.</p>
 <h3 id="shared-loops">Loops on all processors</h3>
-<p><a href="words.html#shared-loop"><code>shared-loop</code></a> divides a loop between all processors, including the first one. It takes the same two numbers as
-<code>do</code>, and a word that it runs for each number. <a href="words.html#shared-sum"><code>shared-sum</code></a> also adds up what the word returns:</p>
+<p><a href="words/computer.html#shared-loop"><code>shared-loop</code></a> divides a loop between all processors, including the first one. It takes the same two numbers as
+<code>do</code>, and a word that it runs for each number. <a href="words/computer.html#shared-sum"><code>shared-sum</code></a> also adds up what the word returns:</p>
 <pre>: square ( n -- n ) dup * ;
 1000000 0 ' square shared-sum .             prints 333332833333500000
 create table 1000 cells allot

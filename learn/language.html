@@ -67,7 +67,7 @@ words, and ends with a small language for pictures.</p>
 that is easy to understand needs no comment.</p>
 
 <h2>Words that read the text after them</h2>
-<p>A word can also read the text that follows it. For example, <a href="../doc/words.html#%27"><code>'</code></a> and <code>:</code> both read a name. <a href="../doc/words.html#parse-name"><code>parse-name</code></a> reads the next word
+<p>A word can also read the text that follows it. For example, <a href="../doc/words/looking.html#%27"><code>'</code></a> and <code>:</code> both read a name. <a href="../doc/words/extending.html#parse-name"><code>parse-name</code></a> reads the next word
 of the line. With its help, an addition can be written between two numbers:</p>
 <pre class="session">
 <kbd>: plus ( n "number" -- n ) parse-name evaluate + ;</kbd>  ok
@@ -77,13 +77,13 @@ of the line. With its help, an addition can be written between two numbers:</p>
 <p>By convention, the comment shows the parts that are read from the text in quotes.</p>
 
 <h2>Words with data</h2>
-<p><a href="../doc/words.html#create"><code>create</code></a> also reads a name, and defines a word that returns an address. <a href="../doc/words.html#%2C"><code>,</code></a> stores data at this address. A counter could be
+<p><a href="../doc/words/defining.html#create"><code>create</code></a> also reads a name, and defines a word that returns an address. <a href="../doc/words/defining.html#%2C"><code>,</code></a> stores data at this address. A counter could be
 defined in this way:</p>
 <pre class="session">
 <kbd>create visitors 0 ,</kbd>  ok
 <kbd>1 visitors +! visitors @ .</kbd> 1  ok
 </pre>
-<p>The second line has to be repeated for each use of the counter. It would be better if the word did this itself. <a href="../doc/words.html#does%3E"><code>does&gt;</code></a> makes this possible:</p>
+<p>The second line has to be repeated for each use of the counter. It would be better if the word did this itself. <a href="../doc/words/defining.html#does%3E"><code>does&gt;</code></a> makes this possible:</p>
 <pre class="code">
 : counter ( n "name" -- )
   create ,
@@ -130,7 +130,7 @@ error: there is no such item in the list
 <kbd>-1 rainfall @ .</kbd>
 error: there is no such item in the list
 </pre>
-<p>The first number of the data is the length. <a href="../doc/words.html#u%3C"><code>u&lt;</code></a> compares numbers without a sign. In this case, -1 is the largest possible
+<p>The first number of the data is the length. <a href="../doc/words/comparing.html#u%3C"><code>u&lt;</code></a> compares numbers without a sign. In this case, -1 is the largest possible
 number, so a single comparison finds both mistakes.</p>
 
 <h2>A language for pictures</h2>
@@ -168,7 +168,7 @@ create heart-numbers $66 c, $ff c, $ff c, $7e c, $3c c, $18 c,
 . . . ####. . . 
  ok
 </pre>
-<p><code>|</code> is an ordinary word. It reads the points, converts them to bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words.html#bounds"><code>bounds</code></a> converts an address and a length to the two numbers that <code>do</code> needs, and <a href="../doc/words.html#count"><code>count</code></a> reads the height, which is stored before the rows. The data in memory is the same in both cases:</p>
+<p><code>|</code> is an ordinary word. It reads the points, converts them to bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words/memory.html#bounds"><code>bounds</code></a> converts an address and a length to the two numbers that <code>do</code> needs, and <a href="../doc/words/memory.html#count"><code>count</code></a> reads the height, which is stored before the rows. The data in memory is the same in both cases:</p>
 <pre class="session">
 <kbd>' heart &gt;body 1+ 6 heart-numbers 6 text= .</kbd> -1  ok
 </pre>
@@ -179,11 +179,11 @@ that reads it. In Forth, about ten lines are enough, and all other Forth words c
 <p>The OS uses such small languages in many places that would otherwise contain long rows of numbers:</p>
 <table>
 <tr><th>Words</th><th>What they describe</th></tr>
-<tr><td><a href="../doc/words.html#structure"><code>structure</code></a>, <a href="../doc/words.html#cell%3A"><code>cell:</code></a>, <a href="../doc/words.html#end-structure"><code>end-structure</code></a></td><td>The layout of an area of memory</td></tr>
-<tr><td><a href="../doc/words.html#enum%3A"><code>enum:</code></a></td><td>Names for consecutive numbers</td></tr>
-<tr><td><a href="../doc/words.html#menu"><code>menu</code></a>, <a href="../doc/words.html#items%3A"><code>items:</code></a></td><td>The menus of a window</td></tr>
-<tr><td><a href="../doc/words.html#server%3A"><code>server:</code></a>, <a href="../doc/words.html#uses-ports"><code>uses-ports</code></a></td><td>A driver and its permissions</td></tr>
-<tr><td><a href="../doc/words.html#code"><code>code</code></a></td><td>Assembly language, with a complete assembler that reads the text itself</td></tr>
+<tr><td><a href="../doc/words/defining.html#structure"><code>structure</code></a>, <a href="../doc/words/defining.html#cell%3A"><code>cell:</code></a>, <a href="../doc/words/defining.html#end-structure"><code>end-structure</code></a></td><td>The layout of an area of memory</td></tr>
+<tr><td><a href="../doc/words/defining.html#enum%3A"><code>enum:</code></a></td><td>Names for consecutive numbers</td></tr>
+<tr><td><a href="../doc/words/widgets.html#menu"><code>menu</code></a>, <a href="../doc/words/widgets.html#items%3A"><code>items:</code></a></td><td>The menus of a window</td></tr>
+<tr><td><a href="../doc/words/servers.html#server%3A"><code>server:</code></a>, <a href="../doc/words/servers.html#uses-ports"><code>uses-ports</code></a></td><td>A driver and its permissions</td></tr>
+<tr><td><a href="../doc/words/defining.html#code"><code>code</code></a></td><td>Assembly language, with a complete assembler that reads the text itself</td></tr>
 </table>
 <p>The first group would have been useful in earlier lessons. This example describes a point on the screen, without the need to count bytes:</p>
 <pre class="code">

@@ -22,7 +22,7 @@ UEFI firmware.
 | `make run` | Boots it in a QEMU window, with serial output in the terminal. The first time, this creates the data disk `data.img` |
 | `make stick` | Creates `build/stick.img`, from which a real computer can start. It has a partition for files |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
-| `make learn` | Checks only the examples of the lessons in `learn/` |
+| `make learn` | Checks only the examples of the lessons and the word reference |
 | `make clean` | Deletes what was built, but keeps `data.img` and the files in `shared/` |
 
 If the firmware files are not in `/usr/share/qemu`, pass their paths:

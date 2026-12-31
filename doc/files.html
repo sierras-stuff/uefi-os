@@ -46,13 +46,13 @@ which has its own format. The code for both is written in Forth. A <a href="#ser
 <code>data:</code>, so that the editor, <code>save</code> and the file explorer always use the same name for a file.</p>
 <p>If there is no data disk, as on a computer that only has FAT disks, the shared folder takes its place, and <code>shared:</code> can be
 left out instead.</p> <p><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a> contains the words for programs, which work in the kernel and in processes.
-One of them is <a href="words.html#read-file"><code>read-file</code></a>, which returns the contents in memory. <a href="words.html#free-file"><code>free-file</code></a> frees this memory.</p>
+One of them is <a href="words/files.html#read-file"><code>read-file</code></a>, which returns the contents in memory. <a href="words/files.html#free-file"><code>free-file</code></a> frees this memory.</p>
 
 <h2>FAT disks</h2>
 <p><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a> reads the format, and
 <a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The <a href="data.html">data disk</a> has separate code. The kernel uses a copy of the
 first file, with its own variables, to load the rest of Forth when the system <a href="boot.html#files">starts</a>. After that, the kernel no longer reads FAT
-disks itself, and even <a href="words.html#include"><code>include</code></a> asks the server.</p>
+disks itself, and even <a href="words/files.html#include"><code>include</code></a> asks the server.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> examines all disks when a FAT disk is needed for the first time. A disk consists of a
 single volume, or has a partition table. This can be an MBR with up to four partitions, or a GPT, which is the format of UEFI
 (<a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
@@ -90,14 +90,14 @@ which finds them when the system starts.</p>
 </table>
 <p><a href="source/src/common/files/files.fs.html#read-once"><code>read-once</code></a> asks for the size, allocates memory, and copies the parts to it. This copy belongs to the program, and the server
 cannot access it. The server only uses an address if it belongs to memory that the sender of the request shares with it
-(<a href="words.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make the server read or write the memory of another process. The kernel checks
+(<a href="words/servers.html#shared-by-sender%3F"><code>shared-by-sender?</code></a>). Otherwise, a process could make the server read or write the memory of another process. The kernel checks
 the lists of folders (<a href="source/src/common/files/files.fs.html#take-entries"><code>take-entries</code></a>), as it does not trust the server either.</p>
 <p><strong>Changes in the meantime.</strong> Reading a large file takes several requests, and something else can write to the file
 between two of them. Each answer therefore contains a stamp. On FAT disks, this is a checksum of the entry in the folder, and on
 the data disk, a number that increases with each change. If the stamp is not the same for all parts, <code>read-file</code> starts again. It
 therefore returns either the old or the new contents, and never a mixture.</p> <p>A request to write can also contain a stamp, and
 is refused if the file has changed since then (<a href="source/src/common/files/changes.fs.html#write-over"><code>write-over</code></a>).
-<a href="words.html#copy-file"><code>copy-file</code></a> uses this to make sure that it never replaces a file.</p>
+<a href="words/files.html#copy-file"><code>copy-file</code></a> uses this to make sure that it never replaces a file.</p>
 <p>Words of the kernel can also write sectors, with <code>drive-write</code>. If this happens during a request, the kernel stops providing
 sectors to the server, and the server repeats the whole request
 (<a href="source/src/user/files/server.fs.html#file-reply"><code>file-reply</code></a>).</p>
@@ -109,7 +109,7 @@ after each change.</p>
 
 <h2 id="fat-writing">Changing FAT disks</h2>
 <p>A FAT disk may belong to another system on the same computer. The <a href="devices.html">disk driver</a> therefore refuses
-to write to it until the user enters <a href="words.html#allow-writing"><code>allow-writing</code></a>. The exceptions are the data disk and the disk with the shared folder, which
+to write to it until the user enters <a href="words/files.html#allow-writing"><code>allow-writing</code></a>. The exceptions are the data disk and the disk with the shared folder, which
 is described below.</p>
 <p>Writing a file changes the data, the table and the folder, and the power can fail between any two of these steps. The server
 can also end in the middle, for example after an error, which has the same effect on the disk. <a href="source/src/user/files/fat-write.fs.html#fat-write"><code>fat-write</code></a> uses this order:</p>
@@ -145,10 +145,10 @@ OS gets <code>(from uefi-os)</code> in its name. If the script is interrupted, t
 is damaged, nothing is deleted, and the image is kept.</p>
 
 <h2>Saving programs</h2>
-<p><a href="words.html#save"><code>save</code></a> writes the source text of all lines that defined something, and <a href="words.html#load"><code>load</code></a> interprets this text again. <a href="forth.html">The Forth interpreter</a> explains how the lines are selected.</p>
+<p><a href="words/files.html#save"><code>save</code></a> writes the source text of all lines that defined something, and <a href="words/files.html#load"><code>load</code></a> interprets this text again. <a href="forth.html">The Forth interpreter</a> explains how the lines are selected.</p>
 <p>Two checks prevent the loss of work. <code>save</code> refuses to replace a file that was not loaded or saved before, and
 a
-file that has changed since then (<a href="source/src/common/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words.html#shutdown"><code>shutdown</code></a> asks about all unsaved work (<a href="source/src/kernel/gui/stop.fs.html#may-stop%3F"><code>may-stop?</code></a>, <a href="processes.html#signals">Signals</a>).</p>
+file that has changed since then (<a href="source/src/common/files/files.fs.html#file-stamp"><code>file-stamp</code></a>). And <a href="words/computer.html#shutdown"><code>shutdown</code></a> asks about all unsaved work (<a href="source/src/kernel/gui/stop.fs.html#may-stop%3F"><code>may-stop?</code></a>, <a href="processes.html#signals">Signals</a>).</p>
 <p>If a loaded file loads other files, only its own text becomes part of the program, and not the text of the others. <a href="source/src/common/language/first.fs.html#loading"><code>loading</code></a>
 keeps track of this.</p>
 </main>

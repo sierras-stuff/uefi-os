@@ -46,13 +46,13 @@ list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 <p>The widgets are in the folder <code>src/common/ui/</code>. <a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a> implements an <em>immediate mode</em> interface,
 which means that there are no objects for buttons or windows. A program is a word that draws everything, and it runs again
 whenever something may have changed.
-<a href="words.html#button"><code>button</code></a> draws a button, and returns whether it was just clicked. A widget only exists while it is being drawn.</p>
+<a href="words/widgets.html#button"><code>button</code></a> draws a button, and returns whether it was just clicked. A widget only exists while it is being drawn.</p>
 
 <h3>Frames</h3>
-<p><a href="words.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/common/ui/interface.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After input, it draws
+<p><a href="words/desktop.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/common/ui/interface.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After input, it draws
 twice: once to handle the input, and once more to show the result. It also draws ten times a second to update things that change
 without input, such as a blinking cursor. Otherwise the processor sleeps.</p>
-<p><a href="source/src/common/ui/interface.fs.html#draw-ui"><code>draw-ui</code></a> draws on the canvas and then calls <a href="words.html#show"><code>show</code></a>, as described in <a href="display.html">Text and
+<p><a href="source/src/common/ui/interface.fs.html#draw-ui"><code>draw-ui</code></a> draws on the canvas and then calls <a href="words/drawing.html#show"><code>show</code></a>, as described in <a href="display.html">Text and
 graphics</a>.</p>
 
 <h3>Mouse</h3>
@@ -62,29 +62,29 @@ it. A click is recognized if the button was pressed and released in the same rec
 last window that was drawn under the mouse (<a href="source/src/common/ui/interface.fs.html#top-window"><code>top-window</code></a>).</p>
 
 <h3>Coordinates</h3>
-<p><a href="words.html#window"><code>window</code></a> moves the origin to its own corner. Widgets are placed relative to it, so moving a window does not affect its
-contents. The drawing words, such as <a href="words.html#box"><code>box</code></a>, use the coordinates of the screen. Inside a window, add
-<a href="words.html#origin-x"><code>origin-x</code></a> and <a href="words.html#origin-y"><code>origin-y</code></a>.</p>
+<p><a href="words/widgets.html#window"><code>window</code></a> moves the origin to its own corner. Widgets are placed relative to it, so moving a window does not affect its
+contents. The drawing words, such as <a href="words/drawing.html#box"><code>box</code></a>, use the coordinates of the screen. Inside a window, add
+<a href="words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="words/widgets.html#origin-y"><code>origin-y</code></a>.</p>
 
 <h2>The desktop</h2>
 <p>The folder <code>src/kernel/gui/</code> contains one interface that draws all the others. <a href="source/src/kernel/gui/apps.fs.html#apps"><code>apps</code></a> is a list of words that each draw a
-window, ordered from the bottom to the top. <a href="words.html#open-window"><code>open-window</code></a> adds one.</p>
-<p><a href="source/src/kernel/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
+window, ordered from the bottom to the top. <a href="words/desktop.html#open-window"><code>open-window</code></a> adds one.</p>
+<p><a href="source/src/kernel/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words/errors.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
 the stack are removed.
 <a href="source/src/kernel/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top after all windows have been drawn.
 <a href="source/src/kernel/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
 <h3 id="completion">Completion</h3>
 <p>For Tab, <a href="source/src/kernel/gui/completion.fs.html#scan-line"><code>scan-line</code></a> goes through the line up to the cursor. It finds the command in whose arguments the cursor is, if that has a
 completer, and otherwise the name of a word is completed. <a href="using.html#completion">Using the OS</a> explains how to write a completer.
-<a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a> has those for files, wordlists and <a href="words.html#dig"><code>dig</code></a>. The editor and the page viewer
+<a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a> has those for files, wordlists and <a href="words/network.html#dig"><code>dig</code></a>. The editor and the page viewer
 have their own next to their commands.</p>
-<p>A completer runs once for each Tab (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). <a href="words.html#offer"><code>offer</code></a> keeps the texts that fit, and what
+<p>A completer runs once for each Tab (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). <a href="words/desktop.html#offer"><code>offer</code></a> keeps the texts that fit, and what
 all of them have in common, which then replaces the argument. A list is only shown if this adds nothing. It has up to 60 texts.</p>
 <p>The task of the desktop does this, so no command has to run, but a slow completer stops the desktop for that time. Words are looked up in the
 wordlists that are available to the first task (<a href="source/src/common/language/functions.fs.html#available-to"><code>available-to</code></a>), because that task runs the line. Words
-whose names begin with a parenthesis are left out, as by <a href="words.html#words"><code>words</code></a>.</p>
+whose names begin with a parenthesis are left out, as by <a href="words/looking.html#words"><code>words</code></a>.</p>
 <h3 id="hosts">Windows on other processors</h3>
-<p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
+<p>A window can have a <a href="processes.html">process</a> of its own. <a href="words/desktop.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
 windows of all applications of the system work in this way. The Forth window needs the
 dictionary, so the task of the desktop draws it directly.</p>
 <p>The kernel keeps its information about such a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
@@ -109,14 +109,14 @@ open until the process has agreed
 (<a href="source/src/kernel/gui/apps.fs.html#may-close%3F"><code>may-close?</code></a>).</p>
 <h3>The menu bar</h3>
 <p><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a> has a list of <a href="source/src/kernel/gui/menu.fs.html#applications"><code>applications</code></a>. Each is a word, a name, and a second word that starts the first
-(<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words.html#window-app"><code>window-app</code></a> registers a word that draws a window. <a href="words.html#process-app"><code>process-app</code></a> does the same for a window with its own process.
-<a href="words.html#command-app"><code>command-app</code></a> registers a word that runs as a command. This has to happen in the first task
+(<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words/desktop.html#window-app"><code>window-app</code></a> registers a word that draws a window. <a href="words/desktop.html#process-app"><code>process-app</code></a> does the same for a window with its own process.
+<a href="words/desktop.html#command-app"><code>command-app</code></a> registers a word that runs as a command. This has to happen in the first task
 (<a href="source/src/kernel/gui/menu.fs.html#start-command"><code>start-command</code></a>), so the word cannot start while another command is running.</p>
 <p><a href="source/src/kernel/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
 below it do not react to the mouse. Windows cannot be dragged behind it
 (<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
-<a href="words.html#reboot"><code>reboot</code></a> and <a href="words.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
+<a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="dialog">Dialogs</h3>
 <p><a href="source/src/kernel/gui/dialog.fs.html"><code>src/kernel/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name.
 <a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before the windows are drawn, <a href="source/src/kernel/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> makes the dialog the target of the
@@ -132,7 +132,7 @@ Entering the name of a folder opens that folder and keeps the dialog open
 over another window, <a href="source/src/common/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is
 that of the real window plus one.</p>
 <p>The menus of the editor are lists such as <a href="source/src/user/editor/window.fs.html#edit-items"><code>edit-items</code></a>. Most items stand for a key, so the menu and the keyboard always have the same effect.</p>
-<p>A word in the list of applications counts as used. After <a href="words.html#forget"><code>forget</code></a>, the application therefore still works until <a href="words.html#drop-app"><code>drop-app</code></a>
+<p>A word in the list of applications counts as used. After <a href="words/wordlists.html#forget"><code>forget</code></a>, the application therefore still works until <a href="words/desktop.html#drop-app"><code>drop-app</code></a>
 removes it from the menu.</p>
 <h3>Two tasks</h3>
 <p>A separate <a href="forth.html#tasks">task</a> draws the desktop
@@ -146,8 +146,8 @@ time.</p>
 <p><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window passes them to it
 (<a href="source/src/kernel/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). Keys that the job has not read when it ends go to the text field, so the user can type ahead
 (<a href="source/src/kernel/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</p>
-<p><strong>The screen.</strong> A command can also run an interface. In this case, <a href="words.html#run-ui"><code>run-ui</code></a> stores its task in <a href="words.html#ui-task"><code>ui-task</code></a>, and
-<a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words.html#alone"><code>alone</code></a>, so the two never draw at the
+<p><strong>The screen.</strong> A command can also run an interface. In this case, <a href="words/desktop.html#run-ui"><code>run-ui</code></a> stores its task in <a href="words/desktop.html#ui-task"><code>ui-task</code></a>, and
+<a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words/tasks.html#alone"><code>alone</code></a>, so the two never draw at the
 same time.</p>
 <h3>Errors</h3>
 <p>If the task of the desktop fails,
@@ -195,7 +195,7 @@ any text field. The editor reaches it with two services, <code>clip!</code> and
 <a href="source/src/common/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. Each time the editor is drawn while it has the keyboard focus, it sets <a href="source/src/kernel/gui/apps.fs.html#copies"><code>copies</code></a>. If no command runs,
 <a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
-<a href="words.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
+<a href="words/desktop.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Finding and replacing</h3>
 <p><a href="source/src/user/editor/search.fs.html"><code>src/user/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.
 <a href="source/src/user/editor/search.fs.html#select-match"><code>select-match</code></a> selects the match, so the existing code for selections can show, copy and replace it.
@@ -207,13 +207,13 @@ step.</p>
 (<a href="source/src/user/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). The desktop treats both as one window, so <a href="source/src/user/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> reports at the end which of the two was clicked.
 Unlike the dialogs for questions, they do not block other work.</p>
 <h3>Files</h3>
-<p><a href="source/src/user/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
+<p><a href="source/src/user/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words/desktop.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
 the text runs, it receives the typed keys. Afterwards, the kernel runs <a href="source/src/user/editor/files.fs.html#ed-ran"><code>ed-ran</code></a> in the process. After an error, that word moves the
 cursor to the place where the error occurred.</p>
 <p><a href="source/src/user/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
-<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words.html#ask-user"><code>ask-user</code></a>. <a href="source/src/user/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
+<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words/processes.html#ask-user"><code>ask-user</code></a>. <a href="source/src/user/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
 <a href="source/src/user/editor/signals.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a text,
-<a href="words.html#open-with"><code>open-with</code></a> opens the file in another window.</p>
+<a href="words/desktop.html#open-with"><code>open-with</code></a> opens the file in another window.</p>
 <p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. If the text is not saved, <a href="source/src/user/editor/signals.fs.html#ed-signal"><code>ed-signal</code></a> asks
 what to do with it, and <a href="source/src/user/editor/signals.fs.html#ed-answered"><code>ed-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
 for another name.</p>
@@ -226,15 +226,15 @@ answers. <a href="source/src/kernel/gui/services.fs.html"><code>src/kernel/gui/s
 them, so the applications of the system and those of the user have the same possibilities.</p>
 <table>
 <tr><th>Task</th><th>Words</th></tr>
-<tr><td>Run a command, as if it had been typed in the Forth window</td><td><a href="words.html#enter-line"><code>enter-line</code></a></td></tr>
-<tr><td>Run a text of several lines, and find out where an error occurred</td><td><a href="words.html#run-text"><code>run-text</code></a></td></tr>
-<tr><td>Start another application, or have it open a file</td><td><a href="words.html#start-application"><code>start-application</code></a>, <a href="words.html#open-with"><code>open-with</code></a>, <a href="words.html#opens-with"><code>opens-with</code></a></td></tr>
-<tr><td>Ask the user a question</td><td><a href="words.html#ask-user"><code>ask-user</code></a></td></tr>
-<tr><td>Keep a short text for the next process of the application</td><td><a href="words.html#keep-note"><code>keep-note</code></a>, <a href="words.html#note"><code>note</code></a></td></tr>
-<tr><td>Show a value that changes in the kernel</td><td><a href="words.html#publish"><code>publish</code></a></td></tr>
+<tr><td>Run a command, as if it had been typed in the Forth window</td><td><a href="words/desktop.html#enter-line"><code>enter-line</code></a></td></tr>
+<tr><td>Run a text of several lines, and find out where an error occurred</td><td><a href="words/desktop.html#run-text"><code>run-text</code></a></td></tr>
+<tr><td>Start another application, or have it open a file</td><td><a href="words/desktop.html#start-application"><code>start-application</code></a>, <a href="words/desktop.html#open-with"><code>open-with</code></a>, <a href="words/desktop.html#opens-with"><code>opens-with</code></a></td></tr>
+<tr><td>Ask the user a question</td><td><a href="words/processes.html#ask-user"><code>ask-user</code></a></td></tr>
+<tr><td>Keep a short text for the next process of the application</td><td><a href="words/desktop.html#keep-note"><code>keep-note</code></a>, <a href="words/desktop.html#note"><code>note</code></a></td></tr>
+<tr><td>Show a value that changes in the kernel</td><td><a href="words/desktop.html#publish"><code>publish</code></a></td></tr>
 </table>
 <p>A command runs in the kernel and can change everything there. The first two services therefore cause an error unless the application has
-permission, which the kernel gives with <a href="words.html#allow-commands"><code>allow-commands</code></a>:</p>
+permission, which the kernel gives with <a href="words/desktop.html#allow-commands"><code>allow-commands</code></a>:</p>
 <pre>
 : beeper s" Beeper" beeper-frame window  s" List" 20 20 100 40 button if s" files" enter-line then ;
 ' beeper allow-commands
@@ -258,12 +258,12 @@ folder ends the query.</p>
 <p>The query comes from a dialog in <a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a>. As in the editor, the process draws it after the window
 (<a href="source/src/common/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
 <p>The dialog in <a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a> keeps a copy of the attributes of one file, and reads them again after each
-change on a disk. It changes them with the same words as <a href="words.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
+change on a disk. It changes them with the same words as <a href="words/files.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
 <a href="source/src/user/explorer/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
 <p>The window has a <a href="processes.html">process</a>, in which <a href="source/src/user/explorer/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
-Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words.html#open-with"><code>open-with</code></a>, and Run uses
-<a href="words.html#enter-line"><code>enter-line</code></a>. Copying and deleting are the same words as at the prompt.</p>
-<p>The process ends when the window closes. <a href="source/src/user/explorer/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words.html#keep-note">note</a> whenever another folder is shown, and
+Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words/desktop.html#open-with"><code>open-with</code></a>, and Run uses
+<a href="words/desktop.html#enter-line"><code>enter-line</code></a>. Copying and deleting are the same words as at the prompt.</p>
+<p>The process ends when the window closes. <a href="source/src/user/explorer/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words/desktop.html#keep-note">note</a> whenever another folder is shown, and
 <a href="source/src/user/explorer/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
 
 <h2 id="web">The page viewer</h2>
@@ -296,7 +296,7 @@ of the hour hand. <a href="source/src/user/clock.fs.html#across"><code>across</c
 <p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
 everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
-<p>The window shows values that change in the kernel. <a href="words.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
+<p>The window shows values that change in the kernel. <a href="words/desktop.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
 <p><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a> is an example of a window that shows pixels calculated by the application. For each pixel, it repeats the calculation
@@ -306,7 +306,7 @@ pixel is black if this has not happened after 200 steps, or more in an enlarged 
 <a href="source/src/user/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
 <p>The rows are independent of each other, so a <a href="processes.html#helpers">shared loop</a> divides them between the process of the window and its helpers
 (<a href="source/src/user/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). <a href="source/src/user/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 8 milliseconds in each frame, so that the window still reacts to the mouse and the keys
-during a long calculation. The result stays in memory of the process, and <a href="words.html#draw-image"><code>draw-image</code></a> adds it to the window.</p>
+during a long calculation. The result stays in memory of the process, and <a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds it to the window.</p>
 </main>
 </body>
 </html>

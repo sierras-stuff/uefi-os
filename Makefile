@@ -109,7 +109,7 @@ test: $(BOOT) $(B)/vars.fd doc
 # QEMU itself answers in this network, and "restrict" keeps everything away from the real one.
 LEARN_NETWORK = -nic user,model=virtio-net-pci,restrict=on
 
-# Types the examples of learn/ into the OS. LESSONS="numbers memory" checks only these pages.
+# Types the examples of learn/ and doc/words/ into the OS. LESSONS="numbers words/stack" checks only these pages.
 learn: $(BOOT) $(B)/vars.fd doc
 	rm -f $(B)/learn-data.img
 	tools/data_disk.py create $(B)/learn-data.img 32

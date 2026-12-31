@@ -7,6 +7,7 @@ move. This script gives every definition such an anchor, and fails if
 
 - a link in doc/ or learn/ goes to something that does not exist (any more),
 - the menu of a folder is not the same in all its pages, or a page is not in it,
+- doc/words.html and the pages in doc/words/ do not have the same words,
 - a source file is not mentioned in doc/, or
 - a word in src/kernel/forth/words/, first.fs or core.fs is missing from doc/words.html.
 
@@ -23,7 +24,7 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "doc"
-PAGE_FOLDERS = ("doc", "learn")
+PAGE_FOLDERS = ("doc", "doc/words", "learn")
 OUTPUT = DOC / "source"
 FOLDERS = ("src", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
@@ -407,12 +408,26 @@ class Page(HTMLParser):
             self.title += data
 
 
+def check_words(pages):
+    """Every word is in the list of all words, and is described on the page to which that leads."""
+    index = pages["doc/words.html"]
+    listed = {unquote(link) for _, link in index.links if link.startswith("words/") and "#" in link}
+    for name, page in pages.items():
+        if posixpath.dirname(name) == "doc/words":
+            described = {f"{name.removeprefix('doc/')}#{word}" for word in page.ids}
+            for place in sorted(described - listed):
+                yield f"doc/words.html: no link leads to {place}"
+    for place in sorted(listed):
+        if place.partition("#")[2] not in index.ids:
+            yield f"doc/words.html: the link to {place} has no id"
+
+
 def check(pages, sources):
     problems = [p for page in pages.values() for p in page.problems]
     mentions = {path: {} for path in sources}
     anchors = {path: s.anchors() for path, s in sources.items()}
     for folder in PAGE_FOLDERS:
-        inside = [p for p in pages.values() if p.name.startswith(folder + "/")]
+        inside = [p for p in pages.values() if posixpath.dirname(p.name) == folder]
         navs = {nav_of(p.text) for p in inside}
         if len(navs) != 1:
             problems.append(f"{folder}/: the <nav> is not the same in all pages")
@@ -445,6 +460,7 @@ def check(pages, sources):
             elif not (ROOT / target).is_file():
                 problems.append(bad)
 
+    problems += check_words(pages)
     for path, pages_with in mentions.items():
         if not pages_with:
             problems.append(f"{path}: no page in doc/ links to this file")

@@ -172,7 +172,7 @@ step is to read this file. The following word goes through the pieces of names t
 <kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>470</var>  ok
 <kbd>room 60 type</kbd> \ What the system loads when it starts, from the folder fort ok
 </pre>
-<p>These are all the steps from sector 0 to the contents of a file. <a href="../doc/words.html#view"><code>view</code></a> performs the same steps to show this file, whose full
+<p>These are all the steps from sector 0 to the contents of a file. <a href="../doc/words/files.html#view"><code>view</code></a> performs the same steps to show this file, whose full
 name is <code>1:forth/load.fs</code>.</p>
 
 <h2>Files with more than one piece</h2>
@@ -239,7 +239,7 @@ checksum is written:</p>
 <p>The unfinished record is not valid, so it is ignored, and the old value is still used. No repair is needed. When the log is
 full, the records that are still valid are copied to a second one, and the first one can be used again.</p> <p>Many databases also
 use such logs, and the data disk works like a small database. Its files are not sorted into folders. They have attributes such as
-<code>kind=text</code> instead, and <a href="../doc/words.html#find"><code>find</code></a> searches for these.</p>
+<code>kind=text</code> instead, and <a href="../doc/words/files.html#find"><code>find</code></a> searches for these.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

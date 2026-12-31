@@ -223,7 +223,7 @@ stopped
 <p>A handler needs a stack. If the exception was caused by a full stack, storing data there would cause another exception. For this reason, the entries in the table select separate stacks that are reserved for this purpose. <a href="../doc/source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses the stack for each vector.</p>
 <p>If an exception happens while the processor tries to call a handler, it calls the one for vector 8, a double fault. If this
 also fails, the computer restarts. For this reason, mistakes in this part of a kernel often cause a sudden restart without a
-message. <a href="../doc/words.html#reboot"><code>reboot</code></a> causes such a restart on purpose if the usual ways do not work.</p>
+message. <a href="../doc/words/computer.html#reboot"><code>reboot</code></a> causes such a restart on purpose if the usual ways do not work.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

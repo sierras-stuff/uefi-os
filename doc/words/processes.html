@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processes - Word reference - uefi-os</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="../index.html">Overview</a></li>
+<li><a href="../using.html">Using the OS</a></li>
+<li><a href="../words.html">Word reference</a></li>
+<li><a href="../../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="stack.html">Stack</a></li>
+<li><a href="arithmetic.html">Arithmetic</a></li>
+<li><a href="comparing.html">Comparing</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="defining.html">Defining words</a></li>
+<li><a href="wordlists.html">Wordlists</a></li>
+<li><a href="tasks.html">Tasks</a></li>
+<li><a href="processes.html">Processes</a></li>
+<li><a href="servers.html">Servers</a></li>
+<li><a href="control.html">Control structures</a></li>
+<li><a href="text.html">Text and numbers</a></li>
+<li><a href="errors.html">Errors</a></li>
+<li><a href="files.html">Files</a></li>
+<li><a href="desktop.html">Desktop</a></li>
+<li><a href="widgets.html">Widgets</a></li>
+<li><a href="drawing.html">Drawing</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="computer.html">The computer</a></li>
+<li><a href="looking.html">Looking at the system</a></li>
+<li><a href="extending.html">Extending the interpreter</a></li>
+</ul>
+</nav>
+<main>
+<h1>Processes</h1>
+<p class="lead">A process runs words in user mode, with its own copy of all words and variables. An error in it cannot damage the system. <a href="../processes.html">User mode</a> explains how this works. A process only knows the words that were defined before it was created.</p>
+<ul class="columns">
+<li><a href="#safely"><code>safely</code></a></li>
+<li><a href="#run-apart"><code>run-apart</code></a></li>
+<li><a href="#process"><code>process</code></a></li>
+<li><a href="#in-process"><code>in-process</code></a></li>
+<li><a href="#start-in-process"><code>start-in-process</code></a></li>
+<li><a href="#wait-for-process"><code>wait-for-process</code></a></li>
+<li><a href="#process-finished"><code>process-finished</code></a></li>
+<li><a href="#finish-process"><code>finish-process</code></a></li>
+<li><a href="#schedule"><code>schedule</code></a></li>
+<li><a href="#schedule-here"><code>schedule-here</code></a></li>
+<li><a href="#end-process"><code>end-process</code></a></li>
+<li><a href="#service"><code>service</code></a></li>
+<li><a href="#service-by"><code>service-by</code></a></li>
+<li><a href="#not-yet"><code>not-yet</code></a></li>
+<li><a href="#no-service"><code>no-service</code></a></li>
+<li><a href="#borrow"><code>borrow</code></a></li>
+<li><a href="#service-memory"><code>service-memory</code></a></li>
+<li><a href="#lend"><code>lend</code></a></li>
+<li><a href="#answer"><code>answer</code></a></li>
+<li><a href="#mail"><code>mail</code></a></li>
+<li><a href="#from-process"><code>from-process</code></a></li>
+<li><a href="#keep-text"><code>keep-text</code></a></li>
+<li><a href="#to-caller"><code>to-caller</code></a></li>
+<li><a href="#caller"><code>caller</code></a></li>
+<li><a href="#processes"><code>processes</code></a></li>
+<li><a href="#on-signal"><code>on-signal</code></a></li>
+<li><a href="#send-signal"><code>send-signal</code></a></li>
+<li><a href="#stop-signal"><code>stop-signal</code></a></li>
+<li><a href="#close-signal"><code>close-signal</code></a></li>
+<li><a href="#ask-user"><code>ask-user</code></a></li>
+<li><a href="#copy-to-process"><code>copy-to-process</code></a></li>
+<li><a href="#copy-from-process"><code>copy-from-process</code></a></li>
+<li><a href="#process-pages"><code>process-pages</code></a></li>
+<li><a href="#free-process-pages"><code>free-process-pages</code></a></li>
+</ul>
+<h2 id="safely"><a href="../source/src/kernel/system/processes.fs.html#safely"><code>safely</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Run a word in a new process that ends afterwards, so that the word cannot damage the system.</p>
+<pre class="session"><kbd>variable apples 5 apples !</kbd>  ok
+<kbd>: eat-all ( -- ) 0 apples ! ." all eaten" ;</kbd>  ok
+<kbd>safely eat-all</kbd> all eaten ok
+<kbd>apples @ .</kbd> 5  ok
+<kbd>: broken ( -- ) 0 $100000 ! ;</kbd>  ok
+<kbd>safely broken</kbd>
+error: cannot access address $100000</pre>
+<h2 id="run-apart"><a href="../source/src/kernel/system/processes.fs.html#run-apart"><code>run-apart</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Like <code>safely</code>, for a word that can take long. Other <a href="../forth.html#tasks">tasks</a>, such as the desktop, continue in the meantime.</p>
+<pre class="session"><kbd>: greet ( -- ) ." Hello from a process" ;</kbd>  ok
+<kbd>' greet run-apart</kbd> Hello from a process ok
+<kbd>: long-sum ( -- ) 0 10000000 0 do i + loop . ;</kbd>  ok
+<kbd>' long-sum run-apart</kbd> 49999995000000  ok</pre>
+<h2 id="process"><a href="../source/src/kernel/system/processes.fs.html#process"><code>process</code></a> <span class="effect"><code>-- process</code></span></h2>
+<p>Create a process with a copy of all words and variables.</p>
+<pre class="session"><kbd>variable stock 10 stock !</kbd>  ok
+<kbd>: take ( n -- left ) negate stock +! stock @ ;</kbd>  ok
+<kbd>process constant shop</kbd>  ok
+<kbd>3 1 1 ' take shop in-process .</kbd> 7  ok
+<kbd>3 1 1 ' take shop in-process .</kbd> 4  ok
+<kbd>stock @ . shop end-process</kbd> 10  ok</pre>
+<h2 id="in-process"><a href="../source/src/kernel/system/processes.fs.html#in-process"><code>in-process</code></a> <span class="effect"><code>i*x in out xt process -- j*x</code></span></h2>
+<p>Run a word in the process. It takes IN numbers and returns OUT. No other task runs until the word ends, but servers do.</p>
+<pre class="session"><kbd>process constant helper</kbd>  ok
+<kbd>6 7 2 1 ' * helper in-process .</kbd> 42  ok
+<kbd>17 5 2 2 ' /mod helper in-process . .</kbd> 3 2  ok
+<kbd>: fails ( -- ) 1 0 / . ;</kbd>  ok
+<kbd>0 0 ' fails helper in-process</kbd>
+error: cannot access address $0
+<kbd>helper end-process</kbd>  ok</pre>
+<h2 id="start-in-process"><a href="../source/src/kernel/system/processes.fs.html#start-in-process"><code>start-in-process</code></a> <span class="effect"><code>i*x in out xt process --</code></span></h2>
+<p>Start a word in the process without waiting. <code>schedule</code> assigns a processor to it.</p>
+<pre class="session"><kbd>: sum ( n -- sum ) 0 swap 0 do i + loop ;</kbd>  ok
+<kbd>process constant one process constant two</kbd>  ok
+<kbd>1000000 1 1 ' sum one start-in-process 2000000 1 1 ' sum two start-in-process</kbd>  ok
+<kbd>one wait-for-process two wait-for-process</kbd>  ok
+<kbd>one finish-process . two finish-process .</kbd> 499999500000 1999999000000  ok
+<kbd>one end-process two end-process</kbd>  ok</pre>
+<h2 id="wait-for-process"><a href="../source/src/kernel/system/schedule.fs.html#wait-for-process"><code>wait-for-process</code></a> <span class="effect"><code>process --</code></span></h2>
+<p>Wait until the word that was started in a process has ended.</p>
+<pre class="session"><kbd>: slow ( -- n ) 50 ms 42 ;</kbd>  ok
+<kbd>process constant worker</kbd>  ok
+<kbd>0 1 ' slow worker start-in-process worker wait-for-process worker finish-process .</kbd> 42  ok</pre>
+<pre class="code">: result ( process -- n ) dup wait-for-process finish-process ;</pre>
+<pre class="session"><kbd>0 1 ' slow worker start-in-process worker result .</kbd> 42  ok
+<kbd>worker end-process</kbd>  ok</pre>
+<h2 id="process-finished"><a href="../source/src/kernel/system/schedule.fs.html#process-finished"><code>process-finished</code></a> <span class="effect"><code>process -- address</code></span></h2>
+<p>A variable: true if the word has ended and its results have not been fetched yet.</p>
+<pre class="session"><kbd>: sleep-a-bit ( -- ) 30 ms ;</kbd>  ok
+<kbd>process constant sleeper</kbd>  ok
+<kbd>0 0 ' sleep-a-bit sleeper start-in-process sleeper process-finished @ .</kbd> 0  ok
+<kbd>sleeper wait-for-process sleeper process-finished @ .</kbd> 1  ok
+<kbd>sleeper finish-process sleeper end-process</kbd>  ok</pre>
+<h2 id="finish-process"><a href="../source/src/common/language/functions.fs.html#finish-process"><code>finish-process</code></a> <span class="effect"><code>process -- j*x</code></span></h2>
+<p>Get the results of the word, or throw the error that it has thrown.</p>
+<pre class="session"><kbd>process constant runner</kbd>  ok
+<kbd>20 3 2 1 ' - runner start-in-process runner wait-for-process runner finish-process .</kbd> 17  ok</pre>
+<p>An error in the process appears here.</p>
+<pre class="session"><kbd>: fails ( -- ) 5 throw ;</kbd>  ok
+<kbd>0 0 ' fails runner start-in-process runner wait-for-process</kbd>
+error: cannot access address $0
+ ok
+<kbd>' finish-process runner swap catch . drop</kbd> -1  ok
+<kbd>runner end-process</kbd>  ok</pre>
+<h2 id="schedule"><a href="../source/src/kernel/system/schedule.fs.html#schedule"><code>schedule</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Assign processors to the processes that can continue, and handle their requests. The desktop calls this continuously.</p>
+<pre class="session"><kbd>: add-many ( -- n ) 0 100000 0 do i + loop ;</kbd>  ok
+<kbd>process constant busy-one</kbd>  ok
+<kbd>0 1 ' add-many busy-one start-in-process</kbd>  ok
+<kbd>: work-meanwhile ( process -- ) begin schedule dup process-finished @ 0= while wait-turn repeat drop ;</kbd>  ok
+<kbd>busy-one work-meanwhile busy-one finish-process .</kbd> 4999950000  ok
+<kbd>busy-one end-process</kbd>  ok</pre>
+<h2 id="schedule-here"><a href="../source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Like <code>schedule</code>, and then run one of the remaining processes on this processor for up to a millisecond.</p>
+<p>With only one processor, <a href="#schedule"><code>schedule</code></a> has no other one to use, so this word is needed there.</p>
+<pre class="session"><kbd>process constant local</kbd>  ok
+<kbd>0 1 ' add-many local start-in-process</kbd>  ok
+<kbd>: run-to-end ( process -- ) begin schedule-here dup process-finished @ until drop ;</kbd>  ok
+<kbd>local run-to-end local finish-process .</kbd> 4999950000  ok
+<kbd>local end-process</kbd>  ok</pre>
+<h2 id="end-process"><a href="../source/src/kernel/system/schedule.fs.html#end-process"><code>end-process</code></a> <span class="effect"><code>process --</code></span></h2>
+<p>End a process, even if it is running, and free its memory.</p>
+<pre class="session"><kbd>: endless ( -- ) begin again ;</kbd>  ok
+<kbd>process constant stuck</kbd>  ok
+<kbd>0 0 ' endless stuck start-in-process schedule</kbd>  ok
+<kbd>stuck end-process</kbd>  ok
+<kbd>pages-free process end-process pages-free = .</kbd> -1  ok</pre>
+<h2 id="service"><a href="../source/src/kernel/system/processes.fs.html#service"><code>service</code></a> <span class="effect"><code>in out "name" --</code></span></h2>
+<p>The kernel runs this word when a process uses it. Applies to processes that are created later. Only for words that take no addresses.</p>
+<pre class="session"><kbd>variable visitors</kbd>  ok
+<kbd>: new-visitor ( -- n ) 1 visitors +! visitors @ ;</kbd>  ok
+<kbd>0 1 service new-visitor</kbd>  ok
+<kbd>: visit ( -- ) new-visitor . ;</kbd>  ok
+<kbd>safely visit</kbd> 1  ok
+<kbd>safely visit</kbd> 2  ok</pre>
+<p>The variable of the kernel has changed, as the word ran there.</p>
+<pre class="session"><kbd>visitors @ .</kbd> 2  ok</pre>
+<h2 id="service-by"><a href="../source/src/kernel/system/processes.fs.html#service-by"><code>service-by</code></a> <span class="effect"><code>in out xt "name" --</code></span></h2>
+<p>Like <code>service</code>, but the kernel runs another word with the same numbers.</p>
+<pre class="session"><kbd>: add-tax ( n -- n ) true abort" only the kernel knows the rate" ;</kbd>  ok
+<kbd>: add-tax-for ( n -- n ) dup 0&lt; abort" that is no price" 119 100 */ ;</kbd>  ok
+<kbd>1 1 ' add-tax-for service-by add-tax</kbd>  ok
+<kbd>: buy ( -- ) 200 add-tax . ;</kbd>  ok
+<kbd>safely buy</kbd> 238  ok
+<kbd>: cheat ( -- ) -200 add-tax . ;</kbd>  ok
+<kbd>safely cheat</kbd>
+error: that is no price</pre>
+<h2 id="not-yet"><a href="../source/src/kernel/system/processes.fs.html#not-yet"><code>not-yet</code></a> <span class="effect"><code>--</code></span></h2>
+<p>In a service: the work cannot be done yet. The kernel tries the same service again later.</p>
+<pre class="session"><kbd>: sleep-for ( time -- ) uptime &gt; if not-yet then ;</kbd>  ok
+<kbd>: sleep-until ( time -- ) drop ;</kbd>  ok
+<kbd>1 0 ' sleep-for service-by sleep-until</kbd>  ok
+<kbd>: nap ( -- ) uptime dup 50 + sleep-until uptime swap - 50 &gt;= . ;</kbd>  ok
+<kbd>safely nap</kbd> -1  ok</pre>
+<h2 id="no-service"><a href="../source/src/kernel/system/processes.fs.html#no-service"><code>no-service</code></a> <span class="effect"><code>xt process --</code></span></h2>
+<p>From now on, this process runs the word itself instead of the kernel.</p>
+<pre class="session"><kbd>: uptime2 ( -- n ) 5 ;</kbd>  ok
+<kbd>0 1 service uptime2</kbd>  ok
+<kbd>process constant alone-one</kbd>  ok
+<kbd>' uptime2 alone-one no-service</kbd>  ok
+<kbd>0 1 ' uptime2 alone-one in-process .</kbd> 5  ok
+<kbd>alone-one end-process</kbd>  ok</pre>
+<h2 id="borrow"><a href="../source/src/kernel/system/processes.fs.html#borrow"><code>borrow</code></a> <span class="effect"><code>address length -- text length</code></span></h2>
+<p>In a service: copy a text from the process. The copy is freed after the service.</p>
+<pre class="session"><kbd>: shout-for ( address length -- ) borrow bounds ?do i c@ capital emit loop ;</kbd>  ok
+<kbd>: shout ( text length -- ) 2drop ;</kbd>  ok
+<kbd>2 0 ' shout-for service-by shout</kbd>  ok
+<kbd>: call-out ( -- ) s" from a process" shout ;</kbd>  ok
+<kbd>safely call-out</kbd> FROM A PROCESS ok
+<kbd>: steal ( -- ) $100000 10 shout ;</kbd>  ok
+<kbd>safely steal</kbd>
+error: the process has no such memory</pre>
+<h2 id="service-memory"><a href="../source/src/kernel/system/processes.fs.html#service-memory"><code>service-memory</code></a> <span class="effect"><code>length -- address</code></span></h2>
+<p>In a service: memory that is freed when the service is done.</p>
+<pre class="code">: reverse-for { from size | room -- }
+  size service-memory to room  from size borrow drop to from
+  size 0 ?do from i + c@  size i - 1- room +  c! loop  room size type ;</pre>
+<pre class="session"><kbd>: .reversed ( text length -- ) 2drop ;</kbd>  ok
+<kbd>2 0 ' reverse-for service-by .reversed</kbd>  ok
+<kbd>: try-it ( -- ) s" stressed" .reversed ;</kbd>  ok
+<kbd>safely try-it</kbd> desserts ok</pre>
+<h2 id="lend"><a href="../source/src/kernel/system/processes.fs.html#lend"><code>lend</code></a> <span class="effect"><code>text length -- address length</code></span></h2>
+<p>In a service: give the process a copy of a text. The process has to free it with <code>free-file</code>.</p>
+<pre class="session"><kbd>: story-for ( -- address length ) s" Once upon a time" lend ;</kbd>  ok
+<kbd>: story ( -- text length ) s" " ;</kbd>  ok
+<kbd>0 2 ' story-for service-by story</kbd>  ok
+<kbd>: read-story ( -- ) story 2dup type free-file ;</kbd>  ok
+<kbd>safely read-story</kbd> Once upon a time ok</pre>
+<h2 id="answer"><a href="../source/src/kernel/system/processes.fs.html#answer"><code>answer</code></a> <span class="effect"><code>text length -- address length</code></span></h2>
+<p>In a service: give the process a copy of a short text, which stays valid until the next one.</p>
+<pre class="session"><kbd>: motto-for ( -- address length ) s" keep it small" answer ;</kbd>  ok
+<kbd>: motto ( -- text length ) s" " ;</kbd>  ok
+<kbd>0 2 ' motto-for service-by motto</kbd>  ok
+<kbd>: show-motto ( -- ) motto type ;</kbd>  ok
+<kbd>safely show-motto</kbd> keep it small ok</pre>
+<h2 id="mail"><a href="../source/src/kernel/system/processes.fs.html#mail"><code>mail</code></a> <span class="effect"><code>text length process -- address length</code></span></h2>
+<p>Give a process a copy of a short text before running a word that needs it.</p>
+<pre class="session"><kbd>: print-it ( text length -- ) type ;</kbd>  ok
+<kbd>process constant printer</kbd>  ok
+<kbd>s" a letter" printer mail 2 0 ' print-it printer in-process</kbd> a letter ok
+<kbd>: send-line ( text length -- ) printer mail 2 0 ['] print-it printer in-process ;</kbd>  ok
+<kbd>s" another one" send-line</kbd> another one ok
+<kbd>printer end-process</kbd>  ok</pre>
+<h2 id="from-process"><a href="../source/src/kernel/system/processes.fs.html#from-process"><code>from-process</code></a> <span class="effect"><code>address length process -- text length</code></span></h2>
+<p>Copy a text from a process. <code>free-file</code> frees the copy.</p>
+<pre class="session"><kbd>: its-text ( -- text length ) s" written there" ;</kbd>  ok
+<kbd>process constant writer</kbd>  ok
+<kbd>0 2 ' its-text writer in-process writer from-process 2dup type free-file</kbd> written there ok
+<kbd>writer end-process</kbd>  ok</pre>
+<h2 id="keep-text"><a href="../source/src/kernel/system/processes.fs.html#keep-text"><code>keep-text</code></a> <span class="effect"><code>address length -- text length</code></span></h2>
+<p>Copy a text of the kernel. <code>free-file</code> frees the copy.</p>
+<pre class="session"><kbd>s" this text stays" keep-text 2dup type free-file</kbd> this text stays ok
+<kbd>variable kept 2 cells allot</kbd>  ok
+<kbd>5 n&gt;text keep-text kept cell+ ! kept ! 99 n&gt;text 2drop kept @ kept cell+ @ type</kbd> 5 ok
+<kbd>kept @ kept cell+ @ free-file</kbd>  ok</pre>
+<h2 id="to-caller"><a href="../source/src/kernel/system/processes.fs.html#to-caller"><code>to-caller</code></a> <span class="effect"><code>text address length --</code></span></h2>
+<p>In a service: copy a text to memory that the process has specified.</p>
+<pre class="session"><kbd>: fill-for ( address length -- ) 10 min s" 0123456789" drop -rot to-caller ;</kbd>  ok
+<kbd>: fill-in ( address length -- ) 2drop ;</kbd>  ok
+<kbd>2 0 ' fill-for service-by fill-in</kbd>  ok
+<kbd>create room 10 allot room 10 char . fill</kbd>  ok
+<kbd>: get-digits ( -- ) room 4 fill-in room 10 type ;</kbd>  ok
+<kbd>safely get-digits</kbd> 0123...... ok</pre>
+<p>The process has its own copy, so nothing has changed here.</p>
+<pre class="session"><kbd>room 10 type</kbd> .......... ok</pre>
+<h2 id="caller"><a href="../source/src/kernel/system/processes.fs.html#caller"><code>caller</code></a> <span class="effect"><code>-- process</code></span></h2>
+<p>In a service: the process that has called it.</p>
+<pre class="session"><kbd>: who-for ( -- n ) caller 0&lt;&gt; ;</kbd>  ok
+<kbd>: has-caller? ( -- flag ) false ;</kbd>  ok
+<kbd>0 1 ' who-for service-by has-caller?</kbd>  ok
+<kbd>: ask-who ( -- ) has-caller? . ;</kbd>  ok
+<kbd>ask-who</kbd> 0  ok
+<kbd>safely ask-who</kbd> -1  ok</pre>
+<h2 id="processes"><a href="../source/src/kernel/system/processes.fs.html#processes"><code>processes</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show all processes, with the word that handles their signals and the processor that runs them.</p>
+<pre class="session"><kbd>processes</kbd>
+<var class="lines">$75b000 is a server: run-clock
+$75a000 is a server: run-ps2
+$1ebb000 is a server: run-serial
+$758000 is a server: run-file-server</var>
+ ok
+<kbd>process constant extra processes</kbd>
+<var class="lines">$75b000 is a server: run-clock
+$75a000 is a server: run-ps2
+$1ebb000 is a server: run-serial
+$758000 is a server: run-file-server
+$406b000</var>
+ ok
+<kbd>extra end-process</kbd>  ok</pre>
+<h2 id="on-signal"><a href="../source/src/kernel/system/processes.fs.html#on-signal"><code>on-signal</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>In a process: set the word that handles signals, <code>signal -- flag</code>. It returns true if it agrees.</p>
+<pre class="session"><kbd>variable unsaved</kbd>  ok
+<kbd>: agrees? ( signal -- flag ) drop unsaved @ 0= ;</kbd>  ok
+<kbd>: begin-work ( -- ) 1 unsaved ! ['] agrees? on-signal ;</kbd>  ok
+<kbd>process constant careful 0 0 ' begin-work careful in-process</kbd>  ok
+<kbd>stop-signal careful send-signal .</kbd> 0  ok
+<kbd>careful end-process</kbd>  ok</pre>
+<h2 id="send-signal"><a href="../source/src/kernel/system/processes.fs.html#send-signal"><code>send-signal</code></a> <span class="effect"><code>signal process -- flag</code></span></h2>
+<p>Run the word that handles signals in a process, and return its flag. The flag is true if there is no such word.</p>
+<pre class="session"><kbd>: never ( signal -- flag ) drop false ;</kbd>  ok
+<kbd>: refuse ( -- ) ['] never on-signal ;</kbd>  ok
+<kbd>process constant plain</kbd>  ok
+<kbd>stop-signal plain send-signal .</kbd> -1  ok
+<kbd>0 0 ' refuse plain in-process close-signal plain send-signal .</kbd> 0  ok
+<kbd>plain end-process</kbd>  ok</pre>
+<h2 id="stop-signal"><a href="../source/src/kernel/system/processes.fs.html#stop-signal"><code>stop-signal</code></a> <span class="effect"><code>-- signal</code></span></h2>
+<p>The system is about to stop.</p>
+<pre class="session"><kbd>: .signal ( signal -- flag ) case stop-signal of ." stopping" endof close-signal of ." closing" endof endcase true ;</kbd>  ok
+<kbd>: listen ( -- ) ['] .signal on-signal ;</kbd>  ok
+<kbd>process constant listener 0 0 ' listen listener in-process</kbd>  ok
+<kbd>stop-signal listener send-signal .</kbd> stopping-1  ok</pre>
+<h2 id="close-signal"><a href="../source/src/kernel/system/processes.fs.html#close-signal"><code>close-signal</code></a> <span class="effect"><code>-- signal</code></span></h2>
+<p>The window of the process is about to close.</p>
+<pre class="session"><kbd>close-signal listener send-signal .</kbd> closing-1  ok
+<kbd>close-signal stop-signal = .</kbd> 0  ok
+<kbd>listener end-process</kbd>  ok</pre>
+<h2 id="ask-user"><a href="../source/src/kernel/system/processes.fs.html#ask-user"><code>ask-user</code></a> <span class="effect"><code>question length choices length name? xt --</code></span></h2>
+<p>In a process: ask the user a question, and then run a word with the answer, <code>name length choice -- flag</code>. See <a href="../processes.html#signals">Signals</a>.</p>
+<p>The question appears after the word for the signal has returned. The answer runs the given word in the process, and its flag replaces the one of the signal.</p>
+<pre class="code">: answered ( name length choice -- flag ) nip nip 0= ;
+: tidy ( signal -- flag )
+  drop s" Stop the game?" s" Stop|Go on" false ['] answered ask-user false ;
+: begin-game ( -- ) ['] tidy on-signal ;</pre>
+<pre class="session"><kbd>process constant game 0 0 ' begin-game game in-process</kbd>  ok</pre>
+<pre>stop-signal game ask-process .</pre>
+<pre class="session"><kbd>game end-process</kbd>  ok
+<kbd>s" ?" s" Yes" false 0 ask-user</kbd>
+error: only a process can ask</pre>
+<h2 id="copy-to-process"><a href="../source/src/common/language/functions.fs.html#copy-to-process"><code>copy-to-process</code></a> <span class="effect"><code>from to length process --</code></span></h2>
+<p>Copy memory to a process. TO is an address in the process, which must have permission to write there.</p>
+<pre class="session"><kbd>create slot 8 allot</kbd>  ok
+<kbd>: slot@ ( -- n ) slot @ ;</kbd>  ok
+<kbd>: set-slot ( -- ) 1234 slot ! ;</kbd>  ok
+<kbd>process constant target</kbd>  ok
+<kbd>variable source-cell 77 source-cell !</kbd>  ok
+<kbd>source-cell slot 8 target copy-to-process</kbd>  ok
+<kbd>0 1 ' slot@ target in-process .</kbd> 77  ok
+<kbd>slot 8 + 0= .</kbd> 0  ok</pre>
+<h2 id="copy-from-process"><a href="../source/src/common/language/functions.fs.html#copy-from-process"><code>copy-from-process</code></a> <span class="effect"><code>from to length process --</code></span></h2>
+<p>Copy memory from a process. FROM is an address in the process.</p>
+<pre class="session"><kbd>0 0 ' set-slot target in-process</kbd>  ok
+<kbd>variable fetched slot fetched 8 target copy-from-process fetched @ .</kbd> 1234  ok
+<kbd>slot @ 1234 = .</kbd> 0  ok</pre>
+<h2 id="process-pages"><a href="../source/src/common/language/functions.fs.html#process-pages"><code>process-pages</code></a> <span class="effect"><code>n process -- address | 0</code></span></h2>
+<p>Allocate empty pages of memory for a process.</p>
+<pre class="session"><kbd>2 target process-pages constant area</kbd>  ok
+<kbd>area 0&lt;&gt; .</kbd> -1  ok
+<kbd>source-cell area 8 target copy-to-process</kbd>  ok
+<kbd>area 1 1 ' @ target in-process .</kbd> 77  ok</pre>
+<h2 id="free-process-pages"><a href="../source/src/common/language/functions.fs.html#free-process-pages"><code>free-process-pages</code></a> <span class="effect"><code>address n process --</code></span></h2>
+<p>Free pages of a process.</p>
+<pre class="session"><kbd>area 2 target free-process-pages</kbd>  ok
+<kbd>area 1 1 ' @ target in-process</kbd>
+error: cannot access address <var>$43b4000</var>
+<kbd>target end-process</kbd>  ok</pre>
+</main>
+</body>
+</html>

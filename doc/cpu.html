@@ -64,7 +64,7 @@ in <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables"><code>struct cpu
 
 <h2 id="processors">Other processors</h2>
 <p>Most computers have several processors, usually as cores of one chip. When the system starts, only one of them runs. <a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a>
-starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> lists them. The new processors then sleep until there is work for them.
+starts the others while Forth is loaded, and <a href="words/computer.html#processors"><code>processors</code></a> lists them. The new processors then sleep until there is work for them.
 Work is always a word, written in Forth or in machine code. The dictionary, tasks and drivers need no locks, because only the
 first processor uses them.</p>
 <ol>
@@ -84,9 +84,9 @@ processor, which are stored at the end of the page. At <a href="source/src/kerne
 <li><a href="source/src/kernel/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, turns on its interrupt controller, reports that it runs, and sleeps.</li>
 </ol>
 <h3>Work for them</h3>
-<p><a href="using.html#processors">Using the OS</a> shows an example. <a href="words.html#run-on"><code>run-on</code></a> copies the arguments to the data stack of the other processor, writes the address of the
+<p><a href="using.html#processors">Using the OS</a> shows an example. <a href="words/computer.html#run-on"><code>run-on</code></a> copies the arguments to the data stack of the other processor, writes the address of the
 word to its <a href="source/src/kernel/cpu/processors.h.html#struct-processor"><code>struct processor</code></a>, and wakes it with an interrupt. <a href="source/src/kernel/cpu/processors.c.html#work"><code>work</code></a> there runs the word, clears the address, and wakes
-the first processor. <a href="words.html#processor-results"><code>processor-results</code></a> waits for that and copies back what is on the stack.</p>
+the first processor. <a href="words/computer.html#processor-results"><code>processor-results</code></a> waits for that and copies back what is on the stack.</p>
 <p>Several cases need special treatment:</p>
 <ul>
 <li><strong>Exceptions.</strong> <a href="source/src/kernel/cpu/cpu.c.html#dispatch_other"><code>dispatch_other</code></a> makes the interrupt return to <a href="source/src/kernel/cpu/processors.c.html#recover"><code>recover</code></a>, which records what happened.
@@ -96,7 +96,7 @@ the first processor. <a href="words.html#processor-results"><code>processor-resu
 processors, such as the code that switches between machine code and Forth (<a href="source/src/kernel/forth/words/interpreter.asm.html#run_user"><code>run_user</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>). It recognizes them by a mark
 in the register <code>fs</code>.</li>
 <li><strong>Words that need the first processor.</strong> Words that use the task, the dictionary, output or a device have a flag,
-which <a href="words.html#first-only"><code>first-only</code></a> sets. Words for C functions have the flag unless they are marked with <a href="words.html#any-processor"><code>any-processor</code></a>. Before <code>run-on</code> starts a
+which <a href="words/defining.html#first-only"><code>first-only</code></a> sets. Words for C functions have the flag unless they are marked with <a href="words/extending.html#any-processor"><code>any-processor</code></a>. Before <code>run-on</code> starts a
 word, <a href="source/src/kernel/drivers/processors.fs.html#check-support"><code>check-support</code></a> checks its definition and all words that it uses. This cannot cover words that are run with <code>execute</code>, so
 the interpreter checks the flag of each word again. <code>alone</code> has the flag, so definitions that rely on it are refused as well.</li>
 <li><strong>Errors from words.</strong> <code>abort"</code> and <code>throw</code> work, but <code>catch</code> does not. <a href="source/src/kernel/cpu/processors.c.html#processor_fail"><code>processor_fail</code></a> records the text or the
@@ -107,7 +107,7 @@ If this causes an exception on another processor, <code>dispatch_other</code> le
 <li><strong><code>forget</code>.</strong> <a href="source/src/kernel/system/forget.fs.html#search-processors"><code>search-processors</code></a> treats the word that a processor is running as used, and also everything that
 the addresses on its stacks point to.</li>
 </ul>
-<p><strong>Shared loops.</strong> <a href="words.html#shared-loop"><code>shared-loop</code></a> in <a href="source/src/kernel/drivers/shared-loops.fs.html"><code>src/kernel/drivers/shared-loops.fs</code></a> starts the same word,
+<p><strong>Shared loops.</strong> <a href="words/computer.html#shared-loop"><code>shared-loop</code></a> in <a href="source/src/kernel/drivers/shared-loops.fs.html"><code>src/kernel/drivers/shared-loops.fs</code></a> starts the same word,
 <a href="source/src/kernel/drivers/shared-loops.fs.html#loop-part"><code>loop-part</code></a>, on all processors that have no other work from <code>run-on</code>, and also runs it on the first one. Each of them repeatedly takes the
 next few numbers from a common counter, with a single <code>lock xadd</code> instruction. A processor that is slower, or has numbers that take longer, therefore
 takes fewer. If two tasks use shared loops at the same time, the second loop only runs on the first processor. In a process, <a href="processes.html#helpers">helpers</a> take the place of the other processors.</p>
@@ -116,7 +116,7 @@ idle processors. Each of them runs the word once. There are no stacks for Forth 
 code. The word itself divides the work, and must return at once if nothing is left to do. The system <a href="display.html#strips">draws the screen</a> in this
 way. When a processor has finished its part, work from <code>run-on</code> has priority over further shared work.</p>
 <p>In the remaining time, the processors run <a href="processes.html#schedule">processes</a>, such as the windows of the editor.</p>
-<p><a href="words.html#stop-processor"><code>stop-processor</code></a> restarts the processor regardless of what it was doing. This is safe because there are no locks that it could be holding.</p>
+<p><a href="words/computer.html#stop-processor"><code>stop-processor</code></a> restarts the processor regardless of what it was doing. This is safe because there are no locks that it could be holding.</p>
 
 <h2>Recovering from mistakes</h2>
 <p>When an invalid address is accessed, the cause is usually a mistake in a Forth command, and the kernel can continue.</p>
@@ -126,7 +126,7 @@ way. When a processor has finished its part, work from <code>run-on</code> has p
 interrupt handlers, and the exception must not be a serious problem such as a double fault.</li>
 <li><a href="source/src/kernel/cpu/cpu.c.html#divert"><code>divert</code></a> changes the frame so that the interrupt "returns" to <code>on_fault</code>, on a separate
 stack.</li>
-<li><code>on_fault</code> prints an error and returns to the prompt or to <a href="words.html#catch"><code>catch</code></a>.</li>
+<li><code>on_fault</code> prints an error and returns to the prompt or to <a href="words/errors.html#catch"><code>catch</code></a>.</li>
 </ol>
 <p>The handler is cleared when it is used, and set again when recovery is complete. A second fault in the meantime therefore halts
 the kernel with a report of all registers, instead of repeating forever.</p>

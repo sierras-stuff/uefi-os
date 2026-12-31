@@ -68,9 +68,9 @@ server: adder run-adder
 <pre class="session">
 <kbd>s" abc" 0 adder ask-server . type</kbd> 294 abc ok
 </pre>
-<p>97, 98 and 99 are the codes of the characters <code>a</code>, <code>b</code> and <code>c</code>, and their sum is 294. <a href="../doc/words.html#server%3A"><code>server:</code></a> defines a word for the
-server, and chooses the word that runs in its process. <a href="../doc/words.html#serve-messages"><code>serve-messages</code></a> is an endless loop: it waits for a message, runs the
-given word, and sends the answer. <a href="../doc/words.html#ask-server"><code>ask-server</code></a> sends a message and waits for the answer.</p>
+<p>97, 98 and 99 are the codes of the characters <code>a</code>, <code>b</code> and <code>c</code>, and their sum is 294. <a href="../doc/words/servers.html#server%3A"><code>server:</code></a> defines a word for the
+server, and chooses the word that runs in its process. <a href="../doc/words/servers.html#serve-messages"><code>serve-messages</code></a> is an endless loop: it waits for a message, runs the
+given word, and sends the answer. <a href="../doc/words/servers.html#ask-server"><code>ask-server</code></a> sends a message and waits for the answer.</p>
 <p>The text is copied from the memory of the sender to the kernel, and from there to the server. Neither side gets an address from
 the other. This is slow compared with a direct call:</p>
 <pre class="code">
@@ -117,7 +117,7 @@ error: divide error
 answer within five seconds, the kernel ends it, so that no program has to wait forever.</p>
 <p>If all drivers are part of the kernel, a mistake in one of them can crash the whole computer. Servers avoid this problem. In
 this OS, the keyboard, the clock, the network protocols and the files are handled by servers.
-<a href="../doc/words.html#processes"><code>processes</code></a> lists them:</p>
+<a href="../doc/words/processes.html#processes"><code>processes</code></a> lists them:</p>
 <pre class="session">
 <kbd>processes</kbd>
 <var>...</var>
@@ -150,7 +150,7 @@ server: speaker run-speaker
 <kbd>440 tone</kbd>
 error: that is not allowed in user mode
 </pre>
-<p>The kernel has to know which ports the server is permitted to use. <a href="../doc/words.html#uses-ports"><code>uses-ports</code></a> defines this, and has to come after the line with <code>server:</code>:</p>
+<p>The kernel has to know which ports the server is permitted to use. <a href="../doc/words/servers.html#uses-ports"><code>uses-ports</code></a> defines this, and has to come after the line with <code>server:</code>:</p>
 <pre class="code">
 server: speaker run-speaker
   $42 2 uses-ports

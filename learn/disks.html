@@ -57,14 +57,14 @@ accessed in blocks, and a power failure can interrupt it in the middle of a chan
 
 <h2>Sectors</h2>
 <p>A disk is a row of sectors with 512 bytes each, numbered from 0. This is the smallest unit: to change one byte, a program has
-to read a sector, change it in memory, and write the whole sector back. <a href="../doc/words.html#drives"><code>drives</code></a> returns the number of disks, and <a href="../doc/words.html#drive-size"><code>drive-size</code></a>
+to read a sector, change it in memory, and write the whole sector back. <a href="../doc/words/computer.html#drives"><code>drives</code></a> returns the number of disks, and <a href="../doc/words/computer.html#drive-size"><code>drive-size</code></a>
 the number of sectors on a disk:</p>
 <pre class="session">
 <kbd>drives .</kbd> <var>3</var>  ok
 <kbd>0 drive-size .</kbd> 100063  ok
 <kbd>0 drive-size 2/ 1024 / .</kbd> 48  ok
 </pre>
-<p>Disk 0 is the one that the OS starts from, with 48 MiB. <a href="../doc/words.html#drive-read"><code>drive-read</code></a> takes an address in memory, a number of bytes, the first sector, and the disk:</p>
+<p>Disk 0 is the one that the OS starts from, with 48 MiB. <a href="../doc/words/computer.html#drive-read"><code>drive-read</code></a> takes an address in memory, a number of bytes, the first sector, and the disk:</p>
 <pre class="code">
 512 buffer: sector
 sector 512 63 0 drive-read
@@ -117,7 +117,7 @@ pieces, and to keep recently used data in memory.</p>
 <p>A disk has its own memory. When it reports that a sector was written, the data is often only in this memory. The disk stores it
 permanently later, in the order that is fastest. If the power fails before that, some of the recent data is lost, and this is not
 necessarily the data that was written last.</p>
-<p><a href="../doc/words.html#drive-flush"><code>drive-flush</code></a> waits until all data is permanently stored. This takes a long time, so it is only used where the order of the
+<p><a href="../doc/words/computer.html#drive-flush"><code>drive-flush</code></a> waits until all data is permanently stored. This takes a long time, so it is only used where the order of the
 writes is important. Suppose a file of three sectors is replaced by a new version. The contents of the disk after a power failure
 depend on the method:</p>
 <table>

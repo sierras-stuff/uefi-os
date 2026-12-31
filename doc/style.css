@@ -80,6 +80,20 @@ td code { overflow-wrap: anywhere; }
 .columns { columns: 13rem; padding-left: 1.2rem; }
 .columns li { margin: 0; }
 :target { background: var(--target); }
+.effect { margin-left: .8rem; color: var(--quiet); font-size: 1rem; font-weight: 400; }
+.names a { display: inline-block; margin: 0 1rem .2rem 0; }
+
+/* Examples that are typed into the OS, with what is typed in bold and what varies underlined */
+pre.session, pre.code { border-left: 3px solid var(--link); }
+pre kbd { font: inherit; font-weight: 700; color: var(--text); }
+pre.session { color: var(--quiet); }
+pre var { font-style: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
+kbd.key {
+    padding: 0 .4rem;
+    border: 1px solid var(--quiet);
+    border-radius: 3px;
+    font-weight: 400;
+}
 
 .layers { border: 1px solid var(--edge); border-bottom: 0; }
 .layers div {

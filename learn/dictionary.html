@@ -57,7 +57,7 @@ the interpreter finds them, and what happens to words that are no longer needed.
 
 <h2>The description of a word</h2>
 <p><code>:</code> puts two things into memory: a description of the new word, and after it the definition. <a href="memory.html">Memory</a>
-has already used the address of such a description, which <a href="../doc/words.html#%27"><code>'</code></a> returns. In Forth, this address is called an execution token, or
+has already used the address of such a description, which <a href="../doc/words/looking.html#%27"><code>'</code></a> returns. In Forth, this address is called an execution token, or
 xt for short. The description contains the following:</p>
 <table>
 <tr><th>Offset</th><th>Bytes</th><th>Contents</th></tr>
@@ -85,7 +85,7 @@ xt for short. The description contains the following:</p>
 <kbd>' fourth 16 + @ .</kbd> 24  ok
 <kbd>' dozen 40 + @ .</kbd> 12  ok
 </pre>
-<p>The definition of <code>fourth</code> has 24 bytes, and the next lesson explains them. A constant has no definition, so its number is at offset 40. <a href="../doc/words.html#%3Ebody"><code>&gt;body</code></a> adds
+<p>The definition of <code>fourth</code> has 24 bytes, and the next lesson explains them. A constant has no definition, so its number is at offset 40. <a href="../doc/words/looking.html#%3Ebody"><code>&gt;body</code></a> adds
 these 40 bytes.</p>
 <p>The address at offset 8 distinguishes the two kinds of words:</p>
 <pre class="session">
@@ -98,7 +98,7 @@ word, the interpreter only has to call the code at this address, regardless of t
 
 <h2>Finding a word</h2>
 <p>When a name is typed, the interpreter has to find its description. The first eight bytes of each description lead to the
-previous word, so the search starts at the newest word and goes back until it finds the name. <a href="../doc/words.html#current-wordlist"><code>current-wordlist</code></a> returns the
+previous word, so the search starts at the newest word and goes back until it finds the name. <a href="../doc/words/looking.html#current-wordlist"><code>current-wordlist</code></a> returns the
 address of the pointer to the newest word. The search is short enough to be rewritten here:</p>
 <pre class="code">
 variable steps
@@ -112,10 +112,10 @@ variable steps
 <kbd>s" square" current-wordlist search ' square = .</kbd> -1  ok
 <kbd>s" fly" current-wordlist search .</kbd> 0  ok
 </pre>
-<p><a href="../doc/words.html#text%3D"><code>text=</code></a> compares two texts and ignores the difference between capital and small letters, so <code>DUP</code> and <code>dup</code> are the same
+<p><a href="../doc/words/comparing.html#text%3D"><code>text=</code></a> compares two texts and ignores the difference between capital and small letters, so <code>DUP</code> and <code>dup</code> are the same
 word. The original is in C, because it is needed
 before any word in Forth can be read: <a href="../doc/source/src/kernel/forth/dictionary.c.html#find_in"><code>find_in</code></a>.</p>
-<p>How long does this take? The words of the OS are in several lists, which are explained later in this lesson. <a href="../doc/words.html#available"><code>available</code></a>
+<p>How long does this take? The words of the OS are in several lists, which are explained later in this lesson. <a href="../doc/words/looking.html#available"><code>available</code></a>
 returns the list with a given number, or 0 after the last one:</p>
 <pre class="code">
 : find-everywhere { text length | n -- xt | 0 }
@@ -155,7 +155,7 @@ can therefore use the old one:</p>
 <kbd>: greeting greeting ." , everyone" ;</kbd>  ok
 <kbd>greeting</kbd> Good morning, everyone ok
 </pre>
-<p>A word can call itself with <a href="../doc/words.html#recurse"><code>recurse</code></a>.</p>
+<p>A word can call itself with <a href="../doc/words/control.html#recurse"><code>recurse</code></a>.</p>
 
 <h2>Flags</h2>
 <p>Some words have special properties, which are stored in the four bytes at offset 36. Bit 0 marks words that run even while a
@@ -179,7 +179,7 @@ error: welcome only works inside a definition
 
 <h2>Several lists</h2>
 <p>With a single long list, every small helper word would be visible everywhere, and it would be hard to remember which names are
-already used. The dictionary is therefore divided into wordlists. <a href="../doc/words.html#wordlist"><code>wordlist</code></a> creates a new list, and the following definitions
+already used. The dictionary is therefore divided into wordlists. <a href="../doc/words/wordlists.html#wordlist"><code>wordlist</code></a> creates a new list, and the following definitions
 are added to it:</p>
 <pre class="session">
 <kbd>wordlist games</kbd>  ok
@@ -190,11 +190,11 @@ are added to it:</p>
 <kbd>2 highest .</kbd>
 error: highest is not defined
 </pre>
-<p>The name of a list is also a word. It makes the list available again, and <a href="../doc/words.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
+<p>The name of a list is also a word. It makes the list available again, and <a href="../doc/words/wordlists.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
 <pre class="session">
 <kbd>games 3 highest . end-wordlist</kbd> 18  ok
 </pre>
-<p>Often, only a few words of a list are meant for use elsewhere, and the others are details. <a href="../doc/words.html#export"><code>export</code></a> moves the given words to
+<p>Often, only a few words of a list are meant for use elsewhere, and the others are details. <a href="../doc/words/wordlists.html#export"><code>export</code></a> moves the given words to
 the surrounding list. <code>highest</code> still works there, although <code>sides</code> cannot be found:</p>
 <pre class="session">
 <kbd>games</kbd>  ok
@@ -204,14 +204,14 @@ the surrounding list. <code>highest</code> still works there, although <code>sid
 <kbd>sides</kbd>
 error: sides is not defined
 </pre>
-<p><a href="../doc/words.html#wordlists"><code>wordlists</code></a> prints all lists as a tree. Each part of the OS has a list named <code>internals</code>, which contains the words that are
+<p><a href="../doc/words/wordlists.html#wordlists"><code>wordlists</code></a> prints all lists as a tree. Each part of the OS has a list named <code>internals</code>, which contains the words that are
 only meant for this part:</p>
 <pre class="session">
 <kbd>wordlists</kbd>
 <var>...</var>
 </pre>
 <h2>Forgetting</h2>
-<p>Memory for words is limited, so a wordlist can be removed when it is no longer needed. <a href="../doc/words.html#forget"><code>forget</code></a> removes its name and frees
+<p>Memory for words is limited, so a wordlist can be removed when it is no longer needed. <a href="../doc/words/wordlists.html#forget"><code>forget</code></a> removes its name and frees
 the memory. Words that are still used elsewhere need special treatment:</p>
 <pre class="session">
 <kbd>wordlist toys</kbd>  ok
@@ -278,7 +278,7 @@ error: middle is not defined
 </pre>
 <p>The word after <code>middle</code> now leads to the word before it. A chain like this is called a linked list. Removing an item from the
 middle only takes a single change.</p></details></li>
-<li><a href="../doc/words.html#only"><code>only</code></a> makes all lists unavailable except the outermost one. Which words can still be used then, and how can the others be made available again?
+<li><a href="../doc/words/wordlists.html#only"><code>only</code></a> makes all lists unavailable except the outermost one. Which words can still be used then, and how can the others be made available again?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>only</kbd>  ok
@@ -289,7 +289,7 @@ error: + is not defined
 <kbd>default-words</kbd>  ok
 <kbd>2 3 + .</kbd> 5  ok
 </pre>
-<p>Numbers still work, because they are not in the dictionary. <a href="../doc/words.html#default-words"><code>default-words</code></a> makes the lists available that are available
+<p>Numbers still work, because they are not in the dictionary. <a href="../doc/words/wordlists.html#default-words"><code>default-words</code></a> makes the lists available that are available
 after a start. Other lists become available again when their names are entered.</p></details></li>
 </ol>
 

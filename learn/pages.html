@@ -164,8 +164,8 @@ tell the processor to discard the old translations. Writing to <code>cr3</code> 
 <h2>One address, two contents</h2>
 <p>So far, the virtual and the physical address were always the same. This is different for processes. A process is a program that
 runs in user mode, separate from the kernel, with its own tables.
-<a href="../doc/words.html#process"><code>process</code></a> creates a process with a copy of all words and variables. The copy has the same virtual addresses, but uses different physical pages.</p>
-<p><a href="../doc/words.html#in-process"><code>in-process</code></a> runs a word in a process. It takes the number of items to pass, the number of items to return, the word, and the process:</p>
+<a href="../doc/words/processes.html#process"><code>process</code></a> creates a process with a copy of all words and variables. The copy has the same virtual addresses, but uses different physical pages.</p>
+<p><a href="../doc/words/processes.html#in-process"><code>in-process</code></a> runs a word in a process. It takes the number of items to pass, the number of items to return, the word, and the process:</p>
 <pre class="code">
 variable secret  5 secret !
 : change 7 secret ! ;

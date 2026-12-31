@@ -75,7 +75,7 @@ single instruction does very little: it copies a number, adds two numbers, compa
 program continues in another place.</p>
 
 <h2>Looking at instructions</h2>
-<p>Small words of Forth, such as <a href="../doc/words.html#%2B"><code>+</code></a>, consist of instructions. <a href="../doc/words.html#see"><code>see</code></a> shows them:</p>
+<p>Small words of Forth, such as <a href="../doc/words/arithmetic.html#%2B"><code>+</code></a>, consist of instructions. <a href="../doc/words/looking.html#see"><code>see</code></a> shows them:</p>
 <pre class="session">
 <kbd>see +</kbd>
 code +
@@ -91,7 +91,7 @@ line moves the top item to the register <code>rax</code>. The second line adds <
 memory at the address inside them. <code>ret</code> returns to the code that called the word.</p>
 
 <h2>Writing instructions</h2>
-<p><a href="../doc/words.html#code"><code>code</code></a> begins the definition of a word in assembly, and <code>end-code</code> ends it. This word doubles a number:</p>
+<p><a href="../doc/words/defining.html#code"><code>code</code></a> begins the definition of a word in assembly, and <code>end-code</code> ends it. This word doubles a number:</p>
 <pre class="code">
 code double ( n -- 2n )
   mov rax, [rbp]
@@ -229,7 +229,7 @@ end-code
 <pre class="session">
 <kbd>12 square .</kbd> 144  ok
 </pre></details></li>
-<li>Write <code>exchange</code>, which does the same as <a href="../doc/words.html#swap"><code>swap</code></a>. Compare it with <code>see swap</code>.
+<li>Write <code>exchange</code>, which does the same as <a href="../doc/words/stack.html#swap"><code>swap</code></a>. Compare it with <code>see swap</code>.
 <details><summary>Answer</summary>
 <pre class="code">
 code exchange ( a b -- b a )

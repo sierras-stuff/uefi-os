@@ -51,8 +51,8 @@ The first MiB is never handed out. Page 0 must stay unused so that NULL is an in
 starting <a href="cpu.html#processors">other processors</a>.</p> <p>Every page is cleared when it is handed out. This matters on real computers, whose memory
 still contains data from the firmware or from before a restart. In QEMU, memory starts out empty.</p>
 <p>There is no <code>malloc</code>. Code that needs smaller pieces divides pages itself, as the Forth dictionary does. Programs in
-Forth use <a href="words.html#pages"><code>pages</code></a> and
-<a href="words.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use. In C, freeing pages that are not in use halts the kernel.</p>
+Forth use <a href="words/memory.html#pages"><code>pages</code></a> and
+<a href="words/memory.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use. In C, freeing pages that are not in use halts the kernel.</p>
 
 <h2>The page tables</h2>
 <p><a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> in <a href="source/src/kernel/memory/paging.c.html"><code>src/kernel/memory/paging.c</code></a> replaces the firmware's tables. Each address maps to the same physical address,
