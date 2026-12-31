@@ -75,6 +75,22 @@ error in another window closes that window and nothing else. If there is no usab
 text prompt on the serial port, which is the terminal that started QEMU. It always accepts commands, too. If
 the kernel crashes, a report fills the screen.</p>
 
+<h2 id="real">Starting on a real computer</h2>
+<p>The OS starts from a USB stick on 64-bit PCs with UEFI. They need a USB 3 controller, which nearly all have had since about 2012. The OS has been tested only in
+QEMU, so a computer may have something that it does not expect.</p>
+<ol>
+<li>Build the OS with <code>make</code>.</li>
+<li>Connect the stick, and find its name with <code>lsblk</code>. The next step deletes everything on it, and the wrong name would delete another disk.</li>
+<li><code>sudo dd if=build/boot.img of=/dev/NAME bs=4M conv=fsync</code></li>
+<li>In the settings of the firmware, turn off Secure Boot, because the OS is not signed.</li>
+<li>Restart, and choose the stick in the boot menu of the firmware.</li>
+</ol>
+<p>Without a <a href="data.html">data disk</a>, there is no place to save files. A second stick can be one. It has to be connected before the OS starts:</p>
+<pre>tools/data_disk.py create build/stick.img 1024
+sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync</pre>
+<p>The OS writes to no other disks unless <a href="words.html#allow-writing"><code>allow-writing</code></a> allows it. The network works only with the card of QEMU. If the OS
+cannot start, the reason is on the screen. <a href="words.html#usb"><code>usb</code></a> shows which devices were found.</p>
+
 <h2>Saving a program</h2>
 <p>The OS remembers each line that defines something. <a href="words.html#save"><code>save</code></a> writes those lines to a
 file, and <a href="words.html#load"><code>load</code></a> runs them again.</p>
@@ -345,8 +361,7 @@ start-all show-all</pre>
 <ul>
 <li>A file in the editor can have up to 128 KiB. Copying from the output in the Forth window is not possible.</li>
 <li>Folders cannot be created or deleted in the OS.</li>
-<li>Only SATA and <a href="devices.html#usb">USB</a> disks, and PS/2 keyboards (with a US layout) and mice work. There is no
-NVMe.</li>
+<li>Disks have to be SATA or <a href="devices.html#usb">USB</a> disks that are connected when the OS starts. There is no NVMe. Keyboards have a US layout.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port
 only.</li>
 <li>The desktop waits while a command runs, and shows its output when it is done. A

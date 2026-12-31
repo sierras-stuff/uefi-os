@@ -118,6 +118,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives it words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
+- USB (`kernel/system/usb.fs`, `usb-disk.fs`) is in the kernel's own group, as the OS starts from it. All that waits for a device is `undisturbed` and
+  polls with `usb-poller`. Handlers of endpoints (`ep-handler`) run in the interrupt and must not wait, so the task `run-usb` repairs what failed.
+  `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.

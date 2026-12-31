@@ -49,8 +49,9 @@ $f4 constant start-reporting  $f6 constant use-defaults  $fa constant acknowledg
 
 : use-bytes ( text length -- )
   bounds ?do i c@  i 1+ c@ if receive-mouse else receive-key then 2 +loop ;
+\ Without such a controller, there are still the codes from USB keyboards (kernel/drivers/usb-input.fs).
 : run-ps2 ( -- )
-  start-ps2 if begin wait-interrupt drop  take-ps2 use-bytes again then ;
+  start-ps2 drop  begin wait-interrupt drop  take-ps2 use-bytes again ;
 
 server: ps2-driver run-ps2
   ps2-data 1 uses-ports  ps2-status 1 uses-ports

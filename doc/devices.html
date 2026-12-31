@@ -89,7 +89,7 @@ the queue. If one has waited there for half a second, the next one interrupts ag
 
 <h3 id="ps2">Keyboard and mouse</h3>
 <p>One controller serves both, and its driver has two parts. Most of it is a <a href="servers.html#input">server in user mode</a>,
-<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, and passes each byte that arrives to the right one of the next two files
+<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, if there is one, and passes each byte that arrives to the right one of the next two files
 (<a href="source/src/user/drivers/ps2.fs.html#use-bytes"><code>use-bytes</code></a>).</p>
 <p><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
 Keys such as the arrows become control characters, listed in <a href="source/src/user/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
@@ -151,6 +151,20 @@ left alone until it is connected again. Computers without such a controller do n
 <p><a href="source/src/kernel/system/usb-disk.fs.html"><code>src/kernel/system/usb-disk.fs</code></a> is the driver for USB disks and sticks. They get the commands of SCSI. Each takes three transfers: a message with the command, the
 data, and a message that tells how it went (<a href="source/src/kernel/system/usb-disk.fs.html#scsi"><code>scsi</code></a>). After an error, <a href="source/src/kernel/system/usb-disk.fs.html#run-usb-disk"><code>run-usb-disk</code></a> tries again. Only
 disks that are there at the start can be used, because the list of disks does not change later. A disk that is removed while the OS runs causes an error at the next access.</p>
+
+<h3 id="usb-input">USB keyboards and mice</h3>
+<p><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a> asks each of these devices for a report. The device answers when something has changed. A keyboard sends the numbers of all keys that are held, so
+<a href="source/src/kernel/drivers/usb-input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the one before. The numbers become the codes of older keyboards, and go into the queue of the
+<a href="#ps2">PS/2 driver</a>, which works without a PS/2 controller, too. From there on, there is no difference between the two kinds, and Ctrl-C stops
+the same things. <a href="source/src/kernel/drivers/usb-input.fs.html#use-movement"><code>use-movement</code></a> moves the mouse.</p>
+<p>The controller causes an interrupt after a report. It has no line to the I/O APIC that the driver could find without AML. Instead,
+<a href="source/src/kernel/drivers/usb-input.fs.html#connect-message"><code>connect-message</code></a> tells it to write to an address of the local APIC, as all PCI Express devices can do. A controller that cannot do that is
+read every ten milliseconds.</p>
+<p>A task (<a href="source/src/kernel/drivers/usb-input.fs.html#run-usb"><code>run-usb</code></a>) does what cannot be done in an interrupt. It repeats a key that is held, makes a device work again after an error,
+and looks for new devices: four times a second at the ports of the controllers, and once at those of hubs. So keyboards and mice can be connected at any time. A
+key that was held when its keyboard was removed counts as released.</p>
+<p>Only the simple reports are used, which the standard defines for firmware. Keyboards and mice have them, but touchpads, tablets and
+gamepads may not. The lights of a keyboard stay off. <a href="words.html#usb"><code>usb</code></a> lists what is connected.</p>
 
 <h2>Turning off and restarting</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code

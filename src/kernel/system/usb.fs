@@ -252,6 +252,12 @@ max-devices device-bytes table: usb-device
 : read-description { type length device -- ok? } \ or a part of it
   usb-memory length erase  $80 6 type 8 lshift 0 length device control ;
 
+\ The same for a channel for data, where the device has to begin again, too
+: recover { endpoint | number -- }
+  endpoint revive
+  endpoint ep-number @ to number
+  2 1 0  number 2/  number 1 and if $80 or then  0 endpoint ep-device @ control drop ;
+
 \ ---- Setting up a device. Its configuration is a list of descriptions, each with its length and type. One for an
 \ interface says what the next endpoints are good for.
 
@@ -461,7 +467,8 @@ $20000 constant port-changed  $200000 constant port-was-reset  $10 constant port
   address l@ changed? port 0 controller look-at nip if
     address reset-root-port port 0 controller add-device
   then ;
-: look-at-hub { device | status changed? -- }
+: look-at-hub ( device -- )
+  undisturbed { device | status changed? -- }
   device dev-hub-ports @ 1+ 1 ?do
     i device hub-port to status  status 1 feature-changed lshift and 0<> to changed?
     changed? if feature-changed i device clear-feature then
@@ -469,14 +476,15 @@ $20000 constant port-changed  $200000 constant port-was-reset  $10 constant port
       i device reset-hub-port i device device dev-controller @ add-device
     then
   loop ;
-: look-at-controller { controller -- }
+: look-at-controller ( controller -- )
+  undisturbed { controller -- }
   controller usb-ports @ 1+ 1 ?do i controller look-at-root loop ;
-: look-at-usb ( -- )
-  undisturbed
-  usb-controllers 0 ?do i usb-controller look-at-controller loop
+: look-at-controllers ( -- ) usb-controllers 0 ?do i usb-controller look-at-controller loop ;
+: look-at-hubs ( -- )
   max-devices 0 do
     i usb-device dev-used @  i usb-device dev-hub-ports @ 0<> and if i usb-device look-at-hub then
   loop ;
+: look-at-usb ( -- ) look-at-controllers look-at-hubs ;
 
 \ ---- Starting a controller
 

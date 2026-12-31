@@ -11,4 +11,5 @@ include kernel/drivers/input.fs
 include kernel/drivers/serial.fs
 include kernel/drivers/mouse.fs
 include kernel/drivers/ps2.fs
+include kernel/drivers/usb-input.fs
 include kernel/drivers/graphics.fs

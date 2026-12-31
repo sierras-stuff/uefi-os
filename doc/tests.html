@@ -77,7 +77,7 @@ writing.</li>
 missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
 without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a>, which differ in their controllers and
-in what is connected. Each reads and writes files on a stick. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
+in what is connected. Some read and write files on a stick. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
 wrongly, so these cases are not tested.</li>
 <li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>
@@ -197,8 +197,7 @@ numbers. Each lesson has a wordlist of its own that the next one does not see. S
 <h2>What they cannot tell</h2>
 <p>The tests read some pixels, but a person has to judge whether the desktop looks right.
 They only know the devices of QEMU, so they do not show whether the OS works on real hardware.
-They have the controller send bytes as if they came from the keyboard and the mouse. Whether the devices themselves work has
-to be tried by hand.</p>
+For PS/2, they have the controller send bytes as if they came from the keyboard and the mouse.</p>
 <p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
 interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
 <pre>make test ACCEL=tcg

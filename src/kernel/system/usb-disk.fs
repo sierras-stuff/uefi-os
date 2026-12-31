@@ -15,9 +15,7 @@
   endpoint ring-bell  endpoint patience await-end
   dup succeeded = over was-short = or if drop succeeded exit then
   dup 0= if -1 endpoint ep-code ! then
-  endpoint revive
-  \ The device has to begin again on this channel, too.
-  2 1 0  endpoint ep-number @ 2/  purpose for-disk-in = if $80 or then  0 device control drop ;
+  endpoint recover ;
 : reset-disk { device | endpoint -- }
   for-disk-in device find-purpose to endpoint
   $21 $ff 0 endpoint ep-interface @ 0 device control drop ;
@@ -58,7 +56,7 @@
 
 : run-usb-disk { command sector count n | device -- ok? } \ to or from the buffer
   n drive drive-port @ to device
-  device dev-used @ 0=  device dev-slot @ 0= or if false exit then
+  device 0= if false exit then
   3 0 do
     command case
       disk-read of $28 endof
@@ -101,7 +99,13 @@ true value accepts-disks
 : use-disk-device ( device -- )
   for-disk-in over find-purpose 0<>  for-disk-out 2 pick find-purpose 0<> and  accepts-disks and
   if add-usb-disk else drop then ;
+\ Another device may get its place in the table, and must not get its commands.
+: forget-disk { device -- }
+  drives 0 ?do
+    i drive drive-runner @ ['] run-usb-disk =  i drive drive-port @ device = and if 0 i drive drive-port ! then
+  loop ;
 ' use-disk-device to use-device
+' forget-disk to forget-device
 
 : show-drives ( -- ) ." disks: " drives . cr ;
 ' start-usb catch drop

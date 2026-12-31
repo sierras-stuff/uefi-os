@@ -43,6 +43,10 @@ shutdown
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
 folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA or USB disk.
 
+To start a real computer, write `build/boot.img` to a USB stick. This deletes everything on the stick:
+`sudo dd if=build/boot.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
+details. The OS supports xHCI controllers with hubs, disks, keyboards and mice, and has been tested only in QEMU.
+
 ## Lessons
 
 ![A word in machine code: its definition, its result, and its bytes in memory](doc/images/machine-code.png)

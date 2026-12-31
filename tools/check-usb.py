@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Starts the OS on computers with USB, and checks that it finds what is connected.
-Usage: check-usb.py FOLDER VARIABLES -- QEMU FLAGS...
+Usage: check-usb.py FOLDER VARIABLES [NAMES] -- QEMU FLAGS...
 
 FOLDER is the one with the finished system, build. What this creates goes to FOLDER/usb-tests. The
 computers run at the same time, a few at once. None of them changes the disk that they start from.
 VARIABLES are the unused settings of the firmware. Those in FOLDER already have a list of disks to start from.
 """
+import json
 import shutil
+import socket
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -42,7 +45,44 @@ START = usb("start")
 SATA = ["-device", "ide-hd,drive=start,bus=ide.0"]
 XHCI = ["-device", "qemu-xhci,id=xhci"]
 
-# The devices, what to type, and the lines that have to appear in this order
+KEYBOARD = ["-device", "usb-kbd,id=keys"]
+MOUSE = ["-device", "usb-mouse,id=mouse"]
+NO_OLD_CONTROLLER = "q35,i8042=off"
+
+# What happens at the keyboard and the mouse, after the OS has started. Each step can wait for a line.
+WRITING = [("type", 'console\n'), ("await", "Type gui"), ("type", ': Two 2 ; 1 Two + .\n'), ("await", "3  ok")]
+INPUT = [*WRITING, ("type", ': forever begin again ;\nforever\n'), ("pause", 0.3), ("press", "ctrl", "c"), ("await", "stopped"),
+         ("hold", "x", 1.0), ("type", "\n"), ("await", "xxxxx"), ("await", " is not defined"),
+         ("type", "mouse 2drop constant before\n"), ("move", 30, 0), ("pause", 0.2),
+         ("type", "mouse 2drop before - .\n"), ("await", "30  ok"),
+         ("button", "left", True), ("pause", 0.2), ("type", "mouse . 2drop\n"), ("await", "1  ok"), ("button", "left", False),
+         ("pause", 0.2), ("type", "mouse . 2drop mouse-wheel drop\n"), ("await", "0  ok"),
+         ("button", "wheel-down", True), ("button", "wheel-down", False), ("pause", 0.2),
+         ("type", "mouse-wheel .\n"), ("await", "1  ok")]
+# While a key is held, the keyboard goes. The key must not repeat forever, and another keyboard works.
+PLUGGING = [("plug", {"driver": "usb-kbd", "id": "one"}), ("pause", 1.5), *WRITING,
+            ("down", "y"), ("pause", 0.8), ("unplug", "one"), ("pause", 1.0),
+            ("plug", {"driver": "usb-kbd", "id": "two"}), ("pause", 1.5), ("type", "\n"), ("await", "yyy"), ("await", " is not defined"),
+            ("type", "7 8 * .\n"), ("await", "56  ok"), ("type", "usb\n"), ("await", "keyboard")]
+
+# The place of a stick goes to another one. That must not get what was meant for the first.
+REMOVED = [("type", "console\n"), ("await", "Type gui"), ("unplug", "stick"), ("pause", 0.6),
+           ("plug", {"driver": "usb-storage", "id": "other", "drive": "other"}), ("pause", 1.5),
+           ("type", 's" abc" s" letter" write-file\n'), ("await", "error: "),
+           ("type", "drives .\n"), ("await", "2  ok"), ("type", "usb\n"), ("await", "disk")]
+# The device refuses a request, a disk a command, and each channel begins again. After each, all has to work as before.
+ERRORS = """system-words internals driver-words internals
+0 usb-device constant stick
+$55 8 stick read-description .
+1 18 stick read-description . usb-memory c@ .
+disk-read 99999999 1 0 run-command .
+create sector 512 allot  : mark sector 512 0 0 drive-read sector 510 + w@ u. ;  mark
+: again undisturbed for-disk-in stick find-purpose recover for-disk-out stick find-purpose recover ;  again mark
+stick reset-disk mark
+.( the end) cr
+"""
+
+# The devices, what to type at the serial port or the steps above, and the lines that have to appear in this order
 CASES = {
     "stick": ([*XHCI, *START, *usb("data")], FILES, ["disks: 2", READY, *FILES_WORK]),
     # Another controller, with older kinds of ports
@@ -57,6 +97,18 @@ CASES = {
     # What is no disk must not be in the way.
     "others": ([*XHCI, "-drive", "if=none,id=dvd,media=cdrom", *usb("dvd"), "-device", "usb-uas,id=uas",
                 "-device", "usb-audio", *START], "1 2 + .\n", ["disks: 1", READY, "3  ok"]),
+    "input": ([*XHCI, *START, *KEYBOARD, *MOUSE], INPUT, ["disks: 1", READY]),
+    "nec-input": (["-device", "nec-usb-xhci,id=xhci", *SATA, *KEYBOARD, *MOUSE], INPUT, [READY]),
+    # The two ways in which a controller can interrupt, and none
+    "msi": (["-device", "qemu-xhci,msi=on,msix=off", *START, *KEYBOARD, *MOUSE], INPUT, ["disks: 1", READY]),
+    "no-messages": (["-device", "qemu-xhci,msi=off,msix=off", *START, *KEYBOARD, *MOUSE], INPUT, ["disks: 1", READY]),
+    "hub-input": ([*XHCI, *SATA, "-device", "usb-hub,port=1", "-device", "usb-kbd,port=1.1", "-device", "usb-mouse,port=1.2"],
+                  INPUT, [READY]),
+    "plugging": ([*XHCI, *START], PLUGGING, ["disks: 1", READY]),
+    "removed": ([*XHCI, *SATA, *usb("data", "id=stick"), *KEYBOARD], REMOVED, ["disks: 2", READY]),
+    "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "$55 8 stick read-description . 0  ok", "usb-memory c@ . -1 18  ok",
+                                         "run-command . 0  ok", "mark 43605  ok", "again mark 43605  ok",
+                                         "reset-disk mark 43605  ok"]),
     "empty": ([*XHCI, *SATA], "1 2 + .\n", ["disks: 1", READY, "3  ok"]),
 }
 
@@ -67,11 +119,77 @@ def flags_for(name, here, build, command):
     boot = f"format=raw,file={build / 'boot.img'}"
     at = next(i for i, f in enumerate(flags) if f.split(",snapshot")[0] == boot)
     flags[at] = boot + ",snapshot=on,if=none,id=start"
-    devices = CASES[name][0]
+    devices, steps, _ = CASES[name]
+    if not isinstance(steps, str):
+        flags = [NO_OLD_CONTROLLER if f == "q35" else f for f in flags]
     if any("drive=data" in d for d in devices):
         create(here / "data.img", 32)
         flags += ["-drive", f"format=raw,file={here / 'data.img'},if=none,id=data"]
+    if name == "removed":
+        create(here / "other.img", 32)
+        flags += ["-drive", f"format=raw,file={here / 'other.img'},if=none,id=other"]
     return [*flags, *devices]
+
+
+class Remote:
+    """Controls QEMU, for what a person does with the computer"""
+    KEYS = {" ": "spc", '"': "shift apostrophe", "\n": "ret", ";": "semicolon", "-": "minus", ".": "dot", "+": "shift equal", ":": "shift semicolon",
+            "*": "shift 8", "=": "equal"}
+
+    def __init__(self, path):
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.settimeout(10)
+        self.socket.connect(path)
+        self.lines = self.socket.makefile("r")
+        self.lines.readline()
+        self.command("qmp_capabilities")
+
+    def command(self, name, **arguments):
+        self.socket.sendall(json.dumps({"execute": name, "arguments": arguments}).encode())
+        while True:
+            answer = json.loads(self.lines.readline())
+            if "error" in answer:
+                raise RuntimeError(answer["error"]["desc"])
+            if "return" in answer:
+                return
+
+    def event(self, kind, **data):
+        self.command("input-send-event", events=[{"type": kind, "data": data}])
+
+    def key(self, name, down):
+        self.event("key", down=down, key={"type": "qcode", "data": name})
+
+    def press(self, *names):
+        for name in names:
+            self.key(name, True)
+            time.sleep(.015)
+        for name in reversed(names):
+            self.key(name, False)
+            time.sleep(.015)
+
+    def do(self, kind, *what):
+        if kind == "type":
+            for c in what[0]:
+                self.press(*(["shift", c.lower()] if c.isupper() else self.KEYS.get(c, c).split()))
+        elif kind == "press":
+            self.press(*what)
+        elif kind == "down":
+            self.key(what[0], True)
+        elif kind == "hold":
+            self.key(what[0], True)
+            time.sleep(what[1])
+            self.key(what[0], False)
+        elif kind == "move":
+            for axis, value in zip("xy", what):
+                self.event("rel", axis=axis, value=value)
+        elif kind == "button":
+            self.event("btn", down=what[1], button=what[0])
+        elif kind == "plug":
+            self.command("device_add", **what[0])
+        elif kind == "unplug":
+            self.command("device_del", id=what[0])
+        elif kind == "pause":
+            time.sleep(what[0])
 
 
 def missing(output, wanted):
@@ -85,49 +203,82 @@ def missing(output, wanted):
     return None
 
 
+def read(path):
+    return path.read_bytes().decode(errors="replace").replace("\r", "")
+
+
+def failure(name, line, path):
+    return (f"FAIL: the computer \"{name}\" did not print: {line}\n  See {path}, which ends with:\n"
+            + "\n".join(read(path).split("\n")[-12:]))
+
+
 def run(name, build, variables, command):
     """What is wrong, or None"""
     here = build / "usb-tests" / name
     here.mkdir(parents=True)
     shutil.copyfile(variables, here / "vars.fd")
-    _, text, wanted = CASES[name]
+    _, steps, wanted = CASES[name]
     path = here / "log"
-    with path.open("wb") as log:
+    with tempfile.TemporaryDirectory() as short, path.open("wb") as log, \
+            (here / "qemu-errors").open("wb") as errors:                 # The name of a socket cannot be long.
         process = subprocess.Popen(
-            [*flags_for(name, here, build, command), "-display", "none", "-monitor", "none", "-serial", "stdio"],
-            stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
-    try:
-        end, typed = time.time() + PATIENCE, False
-        while True:
-            output = path.read_bytes().decode(errors="replace").replace("\r", "")
-            line = missing(output, wanted)
-            if line is None:
-                return None
-            if time.time() > end or process.poll() is not None or any(h in output for h in HOPELESS):
-                return (f"FAIL: the computer \"{name}\" did not print: {line}\n  See {path}, which ends with:\n"
-                        + "\n".join(output.split("\n")[-12:]))
-            if not typed and READY in output:
-                typed = True
-                time.sleep(.2)          # Keys that come before the system reads them are lost.
-                process.stdin.write(b"console\n" + text.encode())
-                process.stdin.flush()
-            time.sleep(.1)
-    finally:
-        process.kill()
-        process.wait()
+            [*flags_for(name, here, build, command), "-display", "none", "-monitor", "none", "-serial", "stdio",
+             "-qmp", f"unix:{short}/qmp,server=on,wait=off"],
+            stdin=subprocess.PIPE, stdout=log, stderr=errors)
+        try:
+            by_hand = not isinstance(steps, str)
+            line = wait(process, path, wanted, None if by_hand else steps)
+            if line or not by_hand:
+                return line and failure(name, line, path)
+            remote, at = Remote(f"{short}/qmp"), len(read(path))
+            time.sleep(.5)
+            for kind, *what in steps:
+                if kind != "await":
+                    remote.do(kind, *what)
+                    continue
+                end = time.time() + 10
+                while (found := read(path).find(what[0], at)) < 0:
+                    if time.time() > end:
+                        return failure(name, what[0], path)
+                    time.sleep(.05)
+                at = found + len(what[0])
+            return None
+        finally:
+            process.kill()
+            process.wait()
+
+
+def wait(process, path, wanted, text):
+    """Waits for the lines, and types the text when the OS is ready. Returns the line that did not come, or None."""
+    end, typed = time.time() + PATIENCE, False
+    while True:
+        output = read(path)
+        line = missing(output, wanted)
+        if line is None:
+            return None
+        if time.time() > end or process.poll() is not None or any(h in output for h in HOPELESS):
+            return line
+        if text and not typed and READY in output:
+            typed = True
+            time.sleep(.2)              # Keys that come before the system reads them are lost.
+            process.stdin.write(b"console\n" + text.encode())
+            process.stdin.flush()
+        time.sleep(.1)
 
 
 def main():
     split = sys.argv.index("--")
     build, variables, command = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[split + 1:]
+    wanted = sys.argv[3:split]
     shutil.rmtree(build / "usb-tests", ignore_errors=True)
+    names = [n for n in CASES if not wanted or n in wanted]
     with ThreadPoolExecutor(AT_ONCE) as pool:
-        problems = [p for p in pool.map(lambda name: run(name, build, variables, command), CASES) if p]
+        problems = [p for p in pool.map(lambda name: run(name, build, variables, command), names) if p]
     for problem in problems:
         print(problem)
     if problems:
         sys.exit(1)
-    print(f"PASS: the OS starts on {len(CASES)} computers with USB")
+    print(f"PASS: the OS starts on {len(names)} computers with USB")
 
 
 main()

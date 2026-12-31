@@ -33,6 +33,6 @@ variable last-code     0 last-code !
 
 \ Both devices share one data port, so either interrupt handles both.
 : collect-ps2 ( -- )
-  begin ps2-status port-c@ dup output-full and while
+  begin ps2-status port-c@ dup output-full and  over $ff <> and while    \ $ff: there is no controller
     ps2-data port-c@  swap from-mouse and if true keep-byte else keep-key then
   repeat drop ;
