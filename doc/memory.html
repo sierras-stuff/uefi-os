@@ -50,6 +50,7 @@ Several pages are always consecutive, because devices need that. The search take
 that is large enough, and skips 64 used pages at a time.
 <a href="source/src/kernel/memory/memory.c.html#search_start"><code>search_start</code></a> remembers that there is nothing free below it, which makes single pages fast.
 The first MiB is never handed out. Page 0 has to stay unused so that NULL is invalid, and <a href="source/src/kernel/memory/memory.c.html#low_page"><code>low_page</code></a> returns a page for starting <a href="cpu.html#processors">other processors</a>.</p>
+<p>All pages are cleared when they are handed out. The memory of a real computer contains what the firmware or the system before a restart left there, while that of QEMU is empty at first.</p>
 <p>There is no <code>malloc</code>. Code that needs small pieces divides up pages, as the Forth dictionary does. Programs in
 Forth use <a href="words.html#pages"><code>pages</code></a> and
 <a href="words.html#free-pages"><code>free-pages</code></a>, which first checks that the pages are in use, since freeing the

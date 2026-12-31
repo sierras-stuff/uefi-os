@@ -65,8 +65,6 @@ static uint64_t *new_table(void)
 
     if (!table)
         panic("out of memory for page tables");
-    for (int i = 0; i < 512; i++)
-        table[i] = 0;
     return table;
 }
 
@@ -326,9 +324,6 @@ static void *suitable_pages(uint64_t *space, uint64_t *other, uint64_t count)
     }
     while (tries)
         pages_free(unsuitable[--tries], count);
-    /* The program must not see what was there before. */
-    if (pages)
-        memset(pages, 0, count * PAGE_SIZE);
     return pages;
 }
 

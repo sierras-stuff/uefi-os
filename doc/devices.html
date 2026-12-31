@@ -181,8 +181,8 @@ In <a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/powe
 <a href="source/src/kernel/system/power.fs.html#off-codes"><code>off-codes</code></a> searches for the definition of
 <code>_S5</code>, which is always a constant.
 <a href="source/src/kernel/system/power.fs.html#%28shutdown%29"><code>(shutdown)</code></a> does the rest.</p>
-<p><a href="source/src/kernel/system/power.fs.html#%28reboot%29"><code>(reboot)</code></a> restarts the computer through the keyboard controller. If that does not work,
-it causes an exception that the processor cannot handle, which restarts it, too.</p>
+<p><a href="source/src/kernel/system/power.fs.html#%28reboot%29"><code>(reboot)</code></a> tries three ways to restart. Most computers have a register
+for it, which an ACPI table describes. In older ones, the keyboard controller does it. If neither works, an exception that the processor cannot handle restarts it.</p>
 <h2>The network card</h2>
 <p>See <a href="network.html">Network</a>.</p>
 </main>

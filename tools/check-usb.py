@@ -25,6 +25,7 @@ PATIENCE = 60
 # After these, nothing more will come. The second is what the firmware shows if it finds no disk.
 HOPELESS = ["System halted", "Shell>", "error: "]
 AT_ONCE = 4
+MEGABYTES = 512                 # the memory of each computer
 
 READY = "Forth is ready."
 # Long enough to need several requests, and to go over the end of the buffer for all disks
@@ -126,6 +127,11 @@ CASES = {
     "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "$55 8 stick read-description . 0  ok", "usb-memory c@ . -1 18  ok",
                                          "run-command . 0  ok", "mark 43605  ok", "again mark 43605  ok",
                                          "reset-disk mark 43605  ok"]),
+    # The three ways to restart. In the last one, the computer has neither a register for it nor the old controller.
+    "restart": (SATA, "reboot\n", [READY, "uefi-os", READY]),
+    "restart-keys": (SATA, "system-words internals restart-by-keyboard\n", [READY, "uefi-os", READY]),
+    "restart-last": (["-machine", "i8042=off", *SATA], "system-words internals : last restart-by-keyboard restart-by-exception ;\nlast\n",
+                     [READY, "uefi-os", READY]),
     "empty": ([*XHCI, *SATA], "1 2 + .\n", ["disks: 1", READY, "3  ok"]),
 }
 
@@ -165,6 +171,13 @@ def wrong_files(path):
     return f"FAIL: the files in the data partition of {path} are not right"
 
 
+def fill_memory(path):
+    """The memory of a computer that is turned on is not empty, as it would be in QEMU."""
+    with path.open("wb") as memory:
+        for _ in range(MEGABYTES):
+            memory.write(bytes([0xa5, 0x5a, 0xc3, 0x3c]) * (1 << 18))
+
+
 def flags_for(name, here, build, command):
     """The flags of the Makefile, but with the first disk not connected yet"""
     flags = [f.replace(str(build / "vars.fd"), str(here / "vars.fd")) for f in command]
@@ -185,7 +198,9 @@ def flags_for(name, here, build, command):
     if name == "removed":
         create(here / "other.img", 32)
         flags += ["-drive", f"format=raw,file={here / 'other.img'},if=none,id=other"]
-    return [*flags, *devices]
+    flags[flags.index("-m") + 1] = f"{MEGABYTES}M"
+    memory = f"memory-backend-file,id=memory,size={MEGABYTES}M,mem-path={build / 'usb-tests/memory'},share=off"
+    return [*flags, "-object", memory, "-machine", "memory-backend=memory", *devices]
 
 
 class Remote:
@@ -349,9 +364,12 @@ def main():
     build, variables, command = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[split + 1:]
     wanted = sys.argv[3:split]
     shutil.rmtree(build / "usb-tests", ignore_errors=True)
+    (build / "usb-tests").mkdir()
+    fill_memory(build / "usb-tests/memory")
     names = [n for n in CASES if not wanted or n in wanted]
     with ThreadPoolExecutor(AT_ONCE) as pool:
         problems = [p for p in pool.map(lambda name: run(name, build, variables, command), names) if p]
+    (build / "usb-tests/memory").unlink()
     for problem in problems:
         print(problem)
     if problems:

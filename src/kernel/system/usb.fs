@@ -11,9 +11,7 @@
 \ the interrupts do that, too, and USB-POLLER keeps the two apart. All that waits is UNDISTURBED.
 
 : pause-ms { n | start -- } uptime to start  begin uptime start - n > until ;
-: new-pages { n | address -- address } \ all 0
-  n pages to address  address 0= abort" there is no memory for USB"
-  address n 4096 * erase  address ;
+: new-pages ( n -- address ) pages dup 0= abort" there is no memory for USB" ;
 \ Some controllers only keep the lower half until the upper half is written.
 : usb-address! ( n address -- ) 2dup l!  swap 32 rshift swap 4 + l! ;
 : from-big ( address n -- n ) 0 -rot bounds ?do 8 lshift i c@ or loop ;     \ devices have the highest byte first

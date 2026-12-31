@@ -80,7 +80,8 @@ without these parts. On one disk, the OS itself changes <code>load.fs</code> and
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a>, which differ in their controllers and
 in what is connected. Some read and write files on a stick, or in a <a href="data.html#partition">partition</a>, and then this program reads them, too. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. One computer has a PS/2 mouse that moves while its
-<a href="devices.html#ps2">driver</a> starts. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
+<a href="devices.html#ps2">driver</a> starts, and others restart in each of the possible ways. The memory of all
+these computers is full of other data at the start, as in a real one. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
 wrongly, so these cases are not tested.</li>
 <li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>

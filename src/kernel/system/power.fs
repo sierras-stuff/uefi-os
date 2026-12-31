@@ -60,22 +60,32 @@
   then then then
   true abort" this computer cannot be turned off by software" ;
 
-\ The keyboard controller can restart the computer. In case it does not, there is another way:
-\ without a table of interrupts, an exception makes the processor restart.
-16 buffer: no-table
-code (reboot) ( -- )
+\ There are three ways to restart. Newer computers have a register for it, which the ACPI table describes.
+112 offset: hardware-flags               \ bit 10: there is such a register
+116 offset: restart-kind                 \ 0 if it is in memory, and 1 if it is a port
+120 offset: restart-register
+128 offset: restart-value
+200 constant restart-patience            \ milliseconds
+: restart-by-acpi { | table -- }
+  fixed-table to table
+  table 0= if exit then
+  table table-length l@ 129 <  table hardware-flags l@ $400 and 0= or if exit then
+  table restart-kind c@ case
+    0 of table restart-value c@  table restart-register @ 1 map-device c! endof
+    1 of table restart-value c@  table restart-register @ port-c! endof
+  endcase
+  restart-patience pause-ms ;
+\ In older ones, the keyboard controller does it.
+: restart-by-keyboard ( -- ) $fe $64 port-c!  restart-patience pause-ms ;
+\ Without a table of interrupts, an exception makes the processor restart.
+create no-table 0 , 0 ,
+code restart-by-exception ( -- )
   cli
-  mov al, $fe
-  out $64, al
-  mov ecx, 100000                        ; Give it time.
-.wait:
-  in al, $64
-  dec ecx
-  jnz .wait
   mov rax, no-table
   db $0f, $01, $18                       ; lidt [rax]
   int3
   ret
 end-code compile-only
+: (reboot) ( -- ) undisturbed restart-by-acpi restart-by-keyboard restart-by-exception ;
 
 export (shutdown) (reboot)

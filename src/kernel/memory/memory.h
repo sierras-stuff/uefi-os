@@ -17,7 +17,7 @@ void memory_init(const struct boot_info *info);
 void memory_reclaim(const struct boot_info *info);
 
 /* Returns `count` physically contiguous pages, or NULL if there is no such
- * run. The contents are whatever was there before. */
+ * run. All bytes are 0. */
 void *pages_alloc(uint64_t count);
 
 /* Returns pages to the allocator. `count` may cover all or part of an earlier

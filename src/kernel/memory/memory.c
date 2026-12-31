@@ -4,6 +4,7 @@
  * Physical addresses are used directly as pointers, because the page tables of the firmware and of
  * the kernel both map memory at its physical address. */
 #include <stdbool.h>
+#include <string.h>
 
 #include "boot/efi.h"
 #include "display/console.h"
@@ -142,7 +143,8 @@ void *pages_alloc(uint64_t count)
             /* A single page always comes from the first free one. */
             if (count == 1)
                 search_start = page + 1;
-            return (void *)(first * PAGE_SIZE);
+            /* What the firmware or an earlier owner left there must not matter. */
+            return memset((void *)(first * PAGE_SIZE), 0, count * PAGE_SIZE);
         }
     }
     return NULL;
