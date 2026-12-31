@@ -79,6 +79,11 @@ $(DATA):
 
 COMMA := ,
 
+# With this one, the OS has to enlarge everything, as it has no mode with fewer pixels in the same shape.
+# The firmware gets settings of its own for it. It stores every change of the graphics card, and once the file is
+# full, each start takes many seconds.
+LARGE_SCREEN = -vga none -device VGA,xres=3000,yres=2000,vgamem_mb=64
+
 # TESTS="files editor" runs only these files of tests/.
 test: $(BOOT) $(B)/vars.fd doc
 	rm -rf $(B)/test-shared*
@@ -88,6 +93,16 @@ test: $(BOOT) $(B)/vars.fd doc
 	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
+	$(CC) -std=gnu11 -Wall -Wextra -Werror -Isrc/kernel -o $(B)/check-screen \
+	    tools/check-screen.c src/kernel/boot/screen.c
+	$(B)/check-screen
+	rm -f $(B)/large-screen.img
+	tools/data_disk.py create $(B)/large-screen.img 32
+	cp $(OVMF_VARS) $(B)/large-screen.fd
+	chmod u+w $(B)/large-screen.fd
+	tools/run-tests.py $(B)/large-screen.log graphics widgets menu -- \
+	    $(QEMU) $(subst vars.fd,large-screen.fd,$(QEMUFLAGS)) $(LARGE_SCREEN) \
+	    -drive format=raw,file=$(B)/large-screen.img
 	tools/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)
 	$(MAKE) --no-print-directory learn
 

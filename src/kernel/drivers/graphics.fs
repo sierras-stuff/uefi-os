@@ -5,6 +5,9 @@
 \ screen between all processors that have nothing else to do. Each draws the part of the list that
 \ is in its rows, and copies the pixels that changed. This is machine code, because it handles
 \ every pixel.
+\
+\ On a screen with small pixels, SCREEN-SCALE is more than 1. The canvas has the size that programs see, and
+\ SHOW enlarges it. So only the words that write to the screen know about this.
 
 \ What the machine code needs to know. The first two groups of three have the same parts.
 structure
@@ -23,6 +26,8 @@ structure
   cell: skip-to                          \ pointer is there
   cell: next-row                         \ the first that no processor has taken
   cell: rows-done
+  cell: area-scale                       \ how many pixels of the screen are one here, in both directions
+  cell: area-step                        \ bytes on the screen for a row of the canvas
 end-structure area-size
 area-size buffer: area
 area area-size erase
@@ -30,6 +35,7 @@ screen              area area-pixels !   screen-stride 4 * area area-row !
 screen-width 4 *    area canvas-row !
 screen-width        area area-width !    screen-height     area area-height !
 screen-height       area next-row !
+screen-scale        area area-scale !    screen-stride screen-scale * 4 * area area-step !
 
 kernel' display @ 20 + c@ constant red-first    \ 1 if red is in the lowest byte instead of blue
 kernel' canvas_in_use constant canvas-in-use    \ C resets this after an error.
@@ -287,21 +293,17 @@ code (screen)
   ret
 end-code
 
-code box ( colour x y width height -- )
-  dpop r11
-  dpop r10
-  dpop r9
-  dpop r8
-  dpop rax
-  call (to-pixel)
+\ Cuts a box in r8 to r11 off at the sides of the screen, whose size is in rcx and rdx. If nothing is left,
+\ the width is 0.
+code (clip)
   cmp r8, rcx                            ; Sums cannot overflow after these checks.
-  jge .done
+  jge .none
   cmp r9, rdx
-  jge .done
+  jge .none
   test r10, r10
-  jle .done
+  jle .none
   test r11, r11
-  jle .done
+  jle .none
   test r8, r8                            ; Cut off what is left of the screen, and above it.
   jns .left_done
   add r10, r8
@@ -319,14 +321,97 @@ code box ( colour x y width height -- )
   cmp r11, rdx
   cmovg r11, rdx
   test r10, r10
-  jle .done
+  jle .none
   test r11, r11
-  jle .done
+  jle .none
+  ret
+.none:
+  xor r10d, r10d
+  ret
+end-code
+\ Draws such a box straight on the screen, with its pixels enlarged.
+code (screen-box)
+  call (screen)
+  mov rdx, area
+  mov rcx, [rdx + area-scale]
+  imul r8, rcx
+  imul r9, rcx
+  imul r10, rcx
+  imul r11, rcx
+  imul r14, rcx
+  call (fill)
+  ret
+end-code
+\ The same for a text, as (GLYPHS) gets it. There is a small box for each pixel of a character. This is not
+\ fast, but almost everything is drawn on the canvas.
+code (enlarged-glyphs)
+  push rax
+  push r11
+  push r10
+  push r9
+  push r8
+.character:
+  xor ecx, ecx                           ; Bits 0 to 2 are the column, and 3 to 5 the row.
+.bit:
+  mov r10, [rsp + 16]
+  movzx eax, byte [r10]
+  sub eax, 32
+  cmp eax, 95
+  jb .printable
+  mov eax, 31                            ; a question mark
+.printable:
+  mov rdx, glyphs
+  mov rax, [rdx + rax*8]
+  shr rax, cl
+  and eax, 1
+  jz .next
+  push rcx
+  mov r8, rcx
+  and r8, 7
+  shl r8, 1
+  add r8, [rsp + 8]
+  mov r9, rcx
+  shr r9, 3
+  shl r9, 1
+  add r9, [rsp + 16]
+  mov r10d, 2
+  mov r11d, 2
+  mov rdx, area
+  mov rcx, [rdx + area-width]
+  mov rdx, [rdx + area-height]
+  call (clip)
+  test r10, r10
+  jz .drawn
+  mov rax, [rsp + 40]
+  call (screen-box)
+.drawn:
+  pop rcx
+.next:
+  inc rcx
+  cmp rcx, 64
+  jb .bit
+  add qword [rsp], 16
+  inc qword [rsp + 16]
+  dec qword [rsp + 24]
+  jnz .character
+  add rsp, 40
+  ret
+end-code
+
+code box ( colour x y width height -- )
+  dpop r11
+  dpop r10
+  dpop r9
+  dpop r8
+  dpop rax
+  call (to-pixel)
+  call (clip)
+  test r10, r10
+  jz .done
   mov rcx, canvas-in-use
   cmp qword [rcx], 0
   jne .canvas
-  call (screen)
-  call (fill)
+  call (screen-box)
 .done:
   ret
 .canvas:
@@ -374,9 +459,15 @@ code draw-text ( text length colour x y -- )
   mov rcx, canvas-in-use
   cmp qword [rcx], 0
   jne .canvas
+  mov rdx, area
+  cmp qword [rdx + area-scale], 1
+  jne .enlarged
   call (screen)
   call (glyphs)
 .done:
+  ret
+.enlarged:
+  call (enlarged-glyphs)
   ret
 .canvas:                                 ; The text can change before SHOW, so copy it.
   mov ecx, r11d
@@ -413,6 +504,31 @@ screen-width 16 / 64 + constant longest-command
   dup area canvas-pixels @ 0= and if make-canvas then
   >bool canvas-in-use !  true area show-all ! ;      \ Text may have changed the screen.
 
+\ Writes the pixel in eax for column rcx in a row that begins at r10, enlarged by the number in rsi.
+code (enlarge)
+  push rbx
+  push rcx
+  mov rdx, area
+  mov rdx, [rdx + area-row]
+  mov rdi, rcx
+  imul rdi, rsi
+  lea rdi, [r10 + rdi*4]
+  mov rbx, rsi
+.row:
+  mov rcx, rsi
+.pixel:
+  mov [rdi + rcx*4 - 4], eax
+  dec rcx
+  jnz .pixel
+  add rdi, rdx
+  dec rbx
+  jnz .row
+  pop rcx
+  pop rbx
+  mov rdx, area
+  ret
+end-code
+
 \ Shows the rows from r13 up to r14. Screen memory is slow, so this writes only the pixels that
 \ changed. Usually these are few, so what takes the time is finding them. That is why it compares
 \ eight at once.
@@ -423,7 +539,8 @@ code (show-rows)
   imul r8, [rdx + canvas-row]
   mov r9, r8
   mov r10, r13
-  imul r10, [rdx + area-row]
+  imul r10, [rdx + area-step]
+  mov rsi, [rdx + area-scale]
   add r8, [rdx + canvas-pixels]
   add r9, [rdx + shown-pixels]
   add r10, [rdx + area-pixels]
@@ -469,6 +586,8 @@ code (show-rows)
   cmp eax, [r9 + rcx*4]
   je .same
   mov [r9 + rcx*4], eax
+  cmp rsi, 1
+  jne .large
   mov [r10 + rcx*4], eax
 .same:
   inc rcx
@@ -480,21 +599,30 @@ code (show-rows)
   mov rdx, area
   add r8, [rdx + canvas-row]
   add r9, [rdx + canvas-row]
-  add r10, [rdx + area-row]
+  add r10, [rdx + area-step]
   inc r11
 .check:
   cmp r11, r14
   jl .row
   pop rbx
   ret
+.large:
+  call (enlarge)
+  jmp .same
 .copy:                                   ; all of the row
   mov eax, [r8 + rcx*4]
   mov [r9 + rcx*4], eax
+  cmp rsi, 1
+  jne .large_copy
   mov [r10 + rcx*4], eax
+.copied:
   inc rcx
   cmp rcx, r13
   jb .copy
   jmp .row_done
+.large_copy:
+  call (enlarge)
+  jmp .copied
 end-code
 code show-rows ( from to -- )
   dpop r14

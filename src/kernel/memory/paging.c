@@ -14,6 +14,7 @@
 #define PRESENT      (1ul << 0)
 #define WRITABLE     (1ul << 1)
 #define USER         (1ul << 2)     /* User mode may use it. */
+#define COMBINED     (1ul << 3)     /* Writes are collected, see use_combined_writes. */
 #define UNCACHED     (1ul << 4)
 #define LARGE        (1ul << 7)     /* 2 MiB page, in a level 2 entry */
 /* The CPU ignores these two. */
@@ -30,6 +31,8 @@
 #define CR4_SMEP          (1ul << 20)
 #define CR4_SMAP          (1ul << 21)
 #define MSR_EFER          0xc0000080
+#define MSR_PAGE_KINDS    0x277     /* eight bytes, for combinations of three bits */
+#define KIND_COMBINED     1ul
 #define EFER_NO_EXECUTE   (1u << 11)
 
 /* linker.ld and entry.asm. All of these are page aligned. */
@@ -141,6 +144,14 @@ static void enable_no_execute(void)
     write_msr(MSR_EFER, read_msr(MSR_EFER) | EFER_NO_EXECUTE);
 }
 
+/* Bit 3 of an entry normally means something that the kernel does not need. Here it is for the screen.
+ * The processor collects what is written there and sends up to 64 bytes at once, instead of
+ * every pixel alone. */
+void use_combined_writes(void)
+{
+    write_msr(MSR_PAGE_KINDS, (read_msr(MSR_PAGE_KINDS) & ~0xff00ul) | KIND_COMBINED << 8);
+}
+
 void paging_init(const struct boot_info *info)
 {
     uint64_t cr0, cr4;
@@ -161,10 +172,10 @@ void paging_init(const struct boot_info *info)
 
     if (info->fb.pixels) {
         uint64_t start = (uint64_t)info->fb.pixels;
-        uint64_t end = start + (uint64_t)info->fb.stride * info->fb.height * 4;
+        uint64_t end = start + (uint64_t)info->fb.stride * info->fb.height * info->fb.scale * 4;
 
         map(page_down(start), page_up(end),
-            PRESENT | WRITABLE | UNCACHED | NO_EXECUTE);
+            PRESENT | WRITABLE | COMBINED | NO_EXECUTE);
     }
 
     /* Tighten the kernel image: only code can run, and only data can change. */
@@ -176,6 +187,7 @@ void paging_init(const struct boot_info *info)
     map((uint64_t)stack_guard, (uint64_t)stack_guard + PAGE_SIZE, 0);
 
     enable_no_execute();
+    use_combined_writes();
     /* Without this, the kernel itself could write to read-only pages. */
     __asm__ volatile("mov %0, %%cr0" : : "r"(cr0 | CR0_WRITE_PROTECT));
     /* Global pages would survive the switch, so drop any the firmware made. */

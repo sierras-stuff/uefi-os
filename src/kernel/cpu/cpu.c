@@ -235,6 +235,7 @@ void cpu_set_stoppable_code(const void *start, uint64_t size,
 
 void cpu_halt(void)
 {
+    __asm__ volatile("sfence");     /* sends the last pixels of a report to the screen */
     for (;;)
         __asm__ volatile("cli; hlt");
 }

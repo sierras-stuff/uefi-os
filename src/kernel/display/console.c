@@ -32,11 +32,13 @@ static void draw_cell(uint32_t r, uint32_t c, bool inverted)
 {
     const uint8_t *glyph = font_glyph(cells[r][c]);
 
-    for (uint32_t y = 0; y < CELL; y++) {
+    uint32_t size = CELL * fb.scale, zoom = SCALE * fb.scale;
+
+    for (uint32_t y = 0; y < size; y++) {
         volatile uint32_t *line =
-            fb.pixels + (uint64_t)(r * LINE_HEIGHT + y) * fb.stride + c * CELL;
-        for (uint32_t x = 0; x < CELL; x++)
-            line[x] = (glyph[y / SCALE] >> (x / SCALE) & 1) != inverted
+            fb.pixels + (uint64_t)(r * LINE_HEIGHT * fb.scale + y) * fb.stride + c * size;
+        for (uint32_t x = 0; x < size; x++)
+            line[x] = (glyph[y / zoom] >> (x / zoom) & 1) != inverted
                           ? FOREGROUND : BACKGROUND;
     }
 }
@@ -149,8 +151,8 @@ void console_clear(void)
     if (!fb.pixels)
         return;
     /* Every pixel, because programs can draw outside of the text. */
-    for (uint32_t y = 0; y < fb.height; y++)
-        for (uint32_t x = 0; x < fb.width; x++)
+    for (uint32_t y = 0; y < fb.height * fb.scale; y++)
+        for (uint32_t x = 0; x < fb.width * fb.scale; x++)
             fb.pixels[(uint64_t)y * fb.stride + x] = BACKGROUND;
     memset(cells, ' ', sizeof(cells));
     row = column = 0;

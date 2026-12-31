@@ -12,6 +12,9 @@
  * kernel stack. */
 void paging_init(const struct boot_info *info);
 
+/* Every processor has this setting for itself, and all need the same. */
+void use_combined_writes(void);
+
 /* Makes a range of physical memory accessible, uncached. For device registers,
  * and for firmware tables that may lie outside of RAM. */
 void *map_device(uint64_t address, uint64_t size);

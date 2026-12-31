@@ -488,10 +488,11 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="mouse-wheel"><td><a href="source/src/kernel/drivers/mouse.fs.html#mouse-wheel"><code>mouse-wheel</code></a></td><td><code>-- n</code></td><td>How far it turned since the last time. Down is positive</td></tr>
 <tr id="move-mouse"><td><a href="source/src/kernel/drivers/mouse.fs.html#move-mouse"><code>move-mouse</code></a></td><td><code>right down buttons turned --</code></td><td>For drivers: move it by this many pixels</td></tr>
 <tr id="take-ps2"><td><a href="source/src/kernel/system/input.fs.html#take-ps2"><code>take-ps2</code></a></td><td><code>-- text length</code></td><td>For the driver: the bytes that keyboard and mouse have sent. After each, another byte says whether it is from the mouse</td></tr>
-<tr id="screen"><td><a href="source/src/common/language/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel</td></tr>
+<tr id="screen"><td><a href="source/src/common/language/functions.fs.html#screen"><code>screen</code></a></td><td><code>-- address</code></td><td>The framebuffer, with 32 bits per pixel. Its pixels can be <a href="display.html#large">smaller</a> than those of <code>pixel</code></td></tr>
 <tr id="screen-width"><td><a href="source/src/common/language/functions.fs.html#screen-width"><code>screen-width</code></a></td><td><code>-- n</code></td><td></td></tr>
 <tr id="screen-height"><td><a href="source/src/common/language/functions.fs.html#screen-height"><code>screen-height</code></a></td><td><code>-- n</code></td><td></td></tr>
-<tr id="screen-stride"><td><a href="source/src/common/language/functions.fs.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row to the next</td></tr>
+<tr id="screen-stride"><td><a href="source/src/common/language/functions.fs.html#screen-stride"><code>screen-stride</code></a></td><td><code>-- n</code></td><td>Pixels from one row of the framebuffer to the next</td></tr>
+<tr id="screen-scale"><td><a href="source/src/common/language/functions.fs.html#screen-scale"><code>screen-scale</code></a></td><td><code>-- n</code></td><td>How many pixels of the framebuffer are one pixel of the width and the height, in both directions. Usually 1</td></tr>
 </table>
 <h2 id="network-words">Network</h2>
 <p>These work in processes, too, except for those that read a name after them.</p>

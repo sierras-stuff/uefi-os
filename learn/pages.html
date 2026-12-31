@@ -83,6 +83,7 @@ physical addresses are the same in it. That keeps drivers simple, as devices onl
 <tr><td>0</td><td>The entry is in use. If it is 0, any access fails</td></tr>
 <tr><td>1</td><td>The page can be written</td></tr>
 <tr><td>2</td><td>Programs in user mode may use it, too</td></tr>
+<tr><td>3</td><td>What is written there is collected and sent in larger pieces. In this OS, this is for the screen</td></tr>
 <tr><td>4</td><td>The page is not kept in the cache. This is for devices</td></tr>
 <tr><td>5</td><td>The processor has used it. It sets this bit itself</td></tr>
 <tr><td>6</td><td>The processor has written to it</td></tr>
@@ -95,6 +96,7 @@ physical addresses are the same in it. That keeps drivers simple, as devices onl
 : flags ( entry -- )
   dup 2 and if ." write " then
   dup 4 and if ." user " then
+  dup 8 and if ." collected " then
   dup 16 and if ." uncached " then
   0&lt; 0= if ." run " then ;
 : walk { address | table e -- }
@@ -112,7 +114,7 @@ physical addresses are the same in it. That keeps drivers simple, as devices onl
 <pre class="session">
 <kbd>place walk</kbd> 4 KiB: run  ok
 <kbd>variable thing thing walk</kbd> <var>2 MiB</var>: write  ok
-<kbd>screen walk</kbd> 2 MiB: write uncached  ok
+<kbd>screen walk</kbd> 2 MiB: write collected  ok
 <kbd>0 walk</kbd> nothing here ok
 </pre>
 <p>For large areas with the same flags, the kernel uses pages of 2 MiB, which need only one entry. Bit 7 marks them. Memory that is split up, such as that for code, has small ones.</p>

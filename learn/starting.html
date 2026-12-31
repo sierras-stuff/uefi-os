@@ -88,7 +88,7 @@ nothing else has to be loaded for the time being.</p>
 <h2>A guest of the firmware</h2>
 <p>At first, the firmware is still in charge. It offers services, such as printing text or finding a device, which a program calls like functions. The OS uses them for three things:</p>
 <ol>
-<li><a href="../doc/source/src/kernel/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks where the memory of the screen is, and how many pixels it has.</li>
+<li><a href="../doc/source/src/kernel/boot/screen.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks where the memory of the screen is, and how many pixels it has.</li>
 <li><a href="../doc/source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> looks for the ACPI tables, which describe the computer.</li>
 <li><a href="../doc/source/src/kernel/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> asks for a list of which memory is free, and says goodbye.</li>
 </ol>

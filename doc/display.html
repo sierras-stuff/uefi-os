@@ -53,6 +53,22 @@ Otherwise it goes straight to the screen, as after <a href="words.html#console">
 cannot recover from and halts. <a href="source/src/kernel/display/console.c.html#console_show_report"><code>console_show_report</code></a> first makes sure that the report can be
 seen, and shows the last lines that were printed before it. The same happens if the OS cannot load all of its files, so the reason is on the screen of computers without a serial port, too.</p>
 
+<h2 id="large">Screens with small pixels</h2>
+<p>Text and windows have fixed sizes in pixels. On a screen with very many pixels, they would be too small. <a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a> decides about this while the
+firmware is still running, as only the firmware can change the resolution:</p>
+<ol>
+<li><a href="source/src/kernel/boot/screen.c.html#wanted_scale"><code>wanted_scale</code></a> calculates how much larger everything should be, as a whole number. The size of the picture comes from the monitor itself, if it tells
+(<a href="source/src/kernel/boot/screen.c.html#picture_width"><code>picture_width</code></a>). Otherwise the number of rows decides, and 1800 or more are too many. At least 1280 by 720 pixels have to remain for the desktop.</li>
+<li>If the monitor offers a resolution of about the right size and the same shape, that is used (<a href="source/src/kernel/boot/screen.c.html#smaller_mode"><code>smaller_mode</code></a>). There is less to draw, and the monitor enlarges
+the picture.</li>
+<li>Otherwise the kernel draws each pixel as a square of several. A screen with 3000 by 2000 pixels then looks like one with 1500 by 1000 to all programs.</li>
+</ol>
+<p>In the last case, <a href="words.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and only the words that write to the screen
+enlarge what they draw: <code>show</code> with <a href="source/src/kernel/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>, and the console.
+A program that writes to <a href="words.html#screen"><code>screen</code></a> itself reaches the real pixels.</p>
+<p>Writing to the memory of a screen is slow, as it is in another device. <a href="source/src/kernel/memory/paging.c.html#use_combined_writes"><code>use_combined_writes</code></a> lets the processor collect what is written there and send up to
+64 bytes at once.</p>
+
 <h2>Drawing</h2>
 <p><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a> has two basic operations:
 <a href="words.html#box"><code>box</code></a> fills a rectangle, and <a href="words.html#draw-text"><code>draw-text</code></a> draws characters from the

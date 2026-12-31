@@ -76,6 +76,7 @@ _Static_assert(offsetof(struct word, body) == 40, "layout");
 _Static_assert(offsetof(struct framebuffer, width) == 8, "layout");
 _Static_assert(offsetof(struct framebuffer, height) == 12, "layout");
 _Static_assert(offsetof(struct framebuffer, stride) == 16, "layout");
+_Static_assert(offsetof(struct framebuffer, scale) == 24, "layout");
 
 /* Defines a word that is written in C. It uses push() and pop(). words/ lists
  * these words. */

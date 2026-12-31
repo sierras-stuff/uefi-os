@@ -24,26 +24,6 @@ static void relocate(void)
                 (uint64_t)image_base + r->r_addend;
 }
 
-static void find_framebuffer(struct efi_boot_services *bs)
-{
-    static const struct efi_guid guid = EFI_GOP_GUID;
-    struct efi_gop *gop;
-
-    if (bs->locate_protocol(&guid, NULL, (void **)&gop) != EFI_SUCCESS)
-        return;
-
-    const struct efi_gop_mode_info *mode = gop->mode->info;
-    if (mode->pixel_format != EFI_PIXEL_RGBX &&
-        mode->pixel_format != EFI_PIXEL_BGRX)
-        return;
-
-    info.fb.pixels = (volatile uint32_t *)gop->mode->framebuffer_base;
-    info.fb.width = mode->width;
-    info.fb.height = mode->height;
-    info.fb.stride = mode->pixels_per_scanline;
-    info.fb.red_first = mode->pixel_format == EFI_PIXEL_RGBX;
-}
-
 static void find_acpi(const struct efi_system_table *st)
 {
     static const struct efi_guid guid = EFI_ACPI_GUID;
@@ -81,7 +61,7 @@ EFIAPI efi_status efi_main(efi_handle image, struct efi_system_table *st)
 {
     relocate();
     info.memory_map = memory_map;
-    find_framebuffer(st->boot_services);
+    find_framebuffer(st->boot_services, &info.fb);
     find_acpi(st);
 
     efi_status status = exit_boot_services(image, st->boot_services);

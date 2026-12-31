@@ -35,7 +35,10 @@ void kernel_main(const struct boot_info *info)
     console_init(&info->fb);
     kprintf("uefi-os\n\n");
 
-    if (info->fb.pixels)
+    if (info->fb.pixels && info->fb.scale > 1)
+        kprintf("display: %ux%u at %p, enlarged %u times\n", info->fb.width, info->fb.height,
+                (void *)info->fb.pixels, info->fb.scale);
+    else if (info->fb.pixels)
         kprintf("display: %ux%u at %p\n", info->fb.width, info->fb.height,
                 (void *)info->fb.pixels);
     else

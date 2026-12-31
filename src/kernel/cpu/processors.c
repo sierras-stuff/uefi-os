@@ -250,6 +250,7 @@ _Noreturn void processor_fail(const char *message, int64_t length, int64_t code)
  * time, so it must not call anything that the first one could be using. */
 void processor_main(struct processor *p)
 {
+    use_combined_writes();
     cpu_set_recovery(p->tables, recover, p, p->stack_top);
     cpu_use_tables(p->tables);
     cpu_mark_other();

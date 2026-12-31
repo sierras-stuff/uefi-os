@@ -111,6 +111,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   what the first one changes.
 - On the canvas, `box` and `draw-text` only add to a list. `show` draws it on all processors (`ask-for-help`), so the machine code
   for that can only use registers and the rows it has taken.
+- `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
+  the framebuffer may know the difference: `graphics.fs`, `console.c`, and tests with `at`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share

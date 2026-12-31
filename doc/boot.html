@@ -55,8 +55,8 @@ Second, the PE file must say that it can be moved, so
 <p>The firmware calls <a href="source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
 <a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a>. It fills in <a href="source/src/kernel/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
 <ol>
-<li><a href="source/src/kernel/boot/boot.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
-screen's memory. Without a usable display, the kernel works over the serial port.</li>
+<li><a href="source/src/kernel/boot/screen.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
+screen's memory, and <a href="display.html#large">chooses the resolution</a>. Without a usable display, the kernel works over the serial port.</li>
 <li><a href="source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> notes where the hardware is described.</li>
 <li><a href="source/src/kernel/boot/boot.c.html#exit_boot_services"><code>exit_boot_services</code></a> fetches the memory map and ends the firmware's services. The firmware
 only accepts this with the key of the current map. Asking can itself change the map, so it

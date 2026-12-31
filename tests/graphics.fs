@@ -1,12 +1,13 @@
 \ Drawing on the screen, directly and on a canvas that is shown later.
 
-\ PIXEL ignores places that are not on the screen, and PAGE clears it.
-T{ $ff0000 5 6 pixel screen 6 screen-stride * 5 + 4 * + l@ -> $ff0000 }T
-T{ $ff0000 900 700 pixel page screen 700 screen-stride * 900 + 4 * + l@ $ff0000 = -> false }T
-T{ 1 -1 0 pixel 1 0 screen-height pixel -> }T
+\ AT reads a pixel, to see what the words below have drawn. On a screen that is enlarged, it is one of several.
+0 value sub-pixel
+: at ( x y -- n ) screen-scale * sub-pixel + screen-stride *  swap screen-scale * sub-pixel + + 4 * screen + l@ ;
 
-\ AT reads a pixel, to see what the words below have drawn.
-: at screen-stride * + 4 * screen + l@ ;
+\ PIXEL ignores places that are not on the screen, and PAGE clears it. A pixel has the right size.
+T{ $ff0000 5 6 pixel 5 6 at screen-scale 1- to sub-pixel 5 6 at 6 6 at $ff0000 = 0 to sub-pixel 4 6 at $ff0000 = -> $ff0000 $ff0000 false false }T
+T{ $ff0000 900 700 pixel page 900 700 at $ff0000 = -> false }T
+T{ 1 -1 0 pixel 1 0 screen-height pixel -> }T
 
 \ Boxes, lines and frames are cut off at the edges of the screen, even if their
 \ numbers are so large that adding them overflows.
@@ -50,7 +51,8 @@ create words-shown 64 allot  words-shown 64 char ~ fill  s" The quick {brown} fo
 : scene { n s | -- } s to seed $102030 0 0 screen-width screen-height box n 0 ?do 300 any-box any-text loop ;
 : dots { n | -- } n 0 ?do any-colour somewhere pixel loop ;
 2048 cells buffer: rows-seen
-: row-sum ( y -- n ) screen-stride 4 * * screen + screen-width 4 * checksum ;
+: one-row ( n -- n ) screen-stride 4 * * screen + screen-width screen-scale * 4 * checksum ;
+: row-sum ( y -- n ) 0 screen-scale 0 do over screen-scale * i + one-row 31 * + loop nip ;
 : no-pointer? { y | mouse-row -- flag } mouse drop nip to mouse-row  y mouse-row dup 18 + within 0= ;
 : see-rows ( -- ) screen-height 0 do i row-sum i cells rows-seen + ! loop ;
 : same-rows? { | same -- flag } true to same

@@ -126,7 +126,10 @@ struct efi_gop_mode_info {
 };
 
 struct efi_gop {
-    void *query_mode, *set_mode, *blt;
+    efi_status (EFIAPI *query_mode)(struct efi_gop *self, uint32_t number, uint64_t *info_size,
+                                    struct efi_gop_mode_info **info);
+    efi_status (EFIAPI *set_mode)(struct efi_gop *self, uint32_t number);
+    void *blt;
     struct {
         uint32_t max_mode, mode;
         struct efi_gop_mode_info *info;
@@ -134,6 +137,19 @@ struct efi_gop {
         uint64_t framebuffer_base;
         uint64_t framebuffer_size;
     } *mode;
+};
+
+/* What the monitor says about itself: as the firmware uses it, or as it was read */
+#define EFI_EDID_ACTIVE_GUID \
+    { 0xbd8c1056, 0x9f36, 0x44ec, \
+      { 0x92, 0xa8, 0xa6, 0x33, 0x7f, 0x81, 0x79, 0x86 } }
+#define EFI_EDID_DISCOVERED_GUID \
+    { 0x1c0c34f6, 0xd380, 0x41fa, \
+      { 0xa0, 0x49, 0x8a, 0xd0, 0x6c, 0x1a, 0x66, 0xaa } }
+
+struct efi_edid {
+    uint32_t size;
+    const uint8_t *data;
 };
 
 _Static_assert(__builtin_offsetof(struct efi_boot_services,

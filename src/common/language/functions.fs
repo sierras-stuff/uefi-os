@@ -13,12 +13,14 @@
 0 function: transcript-lines transcript_count
 64 constant transcript-width             \ see transcript.h
 
-\ The screen. See struct framebuffer in boot.h.
+\ The screen. See struct framebuffer in boot.h. Each pixel of the width and the height is SCREEN-SCALE by
+\ SCREEN-SCALE pixels at SCREEN, and SCREEN-STRIDE counts the latter.
 kernel' display @
 dup      @  constant screen
 dup  8 + l@ constant screen-width
 dup 12 + l@ constant screen-height
-    16 + l@ constant screen-stride
+dup 16 + l@ constant screen-stride
+    24 + l@ 1 max constant screen-scale  \ 0 without a screen
 
 kernel' in_desktop constant in-desktop
 
@@ -86,7 +88,7 @@ kernel' shared_requests constant shared-requests
   0 -rot  sp@ cell+ cell+ (text>n) dup 0= if nip then ;
 
 export show-cursor capture erase-char transcript transcript-lines
-export transcript-width screen screen-width screen-height screen-stride in-desktop first-task key-task ui-task takes-ctrl-c
+export transcript-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
 export start-task pause stop-task wait-turn check-stop new-process
 export copy-to-process copy-from-process process-pages free-process-pages
 export call-handler first-process code-area code-area-size code-origin
