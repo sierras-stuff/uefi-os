@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Several processors - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+</nav>
+<main>
+<h1>Several processors</h1>
+<p class="lead">Most computers have several processors in one chip, called cores. They really work at the same time, on the same memory. This lesson uses them, and shows why two are not always faster than
+one.</p>
+
+<h2>Giving work away</h2>
+<p><a href="../doc/words.html#processors"><code>processors</code></a> shows what there is. QEMU has four, as <code>make run</code> asks for that many. The examples need at least three:</p>
+<pre class="session">
+<kbd>processors</kbd>
+<var>...</var>
+ ok
+</pre>
+<p>The one with the number 0 runs Forth. The others sleep, until the kernel wakes them with an interrupt. <a href="../doc/words.html#run-on"><code>run-on</code></a> gives a word to one of them. It takes the number of items to pass, the xt and the processor, and
+returns at once. <a href="../doc/words.html#processor-results"><code>processor-results</code></a> waits for the end and fetches the results:</p>
+<pre class="code">
+: sum ( n -- sum ) 0 swap 0 ?do i + loop ;
+: alone-sum ( -- ) uptime  30000000 sum drop  uptime swap - . ." ms" ;
+: together ( -- )
+  uptime
+  30000000 1 ['] sum 1 run-on
+  30000000 1 ['] sum 2 run-on
+  30000000 sum drop  1 processor-results drop  2 processor-results drop
+  uptime swap - . ." ms" ;
+</pre>
+<pre class="session">
+<kbd>1000 1 ' sum 1 run-on 1 processor-results .</kbd> 499500  ok
+<kbd>alone-sum</kbd> <var>80</var> ms ok
+<kbd>together</kbd> <var>83</var> ms ok
+</pre>
+<p>Three times the work in nearly the same time. In contrast to a process, the word runs in kernel mode with the memory of the kernel, so nothing has to be copied.</p>
+<p>Not every word can run there:</p>
+<pre class="session">
+<kbd>: greet ." Hello" ;</kbd>  ok
+<kbd>0 ' greet 1 run-on</kbd>
+error: type only works on the first processor
+</pre>
+<p>The screen, the tasks and the dictionary were written for one processor. <code>run-on</code> looks through a definition and all that it uses, and refuses it if it needs one of them. The rest of this lesson shows what could happen
+otherwise.</p>
+
+<h2>One instruction is not one step</h2>
+<p>In <a href="tasks.html">Taking turns</a>, two tasks lost deposits, because a turn could end between reading and writing. A word that adds with a single instruction was safe. This one takes an address and a
+number of turns, and adds 1 to the variable in each:</p>
+<pre class="code">
+code count-up ( address n -- )
+  dpop rcx
+  dpop rdx
+.next:
+  add qword [rdx], 1
+  dec rcx
+  jnz .next
+  ret
+end-code
+variable total
+: on-two { address other xt | start -- }
+  0 address !  0 other !  uptime to start
+  address 10000000 2 xt 1 run-on  other 10000000 2 xt 2 run-on
+  1 processor-results  2 processor-results
+  uptime start - . ." ms, total " address @ . ;
+</pre>
+<pre class="session">
+<kbd>total total ' count-up on-two</kbd> <var>9</var> ms, total <var>12055126</var>  ok
+</pre>
+<p>Two processors have each added 1 ten million times, and nearly half of it is missing. The instruction is one step only for the processor that runs it. For the memory, there are two: it is read, and
+later written. Between them, the other processor reads the old number.</p>
+<p>The word <code>lock</code> before an instruction keeps all others away from that place until it is done:</p>
+<pre class="code">
+code count-locked ( address n -- )
+  dpop rcx
+  dpop rdx
+.next:
+  lock add qword [rdx], 1
+  dec rcx
+  jnz .next
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>total total ' count-locked on-two</kbd> <var>156</var> ms, total 20000000  ok
+</pre>
+<p>Now the sum is right, and it took much longer. Safety has a price, and the next section shows where it comes from.</p>
+
+<h2>Sharing is slow</h2>
+<p>Each processor has caches of its own, as in <a href="speed.html">Speed</a>. Before it can write to a place, it needs the only copy of it, so it has to fetch it from the cache of the other one. With two that write to one variable, the
+copy goes back and forth all the time. If each has a variable of its own, far enough apart, nobody has to wait:</p>
+<pre class="code">
+create room 256 allot
+room 63 + -64 and constant counters      \ the next address that 64 divides
+</pre>
+<pre class="session">
+<kbd>counters counters 128 + ' count-locked on-two</kbd> <var>40</var> ms, total 10000000  ok
+<kbd>counters counters 8 + ' count-locked on-two</kbd> <var>160</var> ms, total 10000000  ok
+</pre>
+<p>The second line is a surprise. The two variables are different there, too, and still it is as slow as before. They are only 8 bytes apart, and caches work with lines of 64 bytes. A line begins at each address that 64 divides, such as <code>counters</code>. So both variables are in one line, and the
+processors fight for it although they share nothing. This is called false sharing. Programs avoid it by leaving gaps.</p>
+<p>The fastest way to count together is to count alone, and to add the results once at the end.</p>
+
+<h2>A lock</h2>
+<p><code>lock</code> protects one instruction. Longer work needs a sign on the door: a variable that is 1 while somebody is inside. Looking at the sign and turning it have to be one step, or two could enter together. The instruction <code>xchg</code>
+does it. It puts a number into memory and returns the one that was there:</p>
+<pre class="code">
+code enter ( address -- )
+  dpop rcx
+.again:
+  mov eax, 1
+  xchg [rcx], rax
+  test rax, rax         ; 0: nobody was inside
+  jz .done
+  pause                 ; tells the processor that this is waiting
+  jmp .again
+.done:
+  ret
+end-code
+code leave-it ( address -- )
+  dpop rcx
+  mov qword [rcx], 0
+  ret
+end-code
+variable door   0 door !
+: careless ( n -- ) 0 do total @ 1+ total ! loop ;
+: careful ( n -- ) 0 do door enter  total @ 1+ total !  door leave-it loop ;
+: both-run { xt -- }
+  0 total !  1000000 1 xt 1 run-on  1000000 1 xt 2 run-on
+  1 processor-results 2 processor-results  total @ . ;
+</pre>
+<pre class="session">
+<kbd>' careless both-run</kbd> <var>1025750</var>  ok
+<kbd>' careful both-run</kbd> 2000000  ok
+</pre>
+<p>All that is between <code>enter</code> and <code>leave-it</code> now happens on one processor at a time. Whoever forgets <code>leave-it</code> blocks all others, and whoever forgets <code>enter</code> ruins the protection for all. The variable does not know that it has a
+lock.</p>
+<p><code>alone</code> would not help here. It keeps other tasks from getting a turn, and the other processor does not wait for a turn.</p>
+
+<h2>What the OS does</h2>
+<p>Large kernels have thousands of locks, and it takes experts to get them right. This OS avoids them with a simple rule: tasks, the dictionary and the drivers belong to the first processor. The others get work that needs none of
+these:</p>
+<table>
+<tr><th>Work</th><th>Why it needs no lock</th></tr>
+<tr><td>Processes</td><td>They have memory of their own. When one needs a service, it stops, and the first processor does it</td></tr>
+<tr><td>Drawing the desktop</td><td>The screen is divided into strips. Each processor takes the next one with a single <code>lock</code> instruction, and nobody else draws there</td></tr>
+<tr><td>Words with <code>run-on</code></td><td>They are checked first</td></tr>
+</table>
+<p>The price is that the first processor can be busy while others have nothing to do. If a part of the work, for example a tenth, has to be done by one, then even a thousand processors cannot make the whole more than ten times
+faster. This is known as Amdahl's law.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li><code>total</code> cannot be right if two processors write to it. What is wrong with letting each count in a register, and adding it with <code>lock</code> at the end?
+<details><summary>Answer</summary>
+<p>Nothing, and it is by far the fastest:</p>
+<pre class="code">
+code count-privately ( address n -- )
+  dpop rcx
+  dpop rdx
+  xor eax, eax
+.next:
+  add rax, 1
+  dec rcx
+  jnz .next
+  lock add [rdx], rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>total total ' count-privately on-two</kbd> <var>4</var> ms, total 20000000  ok
+</pre></details></li>
+<li>There are two locks. Processor 1 enters A and then B, and processor 2 enters B and then A. What can happen?
+<details><summary>Answer</summary>
+<p>If each has entered its first one, both wait for the other forever. It is a deadlock, as with the two servers in the <a href="servers.html">last lesson</a>. The usual remedy is a rule for the order: whoever needs both always
+takes A first.</p></details></li>
+<li>Divide <code>sum</code> between two processors, so that <code>30000000 fast-sum .</code> prints the same as <code>30000000 sum .</code> in about half the time.
+<details><summary>Answer</summary>
+<pre class="code">
+: part-sum ( from to -- sum ) 0 -rot swap ?do i + loop ;
+: fast-sum ( n -- sum ) { n }
+  0 n 2/ 2 ['] part-sum 1 run-on
+  n 2/ n part-sum  1 processor-results + ;
+: timed ( xt -- ) uptime swap 30000000 swap execute uptime rot - . ." ms, sum " . ;
+</pre>
+<pre class="session">
+<kbd>' sum timed</kbd> <var>81</var> ms, sum 449999985000000  ok
+<kbd>' fast-sum timed</kbd> <var>43</var> ms, sum 449999985000000  ok
+</pre></details></li>
+</ol>
+
+<p class="next">This is the last lesson so far. The <a href="index.html#later">outline</a> shows what is planned.</p>
+</main>
+</body>
+</html>

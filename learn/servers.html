@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servers - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+</nav>
+<main>
+<h1>Servers</h1>
+<p class="lead">A process is alone with its memory. This lesson lets processes work for each other, and ends with a driver for the speaker that runs in user mode.</p>
+
+<h2>Messages</h2>
+<p>A process that does something for others is called a server. Others send it a message and wait for the answer. In this OS, a message is a text and a number, and so is the answer. This word adds up the characters of the
+text and returns the sum as the number:</p>
+<pre class="code">
+: add-up ( text length n -- text length sum )
+  drop  2dup 0 -rot bounds ?do i c@ + loop ;
+: run-adder ['] add-up serve-messages ;
+server: adder run-adder
+</pre>
+<pre class="session">
+<kbd>s" abc" 0 adder ask-server . type</kbd> 294 abc ok
+</pre>
+<p>97, 98 and 99 are the characters <code>a</code>, <code>b</code> and <code>c</code>, and their sum is 294. <a href="../doc/words.html#server%3A"><code>server:</code></a> makes a word for the server and says which word runs in its process. <a href="../doc/words.html#serve-messages"><code>serve-messages</code></a> is an endless loop: it waits for a message, runs the
+word for it, and sends the answer. <a href="../doc/words.html#ask-server"><code>ask-server</code></a> does the other half.</p>
+<p>What travels is a copy. The text goes from the memory of the sender to that of the kernel, and from there to the server. Neither side learns an address of the other. That is slow
+compared with a call:</p>
+<pre class="code">
+: direct ( -- ) cycles s" abc" 0 add-up 2drop drop cycles swap - . ." cycles" ;
+: by-message ( -- ) cycles s" abc" 0 adder ask-server 2drop drop cycles swap - . ." cycles" ;
+</pre>
+<pre class="session">
+<kbd>direct</kbd> <var>1190</var> cycles ok
+<kbd>by-message</kbd> <var>332652</var> cycles ok
+</pre>
+<p>A tenth of a millisecond is no problem for a key press or a question to the clock. For large things, both sides can share pages of memory, and the message only says where to look. Files are read in this way.</p>
+
+<h2>A memory for others</h2>
+<p>A server stays, and so do its variables. This one gives out numbers, and no number twice, whoever asks:</p>
+<pre class="code">
+variable last-number
+: next-number ( text length n -- text length n )
+  7 = if 1 0 / then  1 last-number +!  last-number @ ;
+: run-numbers 0 last-number !  ['] next-number serve-messages ;
+server: numbers run-numbers
+: number? ( n -- n ) here 0 rot numbers ask-server nip nip ;
+</pre>
+<pre class="session">
+<kbd>0 number? . 0 number? . 0 number? .</kbd> 1 2 3  ok
+</pre>
+<p>Here, too, several can ask at the same time, as with the bank account in <a href="tasks.html">Taking turns</a>. But no <code>alone</code> is needed. The server takes one message after the other, and nobody else can reach the variable.
+Giving data to one owner is often easier than protecting it from many.</p>
+
+<h2>When a server fails</h2>
+<p><code>next-number</code> has a mistake on purpose, for the number 7:</p>
+<pre class="session">
+<kbd>7 number?</kbd>
+error: divide error
+<kbd>0 number? .</kbd> 4  ok
+</pre>
+<p>The error goes to whoever has asked, and the server continues. It can also be ended completely:</p>
+<pre class="session">
+<kbd>numbers stop-server</kbd>  ok
+<kbd>0 number? .</kbd> 1  ok
+</pre>
+<p>The next question has started it again. It has forgotten what it knew, but it works. A server that never answers is ended by the kernel after five seconds, so that nobody has to wait forever.</p>
+<p>In a kernel that contains everything, a mistake in one driver can bring down the computer. This is the reason for having servers. The keyboard, the clock, the network protocols and the files of this OS are such processes.
+<a href="../doc/words.html#processes"><code>processes</code></a> lists them:</p>
+<pre class="session">
+<kbd>processes</kbd>
+<var>...</var>
+ ok
+</pre>
+<p>A kernel that leaves nearly everything to servers is called a microkernel. Linux and Windows have most drivers in the kernel, which saves the messages. There, a faulty driver can stop the whole system.</p>
+
+<h2>A driver in user mode</h2>
+<p>A driver needs its device, and user mode forbids all ports. The kernel can make exceptions for single ports. The processor has a table with a bit for each one, and looks there before it refuses.</p>
+<p>The speaker of the PC is a good device to try this with. A small chip counts down from a number 1193182 times per second and starts again at 0, and its output moves the speaker. Port <code>$42</code> takes the number, <code>$43</code> says how it is
+sent, and two bits of port <code>$61</code> connect the speaker. This server takes the pitch of a tone, and 0 for silence:</p>
+<pre class="code">
+: tone-on ( hertz -- )
+  1193182 swap /  $b6 $43 port-c!
+  dup $42 port-c!  8 rshift $42 port-c!     \ the low byte first
+  $61 port-c@ 3 or $61 port-c! ;
+: tone-off $61 port-c@ $fc and $61 port-c! ;
+: speaker-message ( text length hertz -- text length hertz )
+  dup 0= if tone-off exit then
+  dup 20 20000 within 0= abort" nobody could hear that"
+  dup tone-on ;
+: run-speaker ['] speaker-message serve-messages ;
+server: speaker run-speaker
+: tone ( hertz -- ) here 0 rot speaker ask-server 2drop drop ;
+</pre>
+<pre class="session">
+<kbd>440 tone</kbd>
+error: that is not allowed in user mode
+</pre>
+<p>The kernel has to know which ports the server may use. <a href="../doc/words.html#uses-ports"><code>uses-ports</code></a> says that, and it has to follow the line with <code>server:</code>:</p>
+<pre class="code">
+server: speaker run-speaker
+  $42 2 uses-ports
+  $61 1 uses-ports
+: tone ( hertz -- ) here 0 rot speaker ask-server 2drop drop ;
+</pre>
+<pre class="session">
+<kbd>440 tone 300 ms 0 tone</kbd>  ok
+<kbd>5 tone</kbd>
+error: nobody could hear that
+</pre>
+<p>On a computer with such a speaker, this is the note A. Many current ones have none, and QEMU is silent unless it is told where to send sound. The tone can still be measured, because bit 5 of port <code>$61</code> shows the output of the
+chip. This counts for 100 milliseconds how often it changes. A full wave has two changes, so five times as many are the waves of a second:</p>
+<pre class="code">
+: level ( -- 0 | 1 ) $61 port-c@ 5 rshift 1 and ;
+: measured ( -- hertz )
+  level uptime 100 + 0 { last end changes }
+  begin uptime end &lt; while
+    level last &lt;&gt; if 1 +to changes  1 last - to last then
+  repeat changes 5 * ;
+</pre>
+<pre class="session">
+<kbd>440 tone measured . 0 tone</kbd> <var>435</var>  ok
+<kbd>1000 tone measured . 0 tone</kbd> <var>990</var>  ok
+</pre>
+<p>If this driver goes wrong, it can make noise, and nothing worse. It could not even read the clock, whose ports are <code>$70</code> and <code>$71</code>. A program that gets only what it needs is said to follow the principle of least
+privilege.</p>
+<p>Ports are the easy case. A disk or a network card writes to memory on its own, and only does what its driver says. Such a driver could make it write anywhere, whatever the mode of the driver is, as the lesson about
+<a href="disks.html">disks</a> has shown.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Play a melody. 262, 294, 330, 349 and 392 are the notes from C to G.
+<details><summary>Answer</summary>
+<pre class="code">
+create song 262 , 294 , 330 , 349 , 392 , 392 ,
+: play ( -- ) 6 0 do song i cells + @ tone 200 ms 0 tone 20 ms loop ;
+</pre>
+<pre class="session">
+<kbd>play</kbd>  ok
+</pre></details></li>
+<li>Let a process that is not a server ask <code>adder</code>.
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>: ask-from-there s" abc" 0 adder ask-server . 2drop ;</kbd>  ok
+<kbd>safely ask-from-there</kbd> 294  ok
+</pre>
+<p><code>ask-server</code> is a service, so it works on both sides.</p></details></li>
+<li>Two servers ask each other something at the same moment, and each waits for the answer before it looks at its messages. What happens, and how can it be avoided?
+<details><summary>Answer</summary>
+<p>Both wait forever. This is called a deadlock. The kernel ends it here, because no answer may take longer than five seconds. It is better to have an order: a server only asks those that are further down, and never the other way
+round. In this OS, the server for files asks the clock for the date, and the clock asks nobody.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="processors.html">Several processors</a></p>
+</main>
+</body>
+</html>

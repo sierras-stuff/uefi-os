@@ -71,7 +71,7 @@ shop end-process
 </table>
 <p>As all addresses stay the same, words work in a process without being compiled for it: definitions, variables, <code>catch</code>, even
 <code>evaluate</code>. It also means that a process does not see what changes outside later. Words that are defined after it was made are
-unknown there. A copy takes about a megabyte and much less than a millisecond.</p>
+unknown there. A copy takes about two megabytes and much less than a millisecond.</p>
 <p>The kernel never follows an address that a process gives it. <a href="source/src/kernel/memory/paging.c.html#space_copy"><code>space_copy</code></a> looks up every page in the tables of the process, and
 copies only what the process could have read or written itself.</p>
 

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processes - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+</nav>
+<main>
+<h1>Processes</h1>
+<p class="lead">User mode says what a program may not do. A process gives it a place where it can do what it likes: memory of its own, which nobody else sees.</p>
+
+<h2>A world of its own</h2>
+<p><code>safely</code> makes a process, runs one word in it and ends it. A process can also stay. <a href="../doc/words.html#process"><code>process</code></a> makes one, and <a href="../doc/words.html#in-process"><code>in-process</code></a> runs a word there. Before the word come two numbers, how many items it takes from the stack and
+how many it returns:</p>
+<pre class="code">
+variable apples   5 apples !
+: more ( n -- total ) apples +!  apples @ ;
+process constant shop
+</pre>
+<pre class="session">
+<kbd>10 1 1 ' more shop in-process .</kbd> 15  ok
+<kbd>10 1 1 ' more shop in-process .</kbd> 25  ok
+<kbd>apples @ .</kbd> 5  ok
+</pre>
+<p>The shop has 25 apples and the kernel has 5, in a variable with the same name and the same address. The process has page tables of its own, and in these the address leads to another page.
+<a href="pages.html">Pages</a> has shown how that works.</p>
+<p>When a process is made, it gets a copy of all words and variables as they are at that moment. So everything that was defined before can be used in it, without being prepared for it. What is defined later exists only outside.</p>
+<p>A copy sounds expensive. Here is what it costs in memory and time:</p>
+<pre class="code">
+: price ( -- )
+  pages-free cycles  process  cycles pages-free { pages start new end left }
+  pages left - 4 * . ." KiB, " end start - . ." cycles"  new end-process ;
+</pre>
+<pre class="session">
+<kbd>price</kbd> <var>2160</var> KiB, <var>225884</var> cycles ok
+</pre>
+<p>That is well below a millisecond. Larger systems avoid even that. They let both sides use the same pages and forbid writing to them. The first attempt to write causes an exception, and only then the kernel copies
+this one page.</p>
+
+<h2>Mistakes stay inside</h2>
+<p>This word does the worst that a program can do by mistake. It fills all of its memory with zeros, beginning at a variable and going on until something stops it:</p>
+<pre class="session">
+<kbd>: rampage apples 100000000 0 fill ;</kbd>  ok
+<kbd>safely rampage</kbd>
+error: <var>...</var>
+<kbd>apples @ .</kbd> 5  ok
+</pre>
+<p>At the prompt, this would have been the end of the OS. In a process, it destroys a copy. The kernel frees the pages of the process, and nothing is left of the accident.</p>
+<p>The shop still exists, too, as each process has a copy for itself:</p>
+<pre class="session">
+<kbd>1 1 1 ' more shop in-process .</kbd> 26  ok
+<kbd>shop end-process</kbd>  ok
+</pre>
+<p>In this OS, each text in the editor, the file explorer and the page viewer are processes. A web page is made by strangers, so the program that reads it is a good place for mistakes that others can use. It gets its own
+walls.</p>
+
+<h2>Several at the same time</h2>
+<p><code>in-process</code> waits until the word is done. <a href="../doc/words.html#start-in-process"><code>start-in-process</code></a> only starts it. If the computer has several processors, the kernel gives processes to those that are free:</p>
+<pre class="code">
+: sum ( n -- sum ) 0 swap 0 ?do i + loop ;
+: once ( -- ) uptime  30000000 sum drop  uptime swap - . ." ms" ;
+process constant first   process constant second   process constant third
+: start ( process -- ) &gt;r 30000000 1 1 ['] sum r&gt; start-in-process ;
+: result ( process -- sum ) dup wait-for-process finish-process ;
+: thrice ( -- )
+  uptime
+  first start  second start  third start
+  first result drop  second result drop  third result drop
+  uptime swap - . ." ms" ;
+</pre>
+<pre class="session">
+<kbd>once</kbd> <var>81</var> ms ok
+<kbd>thrice</kbd> <var>93</var> ms ok
+</pre>
+<p>Three sums take about as long as one. With a single processor, they would take three times as long. <a href="../doc/words.html#wait-for-process"><code>wait-for-process</code></a> waits until the word is done, and <a href="../doc/words.html#finish-process"><code>finish-process</code></a> takes the results.</p>
+<p>If there are more processes than processors, they take turns. Unlike the tasks of the <a href="tasks.html">first lesson of this part</a>, a process can be interrupted anywhere, even in the middle of machine code.
+An interrupt saves all registers, and what it finds in memory belongs to that process alone. So a race like the one with the bank account cannot happen between processes. They have nothing in common.</p>
+<table>
+<tr><th></th><th>Tasks</th><th>Processes</th></tr>
+<tr><td>Memory</td><td>the same for all</td><td>a copy for each</td></tr>
+<tr><td>A mistake can damage</td><td>everything</td><td>only the process</td></tr>
+<tr><td>Can use devices</td><td>yes</td><td>only by asking the kernel</td></tr>
+<tr><td>Passing something on</td><td>through a variable</td><td>only with the help of the kernel</td></tr>
+</table>
+<p>Other systems call them threads and processes. In most of them, a process can have several threads.</p>
+
+<h2>Asking a process to stop</h2>
+<p>The kernel can end a process at any time. But a process may have work that is not saved, and only the process knows about it. So it can name a word for signals with <a href="../doc/words.html#on-signal"><code>on-signal</code></a>. When the computer is about to be turned off, the kernel runs this
+word, and its flag says whether the process agrees:</p>
+<pre class="code">
+variable unsaved
+: signalled ( signal -- flag ) drop  unsaved @ 0= ;
+: begin-work 1 unsaved !  ['] signalled on-signal ;
+: save-work 0 unsaved ! ;
+process constant writer
+</pre>
+<pre class="session">
+<kbd>0 0 ' begin-work writer in-process</kbd>  ok
+<kbd>stop-signal writer send-signal .</kbd> 0  ok
+<kbd>0 0 ' save-work writer in-process</kbd>  ok
+<kbd>stop-signal writer send-signal .</kbd> -1  ok
+<kbd>writer end-process</kbd>  ok
+</pre>
+<p>The editor uses this to ask whether a text should be saved.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li><a href="../doc/words.html#catch"><code>catch</code></a> runs a word and returns the number of the error, or 0. Does it work in a process, and does the process survive an error?
+<details><summary>Answer</summary>
+<pre class="code">
+variable orders   0 orders !
+: order ( n -- total ) 1 orders +!  100 swap / drop  orders @ ;
+: try-order ['] order catch . drop ;
+process constant desk
+</pre>
+<pre class="session">
+<kbd>0 1 0 ' try-order desk in-process</kbd>
+error: divide error
+-1  ok
+<kbd>5 1 1 ' order desk in-process .</kbd> 2  ok
+<kbd>desk end-process</kbd>  ok
+</pre>
+<p>Both answers are yes. The order for nobody has failed after it was counted, so the next one is number 2. The process has kept its variables.</p></details></li>
+<li>Compare one process that adds up 30 million numbers with two that add up half of them each. The second one needs another place to begin.
+<details><summary>Answer</summary>
+<pre class="code">
+: part-sum ( from to -- sum ) 0 -rot swap ?do i + loop ;
+process constant lower   process constant upper
+: halves ( n -- sum ) { n }
+  0 n 2/ 2 1 ['] part-sum lower start-in-process
+  n 2/ n 2 1 ['] part-sum upper start-in-process
+  lower wait-for-process upper wait-for-process
+  lower finish-process upper finish-process + ;
+: timed-halves uptime 30000000 halves swap uptime swap - . ." ms, sum " . ;
+</pre>
+<pre class="session">
+<kbd>timed-halves</kbd> <var>43</var> ms, sum 449999985000000  ok
+<kbd>30000000 sum .</kbd> 449999985000000  ok
+</pre>
+<p>The work can be divided because the order of the additions does not matter. A calculation in which each step needs the result of the one before it cannot be made faster in this way.</p></details></li>
+<li>What happens to memory that a process has asked for with <a href="../doc/words.html#pages"><code>pages</code></a> and not given back?
+<details><summary>Answer</summary>
+<p>The kernel frees it when the process ends:</p>
+<pre class="session">
+<kbd>: wasteful 100 pages drop ;</kbd>  ok
+<kbd>pages-free safely wasteful pages-free = .</kbd> -1  ok
+</pre>
+<p>A program that never gives anything back is therefore a problem only while it runs.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="servers.html">Servers</a></p>
+</main>
+</body>
+</html>

@@ -29,6 +29,7 @@ run_tests = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_tests)
 
 BEFORE_KEY = 0.5        # seconds until a key is pressed, so that what it interrupts has begun
+NEEDS_PROCESSORS = {"processors": 3}   # Its examples give work to number 1 and 2.
 
 
 class Examples(HTMLParser):
@@ -91,6 +92,14 @@ def type_example(machine, kind, parts):
             machine.type(content.strip("\n") + "\n")
 
 
+def processors(machine):
+    """How many the OS has started."""
+    start = machine.position
+    machine.type("processor-count .\n")
+    machine.wait_for(r"processor-count \. +\d+ +ok")
+    return int(re.search(r"processor-count \. +(\d+)", machine.output[start:machine.position])[1])
+
+
 def check_lesson(machine, name):
     """Returns what is wrong, and how many examples there are."""
     examples = Examples((LEARN / f"{name}.html").read_text()).found
@@ -129,8 +138,12 @@ def main():
     try:
         machine.start()
         machine.type("console\n")
+        there = processors(machine)
         for name in order:
             if names and name not in names:
+                continue
+            if there < (needed := NEEDS_PROCESSORS.get(name, 1)):
+                print(f"skip {name:13} needs {needed} processors, and there are {there}", flush=True)
                 continue
             began = time.monotonic()
             problems, count = check_lesson(machine, name)

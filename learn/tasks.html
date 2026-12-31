@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taking turns - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+<ul>
+<li><a href="tasks.html">17. Taking turns</a></li>
+<li><a href="user-mode.html">18. User mode</a></li>
+<li><a href="processes.html">19. Processes</a></li>
+<li><a href="servers.html">20. Servers</a></li>
+<li><a href="processors.html">21. Several processors</a></li>
+</ul>
+</nav>
+<main>
+<h1>Taking turns</h1>
+<p class="lead">A processor does one thing after the other, and yet a computer seems to do many at once. This lesson shows how one processor is shared, and
+the kind of mistake that this makes possible.</p>
+
+<h2>A second task</h2>
+<p>This word never ends. It adds 1 to a variable, again and again:</p>
+<pre class="code">
+variable beats
+: beating begin 1 beats +! again ;
+</pre>
+<p>Typed at the prompt, it would block everything until Ctrl-C is pressed. <a href="../doc/words.html#start-task"><code>start-task</code></a> runs it beside the prompt instead. It takes an xt, and returns a number that stands for the new
+task:</p>
+<pre class="session">
+<kbd>' beating start-task constant beater</kbd>  ok
+<kbd>beats @ .</kbd> <var>5120</var>  ok
+<kbd>100 ms beats @ .</kbd> <var>27676656</var>  ok
+</pre>
+<p>The prompt still answers, and the variable grows. <a href="../doc/words.html#tasks"><code>tasks</code></a> lists all tasks:</p>
+<pre class="session">
+<kbd>tasks</kbd>
+<var>...</var>
+<var>$3d37000</var>: beating
+ ok
+</pre>
+<p>In the desktop, there are more. The windows are drawn by a task of their own, for example. <a href="../doc/words.html#stop-task"><code>stop-task</code></a> ends one:</p>
+<pre class="session">
+<kbd>beater stop-task</kbd>  ok
+<kbd>beats @ 100 ms beats @ = .</kbd> -1  ok
+</pre>
+
+<h2>How a turn ends</h2>
+<p>Only one task runs at any moment. A timer interrupts the processor every millisecond, and its handler leaves a note that the turn is over. The interpreter looks at this note between two
+words. If it is there, the next task goes on where it had stopped.</p>
+<p>What has to be remembered for that is surprisingly little. A task is in the middle of some definition, and what it knows is on its stacks. So each task has stacks of its own, and a switch only
+exchanges the registers that point to them: <code>rbp</code> for the numbers, <code>r12</code> for the return stack, <code>rbx</code> for the next word of the definition, and <code>rsp</code> for machine code.
+<a href="threaded-code.html">Threaded code</a> explains the first three. The task that gets the processor finds all of them as it left them, and cannot tell that time has passed. The code is in
+<a href="../doc/source/src/kernel/forth/task.c.html"><code>task.c</code></a>.</p>
+<p>A task can also give up its turn early, with <a href="../doc/words.html#pause"><code>pause</code></a>. With no other task that has work, this measures little more than the way there and back:</p>
+<pre class="code">
+: pauses ( n -- ) 0 do pause loop ;
+: time-pauses ( -- ) cycles 1000 pauses cycles swap - 1000 / . ." cycles" ;
+</pre>
+<pre class="session">
+<kbd>time-pauses</kbd> <var>7349</var> cycles ok
+</pre>
+<p>Compared with a turn of a millisecond, which has millions of cycles, this is nothing.</p>
+
+<h2>Waiting</h2>
+<p>Most tasks wait most of the time, for a key, for the network, or for a certain moment. A loop that only looks at the clock would use up a whole turn each time. <a href="../doc/words.html#ms"><code>ms</code></a> passes the turn on until its time has come. If all
+tasks wait, the processor sleeps until the next interrupt. <a href="../doc/words.html#wait-turn"><code>wait-turn</code></a> is the word for that, and a loop around it can wait for anything. Here, one task makes something and another one uses
+it:</p>
+<pre class="code">
+variable parcel   0 parcel !
+: deliver 50 ms 42 parcel ! ;
+: receive ( -- n ) begin parcel @ 0= while wait-turn repeat  parcel @ 0 parcel ! ;
+</pre>
+<pre class="session">
+<kbd>' deliver start-task drop receive .</kbd> 42  ok
+</pre>
+<p><code>deliver</code> has ended after that, and its task with it.</p>
+
+<h2>When turns end at the wrong moment</h2>
+<p>A turn can end between any two words. That has consequences. This program is a small bank. It has one account, and two tasks each pay in 1 a million times:</p>
+<pre class="code">
+variable balance
+variable finished
+: deposit balance @ 1+ balance ! ;
+: customer 1000000 0 do deposit loop  1 finished +! ;
+: business ( -- )
+  0 balance ! 0 finished !
+  ['] customer start-task drop  ['] customer start-task drop
+  begin finished @ 2 &lt; while wait-turn repeat ;
+</pre>
+<pre class="session">
+<kbd>business balance @ .</kbd> <var>1375396</var>  ok
+</pre>
+<p>There should be 2000000. Nothing is wrong with <code>deposit</code>, if it runs alone. But suppose the turn ends after <code>balance @</code>:</p>
+<table>
+<tr><th>Task A</th><th>Task B</th><th><code>balance</code></th></tr>
+<tr><td>reads 500</td><td></td><td>500</td></tr>
+<tr><td></td><td>pays in 1, several thousand times</td><td>9000</td></tr>
+<tr><td>adds 1 to its 500, and stores 501</td><td></td><td>501</td></tr>
+</table>
+<p>All that B has done in its turn is lost. This is a race, as in the lesson about <a href="driver.html">a driver</a>. It is one of the hardest mistakes to find. With a hundred deposits instead of a million, the
+result would nearly always be right.</p>
+<p>The three steps of <code>deposit</code> belong together. <a href="../doc/words.html#alone"><code>alone</code></a> at the beginning of a definition says so: until the definition ends, no other task gets a turn.</p>
+<pre class="code">
+: deposit alone balance @ 1+ balance ! ;
+: customer 1000000 0 do deposit loop  1 finished +! ;
+: business ( -- )
+  0 balance ! 0 finished !
+  ['] customer start-task drop  ['] customer start-task drop
+  begin finished @ 2 &lt; while wait-turn repeat ;
+</pre>
+<pre class="session">
+<kbd>business balance @ .</kbd> 2000000  ok
+</pre>
+<p>All three had to be defined again, because <code>customer</code> has the address of the <code>deposit</code> that it was made with. A single word of machine code would have been enough here, too: <a href="../doc/words.html#%2B%21"><code>+!</code></a> cannot be
+interrupted by another task, as switches only happen between words.</p>
+<p><code>alone</code> should be used where it is needed and for a short time, as everything else stands still meanwhile, even the mouse pointer.</p>
+
+<h2>When a task fails</h2>
+<p>An error in a task ends that task only:</p>
+<pre class="session">
+<kbd>: unlucky 1 0 / . ;</kbd>  ok
+<kbd>' unlucky start-task drop 50 ms</kbd>
+error: divide error
+the task has ended
+ ok
+</pre>
+<p>But all tasks use the same memory. If one stores a number at a wrong address, it can destroy what belongs to another one, or to the kernel. Turns do not protect from that. The next lessons are about
+what does.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Define <code>later</code>, which waits for some milliseconds in a task of its own and then adds 1 to <code>alarms</code>, while the prompt goes on.
+<details><summary>Answer</summary>
+<p>A new task starts with empty stacks, so the time has to be in a variable:</p>
+<pre class="code">
+variable alarms   0 alarms !
+variable delay
+: ring delay @ ms  1 alarms +! ;
+: later ( ms -- ) delay ! ['] ring start-task drop ;
+</pre>
+<pre class="session">
+<kbd>100 later alarms @ .</kbd> 0  ok
+<kbd>200 ms alarms @ .</kbd> 1  ok
+</pre>
+<p>Two calls in quick succession would be a race for <code>delay</code>: the second one can change it before the first task has read it.</p></details></li>
+<li>How many times does <code>beating</code> count in one turn? Start two of them with a variable each, and compare.
+<details><summary>Answer</summary>
+<pre class="code">
+variable left   variable right
+: count-left begin 1 left +! again ;
+: count-right begin 1 right +! again ;
+: compare-both ( -- )
+  0 left ! 0 right !
+  ['] count-left start-task ['] count-right start-task
+  100 ms  stop-task stop-task  left @ . right @ . ;
+</pre>
+<pre class="session">
+<kbd>compare-both</kbd> <var>13761294 14068888</var>  ok
+</pre>
+<p>Both get about the same time. In 100 milliseconds, each had about 50 turns, so one turn has room for more than two hundred thousand additions on this computer.</p></details></li>
+<li>Would <code>deposit</code> be safe without <code>alone</code> if it were <code>: deposit 1 balance +! ;</code>? And would <code>: withdraw balance @ 0&gt; if -1 balance +! then ;</code> be safe?
+<details><summary>Answer</summary>
+<p>The first one is, because only <code>+!</code> uses the variable. The second one is not. Two tasks can both see that there is 1 left, and then both take it, which leaves -1. Looking and acting have to be one step.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="user-mode.html">User mode</a></p>
+</main>
+</body>
+</html>
