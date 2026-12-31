@@ -85,6 +85,7 @@ window: forth-frame
     key-down      of history-at 1+ recall endof
     key-page-up   of 10 scroll-back endof
     key-page-down of -10 scroll-back endof
+    key-tab       of command to field  complete-name if 0 scrolled ! then endof
     key-switch    of other-window ?dup if execute then endof
   endcase ;
 

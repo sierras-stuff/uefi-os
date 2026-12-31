@@ -68,6 +68,7 @@ $100000 constant code-area-size          \ CODE_AREA_PAGES in internal.h
 : code-origin ( -- address ) current-wordlist 24 + @ ;   \ where the next code will be
 1 procedure: free-code-blocks free_code_blocks           \ wordlist --
 1 function: available nth_available                      \ n -- wordlist | 0
+2 function: available-to available_to                    \ task n -- wordlist | 0
 1 procedure: drop-wordlist drop_wordlist                 \ wordlist --
 0 procedure: remember-line-order remember_line_order
 0 function: pages-free pages_available

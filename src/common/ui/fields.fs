@@ -38,7 +38,8 @@
 16 constant key-up     14 constant key-down
 20 constant key-page-up  12 constant key-page-down
  4 constant key-delete  8 constant key-backspace
-10 constant key-enter  21 constant key-clear    \ Ctrl-U
+10 constant key-enter   9 constant key-tab
+21 constant key-clear                            \ Ctrl-U
  3 constant key-copy   24 constant key-cut      \ Ctrl-C and Ctrl-X
 22 constant key-paste  26 constant key-undo     \ Ctrl-V and Ctrl-Z
 25 constant key-redo                            \ Ctrl-Y

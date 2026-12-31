@@ -50,7 +50,7 @@ EXTERN call_handler, first_process, in_desktop, canvas_in_use, program_length, p
 EXTERN input_interrupted, input_takes_control_c, interrupt_word, connect_interrupt
 EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_here, comma
 EXTERN compile_word, enter_wordlist, next_wordlist, free_code_blocks, drop_wordlist
-EXTERN end_wordlist, nth_available, remember_line_order
+EXTERN end_wordlist, nth_available, available_to, remember_line_order
 EXTERN create, create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print, throw_elsewhere
 

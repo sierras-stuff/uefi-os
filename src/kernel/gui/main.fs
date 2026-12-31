@@ -9,6 +9,12 @@ part gui-words
 
 include kernel/gui/apps.fs
 include kernel/gui/menu.fs
+
+\ This one looks through the wordlists.
+system-words internals gui-words internals
+include kernel/gui/completion.fs
+default-words file-words internals ui-words internals gui-words internals
+
 include kernel/gui/forth-window.fs
 include common/ui/folders.fs
 include common/ui/file-list.fs

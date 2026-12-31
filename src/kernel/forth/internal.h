@@ -283,6 +283,7 @@ void wordlists_init(void);
 void enter_wordlist(struct wordlist *list);
 void end_wordlist(void);
 struct wordlist *nth_available(cell n);         /* From 0. NULL after the last. */
+struct wordlist *available_to(const struct task *t, cell n);    /* The same for any task */
 
 void get_order(const struct task *t, struct search_order *order);
 void set_order(struct task *t, const struct search_order *order);

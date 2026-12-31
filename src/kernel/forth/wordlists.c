@@ -90,11 +90,16 @@ void enter_wordlist(struct wordlist *list)
     task->definition_changes++; /* The program needs this line, too. */
 }
 
-struct wordlist *nth_available(cell n)
+struct wordlist *available_to(const struct task *t, cell n)
 {
     if (n == 0)
-        return task->current_list;
-    return n > 0 && n <= OTHERS ? task->other_lists[n - 1] : NULL;
+        return t->current_list;
+    return n > 0 && n <= OTHERS ? t->other_lists[n - 1] : NULL;
+}
+
+struct wordlist *nth_available(cell n)
+{
+    return available_to(task, n);
 }
 
 void get_order(const struct task *t, struct search_order *order)
