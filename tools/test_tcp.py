@@ -23,6 +23,7 @@ PORTS = {
     13: "sends a line and ends",
     19: "sends 100000 bytes and ends",
     20: "sends parts in the wrong order, and only once",
+    53: "is a name server",
     80: "is a web server, see test_pages.py",
 }
 
@@ -125,6 +126,11 @@ class Peer:
             self.asked += data
             if b"\r\n\r\n" in self.asked and not self.ending:
                 self.out, self.ending = answer(self.asked)
+        elif self.port == 53:
+            self.asked += data
+            length = int.from_bytes(self.asked[:2], "big")
+            if len(self.asked) >= length + 2 > 2 and not self.out:
+                self.out, self.ending = self.tcp.name_server(self.asked[2:length + 2])
         elif self.port == 5:
             self.send(RESET | CONFIRM)
             self.tcp.forget(self, "broken off")

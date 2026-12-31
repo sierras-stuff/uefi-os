@@ -104,8 +104,35 @@ dig nothing.test
 \ expect: nothing of this kind is known about that name
 dig refused.test
 \ expect: the name server refuses to answer
-dig long.test
+\ An answer that is too long for a message comes over a connection. This one has almost 64 KiB.
+dig long.test txt
+\ expect:   long.test.  60 s  TXT  "000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+\ expect:   long.test.  60 s  TXT  "619xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+\ If something goes wrong with that, the first part is still shown.
+dig long-ends.test
+\ expect: error: the connection has ended too early
+\ expect:   long-ends.test.  60 s  A  10.9.0.1
 \ expect: There is more, but it does not fit in one message.
+\ expect: The error above has prevented fetching it over a connection.
+dig long-wrong.test
+\ expect: error: the name server sent something wrong
+dig long-short.test
+\ expect: error: the name server sent something wrong
+\ Other tasks go on while it waits, and Ctrl-C ends it.
+variable ticks
+: tick begin 1 ticks +! 1 ms again ;
+' tick start-task constant ticking
+0 ticks !
+dig long-silent.test
+\ expect: error: the name server does not answer
+T{ ticks @ 1000 > -> true }T
+ticking stop-task
+cr ." waiting" cr
+\ until: waiting
+dig long-silent.test
+\ wait: 0.5
+\ press: ctrl-c
+\ until: stopped
 dig circle.test
 \ expect: error: the name server sent something wrong
 dig short.test

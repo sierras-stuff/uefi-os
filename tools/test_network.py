@@ -69,6 +69,28 @@ def echo_packet(kind, name, count, data, **more):
     return ip_packet(ICMP, bytes([kind, 0]) + struct.pack("!H", sum_) + start, **more)
 
 
+def long_answer(data):
+    """What the name server sends over a connection, and whether the connection ends after it"""
+    name = data[13:13 + data[12]].decode()
+    texts = [b"\x5a" + b"%03d" % i + b"x" * 87 for i in range(620)]
+    facts = b"".join(b"\xc0\x0c" + struct.pack("!HHIH", 16, 1, 60, len(t)) + t for t in texts)
+    start = data[:2] + struct.pack("!HHHHH", 0x8180, 1, len(texts), 0, 0)
+    question = data[12:data.index(0, 12) + 5]
+    answer = start + question + facts
+    answer = struct.pack("!H", len(answer)) + answer
+    match name:
+        case "long":
+            return answer, False                        # The OS has to end it.
+        case "long-ends":
+            return answer[:5000], True
+        case "long-wrong":                              # an answer to another question
+            return answer[:2] + bytes([answer[2] ^ 1]) + answer[3:], True
+        case "long-short":
+            return b"\0\3abc", True
+        case _:
+            return b"", False
+
+
 class Network:
     def __init__(self, folder):
         self.path, self.os_path = f"{folder}/net-peer", f"{folder}/net-os"
@@ -81,6 +103,7 @@ class Network:
         self.reports = {}           # where to send what an echo brought back
         self.random = random.Random(1)
         self.tcp = Tcp(lambda *packet: self.send(ip_packet(*packet)), sum_with_addresses)
+        self.tcp.name_server = long_answer
         self.lock = threading.Lock()                    # for the connections
 
     def start(self):
@@ -206,7 +229,7 @@ class Network:
             reply(1, 0, fact(5, b"\1a\xc0" + bytes([12 + len(question) + 12])))
         elif name == "short.test":                              # less data than its text says
             reply(1, 0, fact(16, b"\xc8only"))
-        elif name == "long.test":
+        elif name.startswith("long"):                           # see long_answer
             reply(1, 0x200, fact(1, number(GATEWAY)))
         elif name == "refused.test":
             reply(0, 5)

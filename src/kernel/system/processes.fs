@@ -211,7 +211,13 @@ false value asked-name
 : safely ( "name" -- )
   ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
 
-export process in-process start-in-process safely service service-by not-yet no-service
+\ The same for a word that can take long, or wait. Other tasks go on, such as the one that draws the desktop.
+: run-and-wait { xt helper -- }
+  0 0 xt helper start-in-process  helper wait-for-process  helper finish-process ;
+: run-apart ( xt -- )
+  process { xt helper }  xt helper ['] run-and-wait catch  dup if nip nip then  helper end-process  throw ;
+
+export process in-process start-in-process safely run-apart service service-by not-yet no-service
 export borrow lend answer mail check-mail mail-size
 export service-memory
 export from-process keep-text to-caller caller process-signal

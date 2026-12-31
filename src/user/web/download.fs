@@ -40,14 +40,9 @@ create download-name max-path 1+ allot
   then
   name length check-name check-writable  2dup file-exists? abort" that file exists already"
   download-name place-text ;
-\ Unlike IN-PROCESS, this lets other tasks go on, such as the one that draws the desktop.
-: wait-for-download { helper -- }
-  0 0 ['] run-download helper start-in-process  helper wait-for-process  helper finish-process ;
-: download-apart ( -- )
-  process { helper }  helper ['] wait-for-download catch  dup if nip then  helper end-process  throw ;
 : download ( "address" "name" -- )
   parse-name file-name { address length name size }
   length 0= abort" an address is missing"
-  address length set-target  name size choose-name  cr download-apart ;
+  address length set-target  name size choose-name  cr ['] run-download run-apart ;
 
 export download

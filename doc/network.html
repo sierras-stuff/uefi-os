@@ -74,6 +74,9 @@ of other kinds are shown as bytes. In
 texts, a control character appears as its code, such as <code>\027</code>, because it could change the screen.</p>
 <p>Data from a name server is only read in user mode. The <a href="#server">server for the network</a> receives the answer, and <a href="source/src/common/net/dig.fs.html#show-answer"><code>show-answer</code></a> starts a
 separate process to show it.</p>
+<p>A message has room for 1472 bytes. If the answer is longer, the name server marks it as incomplete. The process then asks the same question
+again over a <a href="#connections">connection</a>, which allows answers of up to 64 KiB (<a href="source/src/common/net/dig.fs.html#fetch-long"><code>fetch-long</code></a>). Some name servers do not
+accept connections. In this case, <code>dig</code> shows the error and the first part of the answer.</p>
 
 <h2 id="messages">Messages from a program</h2>
 <p>A message goes to an address and a port, a number that identifies the receiving program on that computer. <a href="words.html#open-udp"><code>open-udp</code></a> returns a

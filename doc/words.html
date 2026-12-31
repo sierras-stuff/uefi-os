@@ -239,6 +239,7 @@ inside the listed ones. <a href="words.html#words"><code>words</code></a> lists 
 <table class="words">
 <tr><th>Word</th><th>Stack</th><th></th></tr>
 <tr id="safely"><td><a href="source/src/kernel/system/processes.fs.html#safely"><code>safely</code></a></td><td><code>"name" --</code></td><td>Run a word in a new process that ends afterwards, so that the word cannot damage the system</td></tr>
+<tr id="run-apart"><td><a href="source/src/kernel/system/processes.fs.html#run-apart"><code>run-apart</code></a></td><td><code>xt --</code></td><td>Like <code>safely</code>, for a word that can take long. Other <a href="forth.html#tasks">tasks</a>, such as the desktop, continue in the meantime</td></tr>
 <tr id="process"><td><a href="source/src/kernel/system/processes.fs.html#process"><code>process</code></a></td><td><code>-- process</code></td><td>Create a process with a copy of all words and variables</td></tr>
 <tr id="in-process"><td><a href="source/src/kernel/system/processes.fs.html#in-process"><code>in-process</code></a></td><td><code>i*x in out xt process -- j*x</code></td><td>Run a word in the process. It takes IN numbers and returns OUT. No other task runs until the word ends</td></tr>
 <tr id="start-in-process"><td><a href="source/src/kernel/system/processes.fs.html#start-in-process"><code>start-in-process</code></a></td><td><code>i*x in out xt process --</code></td><td>Start a word in the process without waiting. <code>schedule</code> assigns a processor to it</td></tr>

@@ -104,6 +104,41 @@ here constant kinds-end
     then
   loop ;
 
+\ ---- Long answers. If a message has no room for all of it, the server says so, and sends the rest only over
+\ a connection. There, each question and answer has its length in front.
+
+65537 constant long-room
+0 value long-answer                      \ memory for the longest one
+0 value long-length                      \ how much of it has come
+5000 constant long-patience              \ ms without anything new
+: check-time ( start -- ) uptime swap - long-patience > abort" the name server does not answer" ;
+: connect-for-long ( -- connection )
+  uptime { start | connection }
+  begin dns-server 53 try-open 0= while start check-time 1 ms repeat to connection
+  begin connection connected? 0= while start check-time 1 ms repeat  connection ;
+: ask-over { connection | number -- } \ the question that MAKE-QUESTION has left
+  random $ffff and to number
+  number dns-message net-w!  dns-length long-answer net-w!
+  long-answer 2 connection send-tcp  dns-message dns-length connection send-tcp
+  0 to long-length ;
+: long-complete? ( -- flag )
+  long-length 2 < if false else long-answer net-w@ 2 + long-length <= then ;
+: receive-long { connection | text length -- }
+  begin long-complete? 0= while
+    long-patience connection receive-tcp 0= abort" the name server does not answer"
+    long-room long-length - min to length to text
+    length 0= abort" the connection has ended too early"
+    text long-answer long-length + length move  length +to long-length
+  repeat ;
+: check-long ( -- ) \ It must be an answer to this question.
+  long-answer net-w@ 12 <  long-answer 2 + net-w@ dns-message net-w@ <> or
+  long-answer 4 + net-w@ $8000 and 0= or if bad-answer then ;
+: fetch-long ( -- ) \ The connection ends with this process, also after an error.
+  long-room 4095 + 4096 / pages dup 0= abort" there is not enough memory" to long-answer
+  connect-for-long dup ask-over receive-long check-long
+  long-answer 2 + to dns-start  dns-start long-answer net-w@ + to dns-end ;
+: cut-short? ( -- flag ) 2 header-w $200 and 0<> ;
+
 \ ---- The command
 
 0 value wanted-kind  0 value wanted-server
@@ -125,24 +160,34 @@ create back-name 32 allot
     5 of cr ." the name server refuses to answer" endof
     cr ." the name server reports problem " dup 0 .r
   endcase ;
+-28 constant stopped-code                \ of Ctrl-C, see errors.c
+: complete-answer ( -- error? ) \ An error is no reason to hide the first part.
+  uptime { start }
+  cut-short? 0= if false exit then
+  ['] fetch-long catch  dup stopped-code = if throw then  0<>
+  uptime start - +to dns-ms ;
 : .answer ( -- )
+  complete-answer { failed? }
   .outcome
   pass-questions
   6 header-w s" answer:" .facts
   8 header-w s" responsible for this name:" .facts
   10 header-w s" also:" .facts
-  2 header-w $200 and if cr ." There is more, but it does not fit in one message." then
+  cut-short? if
+    cr ." There is more, but it does not fit in one message."
+    failed? if cr ." The error above has prevented fetching it over a connection." then
+  then
   cr ." from " dns-server .address ."  in " dns-ms 0 .r ."  ms" cr ;
 
 \ Whatever a name server sends is only read in a process. That one gets a copy of the variables here, so
-\ it has the answer without asking for it.
-: in-own-process ( xt -- )
-  process { shower }  0 0 rot shower ['] in-process catch  shower end-process  throw ;
-: show-answer ( name length kind server -- )
-  dup >r query-names r>  alone { text length ms server }
+\ it has the question and the answer without asking for them.
+: keep-answer ( text length ms server -- )
+  alone { text length ms server }
   server to dns-server  ms to dns-ms  length max-message min to length
-  text dns-answer length move  dns-answer to dns-start  dns-answer length + to dns-end
-  ['] .answer in-own-process ;
+  text dns-answer length move  dns-answer to dns-start  dns-answer length + to dns-end ;
+: show-answer { name length kind server -- }
+  name length kind server query-names  server keep-answer
+  name length kind max-message make-question  ['] .answer run-apart ;
 
 : server-option ( -- ) \ "@" and the name of one, if that comes next
   >in @ parse-name                       \ before text length
