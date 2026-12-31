@@ -102,6 +102,10 @@ mark
 s" letter" read-file type cr
 """
 
+# Creating a data disk. The first lines only show what is possible, and the last ones start again.
+NEW_DISK = ("create-data-disk\ncreate-data-disk 1\ncreate-data-disk 1 erase\n" + FILES + "disks\nreboot\n2")
+HOW = ["This erases all ", "enter create-data-disk 1 erase", "The data disk is ready"]
+
 # After a restart, the loader has read these.
 SETTINGS = "1920 1080 choose-resolution 2 choose-scale save-settings\nreboot\n"
 SETTINGS_WORK = ["display: 960x540", "enlarged 2 times", "settings.txt has been read", READY]
@@ -160,6 +164,15 @@ CASES = {
                    ["does not have sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command . 0  ok", "mark UEFIOSDB ok",
                     "again mark UEFIOSDB ok",
                     "error: cannot read from that disk", "mark UEFIOSDB ok", "from a stick"]),
+    # An empty disk. On the others, only one byte at the start or at the end is not 0, so these must not be offered.
+    "new-disk": ([*XHCI, *SATA, *usb("used-start"), *usb("blank"), *usb("used-end")], NEW_DISK,
+                 ["disks: 4", READY, "  1       40 MiB  a USB disk, empty\nTo use one", *HOW, *FILES_WORK, "40960 KiB  data: (can be changed)", "disks: 4", READY]),
+    "new-nvme": ([*SATA, "-device", "nvme,serial=2,drive=blank"], NEW_DISK,
+                 ["disks: 2", READY, "  1       40 MiB  an NVMe disk, empty\nTo use one", *HOW, *FILES_WORK, "disks: 2", READY]),
+    # A partition for it, where another system had its files before
+    "new-part": ([*XHCI, *usb("junk")], NEW_DISK,
+                 ["disks: 1 \n", READY, "  1       32 MiB  a partition on a USB disk, with other data\nTo use one", *HOW, *FILES_WORK,
+                  "disks: 1 and a data partition", READY]),
     "empty": ([*XHCI, *SATA], "1 2 + .\n", ["disks: 1", READY, "3  ok"]),
 }
 
@@ -185,18 +198,48 @@ def clear_mark(path):
         image.write(bytes(BLOCK))
 
 
-STICKS = {"both": lambda path: None, "late": change_partition(102400, 32 * 2048 + 34), "early": change_partition(33, 65536),
+def fill_partition(path):
+    with path.open("rb") as image:
+        start = DataDisk(image).start
+    with path.open("r+b") as image:
+        image.seek(start)
+        image.write(b"junk" * (10 << 18))
+
+
+def disk_with(*places):
+    """Creates a disk that has only zeros, except at these places."""
+    def do(path):
+        with path.open("wb") as image:
+            image.truncate(BLANK)
+            for place in places:
+                image.seek(place)
+                image.write(b"x")
+    return do
+
+
+BLANK = 40 << 20
+DISKS = {"blank": disk_with(), "used-start": disk_with(1080), "used-end": disk_with(BLANK - 1)}
+STICKS = {"both": lambda path: None, "junk": fill_partition, "late": change_partition(102400, 32 * 2048 + 34), "early": change_partition(33, 65536),
           "empty": clear_mark}
 
 
-def wrong_files(path):
-    """Whether the OS has written the files where this computer finds them"""
+def wrong_files(here):
+    """Whether the OS has written the files where this computer finds them, and nothing on other disks"""
+    for name in ("used-start", "used-end"):
+        if (path := here / f"{name}.img").exists():
+            DISKS[name](here / "wanted")
+            if path.read_bytes() != (here / "wanted").read_bytes():
+                return f"FAIL: the OS has changed {path}"
+    paths = [here / f"{name}.img" for name in ("both", "junk", "blank")]
+    path = next((p for p in paths if p.exists()), None)
+    if not path:
+        return None
     with path.open("rb") as image:
         disk = DataDisk(image)
         big = bytes(i * 7 + (i >> 8) & 255 for i in range(200000))
-        if disk.start and not disk.problems and disk.read("letter") == b"from a stick" and disk.read("big") == big:
+        if bool(disk.start) == (path.name != "blank.img") and not disk.problems and disk.read("letter") == b"from a stick" and disk.read("big") == big:
             return None
-    return f"FAIL: the files in the data partition of {path} are not right"
+    return f"FAIL: the files on the data disk in {path} are not right"
 
 
 def fill_memory(path):
@@ -222,6 +265,10 @@ def flags_for(name, here, build, command):
         if any(f"drive={image}" in d for d in devices):
             make_stick(build / "esp", here / f"{image}.img", 32)
             damage(here / f"{image}.img")
+            flags += ["-drive", f"format=raw,file={here / image}.img,if=none,id={image}"]
+    for image, make in DISKS.items():
+        if any(f"drive={image}" in d for d in devices):
+            make(here / f"{image}.img")
             flags += ["-drive", f"format=raw,file={here / image}.img,if=none,id={image}"]
     if name == "removed":
         create(here / "other.img", 32)
@@ -341,7 +388,7 @@ def run(name, build, variables, command):
             if line or not by_hand:
                 if line:
                     return failure(name, line, path)
-                return wrong_files(here / "both.img") if (here / "both.img").exists() else None
+                return wrong_files(here)
             at = len(read(path))
             time.sleep(.5)
             for kind, *what in steps:

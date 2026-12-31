@@ -56,6 +56,12 @@ allow-writing data:
 disks
 \ expect:    32768 KiB  data: (can be changed)
 
+\ Only one is used, so there cannot be another. tools/check-usb.py creates some on other computers.
+create-data-disk
+\ expect: error: there is a data disk already
+create-data-disk 1 erase
+\ expect: error: there is a data disk already
+
 \ Copies between the kinds of disks, and in a process
 : sum-of ( name length -- checksum size ) read-file 2dup checksum -rot dup >r free-file r> ;
 copy 3:big.bin data:big

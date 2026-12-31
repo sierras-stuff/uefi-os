@@ -1,6 +1,9 @@
-\ Allowing changes to a disk, and saving programs
+\ Allowing changes to a disk, creating a data disk, and saving programs
 
 default-words file-words internals
 
 include kernel/files/allow.fs
 include kernel/files/programs.fs
+
+default-words system-words internals driver-words internals file-words internals
+include kernel/files/new-data.fs

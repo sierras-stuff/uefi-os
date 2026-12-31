@@ -50,24 +50,19 @@ are easy to make.</li>
 computer. This would only be suitable for trusted networks, as nothing is encrypted.</li>
 </ul>
 
-<h2>2. More for the data disk</h2>
-<ul>
-<li><strong>A word that creates a <a href="data.html">data disk</a></strong>. At present, only a program outside of the OS can do this.</li>
-</ul>
-
-<h2>3. Work for the other processors</h2>
+<h2>2. Work for the other processors</h2>
 <p>The other processors run <a href="using.html#processors">words that need nothing from the first processor</a> and <a href="desktop.html#hosts">the
 windows of processes</a>, and help to <a href="display.html#strips">draw the screen</a>.
 Running whole tasks on them would require locks for the dictionary, memory and drivers. A smaller step is a word that divides a
 loop between all processors.</p>
 
-<h2>4. More drivers in user mode</h2>
+<h2>3. More drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> already have drivers in user mode. The serial port could follow, although a part of
 its driver has to stay in the kernel, which uses the port to report errors. The <a href="network.html#server">network</a> protocols and the <a href="files.html#server">files</a> are also
 handled by servers, but the drivers of the network card and the disks are in the kernel. These devices write to memory directly,
 so their drivers would still have to be trusted, unless the kernel restricts the devices with an IOMMU.</p>
 
-<h2>5. Real computers</h2>
+<h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>
 <ul>
 <li><strong>More of NVMe</strong>: disks with sectors of 4096 bytes, and those <a href="devices.html#nvme">behind an Intel VMD</a>.</li>
@@ -75,7 +70,7 @@ so their drivers would still have to be trusted, unless the kernel restricts the
 keyboards, and devices whose reports are only defined by a full description, such as touchpads.</li>
 </ul>
 
-<h2>6. More for the editor</h2>
+<h2>5. More for the editor</h2>
 <p>Copying from the output in the Forth window.</p>
 </main>
 </body>

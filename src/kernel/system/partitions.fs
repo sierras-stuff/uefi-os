@@ -31,15 +31,19 @@ $44213e8eec6d0a7c constant data-kind-start  $94d6c56b8d20a59e constant data-kind
 : exactly? ( address text length -- flag ) drop @ swap @ = ;     \ for eight characters
 : marked-data? { n -- flag }
   disk-read 0 1 n run-command if drive-buffer 3 + s" UEFIOSDB" exactly? else false then ;
-: add-partition { entry parent | first size new -- }
-  entry part-kind @ data-kind-start <>  entry part-kind 8 + @ data-kind-end <> or if exit then
-  data-drive 0< 0=  drives max-drives = or if exit then
+: data-part { entry parent | first size -- first size true | false } \ if the entry is one of them
+  entry part-kind @ data-kind-start <>  entry part-kind 8 + @ data-kind-end <> or if false exit then
   entry part-first @ to first  entry part-last @ 1+ first - to size
   \ A damaged table must not lead to other parts of the disk, or past its end.
-  first 34 <  size 1 < or  first parent drive-size >= or  size parent drive-size first - > or if exit then
+  first 34 <  size 1 < or  first parent drive-size >= or  size parent drive-size first - > or if false exit then
+  first size true ;
+: fill-part { first size parent | new -- } \ as the disk with the number DRIVES
   drives drive to new
   ['] run-partition new drive-runner !  parent new drive-port !
-  first new drive-memory !  size new drive-sectors !  true new drive-allowed !
+  first new drive-memory !  size new drive-sectors !  true new drive-allowed ! ;
+: add-partition { entry parent -- }
+  data-drive 0< 0=  drives max-drives = or if exit then
+  entry parent data-part 0= if exit then  parent fill-part
   drives marked-data? if drives to data-drive  1 +to drives then ;
 
 \ ---- A driver that has found a disk fills in number DRIVES of the table and calls this. Whole disks with one of

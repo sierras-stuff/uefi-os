@@ -89,11 +89,28 @@ whole disk. The OS can only write inside of the partition, and the rest of the d
 <p>If there are several data disks, the OS uses the first one that it finds. It checks SATA disks first, then USB disks, and NVMe
 disks last. A partition of this type is ignored if the mark at its start is missing.</p>
 
-<h2>Creating a data disk</h2>
+<h2 id="create">Creating a data disk</h2>
+<p>On a computer without a data disk, <a href="words.html#create-data-disk"><code>create-data-disk</code></a> lists the places where the OS can create one. A number chooses
+a place, and the word <code>erase</code> confirms that everything there can be deleted:</p>
+<pre>create-data-disk
+  1    20480 MiB  a USB disk, empty
+create-data-disk 1 erase</pre>
+<p>There are two kinds of places:</p>
+<ul>
+<li>A whole disk without any data. Its first and its last MiB must only contain zeros, because other systems always store something there. This includes
+partition tables, so a disk with partitions is never listed.</li>
+<li>A <a href="#partition">partition of the type for data disks</a>, even if it contains something. Such a partition can be created with a program
+for partitions on another system, such as <code>sgdisk</code> on Linux.</li>
+</ul>
+<p>After that, names without a disk refer to the new data disk, and files in the shared folder need <code>shared:</code> in front of their names. The
+OS uses up to 256 GiB, because it keeps a <a href="#memory">byte in memory</a> for each block. If there is a data disk already, the word causes an error, as the OS only uses one.
+<a href="source/src/kernel/files/new-data.fs.html"><code>src/kernel/files/new-data.fs</code></a> writes zeros to the catalog areas first and the block with the
+mark last. If the power fails before that, there is no data disk. The word can then be used again, but a whole
+disk may no longer count as empty, because a part of the catalog has been written. It then needs zeros in its first MiB.</p>
 <p><code>make run</code> creates <code>data.img</code> with 1 GiB if this file does not exist, and never replaces or deletes it. The image only takes up
 as much space on the real disk as has been written to it. <code>DATA_MEGABYTES=4096</code> creates a larger one, and <code>DATA=other.img</code> uses
 another file.</p>
-<p>The OS itself cannot create such a disk. <a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> does this, and can also list, extract and check the files while
+<p><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> creates this image. It can also list, extract and check the files while
 the OS is not running:</p>
 <pre>tools/data_disk.py list data.img
 tools/data_disk.py extract data.img letter letter.txt
@@ -135,7 +152,7 @@ versions.</p>
 (<a href="source/src/user/files/data.fs.html#check-end"><code>check-end</code></a>). The numbers in the records are also checked. The contents of a file must lie in the area for contents, and no block
 can belong to two files. If something is wrong, the server refuses all requests for this disk. The other disks still work.</p>
 
-<h2>In memory</h2>
+<h2 id="memory">In memory</h2>
 <p>For the first request, <a href="source/src/user/files/data.fs.html#read-catalog"><code>read-catalog</code></a> reads the area that is in use. After that, only the contents of files have to be read.
 The server keeps the following in memory:</p>
 <ul>

@@ -32,7 +32,8 @@ max-kept kept-size table: nth-kept
 \ ---- The description of the disk, and that of an area
 
 structure
-  16 +                                   \ has the mark that drives.fs looks for
+  3 +
+  13 bytes: first-mark                   \ that partitions.fs looks for
   l: first-version
   l: first-area-blocks                   \ of each of the two
   cell: first-blocks                     \ of the whole disk
@@ -81,6 +82,17 @@ false value data-ready
   sequence a-sector area-sequence !  next-stamp a-sector area-stamp !
   a-sector dup area-sum over - checksum a-sector area-sum l!
   a-sector sector-bytes n area-sector data-drive drive-write  data-drive drive-flush ;
+
+\ What makes an empty data disk of a place that has only zeros where the catalog goes. The first block is
+\ written last, as the disk counts as a data disk from then on.
+: write-first-block ( -- )
+  a-sector sector-bytes erase
+  s" UEFIOSDB" a-sector first-mark swap move  1 a-sector first-version l!
+  disk-blocks a-sector first-blocks !  area-blocks a-sector first-area-blocks l!
+  a-sector dup first-sum over - checksum a-sector first-sum l!
+  a-sector sector-bytes 0 data-drive drive-write  data-drive drive-flush ;
+: area-size-for ( blocks -- blocks ) 256 / 64 max 1024 min ;
+: write-empty ( -- ) 1 to sequence  1 to next-stamp  0 write-area-header  write-first-block ;
 
 \ ---- Records
 
