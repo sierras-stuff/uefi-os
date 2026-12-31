@@ -168,6 +168,39 @@ T{ s" shared:" shown? fx-disks? -> true false }T
 s" 3:docs/y" dialog-name set-field
 T{ key-enter dialog-with s" shared:" shown? dialog-path count s" 3:docs/y" text= -> true true }T
 close-dialog
+\ Ctrl-F or the button takes what is in the field as a query, and the list shows the files.
+s" 1" s" one" write-file  s" one" s" kind=dialog" 2swap set-attributes
+s" 2" s" two" write-file  s" two" s" kind=dialog" 2swap set-attributes
+true prepare open-dialog
+s" kind=dialog reverse:name" dialog-name set-field key-find dialog-with
+T{ s" " field? dialog-choice fx-count fx-title s" Found: kind=dialog reverse:name" text= -> true -1 2 true }T
+key-page-up dialog-with
+T{ s" two" field? -> true }T
+key-down dialog-with
+T{ s" one" field? -> true }T
+T{ key-enter dialog-with dialog-choice dialog-path count s" one" text= -> 0 true }T
+close-dialog
+\ The next dialog shows a folder again. A query without results stays in the field, and so does a wrong one.
+open-dialog
+T{ fx-query c@ s" " shown? fx-count 2 > -> 0 true true }T
+s" kind=dialogs" dialog-name set-field key-find dialog-with
+T{ s" kind=dialogs" field? fx-count fx-status count s" 0 files found" text= -> true 0 true }T
+s" kind=dialog or" dialog-name set-field key-find dialog-with
+\ expect: error: there has to be a term on both sides of or
+T{ s" kind=dialog or" field? fx-count fx-status c@ 0> -> true 0 true }T
+\ Up, or Backspace in the empty field, shows all files. Then the button:
+dialog-name clear-field key-backspace dialog-with
+T{ fx-query c@ fx-count 2 > -> 0 true }T
+: on-find ( -- x y ) dialog-frame window-x @ fx-columns text-width + 82 +  dialog-frame window-y @ title-height + 128 + ;
+: click-find
+  on-find 2dup to press-y to press-x to mouse-y to mouse-x
+  dialog-frame to press-window true to mouse-pressed 0 dialog-with false to mouse-pressed
+  true to mouse-released 0 dialog-with false to mouse-released ;
+s" kind=dialog" dialog-name set-field click-find
+T{ fx-count s" " field? -> 2 true }T
+close-dialog
+delete one
+delete two
 delete shared:aaa
 false canvas page
 

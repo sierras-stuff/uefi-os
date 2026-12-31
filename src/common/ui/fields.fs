@@ -42,6 +42,7 @@
  3 constant key-copy   24 constant key-cut      \ Ctrl-C and Ctrl-X
 22 constant key-paste  26 constant key-undo     \ Ctrl-V and Ctrl-Z
 25 constant key-redo                            \ Ctrl-Y
+ 6 constant key-find                            \ Ctrl-F
 \ Added to the keys from Home to Delete if Shift is held
 128 constant key-shift
 : unshifted ( key -- key ) key-shift 1- and ;

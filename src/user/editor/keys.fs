@@ -4,7 +4,7 @@ false value ed-run-next                  \ run the text after drawing
 
 19 constant key-save  18 constant key-run     \ Ctrl-S and Ctrl-R
 15 constant key-open  11 constant key-replace   \ Ctrl-O and Ctrl-K
- 6 constant key-find   7 constant key-find-next  \ Ctrl-F and Ctrl-G
+ 7 constant key-find-next                 \ Ctrl-G
 
 : ed-vertical ( lines -- )
   cursor-line + 0 max ed-lines 1- min ed-goal cursor-to ;

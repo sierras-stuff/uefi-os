@@ -115,7 +115,8 @@ The task of the desktop draws the dialog, while the command that asked waits in 
 <p>If the answer is the name of a file, the dialog also shows a list of files (<a href="source/src/kernel/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It uses the same code as the
 file explorer, <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a>, but shows its own folder, because the list of the explorer is in another process.
 Entering the name of a folder opens that folder and keeps the dialog open
-(<a href="source/src/kernel/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>).</p>
+(<a href="source/src/kernel/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>). The same field takes a query
+(<a href="source/src/kernel/gui/dialog.fs.html#find-typed"><code>find-typed</code></a>), as all keys go to this field while the dialog is open.</p>
 <h3>Menus in windows</h3>
 <p><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a> provides menus for any window. While a menu is open, <a href="source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is
 over another window, <a href="source/src/common/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is

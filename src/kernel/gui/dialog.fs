@@ -1,7 +1,8 @@
 \ A question to the user, in a window in front of all others. While it is open, nothing else
 \ gets keys or clicks. ASK, in stop.fs, opens it and waits.
 \
-\ If the answer needs the name of a file, there is a field for it, and a list to choose from.
+\ If the answer needs the name of a file, there is a field for it, and a list to choose from. The field also
+\ takes a query, for which the list then shows the files.
 
 240 buffer: dialog-question
 100 buffer: dialog-choices               \ with a | between them
@@ -29,7 +30,7 @@ plain-height fx-height + 48 + constant list-dialog-height
   alone  dialog-height title-height + dialog-frame window-height !
   screen-width dialog-frame window-width @ - 2/ dialog-frame window-x !
   screen-height dialog-frame window-height @ - 2/ dialog-frame window-y !
-  dialog-named if refresh then  0 dialog-path c!
+  dialog-named if fx-query c@ if s" " go-to else refresh then then  0 dialog-path c!
   0 to menu-open  0 to open-bar  0 to dragged  -1 to dialog-choice
   focus to focus-before  true to dialog-open  2 to frames-due ;
 : close-dialog ( -- )
@@ -65,8 +66,11 @@ create entry-label max-path 2 + allot
   dup 0<> fx-disks? 0= and if 2dup [char] : scan nip 0= if path-to then then
   dialog-path place-text  0 to dialog-choice ;
 
+\ If nothing was found, the query stays in the field, so that it can be changed.
+: find-typed ( -- ) dialog-name field-text search-for  fx-count if dialog-name clear-field then ;
 : dialog-key ( -- ) \ those that are for the list
   ui-key 0= if exit then  fx-quiet
+  ui-key key-find = if 0 to ui-key find-typed exit then
   ui-key list-key if take-entry 0 to ui-key exit then
   ui-key key-backspace = dialog-name field-text nip 0= and if go-up 0 to ui-key then ;
 false value name-chosen                  \ in this frame
@@ -74,6 +78,7 @@ false value name-chosen                  \ in this frame
   ['] dialog-key try  false to name-chosen
   fx-title 16 54 label
   s" Up" fx-columns text-width 72 + 78 100 32 button if ['] go-up try dialog-name clear-field then
+  s" Find" fx-columns text-width 72 + 118 100 32 button if ['] find-typed try then
   66 +to origin-y  true draw-list if take-entry then  -66 +to origin-y
   dialog-name 16 fx-height 92 + dialog-columns text-width text-field if true to name-chosen then
   fx-status count 16 fx-height 132 + label
