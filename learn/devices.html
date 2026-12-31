@@ -47,33 +47,35 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Devices</h1>
-<p class="lead">A processor can only calculate and use memory. Keyboard, screen, disk and clock are separate machines that it has to talk to. This lesson
-does so from the prompt, without a driver.</p>
+<p class="lead">A processor can only calculate and access memory. Keyboard, screen, disk and clock are separate devices with which
+it has to communicate. This lesson does this from the prompt, without a driver.</p>
 
 <h2>Registers of devices</h2>
-<p>A device has registers of its own: places that look like memory, but where reading and writing have an effect. Writing may send a character or
-start a motor. Reading may give a different result each time. A description of the device tells what each one does. There are two ways to
-reach them.</p>
+<p>A device has its own registers. They are similar to memory, but reading and writing them has an effect. Writing may send a
+character or start a motor. Reading may give a different result each time. The documentation of the device explains each register.
+There are two ways to access them.</p>
 
 <h2>Ports</h2>
-<p>The older way are ports. They are numbered from 0 to 65535, apart from memory, and have two instructions of their own, <code>in</code> and <code>out</code>. The words
-<a href="../doc/words.html#port-c%40"><code>port-c@</code></a> and <a href="../doc/words.html#port-c%21"><code>port-c!</code></a> use them for one byte. Port <code>$3fd</code> is the state of the first serial port:</p>
+<p>The older way is through ports. They are numbered from 0 to 65535, are separate from memory, and are accessed with two special
+instructions, <code>in</code> and <code>out</code>. The words <a href="../doc/words.html#port-c%40"><code>port-c@</code></a> and <a href="../doc/words.html#port-c%21"><code>port-c!</code></a> use these instructions for one byte. Port <code>$3fd</code> contains the
+state of the first serial port:</p>
 <pre class="session">
 <kbd>$3fd port-c@ hex . decimal</kbd> 60  ok
 </pre>
-<p>Bit 5 is 1 while the device can take a character, and bit 0 is 1 when one has arrived. To send a character, a program waits for bit 5 and writes to
-port <code>$3f8</code>. In QEMU, <code>char ! $3f8 port-c!</code> makes an exclamation mark appear in the terminal that was used for <code>make run</code>.</p>
-<p>That is the whole driver for output, and the kernel has the same few lines in C (<a href="../doc/source/src/kernel/drivers/serial.c.html"><code>serial.c</code></a>). It is ready before
-anything else, so that the kernel can report problems early.</p>
+<p>Bit 5 is 1 while the device can accept a character, and bit 0 is 1 when a character has arrived. To send a character, a program
+waits for bit 5 and writes to
+port <code>$3f8</code>. In QEMU, <code>char ! $3f8 port-c!</code> prints an exclamation mark in the terminal in which <code>make run</code> was entered.</p>
+<p>This is all that a driver for output has to do, and the kernel has the same few lines in C (<a href="../doc/source/src/kernel/drivers/serial.c.html"><code>serial.c</code></a>). It is the first part of the kernel that works, so that problems can be reported early.</p>
 
 <h2>The clock</h2>
-<p>A small clock runs on a battery while the computer is off. It has more registers than ports: a program writes the number of a register to port <code>$70</code>, and then
-finds its content at port <code>$71</code>. This pattern is common. Register 0 has the seconds:</p>
+<p>A small clock keeps running on a battery while the computer is off. It has more registers than ports, so a program writes the
+number of a register to port <code>$70</code>, and then accesses this register through port <code>$71</code>. Many devices use this method. Register 0
+contains the seconds:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 : clock@ ( register -- n ) $70 port-c! $71 port-c@ ;
@@ -81,18 +83,19 @@ finds its content at port <code>$71</code>. This pattern is common. Register 0 h
 <pre class="session">
 <kbd>4 clock@ h. 2 clock@ h. 0 clock@ h.</kbd> <var>20 24 38</var>  ok
 </pre>
-<p>These are hours, minutes and seconds. They only look right in hexadecimal: the clock keeps each decimal digit in four bits of its own, so
-59 is <code>$59</code>. Devices often have such habits, which come from the time when they were designed. This one is from 1984.</p>
-<p>Between the two steps, something else could choose another register. Reading several registers while the clock moves on can also give a time that never was, such as 10:00 at
-10:59:59. <a href="../doc/source/src/user/drivers/clock.fs.html"><code>The driver</code></a> handles both. <a href="../doc/words.html#time%26date"><code>time&amp;date</code></a> asks it.</p>
+<p>These are hours, minutes and seconds. They only look right in hexadecimal, because the clock stores each decimal digit in four
+separate bits, so 59 is <code>$59</code>. Many devices have such peculiarities, which go back to the time when they were designed. This clock
+dates from 1984.</p>
+<p>Two problems can occur here. Another program could select a different register between the two steps. In addition, the clock can advance while its registers are being read, which can give a wrong time, such as 10:00 at 10:59:59. <a href="../doc/source/src/user/drivers/clock.fs.html"><code>The driver</code></a> handles both problems. <a href="../doc/words.html#time%26date"><code>time&amp;date</code></a> gets the time from it.</p>
 
 <h2>Registers in memory</h2>
-<p>The newer way needs no special instructions. Some addresses do not lead to memory, but to a device. The best example is the screen. Its picture is a
-table with a number of 32 bits for each pixel, and <a href="../doc/words.html#screen"><code>screen</code></a> is the address of the first one:</p>
+<p>The newer way needs no special instructions. Some addresses belong to a device instead of memory. The best example is the
+screen. Its picture is a table with a number of 32 bits for each pixel, and <a href="../doc/words.html#screen"><code>screen</code></a> returns the address of the first one:</p>
 <pre class="session">
 <kbd>screen h. screen-width . screen-height .</kbd> <var>80000000 1280 800</var>  ok
 </pre>
-<p>A computer with 1 GiB of memory has nothing at address 2 GiB, where this one is. The graphics card answers there. So a line of red pixels is a loop that stores numbers:</p>
+<p>This address is at 2 GiB, but the computer only has 1 GiB of memory. The graphics card responds to this address. Drawing a line
+of red pixels only requires a loop that stores numbers:</p>
 <pre class="code">
 : place ( x y -- address ) screen-stride * + 4 * screen + ;
 : red-line ( -- ) 300 0 do $ff0000 i 100 + 60 place l! loop ;
@@ -100,22 +103,23 @@ table with a number of 32 bits for each pixel, and <a href="../doc/words.html#sc
 <pre class="session">
 <kbd>red-line 100 60 place l@ h.</kbd> ff0000  ok
 </pre>
-<p>The line stays until something else is drawn there. Windows, letters and pictures are made of nothing but such numbers. <a href="../doc/words.html#screen-stride"><code>screen-stride</code></a> is the distance from one row to the
-next in pixels, which can be larger than the width.</p>
-<p>With a loop for the rows around the one for the columns, the same words fill an area. Here, the colour depends on the column:</p>
+<p>The line stays until something else is drawn there. Windows, letters and pictures all consist of such numbers.
+<a href="../doc/words.html#screen-stride"><code>screen-stride</code></a> is the distance from one row to the next in pixels, which can be larger than the width.</p>
+<p>With a second loop for the rows, the same words can fill an area. In this picture, the colour depends on the column:</p>
 <p><img src="../doc/images/pixels.png" width="1280" height="800" alt="The desktop with a bar below the Forth window that changes from red to blue, and the definitions of the words that have drawn it"></p>
-<p>The cache would be a problem here. If a register of a device were kept in the cache, reading it again would give the old value. So the page tables mark such addresses as not
-to be cached. <a href="../doc/words.html#map-device"><code>map-device</code></a> does that for a driver.</p>
+<p>The cache must not be used for device registers, because reading a register again would then return the old value. The page
+tables therefore mark such addresses as uncached. <a href="../doc/words.html#map-device"><code>map-device</code></a> does this for drivers.</p>
 
 <h2>The timer</h2>
-<p>Each processor has a timer nearby that is also reached through memory, usually at <code>$fee00390</code>. It counts down, starts again at 0, and interrupts the
-processor each time. The kernel has set it to one millisecond:</p>
+<p>Each processor has its own timer, which is also accessed through memory, usually at <code>$fee00390</code>. It counts down to 0,
+interrupts the processor, and starts again. The kernel has set it to one millisecond:</p>
 <pre class="session">
 <kbd>$fee00390 l@ .</kbd> <var>3332</var>  ok
 <kbd>$fee00390 l@ .</kbd> <var>1488</var>  ok
 </pre>
-<p>Reading the same address twice gives two values, so this is clearly no memory. How fast this timer counts is written nowhere. The kernel has to measure it when it starts, with another clock whose speed
-is known. That one is in a port that a table of the firmware tells. It counts 3,579,545 times per second, whatever the computer:</p>
+<p>Reading the same address twice returns two different values, so this is clearly not memory. The speed of this timer is not
+documented. The kernel has to measure it at the start, with the help of another timer whose speed is known. The port of this
+second timer is listed in a table of the firmware. It counts 3,579,545 times per second on every computer:</p>
 <pre class="code">
 s" FACP" drop 0 acpi-table 76 + l@ constant timer-port
 : ticks ( ms -- n )
@@ -125,12 +129,12 @@ s" FACP" drop 0 acpi-table 76 + l@ constant timer-port
 <kbd>timer-port h.</kbd> <var>608</var>  ok
 <kbd>100 ticks .</kbd> <var>358212</var>  ok
 </pre>
-<p>In a tenth of a second, it should be about 357,954. <a href="../doc/source/src/kernel/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> uses this to set
+<p>The expected value for a tenth of a second is about 357,954. <a href="../doc/source/src/kernel/platform/apic.c.html#lapic_ticks_per_ms"><code>lapic_ticks_per_ms</code></a> uses this to set
 the timer.</p>
 
-<h2>What is there?</h2>
-<p>Most devices are connected through PCI, which has room for 32 devices on a bus. Each can be asked who made it. A program writes to port <code>$cf8</code> which device and
-which register it means, and reads the answer from port <code>$cfc</code>:</p>
+<h2>Finding devices</h2>
+<p>Most devices are connected through PCI, which has room for 32 devices on a bus. Each device can report its manufacturer. A
+program selects a device and a register through port <code>$cf8</code>, and reads the register from port <code>$cfc</code>:</p>
 <pre class="code">
 : pci@ ( device register -- n )
   swap 11 lshift or $80000000 or $cf8 port-l! $cfc port-l@ ;
@@ -147,15 +151,17 @@ which register it means, and reads the answer from port <code>$cfc</code>:</p>
 <var>...</var>
 <kbd>0 0 pci@ $ffff and h.</kbd> <var>8086</var>  ok
 </pre>
-<p><code>$8086</code> is the number of Intel, chosen after its most famous processor. The kind tells what a device does: <code>300</code> is graphics, <code>200</code> a network card, and <code>600</code> and
-<code>601</code> connect other parts of the computer. If nothing is there, all bits of the answer are 1. A device can have up to eight functions, and this word only asks for the first one of each.
-In QEMU, the SATA controller is function 2 of device 31. In this way, the OS finds its hardware without knowing the
-computer (<a href="../doc/source/src/kernel/system/pci.fs.html"><code>pci.fs</code></a>). Devices whose address cannot be found by asking are described by the firmware, in the ACPI tables.</p>
+<p><code>$8086</code> is the number of Intel, a reference to one of its best-known processors. The kind shows the purpose of a device: <code>300</code>
+is graphics, <code>200</code> a network card, and <code>600</code> and
+<code>601</code> connect other parts of the computer. If there is no device, all bits of the answer are 1. A device can have up to eight
+functions, and this word only checks the first one.
+In QEMU, the SATA controller is function 2 of device 31. In this way, the OS can find the hardware of an unknown computer (<a href="../doc/source/src/kernel/system/pci.fs.html"><code>pci.fs</code></a>). Devices that cannot be found in this way are described by the firmware in the ACPI tables.</p>
 
 <h2>Waiting</h2>
-<p>Devices are slow. At 115,200 bits per second, sending a character takes 87 microseconds, or about 260,000 cycles. A program can ask again and again whether the device is
-done, which is called polling. For a character on the serial port, that is acceptable. A keyboard, however, may be silent for hours. It would be better if the
-device could speak up. It can, and that is the topic of <a href="interrupts.html">Interrupts</a>.</p>
+<p>Devices are slow. At 115,200 bits per second, sending a character takes 87 microseconds, or about 260,000 cycles. A program can
+check repeatedly whether the device is done, which is called polling. For a character on the serial port, this is acceptable. A
+keyboard, however, may not send anything for hours. It is better if the device itself can notify the processor. This is the topic
+of <a href="interrupts.html">Interrupts</a>.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -165,8 +171,8 @@ device could speak up. It can, and that is the topic of <a href="interrupts.html
 <kbd>: shade 50 0 do 50 0 do i 5 * i 400 + j 60 + place l! loop loop ;</kbd>  ok
 <kbd>shade 449 60 place l@ .</kbd> 245  ok
 </pre>
-<p>The lowest byte is blue, so this goes from black to blue. <a href="../doc/words.html#j"><code>j</code></a> is the number of the outer loop.</p></details></li>
-<li>Define <code>bcd</code>, which turns a number of the clock into an ordinary one, so that <code>$59 bcd</code> is 59.
+<p>The lowest byte is the blue part, so the colour changes from black to blue. <a href="../doc/words.html#j"><code>j</code></a> returns the count of the outer loop.</p></details></li>
+<li>Define <code>bcd</code>, which converts a number from the clock to an ordinary one, so that <code>$59 bcd</code> is 59.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: bcd dup 4 rshift 10 * swap 15 and + ;</kbd>  ok

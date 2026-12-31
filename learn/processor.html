@@ -47,31 +47,32 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>The processor</h1>
-<p class="lead">The processor changes numbers, in very small steps, several billion times per second. This lesson shows what one step is, and
-writes the first few by hand.</p>
+<p class="lead">The processor works with numbers, in very small steps, several billion times per second. This lesson explains
+these steps, and shows how to write a few of them by hand.</p>
 
-<h2>What a processor has</h2>
-<p>Memory is large, but far away from the processor. For the numbers it works with at the moment, it has places of its own, the registers. There are sixteen
-for general use, each with 64 bits:</p>
+<h2>The parts of a processor</h2>
+<p>Memory is large, but slow to reach from the processor. The processor therefore has its own small storage for the numbers that
+it is currently working with, called registers. There are sixteen for general use, each with 64 bits:</p>
 <pre>
 rax  rbx  rcx  rdx  rsi  rdi  rbp  rsp
 r8   r9   r10  r11  r12  r13  r14  r15
 </pre>
-<p>The names of the first eight are historical. Two more registers have a fixed purpose. <code>rip</code> has the address of the next instruction, and the flags
-register has notes about the last result, such as whether it was zero.</p>
+<p>The names of the first eight are historical. Two more registers have a fixed purpose. <code>rip</code> contains the address of the next
+instruction, and the flags register contains information about the last result, for example whether it was zero.</p>
 <p>From the moment it is switched on, a processor repeats three steps:</p>
 <ol>
 <li>It fetches the instruction at the address in <code>rip</code> from memory.</li>
-<li>It works out what the instruction means, and moves <code>rip</code> on to the one after it.</li>
-<li>It does what the instruction says.</li>
+<li>It decodes the instruction, and changes <code>rip</code> to the address of the one after it.</li>
+<li>It carries out the instruction.</li>
 </ol>
-<p>That is all. An operating system, a game and a text editor are different rows of instructions, and nothing else. An instruction does very little: it
-copies a number, adds two, compares two, or changes <code>rip</code>, so that the program goes on somewhere else.</p>
+<p>A processor does nothing else. An operating system, a game and a text editor are just different sequences of instructions. A
+single instruction does very little: it copies a number, adds two numbers, compares two numbers, or changes <code>rip</code>, so that the
+program continues in another place.</p>
 
 <h2>Looking at instructions</h2>
 <p>Small words of Forth, such as <a href="../doc/words.html#%2B"><code>+</code></a>, consist of instructions. <a href="../doc/words.html#see"><code>see</code></a> shows them:</p>
@@ -84,13 +85,13 @@ code +
 end-code
  ok
 </pre>
-<p>The names on the left are assembly language, a way for people to write instructions. On the right are the bytes in hexadecimal that the processor
-reads. The stack of Forth lies in memory, and the register <code>rbp</code> has the address of its top item. The first line takes the top item into the register
-<code>rax</code>. The second adds <code>rax</code> to the item that is on top now. Square brackets mean the memory at that address. <code>ret</code> returns to whoever
-called the word.</p>
+<p>The text on the left is assembly language, a readable form of instructions. The hexadecimal numbers on the right are the bytes
+that the processor reads. The Forth stack is in memory, and the register <code>rbp</code> contains the address of its top item. The first
+line moves the top item to the register <code>rax</code>. The second line adds <code>rax</code> to the new top item. Square brackets stand for the
+memory at the address inside them. <code>ret</code> returns to the code that called the word.</p>
 
 <h2>Writing instructions</h2>
-<p><a href="../doc/words.html#code"><code>code</code></a> begins a word in assembly, and <code>end-code</code> is the end. This one doubles a number:</p>
+<p><a href="../doc/words.html#code"><code>code</code></a> begins the definition of a word in assembly, and <code>end-code</code> ends it. This word doubles a number:</p>
 <pre class="code">
 code double ( n -- 2n )
   mov rax, [rbp]
@@ -102,26 +103,27 @@ end-code
 <pre class="session">
 <kbd>21 double .</kbd> 42  ok
 </pre>
-<p>Between <code>21</code> and <code>.</code>, the processor itself has followed these four instructions:</p>
+<p>For <code>double</code>, the processor has carried out these four instructions:</p>
 <table>
 <tr><th>Instruction</th><th>What it does</th></tr>
-<tr><td><code>mov rax, [rbp]</code></td><td>Copies eight bytes from memory to <code>rax</code>. The place to change is always on the left</td></tr>
+<tr><td><code>mov rax, [rbp]</code></td><td>Copies eight bytes from memory to <code>rax</code>. The destination is always on the left</td></tr>
 <tr><td><code>add rax, rax</code></td><td>Adds <code>rax</code> to itself</td></tr>
-<tr><td><code>mov [rbp], rax</code></td><td>Copies the result back, over the old item</td></tr>
-<tr><td><code>ret</code></td><td>Goes back to the interpreter</td></tr>
+<tr><td><code>mov [rbp], rax</code></td><td>Copies the result back, which replaces the old item</td></tr>
+<tr><td><code>ret</code></td><td>Returns to the interpreter</td></tr>
 </table>
-<p>Numbers have to be in a register for most of the work. So nearly every program has this rhythm: load, calculate, store.</p>
+<p>Most instructions need at least one of their numbers in a register. Nearly every program therefore repeats this pattern: load,
+calculate, store.</p>
 
-<h2>Taking items and leaving some</h2>
-<p>A word that takes two numbers and leaves one has to move the top of the stack. The stack grows towards lower addresses, so taking an item means
-adding 8 to <code>rbp</code>. The assembler has two abbreviations for this. <code>dpop</code> takes an item into a register, and <code>dpush</code> puts
-one back. Each stands for two instructions:</p>
+<h2>Taking and returning items</h2>
+<p>A word that takes two numbers and returns one has to move the top of the stack. The stack grows towards lower addresses, so taking an item means
+adding 8 to <code>rbp</code>. The assembler has two abbreviations for this. <code>dpop</code> moves the top item to a register, and <code>dpush</code> puts a
+register on the stack. Each stands for two instructions:</p>
 <pre>
 dpop rax      mov rax, [rbp]          dpush rax     lea rbp, [rbp-8]
               lea rbp, [rbp+8]                      mov [rbp], rax
 </pre>
-<p><code>lea</code> calculates an address without using the memory there. It can add, and multiply by a small number, in one step, so it is popular for ordinary
-arithmetic as well:</p>
+<p><code>lea</code> calculates an address without accessing the memory there. It can add and multiply by a small number in a single step, so
+it is often used for ordinary arithmetic as well:</p>
 <pre class="code">
 code hypotenuse2 ( a b -- n )       \ a * a + b * b
   dpop rcx
@@ -148,7 +150,7 @@ end-code
 needs.</p>
 
 <h2>Parts of registers</h2>
-<p>The lower part of a register can be used under a name of its own. That is left over from older processors, whose registers were shorter:</p>
+<p>The lower part of a register can be used under a separate name. These names come from older processors, whose registers were shorter:</p>
 <table>
 <tr><th>Name</th><th>Bits</th><th>Since</th></tr>
 <tr><td><code>al</code></td><td>the lowest 8</td><td>1974, in a predecessor of the x86 processors</td></tr>
@@ -156,8 +158,8 @@ needs.</p>
 <tr><td><code>eax</code></td><td>the lowest 32</td><td>1985</td></tr>
 <tr><td><code>rax</code></td><td>all 64</td><td>2003</td></tr>
 </table>
-<p>One rule surprises nearly everyone. Writing to the 32-bit part clears the upper half of the register, but writing to the shorter parts leaves the rest as it
-was:</p>
+<p>One rule is surprising. Writing to the 32-bit part clears the upper half of the register, but writing to one of the shorter
+parts leaves the rest unchanged:</p>
 <pre class="code">
 code parts ( -- a b )
   mov rax, -1
@@ -172,11 +174,11 @@ end-code
 <pre class="session">
 <kbd>parts hex u. u. decimal</kbd> 0 ffffffffffff0000  ok
 </pre>
-<p>Compilers make use of this: <code>xor eax, eax</code> takes two bytes and sets all of <code>rax</code> to 0.</p>
+<p>Compilers make use of this: <code>xor eax, eax</code> is only two bytes long and sets all of <code>rax</code> to 0.</p>
 
 <h2>Asking the processor</h2>
-<p>The instruction <code>cpuid</code> lets a processor describe itself. The number of the question goes in <code>eax</code>, and the answers come in four registers. For
-question 0, three of them contain the name of the manufacturer, as text:</p>
+<p>The instruction <code>cpuid</code> returns information about the processor. <code>eax</code> selects the kind of information, and the result is
+returned in four registers. For number 0, three of them contain the name of the manufacturer as text:</p>
 <pre class="code">
 code vendor! ( address -- )
   dpop r8
@@ -192,11 +194,12 @@ create vendor 12 allot
 <pre class="session">
 <kbd>vendor vendor! vendor 12 type</kbd> <var>GenuineIntel</var> ok
 </pre>
-<p>The kernel asks such questions as well, for example whether pages can be protected from execution
+<p>The kernel also uses this instruction, for example to check whether pages can be protected from execution
 (<a href="../doc/source/src/kernel/memory/paging.c.html#enable_no_execute"><code>enable_no_execute</code></a>).</p>
 
-<h2>When it goes wrong</h2>
-<p>The processor does not check whether an instruction makes sense. It only refuses what it cannot do, or may not do. In this OS, that leads back to the prompt:</p>
+<h2>Errors in machine code</h2>
+<p>The processor does not check whether an instruction makes sense. It only refuses instructions that are impossible or forbidden.
+In this OS, the prompt then returns with an error message:</p>
 <pre class="code">
 code wild
   mov rax, 0
@@ -208,8 +211,8 @@ end-code
 <kbd>wild</kbd>
 error: cannot access address $0
 </pre>
-<p>Two mistakes are worse, because they damage what the OS itself uses: changing <code>rsp</code> without restoring it, and writing to an address that belongs
-to something else. If the OS stops, restarting it is all that is needed.</p>
+<p>Two mistakes are more serious, because they damage data of the OS: changing <code>rsp</code> without restoring it, and writing to an
+address that belongs to something else. If the OS stops working, restart it.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -241,8 +244,8 @@ end-code
 <kbd>1 2 exchange . .</kbd> 1 2  ok
 </pre>
 <p>The top item is at <code>[rbp]</code>, and the one below it at <code>[rbp+8]</code>.</p></details></li>
-<li><code>div</code> divides the number in <code>rdx</code> and <code>rax</code> together by a register. The quotient goes to <code>rax</code>, and the remainder to <code>rdx</code>. Write a word that leaves both,
-for numbers that fit in <code>rax</code>.
+<li><code>div</code> divides a number of 128 bits by a register. <code>rdx</code> contains the upper half of this number, and <code>rax</code> the lower half. The
+quotient is stored in <code>rax</code>, and the remainder in <code>rdx</code>. Write a word that returns both, for numbers that fit in <code>rax</code>.
 <details><summary>Answer</summary>
 <pre class="code">
 code divide ( a b -- quotient remainder )
@@ -260,7 +263,7 @@ end-code
 <kbd>17 0 divide</kbd>
 error: divide error
 </pre>
-<p>Without the line that sets <code>rdx</code> to 0, the upper half of the number would be whatever was there before.</p></details></li>
+<p>Without the line that sets <code>rdx</code> to 0, the upper half of the number would be the previous contents of this register.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="machine-code.html">Machine code</a></p>

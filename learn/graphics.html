@@ -47,16 +47,18 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Graphics</h1>
-<p class="lead">Every letter, window and picture on the screen consists of numbers for pixels. This lesson draws lines and letters in a small picture of its own, and then
-on the real screen.</p>
+<p class="lead">Every letter, window and picture on the screen consists of numbers for pixels. This lesson draws lines and letters
+in a small picture in memory, and then on the real screen.</p>
 
 <h2>A picture in memory</h2>
-<p>The lesson about <a href="devices.html">devices</a> has written to the memory of the screen. The same works in any memory. This picture has 32 by 10 pixels with a character for each, so that it can be printed as text:</p>
+<p>In the lesson about <a href="devices.html">devices</a>, an example has written directly to the memory of the screen. The same
+method works in ordinary memory. This picture has 32 by 10 pixels, and each pixel is a character, so that the picture can be
+printed as text:</p>
 <pre class="code">
 32 constant wide
 10 constant high
@@ -68,9 +70,10 @@ create picture wide high * allot
   2dup inside? 0= if 2drop drop exit then
   wide * + picture + c! ;
 </pre>
-<p><code>plot</code> calculates the place: <code>y</code> full rows, and then <code>x</code> more. It leaves out what is not in the picture. Without this check, a pixel to the right of the edge would appear at the left, one row further down, and one below the picture would destroy other
-data.</p>
-<p>A rectangle is two loops, one inside of the other:</p>
+<p><code>plot</code> calculates the position of the pixel in memory: <code>y</code> full rows, and then <code>x</code> pixels. It ignores pixels outside of the
+picture. Without this check, a pixel beyond the right edge would appear at the left of the next row, and a pixel below the picture
+would overwrite other data.</p>
+<p>A rectangle is drawn with two nested loops:</p>
 <pre class="code">
 : fill-box { char x y width height -- }
   height 0 ?do  width 0 ?do  char  x i +  y j +  plot  loop loop ;
@@ -88,11 +91,13 @@ data.</p>
 ............................****
 ............................**** ok
 </pre>
-<p>The second box covers a part of the first, only because it was drawn later. Windows on a desktop cover each other for the same reason. The third box goes over the edges, and <code>plot</code> has cut it off.</p>
+<p>The second box covers a part of the first one, simply because it was drawn later. Windows on a desktop cover each other in the
+same way. The third box extends beyond the edges of the picture, and <code>plot</code> has cut it off.</p>
 
 <h2>Lines</h2>
-<p>A slanted line has to jump from one row to the next now and then. For a flat line, <code>y</code> grows by a part of a pixel in each step. It is enough to add up these parts, and to go to the next row when they make a whole. No fractions are
-needed:</p>
+<p>A slanted line has to move to the next row at the right moments. For a flat line, <code>y</code> increases by a fraction of a pixel in
+each step. The program adds up these fractions, and moves to the next row when the sum is large enough. This is possible with
+whole numbers only:</p>
 <pre class="code">
 : flat-line { char x1 y1 x2 y2 | y rest -- } \ to the right and down, less than 45 degrees
   y1 to y
@@ -115,11 +120,14 @@ needed:</p>
 ............................###.
 ................................ ok
 </pre>
-<p><code>rest</code> counts in units of one part, and is compared with half a pixel, so the line goes through the nearest pixel each time. This is the algorithm of Bresenham from 1962, made for a machine that moved a pen.</p>
+<p><code>rest</code> is the sum of the fractions, multiplied by the width of the line to avoid fractional numbers. It is compared with half a
+pixel, so the line always uses the nearest pixel. This is Bresenham's algorithm, which was developed in 1962 for a plotter, a
+machine that draws with a pen.</p>
 
 <h2>Letters</h2>
-<p>The letters are small pictures as well. The font of the OS has eight bytes for each character, one for each row, and begins with the blank, which has the number 32. The lowest bit is at the left here. <a href="../doc/words.html#kernel%27"><code>kernel'</code></a> finds the
-font, which is a part of the kernel:</p>
+<p>Letters are also small pictures. The font of the OS has eight bytes for each character, one for each row, and begins with the
+space, which has the number 32. In each byte, the lowest bit is the leftmost pixel. <a href="../doc/words.html#kernel%27"><code>kernel'</code></a> finds the font, which is part of
+the kernel:</p>
 <pre class="code">
 kernel' font_glyphs constant font
 : glyph ( char -- address ) 32 - 8 * font + ;
@@ -134,10 +142,12 @@ kernel' font_glyphs constant font
 <kbd>clear s" Pixe" 0 1 draw-word print</kbd>
 <var>...</var> ok
 </pre>
-<p>On the screen, each of these points is a square of 2 by 2 pixels, or larger if the screen has very many. Fonts with smooth letters describe their outlines as curves, and calculate how much of each pixel is inside.</p>
+<p>On the screen, each of these points is a square of 2 by 2 pixels, or larger on a screen with a very high resolution. Smooth
+fonts describe the outlines of letters as curves, and programs calculate how much of each pixel is inside of the outline.</p>
 
 <h2>Colours</h2>
-<p>A real pixel is a number with 8 bits each for red, green and blue. Something half transparent is a mixture of two colours, calculated for each of the three:</p>
+<p>A real pixel is a number with 8 bits each for red, green and blue. For half transparent objects, two colours are mixed. The
+mixture is calculated separately for red, green and blue:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 : part ( colour shift -- n ) rshift 255 and ;
@@ -152,8 +162,11 @@ kernel' font_glyphs constant font
 </pre>
 
 <h2>On the screen</h2>
-<p>The OS has these words for the real screen. <a href="../doc/words.html#pixel"><code>pixel</code></a> sets one, <a href="../doc/words.html#line"><code>line</code></a> draws a line, <a href="../doc/words.html#box"><code>box</code></a> fills a rectangle, and <a href="../doc/words.html#draw-text"><code>draw-text</code></a> writes a text. The colour comes first, and then the place. The desktop draws everything again for each picture, so what is drawn over it by
-hand is gone at once. A window is drawn again, too. This makes one, and the <a href="windows.html">next lesson</a> explains how. <a href="../doc/words.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words.html#origin-y"><code>origin-y</code></a> are its corner:</p>
+<p>The OS has similar words for the real screen. <a href="../doc/words.html#pixel"><code>pixel</code></a> sets a pixel, <a href="../doc/words.html#line"><code>line</code></a> draws a line, <a href="../doc/words.html#box"><code>box</code></a> fills a rectangle, and
+<a href="../doc/words.html#draw-text"><code>draw-text</code></a> writes a text. The colour comes before the position. The desktop redraws the whole screen for each picture, so
+anything that is drawn directly on the screen disappears immediately. A window, in contrast, is redrawn each time. This example
+draws in a window, and the <a href="windows.html">next lesson</a> explains how windows work. <a href="../doc/words.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words.html#origin-y"><code>origin-y</code></a> return
+the position of the window:</p>
 <pre class="code">
 : sky ( -- ) \ from blue at the top to orange at the bottom
   100 0 do
@@ -175,18 +188,19 @@ hand is gone at once. A window is drawn again, too. This makes one, and the <a h
 <kbd>' evening open-window</kbd>  ok
 </pre>
 <p><img src="../doc/images/evening.png" width="340" height="250" alt="A window with a sky that goes from blue to orange, a yellow sun and the words Good evening"></p>
-<p>The sun is a circle made of rows. By the theorem of Pythagoras, the half width of a row is the root of the squared radius minus the squared distance from the middle.</p>
-<p>There is a lot to do for a full screen:</p>
+<p>The sun is a circle that is drawn row by row. According to the Pythagorean theorem, half the width of a row is the square root
+of the squared radius minus the squared distance from the centre.</p>
+<p>Drawing a full screen is a lot of work:</p>
 <pre class="session">
 <kbd>screen-width screen-height * . screen-width screen-height * 4 * 60 * 1000000 / .</kbd> <var>1024000 245</var>  ok
 </pre>
-<p>These are the pixels, and how many million bytes would have to be written for 60 pictures per second. So the OS draws with machine code, divides the work between the <a href="processors.html">processors</a>, and only writes to the screen what has
-changed. Graphics cards have thousands of simple processors for exactly this, and can fill all pixels at once.</p>
+<p>The first number is the number of pixels. The second one is the number of megabytes that would have to be written per second to
+show 60 pictures per second. The OS therefore draws with machine code, divides the work between the <a
+href="processors.html">processors</a>, and only writes pixels to the screen that have changed. Graphics cards have thousands of
+simple processors for this kind of work, and can calculate many pixels at the same time.</p>
 
 <h2>Flicker</h2>
-<p>If a picture is drawn piece by piece on the screen, the monitor also shows the moments in between: the background without the window, the window without its text. That flickers. So the desktop draws in ordinary memory, the
-canvas, and copies the finished picture to the screen. <a href="../doc/words.html#canvas"><code>canvas</code></a> switches between the two, and <a href="../doc/words.html#show"><code>show</code></a> copies. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> is the part that draws a strip of the picture and compares it with what is
-shown already.</p>
+<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words.html#show"><code>show</code></a> copies the picture. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -202,7 +216,7 @@ shown already.</p>
 <kbd>clear char # 15 5 10 disc print</kbd>
 <var>...</var> ok
 </pre>
-<p>The distance downwards counts twice, because characters are about twice as high as wide.</p></details></li>
+<p>The vertical distance is doubled, because characters are about twice as high as they are wide.</p></details></li>
 <li>Show the small picture upside down.
 <details><summary>Answer</summary>
 <pre class="code">
@@ -222,7 +236,8 @@ shown already.</p>
 ####............................
 ####............................ ok
 </pre></details></li>
-<li>Let the first box of the example shine through the second one, by letting <code>plot</code> look at what is there already.
+<li>Make the second box of the example half transparent, so that the first one is visible through it. To do this, change <code>plot</code> so
+that it checks the existing pixel.
 <details><summary>Answer</summary>
 <pre class="code">
 : plot-through { char x y -- }

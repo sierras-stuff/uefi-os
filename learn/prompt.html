@@ -47,42 +47,39 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>A first conversation</h1>
-<p class="lead">A computer does what it is told, one small step at a time. This lesson is about telling it something, and
-seeing what it does.</p>
+<p class="lead">A computer follows instructions, one small step at a time. This lesson shows how to give it instructions, and what happens then.</p>
 
 <p>Start the OS with <code>make run</code>. A window named Forth opens on the desktop. It shows some messages, and below them a
-cursor. Whatever is typed there is read by a program called an interpreter, when Enter is pressed. Forth is the name of the
-language that it understands.</p>
+cursor. When Enter is pressed, a program called an interpreter reads the typed text. The language that it understands is called Forth.</p>
 <p><img src="../doc/images/desktop.png" width="1280" height="800" alt="The desktop with the Forth window, a clock and the file explorer. In the Forth window are commands and their output"></p>
 
-<p>In these lessons, bold text is what to type, and the rest is the answer of the OS:</p>
+<p>In these lessons, the text to type is bold, and the rest is the output of the OS:</p>
 <pre class="session">
 <kbd>2 3 + .</kbd> 5  ok
 </pre>
-<p><code>ok</code> means that everything on the line is done, and that the OS waits for more.</p>
+<p><code>ok</code> means that the OS has processed the whole line and is waiting for the next one.</p>
 
 <h2>Words</h2>
-<p>A line consists of words with blanks between them. The interpreter takes one after the other, from left to right. There
+<p>A line consists of words that are separated by spaces. The interpreter reads them one after the other, from left to right. There
 is no other grammar. The line above has four words:</p>
 <ol>
 <li><code>2</code> is a number. It is put on a pile, which is called the stack.</li>
-<li><code>3</code> is a number, too, and goes on top of the <code>2</code>.</li>
+<li><code>3</code> is also a number, and is placed on top of the <code>2</code>.</li>
 <li><code>+</code> takes two numbers from the stack, adds them, and puts the result there.</li>
 <li><code>.</code> takes one number from the stack and prints it.</li>
 </ol>
-<p>The blanks matter. <code>2 3 +.</code> does not work, because <code>+.</code> would be a word of its own, and there is none with that name.</p>
-<p>The order is unusual at first: the numbers come before what is done with them. The reason is that each word can then do
-its work at once. When the interpreter reaches <code>+</code>, both numbers are already there. A processor works in much the same way,
-as <a href="processor.html">a later lesson</a> shows, so this language hides little of the machine.</p>
+<p>The spaces are important. <code>2 3 +.</code> does not work, because the interpreter reads <code>+.</code> as a single word, and no such word exists.</p>
+<p>The order may seem unusual at first, because the numbers come before the operation. The reason is that each word can then do
+its work immediately. When the interpreter reaches <code>+</code>, both numbers are already on the stack. A processor works in much the same way,
+as <a href="processor.html">a later lesson</a> shows, so Forth is close to how the machine works.</p>
 
 <h2>The stack</h2>
-<p><a href="../doc/words.html#.s"><code>.s</code></a> shows what is on the stack without taking anything away. The first number says how many items there are, and
-the last one is the top:</p>
+<p><a href="../doc/words.html#.s"><code>.s</code></a> shows the contents of the stack without changing it. The first number is the number of items, and the last item is the top of the stack:</p>
 <pre class="session">
 <kbd>10 20 30</kbd>  ok
 <kbd>.s</kbd> &lt;3&gt; 10 20 30  ok
@@ -90,9 +87,8 @@ the last one is the top:</p>
 <kbd>* .s</kbd> &lt;1&gt; 500  ok
 <kbd>.</kbd> 500  ok
 </pre>
-<p>The stack keeps its items from one line to the next. It is where words leave results for other words.</p>
-<p>Some words only move items around. <a href="../doc/words.html#dup"><code>dup</code></a> copies the top one, <a href="../doc/words.html#swap"><code>swap</code></a> exchanges the top two, and
-<a href="../doc/words.html#drop"><code>drop</code></a> removes the top one:</p>
+<p>The stack keeps its items from one line to the next. Words use it to pass results to other words.</p>
+<p>Some words only move items around. <a href="../doc/words.html#dup"><code>dup</code></a> copies the top item, <a href="../doc/words.html#swap"><code>swap</code></a> exchanges the top two, and <a href="../doc/words.html#drop"><code>drop</code></a> removes the top item:</p>
 <pre class="session">
 <kbd>7 dup .s</kbd> &lt;2&gt; 7 7  ok
 <kbd>* .</kbd> 49  ok
@@ -101,7 +97,7 @@ the last one is the top:</p>
 </pre>
 
 <h2>Mistakes</h2>
-<p>Mistakes are part of learning, and here they do no harm. These lines cause three different errors:</p>
+<p>Mistakes are part of learning, and they cause no damage here. These lines cause three different errors:</p>
 <pre class="session">
 <kbd>fly</kbd>
 error: fly is not defined
@@ -110,10 +106,10 @@ error: divide error
 <kbd>.</kbd>
 error: stack underflow
 </pre>
-<p>The first message comes from the interpreter, which does not know the word. The second one has a longer way behind it: the
-processor itself refused to divide by zero, and the kernel turned that into a message. How this works is the topic of
-<a href="interrupts.html">Interrupts</a>. In the third case, there was nothing to print, because an error also empties the stack.</p>
-<p>A program that never ends is no disaster either. Ctrl-C stops it:</p>
+<p>The first message comes from the interpreter, which does not know the word. The second message has a different origin: the
+processor itself refused to divide by zero, and the kernel turned this into a message. How this works is the topic of
+<a href="interrupts.html">Interrupts</a>. In the third case, the stack was empty, because every error clears it, so there was no number to print.</p>
+<p>A program that never ends is not a problem either. Ctrl-C stops it:</p>
 <pre class="session">
 <kbd>: forever begin again ;</kbd>  ok
 <kbd>forever</kbd>
@@ -122,16 +118,15 @@ stopped
 </pre>
 
 <h2>New words</h2>
-<p>The line above has already made a new word. <code>:</code> begins a definition. The next word is the name, and <code>;</code> is the end:</p>
+<p>The previous example has already defined a new word. <code>:</code> begins a definition, the next word is its name, and <code>;</code> ends it:</p>
 <pre class="session">
 <kbd>: square dup * ;</kbd>  ok
 <kbd>5 square .</kbd> 25  ok
 <kbd>: cube dup square * ;</kbd>  ok
 <kbd>5 cube .</kbd> 125  ok
 </pre>
-<p><code>square</code> can now be used like any word that was there from the start, and <code>cube</code> is made from it. Nearly everything in this OS
-is made in this way: small words, and larger ones that use them. <a href="../doc/words.html#see"><code>see</code></a> shows how a word is defined, also for
-those that belong to the OS:</p>
+<p><code>square</code> can now be used like any built-in word, and <code>cube</code> uses it. Nearly everything in this OS is built in this way: from
+small words, and larger ones that use them. <a href="../doc/words.html#see"><code>see</code></a> shows how a word is defined. This also works for words that belong to the OS:</p>
 <pre class="session">
 <kbd>see cube</kbd>
 : cube dup square * ;
@@ -140,17 +135,18 @@ those that belong to the OS:</p>
 : abs dup 0&lt; if negate then ;
  ok
 </pre>
-<p><code>abs</code> removes the sign of a number. It asks whether the number is less than zero (<a href="../doc/words.html#0%3C"><code>0&lt;</code></a>), and what stands between
-<a href="../doc/words.html#if"><code>if</code></a> and <a href="../doc/words.html#then"><code>then</code></a> only happens if that is true.</p>
-<p>Something can be repeated with <a href="../doc/words.html#do"><code>do</code></a> and <a href="../doc/words.html#loop"><code>loop</code></a>. They take two numbers: where to stop, and where to begin. <a href="../doc/words.html#i"><code>i</code></a> is the
-number of the current turn:</p>
+<p><code>abs</code> removes the sign of a number. It checks whether the number is less than zero (<a href="../doc/words.html#0%3C"><code>0&lt;</code></a>). The words between <a href="../doc/words.html#if"><code>if</code></a> and
+<a href="../doc/words.html#then"><code>then</code></a> only run if this is true.</p>
+<p><a href="../doc/words.html#do"><code>do</code></a> and <a href="../doc/words.html#loop"><code>loop</code></a> repeat the words between them. <a href="../doc/words.html#do"><code>do</code></a> takes two numbers: the end and the start of the count. <a href="../doc/words.html#i"><code>i</code></a> returns
+the current value of the count:</p>
 <pre class="session">
 <kbd>: squares 6 1 do i square . loop ;</kbd>  ok
 <kbd>squares</kbd> 1 4 9 16 25  ok
 </pre>
-<p>The end is not included. That is a habit of many languages, because a loop from 0 to 6 then has six turns.</p>
-<p>These words are gone after a restart. <a href="../doc/using.html">Using the OS</a> explains how to save a program, and has more about
-the desktop. The <a href="../doc/words.html">word reference</a> lists all words, and <a href="../doc/words.html#words"><code>words</code></a> prints their names.</p>
+<p>The end is not included. Many languages do this, because a loop from 0 to 6 then runs exactly six times.</p>
+<p>These words are gone after a restart. <a href="../doc/using.html">Using the OS</a> explains how to save a program, and
+describes the desktop in more detail. The <a href="../doc/words.html">word reference</a> lists all words, and <a href="../doc/words.html#words"><code>words</code></a> prints
+their names.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -160,9 +156,9 @@ the desktop. The <a href="../doc/words.html">word reference</a> lists all words,
 <kbd>2 3 4 * + .</kbd> 14  ok
 <kbd>2 3 + 4 * .</kbd> 20  ok
 </pre>
-<p>The first line multiplies 3 by 4 and adds 2. The second adds first. Parentheses are never needed, because the order of the words
-is the order of the work.</p></details></li>
-<li>Define a word <code>average</code> that takes two numbers and leaves the one in the middle between them.
+<p>The first line multiplies 3 by 4 and adds 2. The second adds first. Parentheses are never needed, because the words always run
+in the order in which they are written.</p></details></li>
+<li>Define a word <code>average</code> that takes two numbers and returns their average.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: average + 2 / ;</kbd>  ok
@@ -174,7 +170,7 @@ is the order of the work.</p></details></li>
 <kbd>: sum 0 swap 1+ 1 do i + loop ;</kbd>  ok
 <kbd>100 sum .</kbd> 5050  ok
 </pre>
-<p>The 0 is what the loop adds to. <code>swap</code> brings the limit back to the top, and <a href="../doc/words.html#1%2B"><code>1+</code></a> makes the loop include it.</p></details></li>
+<p>The 0 is the initial value of the sum. <code>swap</code> brings the limit back to the top, and <a href="../doc/words.html#1%2B"><code>1+</code></a> makes the loop include it.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="numbers.html">Numbers</a></p>

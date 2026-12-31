@@ -47,16 +47,18 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Processes</h1>
-<p class="lead">User mode says what a program may not do. A process gives it a place where it can do what it likes: memory of its own, which nobody else sees.</p>
+<p class="lead">User mode restricts what a program can do. A process gives the program its own private memory, which it can change
+without affecting anything else.</p>
 
-<h2>A world of its own</h2>
-<p><code>safely</code> makes a process, runs one word in it and ends it. A process can also stay. <a href="../doc/words.html#process"><code>process</code></a> makes one, and <a href="../doc/words.html#in-process"><code>in-process</code></a> runs a word there. Before the word come two numbers, how many items it takes from the stack and
-how many it returns:</p>
+<h2>Private memory</h2>
+<p><code>safely</code> creates a process, runs one word in it and ends the process. A process can also be kept. <a href="../doc/words.html#process"><code>process</code></a> creates one, and
+<a href="../doc/words.html#in-process"><code>in-process</code></a> runs a word in it. Two numbers come before the word: the number of items that it takes from the stack, and the
+number of items that it returns:</p>
 <pre class="code">
 variable apples   5 apples !
 : more ( n -- total ) apples +!  apples @ ;
@@ -67,10 +69,12 @@ process constant shop
 <kbd>10 1 1 ' more shop in-process .</kbd> 25  ok
 <kbd>apples @ .</kbd> 5  ok
 </pre>
-<p>The shop has 25 apples and the kernel has 5, in a variable with the same name and the same address. The process has page tables of its own, and in these the address leads to another page.
-<a href="pages.html">Pages</a> has shown how that works.</p>
-<p>When a process is made, it gets a copy of all words and variables as they are at that moment. So everything that was defined before can be used in it, without being prepared for it. What is defined later exists only outside.</p>
-<p>A copy sounds expensive. Here is what it costs in memory and time:</p>
+<p>The shop has 25 apples and the kernel has 5, although the variable has the same name and the same address in both. The process
+has its own page tables, in which this address leads to a different page. The lesson about <a href="pages.html">pages</a> explains
+how this works.</p>
+<p>When a process is created, it gets a copy of all words and variables in their current state. All existing words can therefore
+be used in the process without any preparation. Words that are defined later do not exist there.</p>
+<p>Creating such a copy may seem slow. This example measures the memory and the time that it takes:</p>
 <pre class="code">
 : price ( -- )
   pages-free cycles  process  cycles pages-free { pages start new end left }
@@ -79,28 +83,33 @@ process constant shop
 <pre class="session">
 <kbd>price</kbd> <var>2160</var> KiB, <var>225884</var> cycles ok
 </pre>
-<p>That is well below a millisecond. Larger systems avoid even that. They let both sides use the same pages and forbid writing to them. The first attempt to write causes an exception, and only then the kernel copies
-this one page.</p>
+<p>This is much less than a millisecond. Larger systems avoid most of this work. Both sides use the same pages at first, and
+writing to them is forbidden. The first attempt to write to a page causes an exception, and only then does the kernel copy this
+page.</p>
 
 <h2>Mistakes stay inside</h2>
-<p>This word does the worst that a program can do by mistake. It fills all of its memory with zeros, beginning at a variable and going on until something stops it:</p>
+<p>This word shows one of the worst possible mistakes. It fills the memory with zeros, starting at a variable, and continues until
+an error stops it:</p>
 <pre class="session">
 <kbd>: rampage apples 100000000 0 fill ;</kbd>  ok
 <kbd>safely rampage</kbd>
 error: <var>...</var>
 <kbd>apples @ .</kbd> 5  ok
 </pre>
-<p>At the prompt, this would have been the end of the OS. In a process, it destroys a copy. The kernel frees the pages of the process, and nothing is left of the accident.</p>
-<p>The shop still exists, too, as each process has a copy for itself:</p>
+<p>At the prompt, this would have crashed the OS. In a process, it only destroys a copy. The kernel frees the pages of the
+process, and the rest of the system is not affected.</p>
+<p>The shop also still exists, because each process has its own copy:</p>
 <pre class="session">
 <kbd>1 1 1 ' more shop in-process .</kbd> 26  ok
 <kbd>shop end-process</kbd>  ok
 </pre>
-<p>In this OS, each text in the editor, the file explorer and the page viewer are processes. A web page is made by strangers, so the program that reads it is a good place for mistakes that others can use. It gets its own
-walls.</p>
+<p>In this OS, each text in the editor has its own process, and so do the file explorer and the page viewer. Web pages come from
+unknown sources and could exploit a mistake in the program that reads them, so it is especially important that this program is
+isolated.</p>
 
 <h2>Several at the same time</h2>
-<p><code>in-process</code> waits until the word is done. <a href="../doc/words.html#start-in-process"><code>start-in-process</code></a> only starts it. If the computer has several processors, the kernel gives processes to those that are free:</p>
+<p><code>in-process</code> waits until the word is done. <a href="../doc/words.html#start-in-process"><code>start-in-process</code></a> only starts it. If the computer has several processors, the
+kernel assigns the processes to free ones:</p>
 <pre class="code">
 : sum ( n -- sum ) 0 swap 0 ?do i + loop ;
 : once ( -- ) uptime  30000000 sum drop  uptime swap - . ." ms" ;
@@ -117,21 +126,25 @@ process constant first   process constant second   process constant third
 <kbd>once</kbd> <var>81</var> ms ok
 <kbd>thrice</kbd> <var>93</var> ms ok
 </pre>
-<p>Three sums take about as long as one. With a single processor, they would take three times as long. <a href="../doc/words.html#wait-for-process"><code>wait-for-process</code></a> waits until the word is done, and <a href="../doc/words.html#finish-process"><code>finish-process</code></a> takes the results.</p>
-<p>If there are more processes than processors, they take turns. Unlike the tasks of the <a href="tasks.html">first lesson of this part</a>, a process can be interrupted anywhere, even in the middle of machine code.
-An interrupt saves all registers, and what it finds in memory belongs to that process alone. So a race like the one with the bank account cannot happen between processes. They have nothing in common.</p>
+<p>Three sums take about as long as one. With a single processor, they would take three times as long. <a href="../doc/words.html#wait-for-process"><code>wait-for-process</code></a> waits
+until the word is done, and <a href="../doc/words.html#finish-process"><code>finish-process</code></a> gets the results.</p>
+<p>If there are more processes than processors, they take turns. Unlike the tasks of the <a href="tasks.html">first lesson of this
+part</a>, a process can be interrupted at any point, even in the middle of machine code. An interrupt saves all registers, and the
+memory of a process is not used by any other program. A race condition like the one with the bank account therefore cannot occur
+between processes, because they do not share any variables.</p>
 <table>
 <tr><th></th><th>Tasks</th><th>Processes</th></tr>
-<tr><td>Memory</td><td>the same for all</td><td>a copy for each</td></tr>
-<tr><td>A mistake can damage</td><td>everything</td><td>only the process</td></tr>
+<tr><td>Memory</td><td>shared by all tasks</td><td>a separate copy for each process</td></tr>
+<tr><td>A mistake can affect</td><td>everything</td><td>only the process</td></tr>
 <tr><td>Can use devices</td><td>yes</td><td>only by asking the kernel</td></tr>
-<tr><td>Passing something on</td><td>through a variable</td><td>only with the help of the kernel</td></tr>
+<tr><td>Exchanging data</td><td>through a variable</td><td>only with the help of the kernel</td></tr>
 </table>
 <p>Other systems call them threads and processes. In most of them, a process can have several threads.</p>
 
 <h2>Asking a process to stop</h2>
-<p>The kernel can end a process at any time. But a process may have work that is not saved, and only the process knows about it. So it can name a word for signals with <a href="../doc/words.html#on-signal"><code>on-signal</code></a>. When the computer is about to be turned off, the kernel runs this
-word, and its flag says whether the process agrees:</p>
+<p>The kernel can end a process at any time. However, a process may have unsaved work that the kernel has no information about.
+For this reason, a process can use <a href="../doc/words.html#on-signal"><code>on-signal</code></a> to choose a word that handles signals. Before the computer is turned off, the
+kernel runs this word, and the returned flag shows whether the process agrees:</p>
 <pre class="code">
 variable unsaved
 : signalled ( signal -- flag ) drop  unsaved @ 0= ;
@@ -165,8 +178,10 @@ error: divide error
 <kbd>5 1 1 ' order desk in-process .</kbd> 2  ok
 <kbd>desk end-process</kbd>  ok
 </pre>
-<p>Both answers are yes. The order for nobody has failed after it was counted, so the next one is number 2. The process has kept its variables.</p></details></li>
-<li>Compare one process that adds up 30 million numbers with two that add up half of them each. The second one needs another place to begin.
+<p>Both answers are yes. The first order fails because of the division by zero, but only after it has been counted, so the next
+order is number 2. The process has kept its variables.</p></details></li>
+<li>Compare one process that adds up 30 million numbers with two processes that each add up half of them. The second one needs a
+different starting number.
 <details><summary>Answer</summary>
 <pre class="code">
 : part-sum ( from to -- sum ) 0 -rot swap ?do i + loop ;
@@ -182,15 +197,16 @@ process constant lower   process constant upper
 <kbd>timed-halves</kbd> <var>43</var> ms, sum 449999985000000  ok
 <kbd>30000000 sum .</kbd> 449999985000000  ok
 </pre>
-<p>The work can be divided because the order of the additions does not matter. A calculation in which each step needs the result of the one before it cannot be made faster in this way.</p></details></li>
-<li>What happens to memory that a process has asked for with <a href="../doc/words.html#pages"><code>pages</code></a> and not given back?
+<p>The work can be divided because the order of the additions does not matter. A calculation in which each step needs the result
+of the previous one cannot be made faster in this way.</p></details></li>
+<li>What happens to memory that a process has requested with <a href="../doc/words.html#pages"><code>pages</code></a> and not returned?
 <details><summary>Answer</summary>
 <p>The kernel frees it when the process ends:</p>
 <pre class="session">
 <kbd>: wasteful 100 pages drop ;</kbd>  ok
 <kbd>pages-free safely wasteful pages-free = .</kbd> -1  ok
 </pre>
-<p>A program that never gives anything back is therefore a problem only while it runs.</p></details></li>
+<p>A program that never returns its memory is therefore only a problem while it is running.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="servers.html">Servers</a></p>

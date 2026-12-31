@@ -47,18 +47,18 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Numbers</h1>
-<p class="lead">Inside a computer, everything is a number: texts, pictures, programs, and the state of a disk. This lesson shows how
-numbers themselves are kept.</p>
+<p class="lead">Inside a computer, everything is stored as numbers: texts, pictures, programs, and the contents of a disk. This
+lesson shows how the numbers themselves are represented.</p>
 
 <h2>Bits</h2>
-<p>An electronic switch is reliable if it only has to tell two states apart. One such state is a bit, written as 0 or 1. Several bits
-together are a number in the binary system. In the decimal system, each place counts ten times as much as the one to its right. In the
-binary system, it counts twice as much:</p>
+<p>An electronic circuit is reliable if it only has to distinguish between two states. A piece of information with two possible
+states is called a bit, and is written as 0 or 1. Several bits together form a number in the binary system. In the decimal system,
+each digit is worth ten times as much as the one to its right. In the binary system, it is worth twice as much:</p>
 <table class="bits">
 <tr><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th></tr>
 <tr><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
@@ -67,70 +67,70 @@ binary system, it counts twice as much:</p>
 <pre class="session">
 <kbd>%00101010 .</kbd> 42  ok
 </pre>
-<p>Eight bits are a byte. A byte has 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 possible values, from 0 to 255.</p>
+<p>Eight bits form a byte. A byte has 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 possible values, from 0 to 255.</p>
 
 <h2>Hexadecimal</h2>
 <p>Binary numbers are long, and decimal ones do not show the bits. Programmers therefore often use the hexadecimal system, with 16
-digits: 0 to 9, and <code>a</code> to <code>f</code> for 10 to 15. One digit stands for exactly four bits, so two digits are a byte. Such a number begins with
+digits: 0 to 9, and <code>a</code> to <code>f</code> for 10 to 15. One digit stands for exactly four bits, so two digits form a byte. In Forth, such a number begins with
 <code>$</code>:</p>
 <pre class="session">
 <kbd>$2a .</kbd> 42  ok
 <kbd>$ff .</kbd> 255  ok
 <kbd>$10 .</kbd> 16  ok
 </pre>
-<p><code>$2a</code> can be read without calculating: <code>2</code> is 0010, <code>a</code> is 1010, and together they are the bits from above.</p>
-<p><a href="../doc/words.html#hex"><code>hex</code></a> makes hexadecimal the normal system for reading and printing, and <a href="../doc/words.html#decimal"><code>decimal</code></a> goes back. The bits of a number are the same in
-both cases. Only the way of writing it changes:</p>
+<p><code>$2a</code> can be read without calculating: <code>2</code> is 0010, <code>a</code> is 1010, and together they are the bits from the table above.</p>
+<p><a href="../doc/words.html#hex"><code>hex</code></a> selects the hexadecimal system for reading and printing numbers, and <a href="../doc/words.html#decimal"><code>decimal</code></a> returns to the decimal system. The
+bits of a number are the same in both cases. Only the way of writing it changes:</p>
 <pre class="session">
 <kbd>hex 255 . ff . decimal</kbd> 255 ff  ok
 <kbd>255 hex . decimal</kbd> ff  ok
 </pre>
-<p>In the first line, <code>255</code> was read as a hexadecimal number already, so it is 597 in decimal. After an error in such a line, <code>decimal</code> has not
-run. If numbers look strange, typing <code>decimal</code> helps.</p>
-<p>The variable <a href="../doc/words.html#base"><code>base</code></a> has the number of digits, so other systems are possible, too. This word prints a number in binary:</p>
+<p>In the first line, <code>255</code> was already read as a hexadecimal number, so its value in decimal is 597. If an error occurs in such a
+line, <code>decimal</code> does not run, and the hexadecimal system stays active. If numbers look strange, enter <code>decimal</code>.</p>
+<p>The variable <a href="../doc/words.html#base"><code>base</code></a> contains the base of the number system, so other systems are also possible. This word prints a number in binary:</p>
 <pre class="session">
 <kbd>: binary. base @ swap 2 base ! u. base ! ;</kbd>  ok
 <kbd>42 binary.</kbd> 101010  ok
 <kbd>$2a binary. $ff binary.</kbd> 101010 11111111  ok
 </pre>
 
-<h2>Numbers have an end</h2>
-<p>This OS runs on 64-bit processors. They calculate with numbers of 64 bits, and so an item on the stack has 64 bits. That is a lot, but
-there is a largest number, in which all bits are 1:</p>
+<h2>Numbers have a limit</h2>
+<p>This OS runs on 64-bit processors. They calculate with numbers of 64 bits, so each item on the stack also has 64 bits. This
+allows very large numbers, but there is a largest one, in which all bits are 1:</p>
 <pre class="session">
 <kbd>$ffffffffffffffff u.</kbd> 18446744073709551615  ok
 <kbd>$ffffffffffffffff 1+ u.</kbd> 0  ok
 </pre>
-<p>Adding 1 would need a bit number 65. There is none, so it is lost, and 0 is left. The mileage counter of an old car does the same after
-99999. The processor does not regard this as an error.</p>
+<p>The correct result of adding 1 would need 65 bits. The additional bit is lost, and the remaining bits are 0. The mileage
+counter of an old car behaves in the same way after 99999. The processor does not regard this as an error.</p>
 
 <h2>Negative numbers</h2>
-<p>Counting back from 0 leads to the number with all bits set. That is how negative numbers are kept: -1 is the number that becomes 0 when 1
-is added.</p>
+<p>Counting down from 0 leads to the number in which all bits are 1. Negative numbers are represented in this way: -1 is the
+number that becomes 0 when 1 is added.</p>
 <pre class="session">
 <kbd>-1 hex u. decimal</kbd> ffffffffffffffff  ok
 <kbd>-2 hex u. decimal</kbd> fffffffffffffffe  ok
 </pre>
-<p>This is called two's complement. Its advantage is that adding works the same for all numbers, so the processor needs only one circuit for it.
-Half of the numbers are negative, those with the highest bit set. Whether the bits <code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is
-not written anywhere. It depends on the word that prints them: <a href="../doc/words.html#."><code>.</code></a> takes the highest bit as a sign, and <a href="../doc/words.html#u."><code>u.</code></a> does not.</p>
+<p>This is called two's complement. Its advantage is that addition works in the same way for all numbers, so the processor only
+needs one circuit for it. Half of all numbers are negative, namely those in which the highest bit is 1. Whether the bits
+<code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is not stored anywhere. It depends on the word that prints them: <a href="../doc/words.html#."><code>.</code></a> treats
+the highest bit as a sign, and <a href="../doc/words.html#u."><code>u.</code></a> does not.</p>
 <pre class="session">
 <kbd>-1 .</kbd> -1  ok
 <kbd>-1 u.</kbd> 18446744073709551615  ok
 <kbd>$7fffffffffffffff 1+ .</kbd> -9223372036854775808  ok
 </pre>
-<p>In the last line, the largest positive number became the smallest negative one. Programs that forget about this limit have caused many real
-faults.</p>
+<p>In the last line, the largest positive number became the smallest negative one. Programs that ignore this limit have caused many real failures.</p>
 
 <h2>Working with single bits</h2>
-<p>A number is often used as a row of switches, and each bit has a meaning of its own. Four words are made for that. They look at every place
-separately:</p>
+<p>A number is often used as a row of switches, in which each bit has its own meaning. Four words work with such numbers. They
+treat each bit separately:</p>
 <table>
 <tr><th>Word</th><th>A bit of the result is 1 if</th><th>Used for</th></tr>
-<tr><td><a href="../doc/words.html#and"><code>and</code></a></td><td>it is 1 in both numbers</td><td>Looking at some bits, and turning others off</td></tr>
+<tr><td><a href="../doc/words.html#and"><code>and</code></a></td><td>it is 1 in both numbers</td><td>Selecting some bits, and turning the others off</td></tr>
 <tr><td><a href="../doc/words.html#or"><code>or</code></a></td><td>it is 1 in at least one of them</td><td>Turning bits on</td></tr>
-<tr><td><a href="../doc/words.html#xor"><code>xor</code></a></td><td>it is 1 in exactly one of them</td><td>Changing bits to the opposite</td></tr>
-<tr><td><a href="../doc/words.html#invert"><code>invert</code></a></td><td>it is 0 in the number</td><td>Changing all of them</td></tr>
+<tr><td><a href="../doc/words.html#xor"><code>xor</code></a></td><td>it is 1 in exactly one of them</td><td>Inverting some bits</td></tr>
+<tr><td><a href="../doc/words.html#invert"><code>invert</code></a></td><td>it is 0 in the number</td><td>Inverting all bits</td></tr>
 </table>
 <pre class="session">
 <kbd>%1100 %1010 and binary.</kbd> 1000  ok
@@ -143,16 +143,17 @@ separately:</p>
 <kbd>5 1 lshift .</kbd> 10  ok
 <kbd>%110100 2 rshift binary.</kbd> 1101  ok
 </pre>
-<p>Together, these words take a number apart. A colour on the screen is one number with a byte each for red, green and blue. This gets the
-green part of <code>$20c0ff</code>, by moving it to the right end and removing what is left of it:</p>
+<p>Together, these words can extract a part of a number. A colour on the screen is one number, with one byte each for red, green
+and blue. This example gets the green part of <code>$20c0ff</code>. It moves this part to the right end and removes all bits to the left of
+it:</p>
 <pre class="session">
 <kbd>$20c0ff 8 rshift $ff and hex . decimal</kbd> c0  ok
 </pre>
-<p>Such lines appear in every driver of this OS, and in the table that decides about each page of memory.</p>
+<p>Such lines appear in every driver of this OS, and in the code for the tables that control the access to memory.</p>
 
 <h2>True and false</h2>
-<p>The result of a comparison is a number as well: 0 for false, and -1 for true. In -1, all bits are set, so <code>and</code> and <code>or</code> work with
-these results, too:</p>
+<p>The result of a comparison is a number as well: 0 for false, and -1 for true. In -1, all bits are set, so <code>and</code> and <code>or</code> also
+work with these results:</p>
 <pre class="session">
 <kbd>3 5 &lt; .</kbd> -1  ok
 <kbd>3 5 &gt; .</kbd> 0  ok
@@ -161,39 +162,39 @@ these results, too:</p>
 </pre>
 
 <h2>Text</h2>
-<p>Letters are numbers by agreement. The agreement is a table called ASCII, in which <code>A</code> is 65, <code>B</code> is 66 and <code>a</code> is 97. <a href="../doc/words.html#char"><code>char</code></a> gives the
-number of a character, and <a href="../doc/words.html#emit"><code>emit</code></a> prints the character of a number:</p>
+<p>Letters are stored as numbers according to a standard table. This table is called ASCII, in which <code>A</code> is 65, <code>B</code> is 66 and <code>a</code>
+is 97. <a href="../doc/words.html#char"><code>char</code></a> returns the number of a character, and <a href="../doc/words.html#emit"><code>emit</code></a> prints the character with a given number:</p>
 <pre class="session">
 <kbd>char A . char B . char a .</kbd> 65 66 97  ok
 <kbd>72 emit 105 emit 33 emit</kbd> Hi! ok
 </pre>
-<p>Capitals and small letters differ by 32, which is one bit. Changing that bit changes the case:</p>
+<p>Capital and small letters differ by 32, which is a single bit. Inverting this bit changes the case:</p>
 <pre class="session">
 <kbd>char A 32 xor emit char q 32 xor emit</kbd> aQ ok
 </pre>
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>What are <code>$64</code> and <code>%1111</code> in decimal? Work it out before asking the OS.
+<li>What are <code>$64</code> and <code>%1111</code> in decimal? Calculate the answer before asking the OS.
 <details><summary>Answer</summary>
 <p>6 × 16 + 4 = 100, and 8 + 4 + 2 + 1 = 15.</p>
 <pre class="session">
 <kbd>$64 . %1111 .</kbd> 100 15  ok
 </pre></details></li>
-<li>Define <code>odd?</code>, which tells whether a number is odd, without dividing.
+<li>Define <code>odd?</code>, which checks whether a number is odd, without dividing.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: odd? 1 and 0&lt;&gt; ;</kbd>  ok
 <kbd>7 odd? . 8 odd? .</kbd> -1 0  ok
 </pre>
-<p>The last place of a binary number counts 1, and all others count an even number.</p></details></li>
-<li>Define <code>count-bits</code>, which says how many bits of a number are 1.
+<p>The last digit of a binary number is worth 1, and all others are worth an even number.</p></details></li>
+<li>Define <code>count-bits</code>, which returns how many bits of a number are 1.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: count-bits 0 swap 64 0 do dup 1 and rot + swap 1 rshift loop drop ;</kbd>  ok
 <kbd>42 count-bits . -1 count-bits .</kbd> 3 64  ok
 </pre>
-<p>Each turn adds the last bit to the count and moves the next one into its place. Processors have an instruction for this,
+<p>Each repetition adds the last bit to the count and moves the next one into its place. Processors have an instruction for this,
 <code>popcnt</code>.</p></details></li>
 </ol>
 

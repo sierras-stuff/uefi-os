@@ -47,19 +47,20 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Interrupts</h1>
-<p class="lead">The processor can be called away from its work at any moment, and return as if nothing had happened. This is how it notices keys, time
-and mistakes.</p>
+<p class="lead">The processor can be interrupted at any moment, and continue later as if nothing had happened. This is how it
+reacts to keys, timers and errors.</p>
 
-<h2>Asking or being told</h2>
-<p>A program that waits for a key could ask the keyboard again and again. While it asks, it does nothing else. While it does something else, it does not notice the key. An interrupt solves this: the device
-sends a signal, the processor stops what it is doing, runs a piece of code called a handler, and goes on where it was.</p>
-<p>Even an idle prompt is interrupted all the time. This word watches the clock of the processor for a while and counts how often it jumps by more than a certain number of cycles, because something else ran
-in between:</p>
+<h2>Polling and interrupts</h2>
+<p>A program that waits for a key could check the keyboard repeatedly. However, it cannot do other work while it checks, and it
+does not notice a key while it does other work. An interrupt solves this problem: the device sends a signal, and the processor
+pauses the current program, runs a piece of code called a handler, and then continues the program at the same place.</p>
+<p>Interrupts happen all the time, even if the system seems idle. This word reads the processor's cycle counter in a loop, and
+counts how often it jumps by more than a given number of cycles. Such a gap means that other code ran in between:</p>
 <pre class="code">
 code gaps ( cycles limit -- count )
   dpop r9
@@ -90,21 +91,23 @@ end-code
 <pre class="session">
 <kbd>tenth 2000 gaps .</kbd> <var>137</var>  ok
 </pre>
-<p>In a tenth of a second, there are at least a hundred gaps. That is the timer, which interrupts every millisecond. The rest comes from the computer around QEMU, which interrupts the whole virtual machine.</p>
+<p>In a tenth of a second, there are at least a hundred gaps. They are caused by the timer, which interrupts every millisecond.
+The other gaps occur when the computer that runs QEMU interrupts the whole virtual machine.</p>
 
 <h2>What the processor does</h2>
-<p>For each kind of interrupt there is a number, called a vector, from 0 to 255. The kernel prepares a table with an entry for each, the IDT, and tells the processor where it is. When an interrupt
-arrives, the processor does the following, without any instruction for it in the program:</p>
+<p>Each kind of interrupt has a number from 0 to 255, called a vector. The kernel prepares a table with an entry for each vector,
+the IDT, and gives its address to the processor. When an interrupt arrives, the processor automatically performs these steps:</p>
 <ol>
 <li>It finishes the current instruction.</li>
-<li>It gets the address of the handler and of a stack from the table.</li>
+<li>It gets the address of the handler from the table, and the address of a stack.</li>
 <li>It pushes <code>rip</code>, <code>rsp</code>, the flags and two more registers on that stack.</li>
-<li>It turns further interrupts off, and jumps to the handler.</li>
+<li>It turns off further interrupts, and jumps to the handler.</li>
 </ol>
-<p>The instruction <code>iretq</code> at the end of the handler takes everything back from the stack. The interrupted program cannot tell that something happened, except by looking at a clock.</p>
+<p>The instruction <code>iretq</code> at the end of the handler restores these registers from the stack. The interrupted program can only
+notice the interruption by checking a clock.</p>
 
 <h2>Reading the table</h2>
-<p>The instruction <code>sidt</code> stores where the table is. The assembler of this OS does not know it, but <code>db</code> can write its bytes:</p>
+<p>The instruction <code>sidt</code> stores the address of the table. The assembler of this OS does not know it, but <code>db</code> can write its bytes:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 create where 10 allot
@@ -120,8 +123,9 @@ where 2 + @ constant idt
 <kbd>idt 14 16 * + 16 dump</kbd>
 <var>3d32b280</var>: <var>06 c5</var> 08 00 02 8e <var>30 3d 00 00 00 00</var> 00 00 00 00 <var>......0=........</var> ok
 </pre>
-<p>This is the entry for vector 14, which means that a page could not be accessed. The address of the handler is there in three pieces, for historical reasons. <code>02</code> chooses one of the prepared stacks, and <code>8e</code> says that
-the entry is in use. The next word puts the address together:</p>
+<p>This is the entry for vector 14, which stands for a failed access to a page. For historical reasons, the address of the handler
+is divided into three pieces. <code>02</code> selects one of the prepared stacks, and <code>8e</code> marks the entry as used. The next word combines
+the pieces of the address:</p>
 <pre class="code">
 : handler ( vector -- address )
   16 * idt +
@@ -131,12 +135,14 @@ the entry is in use. The next word puts the address together:</p>
 <kbd>32 handler 5 dump</kbd>
 <var>3d30c592</var>: 6a 00 6a 20 eb <var>66 6a 00 6a 21 eb 60 6a 00 6a 22</var> <var>j.j .fj.j!.`j.j"</var> ok
 </pre>
-<p><code>6a 00</code> and <code>6a 20</code> push the numbers 0 and 32, and <code>eb</code> is a jump. So each handler only notes its own number and goes on to common code, which saves all registers and calls a function in C.
+<p><code>6a 00</code> and <code>6a 20</code> push the numbers 0 and 32, and <code>eb</code> is a jump. Each handler therefore only records its own number and jumps
+to common code, which saves all registers and calls a function in C.
 The source is <a href="../doc/source/src/kernel/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a>, and the function is
 <a href="../doc/source/src/kernel/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>.</p>
 
 <h2>Turning interrupts off</h2>
-<p><code>cli</code> makes the processor ignore devices, and <code>sti</code> lets them in again. Bit 9 of the flags tells which it is. While interrupts are off, the clock of the OS stands still, since it only counts interrupts of the timer:</p>
+<p><code>cli</code> turns interrupts from devices off, and <code>sti</code> turns them on again. Bit 9 of the flags shows the current state. While
+interrupts are off, the clock of the OS stops, because it only counts interrupts of the timer:</p>
 <pre class="code">
 code deaf ( n -- )
   dpop rcx
@@ -155,11 +161,12 @@ end-code
 <pre class="session">
 <kbd>1000000000 compare</kbd> <var>1</var> ms by the timer, <var>189</var> ms by cycles ok
 </pre>
-<p>Nearly 200 interrupts were due, and only one has arrived. The controller remembers that there was one, but not how many. In that time, neither the mouse nor Ctrl-C would have had any effect. So the kernel keeps interrupts off only
-for moments.</p>
+<p>There should have been nearly 200 interrupts, but only one has arrived. The controller only remembers that there was an
+interrupt, and does not count them. During this time, neither the mouse nor Ctrl-C would have had any effect. The kernel therefore
+only turns interrupts off for very short times.</p>
 
 <h2>Sleeping</h2>
-<p>If there is nothing to do, the processor can stop until the next interrupt. The instruction for that is <code>hlt</code>:</p>
+<p>If there is no work, the processor can pause until the next interrupt. The instruction for this is <code>hlt</code>:</p>
 <pre class="code">
 code nap
   hlt
@@ -170,16 +177,18 @@ end-code
 <pre class="session">
 <kbd>100 naps</kbd> <var>100</var> ms ok
 </pre>
-<p>Each nap lasts until the timer interrupts, so a hundred take about a tenth of a second. An idle computer spends most of its time in this instruction, and that is why it stays cool.</p>
+<p>Each nap lasts until the next timer interrupt, so a hundred naps take about a tenth of a second. An idle computer spends most
+of its time in this instruction, which saves power and keeps it cool.</p>
 
 <h2>Exceptions</h2>
-<p>The same mechanism reports what a program does wrong. The first 32 vectors are for that. They are called exceptions, because they do not come from outside. Some have appeared in earlier lessons:</p>
+<p>The same mechanism reports errors in programs. The first 32 vectors are reserved for these. They are called exceptions, and are
+caused by the program itself instead of a device. Some of them have appeared in earlier lessons:</p>
 <table>
 <tr><th>Vector</th><th>Cause</th></tr>
 <tr><td>0</td><td>A division by zero</td></tr>
 <tr><td>3</td><td>The instruction <code>int3</code>, for debuggers</td></tr>
-<tr><td>6</td><td>Bytes that are no instruction</td></tr>
-<tr><td>14</td><td>An address that the page tables do not allow. The register <code>cr2</code> then has that address</td></tr>
+<tr><td>6</td><td>Bytes that are not a valid instruction</td></tr>
+<tr><td>14</td><td>An access that the page tables do not permit. The register <code>cr2</code> then contains the address</td></tr>
 </table>
 <pre class="code">
 code pause-here
@@ -196,9 +205,8 @@ end-code
 <kbd>nonsense</kbd>
 error: invalid opcode
 </pre>
-<p>After <code>int3</code>, the kernel prints a line and returns, and the word goes on. After <code>ud2</code>, returning would lead to the same instruction again. So the kernel changes what is on the stack before it returns: <code>iretq</code> finds another
-address there and "returns" to the code that prints the error and shows the prompt (<a href="../doc/source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a>).</p>
-<p>Ctrl-C uses this trick as well. The timer keeps interrupting an endless loop, and the handler looks whether Ctrl-C was pressed:</p>
+<p>After <code>int3</code>, the kernel prints a line and returns, and the word continues. After <code>ud2</code>, returning would lead to the same instruction again. The kernel therefore changes the address on the stack before it returns, and <code>iretq</code> "returns" to the code that prints the error and shows the prompt (<a href="../doc/source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a>).</p>
+<p>Ctrl-C works in the same way. The timer also interrupts endless loops, and its handler checks whether Ctrl-C was pressed:</p>
 <pre class="code">
 code endless
 .again:
@@ -212,10 +220,10 @@ stopped
 </pre>
 
 <h2>When the handler fails</h2>
-<p>A handler needs a stack. If the stack is full, which is one of the possible mistakes, storing something there causes the next exception. For this reason, the entries in the table choose
-other stacks, prepared for this purpose. <a href="../doc/source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> says which one is for what.</p>
-<p>If an exception happens while the processor tries to call a handler, it calls the one for vector 8, a double fault. If that fails, too, nothing is left to try, and the computer restarts. This is why
-mistakes in this part of a kernel show themselves as sudden restarts without a message. <a href="../doc/words.html#reboot"><code>reboot</code></a> causes this on purpose, if the usual way does not work.</p>
+<p>A handler needs a stack. If the exception was caused by a full stack, storing data there would cause another exception. For this reason, the entries in the table select separate stacks that are reserved for this purpose. <a href="../doc/source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses the stack for each vector.</p>
+<p>If an exception happens while the processor tries to call a handler, it calls the one for vector 8, a double fault. If this
+also fails, the computer restarts. For this reason, mistakes in this part of a kernel often cause a sudden restart without a
+message. <a href="../doc/words.html#reboot"><code>reboot</code></a> causes such a restart on purpose if the usual ways do not work.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -242,7 +250,7 @@ end-code
 </pre></details></li>
 <li>How many cycles does an exception take, from <code>int3</code> to the next instruction? Why is this hard to measure here?
 <details><summary>Answer</summary>
-<p>The handler prints a line, and that takes far longer than the exception. A handler that does nothing takes several hundred cycles.</p>
+<p>The handler prints a line, which takes much longer than the exception itself. A handler that does nothing takes several hundred cycles.</p>
 <pre class="session">
 <kbd>: measure cycles pause-here cycles swap - . ;</kbd>  ok
 <kbd>measure</kbd> breakpoint at <var>0x153681</var>
@@ -250,8 +258,10 @@ end-code
 </pre></details></li>
 <li>Why does the processor push the flags for a handler, although <code>call</code> does not do that?
 <details><summary>Answer</summary>
-<p>An interrupt can arrive between a <code>cmp</code> and the jump that depends on it. The handler changes the flags with its own calculations. If they were not restored, the jump would go
-wrong once in a million times, which is the worst kind of mistake to find. A program that uses <code>call</code> knows that it does so, and does not expect the flags to survive.</p></details></li>
+<p>An interrupt can arrive between a <code>cmp</code> and the jump that depends on it. The handler changes the flags with its own
+calculations. If they were not restored, the jump would occasionally go the wrong way, perhaps once in a million times. Such
+mistakes are extremely hard to find. With <code>call</code>, the programmer knows where the call happens, and does not rely on the flags
+afterwards.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="driver.html">A driver</a></p>

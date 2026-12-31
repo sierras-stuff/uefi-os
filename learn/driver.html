@@ -47,56 +47,60 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>A driver</h1>
-<p class="lead">A driver is the part of an operating system that knows one device. This lesson watches the one for the keyboard at work, and then writes one from
-nothing.</p>
+<p class="lead">A driver is the part of an operating system that handles a particular device. This lesson examines the keyboard
+driver, and then shows how to write a small driver from scratch.</p>
 
 <h2>From a key to a number</h2>
-<p>A key press takes this way:</p>
+<p>A key press is processed in these steps:</p>
 <ol>
-<li>The keyboard sends the number of the key, its scan code. It knows nothing of letters.</li>
+<li>The keyboard sends the number of the key, called its scan code. It has no information about letters.</li>
 <li>The keyboard controller puts the code in port <code>$60</code> and raises interrupt 1.</li>
-<li>The processor runs the handler, which reads the port at once, as there is room for only one code.</li>
-<li>The handler puts the code in a queue and is done.</li>
-<li>Later, the driver takes the code from the queue and turns it into a character.</li>
+<li>The processor runs the handler, which reads the port immediately, because the port can only hold one code.</li>
+<li>The handler puts the code in a queue and returns.</li>
+<li>Later, the driver takes the code from the queue and converts it to a character.</li>
 </ol>
-<p>The queue can be looked at. It belongs to the inner words of the drivers, which are not available normally. A line with the names of the wordlists changes that:</p>
+<p>The contents of this queue can be displayed. The queue belongs to the internal words of the drivers, which are not available by
+default. Entering the names of the wordlists makes them available:</p>
 <pre class="session">
 <kbd>driver-words internals</kbd>  ok
 <kbd>kept  kept-in @ 1023 and 32 - 0 max +  32 dump</kbd>
 <var>...</var>
 <kbd>default-words</kbd>  ok
 </pre>
-<p><code>kept</code> is the queue, and <code>kept-in</code> counts the bytes that were put there. The queue has 1024 bytes and is used again from the beginning when its end is reached, so
-<code>1023 and</code> turns the count into a place. In the window of QEMU, the result looks like this after typing <code>dump</code> and Enter:</p>
+<p><code>kept</code> is the queue, and <code>kept-in</code> counts the bytes that were added to it. The queue has 1024 bytes, and after its end, it
+continues at the beginning, so <code>1023 and</code> converts the count to a position. In the window of QEMU, the result looks like this
+after typing <code>dump</code> and Enter:</p>
 <pre>
 20 00 a0 00 16 00 96 00 32 00 b2 00 19 00 99 00
 1c 00
 </pre>
-<p>There are two bytes for each code. The second one is <code>00</code> for the keyboard and <code>ff</code> for the mouse. <code>20</code> is the key D going down, and <code>a0</code> the same key going up, as a key that is released sends its code plus
-<code>$80</code>. At the end is <code>1c</code>, the Enter key, which has not been released yet. Over the serial port, no key codes arrive, so the queue stays empty.</p>
-<p>What a code means depends on what was pressed before. The driver has to remember whether Shift is down. <a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks the character up in a
-table. A keyboard for another language only needs another table.</p>
+<p>There are two bytes for each code. The second one is <code>00</code> for the keyboard and <code>ff</code> for the mouse. <code>20</code> means that the key D
+was pressed, and <code>a0</code> that it was released, because the code for releasing a key is the code of the key plus <code>$80</code>. The last code,
+<code>1c</code>, is the Enter key, which has not been released yet. The serial port does not send key codes, so the queue stays empty if the
+commands are typed there.</p>
+<p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
 
-<h2>Why there are two halves</h2>
-<p>A handler interrupts something that knows nothing about it, and as long as it runs, no other interrupt gets through. So it should do as little as possible: fetch what would be lost, and leave the rest for later. Drivers in most operating systems are
-divided like this. Here, the first half is in the kernel (<a href="../doc/source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>), and the second is a program in user mode
+<h2>Why the driver has two halves</h2>
+<p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. It should therefore do as little as possible: fetch the data that would otherwise be lost, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel (<a href="../doc/source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>), and the second is a program in user mode
 (<a href="../doc/source/src/user/drivers/ps2.fs.html"><code>ps2.fs</code></a>). A mistake in the second half cannot harm the kernel.</p>
-<p>The queue between them needs no lock, because each side changes only its own number: the handler counts what it has put in, and the driver counts what it has taken out. The difference is what is
-waiting.</p>
+<p>The queue between them needs no lock, because each side only changes its own counter: the handler counts the bytes that it has
+added, and the driver counts the bytes that it has removed. The difference is the number of waiting bytes.</p>
 
-<h2>A driver from nothing</h2>
-<p>The clock from the lesson on <a href="devices.html">devices</a> can do more than tell the time. It can interrupt 1024 times per second, and nothing in the OS uses that. Its description says what is needed:</p>
+<h2>A driver from scratch</h2>
+<p>The clock from the lesson on <a href="devices.html">devices</a> can do more than store the time. It can also interrupt 1024
+times per second, a feature that the OS does not use. Two registers are needed for this:</p>
 <table>
 <tr><th>Register</th><th>What it does</th></tr>
-<tr><td>11, bit 6</td><td>Turns the regular interrupts on</td></tr>
-<tr><td>12</td><td>Says why the clock has interrupted. It does not interrupt again until this has been read</td></tr>
+<tr><td>11, bit 6</td><td>Turns the periodic interrupts on</td></tr>
+<tr><td>12</td><td>Contains the reason for the interrupt. The clock does not interrupt again until this register has been read</td></tr>
 </table>
-<p>The clock is connected to line 8. The first part of the driver is the handler. It counts, and reads register 12 to allow the next interrupt:</p>
+<p>The clock is connected to line 8. The first part of the driver is the handler. It counts the interrupts, and reads register 12
+to permit the next one:</p>
 <pre class="code">
 : clock@ ( register -- n ) $70 port-c! $71 port-c@ ;
 : clock! ( n register -- ) $70 port-c! $71 port-c! ;
@@ -105,7 +109,8 @@ variable beats  0 beats !
 : beat ( -- ) 1 beats +!  12 clock@ drop ;
 ' beat 8 connect-irq
 </pre>
-<p><code>connect-irq</code> tells the kernel to run a word whenever a line signals. So far, the clock is silent. The second part turns it on and off:</p>
+<p><code>connect-irq</code> tells the kernel to run a word whenever there is an interrupt on this line. The clock does not send interrupts
+yet. The second part of the driver turns them on and off:</p>
 <pre class="code">
 : beats-on ( -- )
   interrupts-off
@@ -120,10 +125,11 @@ variable beats  0 beats !
 <kbd>beats-on 1000 ms beats-off beats @ .</kbd> <var>1023</var>  ok
 <kbd>beats @ 500 ms beats @ swap - .</kbd> 0  ok
 </pre>
-<p>While the prompt was waiting for a second, <code>beat</code> ran more than a thousand times in between. This is a complete driver.</p>
+<p>While the prompt was waiting for a second, <code>beat</code> ran more than a thousand times. This is a complete driver.</p>
 
-<h2>The mistake that is easy to make</h2>
-<p><code>beats-off</code> turns interrupts off while it changes the register. Without that, it would work nearly always. The problem is the two steps that each access to the clock takes:</p>
+<h2>A common mistake</h2>
+<p><code>beats-off</code> turns interrupts off while it changes the register. Without this precaution, it would still work nearly every time.
+The problem is that each access to the clock takes two steps:</p>
 <table>
 <tr><th><code>beats-off</code></th><th><code>beat</code></th></tr>
 <tr><td>Writes 11 to port <code>$70</code></td><td></td></tr>
@@ -131,13 +137,17 @@ variable beats  0 beats !
 <tr><td></td><td>Reads port <code>$71</code>, and returns</td></tr>
 <tr><td>Reads port <code>$71</code>, and gets register 12</td><td></td></tr>
 </table>
-<p>It would then calculate with the wrong number and write that to register 11, which also decides how the clock counts. This is called a race: the result depends on which of two sides is faster. Such mistakes may show up once in a thousand runs, and hardly ever while somebody looks
-for them. The only cure is to think about every place where two sides use the same thing.</p>
-<p>The driver of the OS that reads the time uses the same ports. While <code>beats-on</code> is in effect, it can be interrupted between its two steps as well. It reads the time until two readings are the same, so
-a single wrong one does no harm. In a driver that stays, both uses of the clock would have to go through the same code.</p>
+<p><code>beats-off</code> would then use the wrong number and write the result to register 11, which also controls how the clock counts. Such
+a mistake is called a race condition: the result depends on which of two sides is faster. It may only occur once in a thousand
+runs, so it is hard to find by testing. The best protection is to examine every place where two sides use the same data or
+device.</p>
+<p>The driver of the OS that reads the time uses the same ports. While <code>beats-on</code> is in effect, this driver can also be
+interrupted between its two steps. It repeats the reading until two results are the same, so a single wrong result does no harm.
+In a permanent driver, both uses of the clock would have to go through the same code.</p>
 
-<h2>Something to see</h2>
-<p>A handler can do anything that is short. This one also changes the colour of a small square on the screen, from what it has counted:</p>
+<h2>A visible example</h2>
+<p>A handler can do any kind of work, as long as it is short. This one also changes the colour of a small square on the screen,
+depending on the count:</p>
 <pre class="code">
 : colour-square ( colour -- )
   8 0 do dup screen i 40 + screen-stride * 600 + 4 * + 8 0 do 2dup l! 4 + loop 2drop loop drop ;
@@ -147,24 +157,26 @@ a single wrong one does no harm. In a driver that stays, both uses of the clock 
 <pre class="session">
 <kbd>beats-on 2000 ms beats-off</kbd>  ok
 </pre>
-<p>The square becomes blue, goes black and starts again, about twice per second, while the word that waits knows nothing about it. <code>disconnect-irq</code> ends the experiment:</p>
+<p>The square changes from black to blue about twice per second, while the main program only waits. <code>disconnect-irq</code> ends the experiment:</p>
 <pre class="session">
 <kbd>8 disconnect-irq</kbd>  ok
 </pre>
-<p>This order matters as well. If the handler were gone while the clock is still on, nobody would read register 12.</p>
+<p>The order is important here as well. If the handler were removed while the clock is still sending interrupts, register 12 would
+no longer be read.</p>
 
 <h2>Rules for handlers</h2>
-<p>A handler can run in the middle of any other word, even one that was just changing the same data. <a href="../doc/source/src/kernel/drivers/interrupts.fs.html"><code>interrupts.fs</code></a> states what follows from this:</p>
+<p>A handler can run in the middle of any other word, even one that is currently changing the same data. The following rules result from this (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html"><code>interrupts.fs</code></a>):</p>
 <ul>
-<li>It has to be short, since everything else waits.</li>
-<li>It cannot wait for anything. What it waits for might need the interrupted word to go on.</li>
-<li>It must not cause an error, because there is no prompt to return to. The kernel stops with a report.</li>
-<li>What it shares with other words has to be right at every moment.</li>
+<li>It has to be short, because everything else waits for it.</li>
+<li>It must not wait for anything, because the event may only happen after the interrupted word continues.</li>
+<li>It must not cause an error, because there is no prompt to return to. The kernel would halt with a report.</li>
+<li>The data that it shares with other words must be consistent at every moment.</li>
 </ul>
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>Bits 0 to 3 of register 10 choose how often the clock interrupts. With 6 it is 1024 times per second, and each step up halves that. Set it to 64 times per second, measure, and set it back.
+<li>Bits 0 to 3 of register 10 set the rate of the interrupts. The value 6 stands for 1024 per second, and each higher value
+halves the rate. Set it to 64 per second, measure it, and restore the old value.
 <details><summary>Answer</summary>
 <pre class="code">
 : rate ( n -- )
@@ -175,14 +187,15 @@ a single wrong one does no harm. In a driver that stays, both uses of the clock 
 <kbd>10 rate 0 beats ! beats-on 1000 ms beats-off beats @ .</kbd> <var>64</var>  ok
 <kbd>6 rate 8 disconnect-irq</kbd>  ok
 </pre>
-<p>Four steps up from 6 divide by 16.</p></details></li>
-<li>Write a word that turns a scan code into a letter, for the keys from Q to P, whose codes begin at <code>$10</code>.
+<p>The value 10 is four steps above 6, which divides the rate by 16.</p></details></li>
+<li>Write a word that converts a scan code to a letter, for the keys from Q to P, whose codes begin at <code>$10</code>.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: letter $10 - dup 10 u&lt; if s" qwertyuiop" drop + c@ else drop [char] ? then ;</kbd>  ok
 <kbd>$10 letter emit $15 letter emit $30 letter emit</kbd> qy? ok
 </pre>
-<p><a href="../doc/words.html#u%3C"><code>u&lt;</code></a> covers both ends at once: a code below <code>$10</code> becomes a very large number without a sign.</p></details></li>
+<p><a href="../doc/words.html#u%3C"><code>u&lt;</code></a> checks both limits at once: a code below <code>$10</code> gives a negative result, which is a very large number when it is treated
+as a number without a sign.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="disks.html">Disks</a></p>

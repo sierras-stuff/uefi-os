@@ -47,28 +47,30 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Learning uefi-os</h1>
-<p class="lead">A course about how a computer works, from single bits to a desktop with windows. It uses this OS as the
-example, because the OS is small enough to be understood completely.</p>
+<p class="lead">A course about how a computer works, from single bits to a desktop with windows. The example is this OS, which is
+small enough to be understood completely.</p>
 
 <p>The course begins with the machine: numbers, memory, the processor and its instructions. After that, it follows the OS from the moment
-the power is turned on, and adds one layer at a time. No experience with assembly language or operating systems is needed. It helps to have
-written a small program before, in any language.</p>
+the power is turned on, and adds one layer at a time. No experience with assembly language or operating systems is needed. Some
+experience with writing small programs, in any language, is helpful.</p>
 
 <h2>How the lessons work</h2>
-<p>Nearly everything can be tried. The Forth window of the OS accepts commands that reach every byte of memory, every device and the processor itself,
-so a lesson does not have to ask for trust. Start the OS with <code>make run</code>, keep a lesson open beside it, and type
+<p>Nearly everything can be tried out. The Forth window of the OS accepts commands that can access every byte of memory, every
+device and the processor itself, so the statements in a lesson can be checked. Start the OS with <code>make run</code>, keep a
+lesson open beside it, and type
 the examples:</p>
 <pre class="session">
 <kbd>6 7 * .</kbd> 42  ok
 <kbd>pages-free .</kbd> <var>245724</var>  ok
 </pre>
-<p>Bold text is what to type. The rest is the answer. Parts with dots below them, such as the number of free pages above, are different on each computer
-or at each start. Longer definitions are shown without the answers, which are only <code>compiled</code> or <code>ok</code> for each line:</p>
+<p>The text to type is bold. The rest is the output of the OS. Parts with dots below them, such as the number of free pages above,
+can be different on each computer and at each start. Longer definitions are shown without the output, which is only
+<code>compiled</code> or <code>ok</code> for each line:</p>
 <pre class="code">
 : countdown ( n -- )
   begin dup while
@@ -78,10 +80,12 @@ or at each start. Longer definitions are shown without the answers, which are on
 <pre class="session">
 <kbd>5 countdown</kbd> 5 4 3 2 1  ok
 </pre>
-<p>What stands between parentheses is a comment. By custom, it says what a word takes from the stack and what it leaves there.</p>
-<p>The answers in these pages are real. <code>make learn</code> types all examples into the OS and compares what it prints. Each
-lesson works after a fresh start, without the words of earlier ones. Most end with exercises, whose answers are folded up.</p>
-<p>Experiments cannot damage anything as long as they stay in memory: after a restart, everything is as before. If the OS stops responding, close the window and start it again. The
+<p>Text between parentheses is a comment. By convention, it shows what a word takes from the stack and what it leaves there.</p>
+<p>The output in these pages is real. <code>make learn</code> types all examples into the OS and compares the output. Each lesson
+works after a fresh start, without the words of earlier lessons. Most lessons end with exercises. Click on an answer to show
+it.</p>
+<p>Experiments cannot damage anything as long as they stay in memory: a restart restores the original state. If the OS stops
+responding, close the window and start it again. The
 disks are protected as well, except for the data disk and the shared folder, which hold the user's files. No example writes to a disk
 directly.</p>
 
@@ -93,29 +97,29 @@ directly.</p>
 <tr><td><a href="memory.html">Memory</a></td><td>Addresses, the order of bytes, texts, tables and pointers</td></tr>
 <tr><td><a href="processor.html">The processor</a></td><td>Registers, instructions, and the first word in assembly language</td></tr>
 <tr><td><a href="machine-code.html">Machine code</a></td><td>Instructions as bytes, flags, jumps, calls and the stack of the processor</td></tr>
-<tr><td><a href="speed.html">Speed</a></td><td>Counting cycles, caches, and guessing where a jump goes</td></tr>
+<tr><td><a href="speed.html">Speed</a></td><td>Counting cycles, caches, and predicting jumps</td></tr>
 <tr><td><a href="devices.html">Devices</a></td><td>Ports, registers in memory, the clock and the screen</td></tr>
 </table>
 <h3>Taking over the machine</h3>
 <table>
 <tr><td><a href="starting.html">Starting</a></td><td>From the power switch to the kernel, by way of the firmware</td></tr>
-<tr><td><a href="pages.html">Pages</a></td><td>The tables that decide about every access to memory</td></tr>
-<tr><td><a href="interrupts.html">Interrupts</a></td><td>How devices and mistakes get the processor's attention</td></tr>
-<tr><td><a href="driver.html">A driver</a></td><td>From a key press to a character, and a driver made from nothing</td></tr>
+<tr><td><a href="pages.html">Pages</a></td><td>The tables that control every access to memory</td></tr>
+<tr><td><a href="interrupts.html">Interrupts</a></td><td>How devices and errors interrupt the processor</td></tr>
+<tr><td><a href="driver.html">A driver</a></td><td>From a key press to a character, and a driver written from scratch</td></tr>
 <tr><td><a href="disks.html">Disks</a></td><td>Sectors, commands to a controller, and what a power failure leaves behind</td></tr>
 </table>
 <h3>How Forth works</h3>
 <table>
 <tr><td><a href="dictionary.html">The dictionary</a></td><td>How words are stored and found, wordlists, and forgetting</td></tr>
 <tr><td><a href="threaded-code.html">Threaded code</a></td><td>What is in a definition, the return stack, and an interpreter that shows each step</td></tr>
-<tr><td><a href="compiler.html">The compiler</a></td><td>How text becomes a definition, and a compiler from nothing</td></tr>
+<tr><td><a href="compiler.html">The compiler</a></td><td>How text becomes a definition, and a compiler written from scratch</td></tr>
 <tr><td><a href="language.html">Making a language</a></td><td>Words that make words, and a language for pictures</td></tr>
 </table>
 <h3>Sharing the computer</h3>
 <table>
 <tr><td><a href="tasks.html">Taking turns</a></td><td>Tasks, waiting, and what goes wrong when a turn ends at the wrong moment</td></tr>
-<tr><td><a href="user-mode.html">User mode</a></td><td>What the processor refuses, and how a program asks the kernel</td></tr>
-<tr><td><a href="processes.html">Processes</a></td><td>Memory that nobody else sees, and several programs at the same time</td></tr>
+<tr><td><a href="user-mode.html">User mode</a></td><td>What the processor forbids, and how a program asks the kernel for help</td></tr>
+<tr><td><a href="processes.html">Processes</a></td><td>Private memory, and several programs at the same time</td></tr>
 <tr><td><a href="servers.html">Servers</a></td><td>Messages between processes, and a driver for the speaker in user mode</td></tr>
 <tr><td><a href="processors.html">Several processors</a></td><td>Work in parallel, locks, and why sharing is slow</td></tr>
 </table>
@@ -124,8 +128,8 @@ directly.</p>
 <tr><td><a href="files.html">Files</a></td><td>From sector 0 to the contents of a file, and changes that survive a power failure</td></tr>
 <tr><td><a href="network.html">The network</a></td><td>Addresses, headers, messages, and a reliable connection over an unreliable network</td></tr>
 <tr><td><a href="graphics.html">Graphics</a></td><td>Boxes, lines, letters and colours, and why the desktop does not flicker</td></tr>
-<tr><td><a href="windows.html">Windows</a></td><td>Windows that are drawn again and again, and a button made by hand</td></tr>
-<tr><td><a href="letter.html">The way of a letter</a></td><td>From the key to the screen, through everything before</td></tr>
+<tr><td><a href="windows.html">Windows</a></td><td>How windows are drawn and redrawn, and a button written by hand</td></tr>
+<tr><td><a href="letter.html">The journey of a letter</a></td><td>From the key to the screen, through all the parts of the previous lessons</td></tr>
 </table>
 </main>
 </body>

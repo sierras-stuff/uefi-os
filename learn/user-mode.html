@@ -47,16 +47,17 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>User mode</h1>
-<p class="lead">So far, every word could do everything. The processor has a second mode in which it refuses what is dangerous. This lesson runs words in it, and looks at what they are
-not allowed to do.</p>
+<p class="lead">So far, every word had full access to the computer. The processor has a second mode in which it refuses dangerous
+operations. This lesson runs words in this mode, and shows what is forbidden there.</p>
 
 <h2>Two bits</h2>
-<p>The lowest two bits of the register <code>cs</code> say how much the running code may do. 0 is kernel mode, 3 is user mode, and hardly any OS uses the two numbers between them. The assembler of
+<p>The lowest two bits of the register <code>cs</code> define the permissions of the running code. 0 is kernel mode, 3 is user mode, and
+hardly any OS uses the two values between them. The assembler of
 the OS has no name for <code>cs</code>, but the bytes for <code>mov eax, cs</code> are <code>8c c8</code>:</p>
 <pre class="code">
 code mode ( -- n )
@@ -71,10 +72,11 @@ end-code
 <kbd>show-mode</kbd> 0  ok
 <kbd>safely show-mode</kbd> 3  ok
 </pre>
-<p><a href="../doc/words.html#safely"><code>safely</code></a> runs a word in user mode. It is the same word both times, and it notices no difference until it tries something that is forbidden.</p>
+<p><a href="../doc/words.html#safely"><code>safely</code></a> runs a word in user mode. The word is the same in both cases, and works in the same way until it tries a forbidden operation.</p>
 
-<h2>What is refused</h2>
-<p>The first group are the instructions that control the computer. <code>cli</code> turns off the interrupts, and with them the timer. A program that could do this could keep the processor forever:</p>
+<h2>Forbidden operations</h2>
+<p>The first group consists of instructions that control the computer. <code>cli</code> turns off interrupts, including those of the timer. A
+program that could do this would be able to keep the processor forever:</p>
 <pre class="code">
 code interrupts-off
   cli
@@ -85,33 +87,43 @@ end-code
 <kbd>safely interrupts-off</kbd>
 error: that is not allowed in user mode
 </pre>
-<p>The same happens for <code>hlt</code>, for writing to <code>cr3</code>, which leads to the page tables, and for ports, since a disk could be erased through them:</p>
+<p><code>hlt</code> is also forbidden, as is writing to <code>cr3</code>, which contains the address of the page tables. The same applies to ports,
+because a program could use them to erase a disk:</p>
 <pre class="session">
 <kbd>: ask-serial-port $3fd port-c@ . ;</kbd>  ok
 <kbd>safely ask-serial-port</kbd>
 error: that is not allowed in user mode
 </pre>
-<p>The second group is memory. Each entry of the page tables has a bit that says whether user mode may use the page, as <a href="pages.html">Pages</a> has shown. For most of memory, it is 0 or there is no entry at all.
-Even reading is an error then, as there may be a password:</p>
+<p>The second group is memory. As shown in <a href="pages.html">Pages</a>, each entry of the page tables has a bit that permits
+access in user mode. For most of the memory, this bit is 0, or there is no entry at all. Even reading such memory causes an error,
+because it may contain secrets such as passwords:</p>
 <pre class="session">
 <kbd>: look $100000 @ drop ;</kbd>  ok
 <kbd>look</kbd>  ok
 <kbd>safely look</kbd>
 error: cannot access address $100000
 </pre>
-<p>These checks cost nothing. The processor looks at the mode and at the entry whenever it uses an address, and there is no way for a program to go around it.</p>
+<p>These checks take no additional time. The processor checks the mode and the entry whenever it uses an address, and a program cannot avoid this.</p>
 
-<h2>The way in and out</h2>
-<p>If the mode is only two bits in a register, a program might try to change them. There is no instruction that does only that. All ways from user mode to
-kernel mode have one thing in common: the processor changes the mode and jumps to an address that the kernel has chosen, both in one step. This OS uses the oldest way, interrupts and exceptions, and the address comes from the table for these. So the program can decide
-when it enters the kernel, but not where.</p>
-<p>The way out is <code>iretq</code>, the instruction at the end of each handler. It takes <code>cs</code> from the stack together with the address to return to. The kernel starts a program in user mode by returning to it, although it never came from there.</p>
-<p>The timer is such an interrupt, too. It is why no program can keep the processor: at most a millisecond later, the kernel is back in charge, whatever the program does.</p>
+<h2>Switching between the modes</h2>
+<p>As the mode is stored in two bits of a register, a program might try to change these bits. However, there is no instruction
+that only does this. Whenever the processor switches from user mode to kernel mode, it also jumps to an address that the kernel
+has chosen, in the same step. This OS uses the oldest method, interrupts and exceptions, and the address comes from the interrupt
+table. A program can therefore decide when it enters the kernel, but not at which address.</p>
+<p><code>iretq</code>, the instruction at the end of each handler, switches back to user mode. It takes <code>cs</code> and the return address from the
+stack. To start a program in user mode, the kernel prepares these values on the stack and uses <code>iretq</code> to "return" to a program
+that has not run yet.</p>
+<p>The timer also causes such interrupts. No program can therefore keep the processor: the kernel regains control after at most a
+millisecond, regardless of what the program does.</p>
 
 <h2>Asking the kernel</h2>
-<p>And yet <code>show-mode</code> has printed a number, which needs the screen and the serial port. It asked the kernel. The instruction <code>int 48</code> causes an interrupt on purpose. The handler finds out which word was meant, checks
-whether user mode may have it, does the work, and returns. This is called a system call, and the OS calls these words services. <a href="../doc/words.html#."><code>.</code></a> and <a href="../doc/words.html#type"><code>type</code></a> print through one, and none of the definitions that use them have to know.</p>
-<p>A system call takes much longer than a call within a program. <a href="../doc/words.html#key%3F"><code>key?</code></a> only looks whether a key has been pressed, so this is nearly all overhead:</p>
+<p>Printing requires access to the screen and the serial port, but <code>show-mode</code> was able to print a number in user mode. It did
+this by asking the kernel. The instruction <code>int 48</code> causes an interrupt on purpose. The handler determines which word was called,
+checks whether it is permitted in user mode, does the work, and returns. This is called a system call. In this OS, the words that
+can be called in this way are called services. <a href="../doc/words.html#."><code>.</code></a> and <a href="../doc/words.html#type"><code>type</code></a> use such a service for printing, so definitions that use them
+work in both modes.</p>
+<p>A system call takes much longer than a call within a program. <a href="../doc/words.html#key%3F"><code>key?</code></a> only checks whether a key has been pressed, so the
+measured time is mostly the cost of the system call:</p>
 <pre class="code">
 : cost ( -- )
   cycles 1000 0 do key? drop loop cycles swap - 1000 / . ." cycles" ;
@@ -120,24 +132,27 @@ whether user mode may have it, does the work, and returns. This is called a syst
 <kbd>cost</kbd> <var>105</var> cycles ok
 <kbd>safely cost</kbd> <var>9047</var> cycles ok
 </pre>
-<p>The kernel has to save the registers, change the page tables, find the service and check the request. For this reason, programs do as much as possible on their own, and collect their output to print it at once.</p>
+<p>The kernel has to save the registers, change the page tables, find the service and check the request. For this reason, programs
+avoid system calls where possible. For example, they collect their output and print it with a single call.</p>
 
 <h2>Never trust an address</h2>
-<p>A system call often comes with an address, such as that of a text to print. This is where many kernels have had security problems. The kernel may read everything, so a program might ask it to print a text at an address that the
-program itself may not read:</p>
+<p>A system call often comes with an address, such as that of a text to print. This is where many kernels have had security
+problems. The kernel can read all memory, so a program could ask it to print a text from an address that the program itself cannot
+read:</p>
 <pre class="session">
 <kbd>: spy $100000 16 type ;</kbd>  ok
 <kbd>safely spy</kbd>
 error: the process has no such memory
 </pre>
-<p>Before it uses an address, the kernel looks into the page tables of the program, and only accepts what the program could have read itself. The word for that is <a href="../doc/words.html#borrow"><code>borrow</code></a>, and
-<a href="../doc/source/src/kernel/system/processes.fs.html"><code>processes.fs</code></a> lists all services. Each one is a door into the kernel, so there should be few of them, and each has to be careful.</p>
+<p>Before the kernel uses an address, it checks the page tables of the program, and only accepts memory that the program could have read itself. The word for this is <a href="../doc/words.html#borrow"><code>borrow</code></a>, and <a href="../doc/source/src/kernel/system/processes.fs.html"><code>processes.fs</code></a> lists all services. Each service is a possible way to attack the kernel, so there should only be a few, and each has to be written carefully.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>What does <code>safely</code> do with a word that divides by zero, and what with one that never ends?
+<li>What happens if <code>safely</code> runs a word that divides by zero, or a word that never ends?
 <details><summary>Answer</summary>
-<p>An exception leads to the kernel, which gives it back to the program to report. For the endless loop, Ctrl-C is needed. The kernel notices it in an interrupt, and does not have to ask the program:</p>
+<p>The division causes an exception, which the kernel passes back to the program, so that the program can report it. The endless
+loop has to be stopped with Ctrl-C. The kernel handles this key in an interrupt, so it works regardless of what the program
+does:</p>
 <pre class="code">
 : divide 1 0 / . ;
 code endless
@@ -160,10 +175,11 @@ stopped
 error: cannot access address <var>$3e14a1b0</var>
 <kbd>1 dup + .</kbd> 2  ok
 </pre>
-<p>Its pages have the bit for user mode, but not the one for writing.</p></details></li>
-<li>Why is it not a problem that everybody can use the instruction <code>int 48</code>?
+<p>The bit for user mode is set for these pages, but the bit for writing is not.</p></details></li>
+<li>Why is it safe that every program can use the instruction <code>int 48</code>?
 <details><summary>Answer</summary>
-<p>It only leads to the one address that the kernel has put into the table. The code there expects that every number it gets may be wrong or meant to do harm.</p></details></li>
+<p>It always jumps to the address that the kernel has stored in the table. The code at this address treats every number from the
+program as possibly wrong or malicious.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="processes.html">Processes</a></p>

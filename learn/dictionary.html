@@ -47,29 +47,29 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>The dictionary</h1>
-<p class="lead">The OS consists of a few thousand words, and each definition adds one. This lesson looks at how they are stored, finds them
-by hand, and shows what becomes of old ones.</p>
+<p class="lead">The OS consists of a few thousand words, and each definition adds one. This lesson shows how words are stored, how
+the interpreter finds them, and what happens to words that are no longer needed.</p>
 
 <h2>The description of a word</h2>
-<p><code>:</code> puts two things into memory: a description of the new word, and after it the definition. <a href="memory.html">Memory</a> has already
-used the address of such a description, which <a href="../doc/words.html#%27"><code>'</code></a> returns. In Forth, it is called an execution token, or xt for short. All that is known about a word
-can be found from there:</p>
+<p><code>:</code> puts two things into memory: a description of the new word, and after it the definition. <a href="memory.html">Memory</a>
+has already used the address of such a description, which <a href="../doc/words.html#%27"><code>'</code></a> returns. In Forth, this address is called an execution token, or
+xt for short. The description contains the following:</p>
 <table>
 <tr><th>Offset</th><th>Bytes</th><th>Contents</th></tr>
 <tr><td>0</td><td>8</td><td>The xt of the word that was defined before this one</td></tr>
-<tr><td>8</td><td>8</td><td>The address of machine code that says what to do when the word runs</td></tr>
+<tr><td>8</td><td>8</td><td>The address of the machine code that is called when the word runs</td></tr>
 <tr><td>16</td><td>8</td><td>Depends on the kind of word. For a definition, it is the length</td></tr>
 <tr><td>24</td><td>8</td><td>The address of the name</td></tr>
 <tr><td>32</td><td>4</td><td>The length of the name</td></tr>
 <tr><td>36</td><td>4</td><td>Flags, one bit for each</td></tr>
 <tr><td>40</td><td></td><td>The definition, the number or the data</td></tr>
 </table>
-<p>Three small words make this readable:</p>
+<p>The following small words help to read descriptions, and the others serve as examples:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
 : name-of ( xt -- text length ) dup 24 + @ swap 32 + l@ ;
@@ -87,18 +87,19 @@ can be found from there:</p>
 </pre>
 <p>The definition of <code>fourth</code> has 24 bytes, and the next lesson explains them. A constant has no definition, so its number is at offset 40. <a href="../doc/words.html#%3Ebody"><code>&gt;body</code></a> adds
 these 40 bytes.</p>
-<p>The address at offset 8 is what makes the difference between the two:</p>
+<p>The address at offset 8 distinguishes the two kinds of words:</p>
 <pre class="session">
 <kbd>' fourth 8 + @ ' square 8 + @ = .</kbd> -1  ok
 <kbd>' dozen 8 + @ ' score 8 + @ = .</kbd> -1  ok
 <kbd>' dozen 8 + @ ' square 8 + @ = .</kbd> 0  ok
 </pre>
-<p>All definitions share one piece of machine code, and all constants share another, which puts the number on the stack. Whoever runs a word only has to call the code at
-this address, and does not need to know what kind of word it is.</p>
+<p>All definitions share one piece of machine code, and all constants share another, which puts the number on the stack. To run a
+word, the interpreter only has to call the code at this address, regardless of the kind of word.</p>
 
 <h2>Finding a word</h2>
-<p>When a name is typed, the interpreter has to find its description. The first eight bytes of each one lead to the word before it, so it can start at the newest word and
-walk back until a name fits. <a href="../doc/words.html#current-wordlist"><code>current-wordlist</code></a> returns the address of the pointer to the newest word. The search is short enough to write it again:</p>
+<p>When a name is typed, the interpreter has to find its description. The first eight bytes of each description lead to the
+previous word, so the search starts at the newest word and goes back until it finds the name. <a href="../doc/words.html#current-wordlist"><code>current-wordlist</code></a> returns the
+address of the pointer to the newest word. The search is short enough to be rewritten here:</p>
 <pre class="code">
 variable steps
 : search { text length word -- xt | 0 }
@@ -111,9 +112,11 @@ variable steps
 <kbd>s" square" current-wordlist search ' square = .</kbd> -1  ok
 <kbd>s" fly" current-wordlist search .</kbd> 0  ok
 </pre>
-<p><a href="../doc/words.html#text%3D"><code>text=</code></a> compares two texts and takes capital letters for equal to small ones, so <code>DUP</code> and <code>dup</code> are the same word. The original is in C, because it is needed
+<p><a href="../doc/words.html#text%3D"><code>text=</code></a> compares two texts and ignores the difference between capital and small letters, so <code>DUP</code> and <code>dup</code> are the same
+word. The original is in C, because it is needed
 before any word in Forth can be read: <a href="../doc/source/src/kernel/forth/dictionary.c.html#find_in"><code>find_in</code></a>.</p>
-<p>How long does this take? The words of the OS are in several lists, which come later in this lesson. <a href="../doc/words.html#available"><code>available</code></a> returns them by their number, and 0 after the last:</p>
+<p>How long does this take? The words of the OS are in several lists, which are explained later in this lesson. <a href="../doc/words.html#available"><code>available</code></a>
+returns the list with a given number, or 0 after the last one:</p>
 <pre class="code">
 : find-everywhere { text length | n -- xt | 0 }
   0 steps !
@@ -127,13 +130,14 @@ before any word in Forth can be read: <a href="../doc/source/src/kernel/forth/di
 <kbd>s" dup" find-everywhere .name steps @ .</kbd> dup <var>250</var>  ok
 <kbd>s" fly" find-everywhere . steps @ .</kbd> 0 <var>670</var>  ok
 </pre>
-<p>A name that does not exist takes longest, and that includes every number: <code>12</code> is looked up as a word first. Only if there is none, the interpreter tries to read it as a number. In
-machine code, all these comparisons take about a microsecond, which nobody notices while typing. Compilers for large programs sort names into a table by a number that is
-calculated from their letters, a hash table, and find each one in one or two steps.</p>
-<p>Only typing needs this search. After that, a definition has the addresses of its words, and names no longer matter.</p>
+<p>The search takes longest for names that do not exist. This includes every number: <code>12</code> is first looked up as a word, and the
+interpreter only tries to read it as a number if no such word exists. In machine code, all these comparisons take about a
+microsecond, which is not noticeable while typing. Compilers for large programs use a hash table instead. They calculate a number
+from the letters of a name, which gives its position in the table, and usually find it in one or two steps.</p>
+<p>This search only happens when text is read. A finished definition contains the addresses of its words, so their names are no longer needed.</p>
 
 <h2>Two words with one name</h2>
-<p>The search begins at the newest word. That decides what happens if a name is used again:</p>
+<p>The search begins at the newest word. This determines what happens if a name is used again:</p>
 <pre class="session">
 <kbd>: greeting ." Hello" ;</kbd>  ok
 <kbd>: welcome greeting ." , reader" ;</kbd>  ok
@@ -141,27 +145,30 @@ calculated from their letters, a hash table, and find each one in one or two ste
 <kbd>greeting</kbd> Good morning ok
 <kbd>welcome</kbd> Hello, reader ok
 </pre>
-<p>The new <code>greeting</code> hides the old one and does not replace it. <code>welcome</code> has the address of the old word, which is still in its place. This is useful for a system that
-consists of its own words: a definition that is called <code>dup</code> by mistake confuses whoever types <code>dup</code>, but no word that existed before.</p>
-<p>The other side is that a corrected word changes nothing for those that use the wrong one. They have to be defined again as well.</p>
-<p>A definition does not find itself, either. While it is being written, its description has a flag that hides it. So a new version of a word can use the old one:</p>
+<p>The new <code>greeting</code> hides the old one, but does not replace it. <code>welcome</code> contains the address of the old word, which still
+exists. This is useful for a system that is built from words: if a new definition is accidentally called <code>dup</code>, all existing words
+continue to use the original <code>dup</code>.</p>
+<p>The disadvantage is that correcting a word does not affect the words that already use the old version. They have to be defined again as well.</p>
+<p>A definition also does not find itself. While it is being compiled, a flag in its description hides it. A new version of a word
+can therefore use the old one:</p>
 <pre class="session">
 <kbd>: greeting greeting ." , everyone" ;</kbd>  ok
 <kbd>greeting</kbd> Good morning, everyone ok
 </pre>
-<p>A word that wants to call itself says <a href="../doc/words.html#recurse"><code>recurse</code></a>.</p>
+<p>A word can call itself with <a href="../doc/words.html#recurse"><code>recurse</code></a>.</p>
 
 <h2>Flags</h2>
-<p>Some words are special, and the four bytes at offset 36 say how. Bit 0 marks words that run even while a definition is being written, which the lesson about
-<a href="compiler.html">the compiler</a> is about. Bit 1 marks those that only make sense there:</p>
+<p>Some words have special properties, which are stored in the four bytes at offset 36. Bit 0 marks words that run even while a
+definition is being compiled. They are explained in the lesson about <a href="compiler.html">the compiler</a>. Bit 1 marks words
+that can only be used inside a definition:</p>
 <pre class="session">
 <kbd>' dup 36 + l@ 3 and .</kbd> 0  ok
 <kbd>' if 36 + l@ 3 and .</kbd> 3  ok
 <kbd>if</kbd>
 error: if only works inside a definition
 </pre>
-<p>The message comes from the interpreter, which has looked at the flag before running anything. Descriptions are ordinary memory, so the flag can be set for
-other words, too:</p>
+<p>The message comes from the interpreter, which checks this flag before it runs a word. Descriptions are stored in ordinary
+memory, so the flag can also be set for other words:</p>
 <pre class="session">
 <kbd>2 ' welcome 36 + l!</kbd>  ok
 <kbd>welcome</kbd>
@@ -171,8 +178,9 @@ error: welcome only works inside a definition
 </pre>
 
 <h2>Several lists</h2>
-<p>With one long list, every small helper would be visible everywhere, and nobody could remember which names are taken. So the dictionary is divided into wordlists.
-<a href="../doc/words.html#wordlist"><code>wordlist</code></a> makes a new one, and what follows goes into it:</p>
+<p>With a single long list, every small helper word would be visible everywhere, and it would be hard to remember which names are
+already used. The dictionary is therefore divided into wordlists. <a href="../doc/words.html#wordlist"><code>wordlist</code></a> creates a new list, and the following definitions
+are added to it:</p>
 <pre class="session">
 <kbd>wordlist games</kbd>  ok
 <kbd>: sides 6 ;</kbd>  ok
@@ -182,12 +190,12 @@ error: welcome only works inside a definition
 <kbd>2 highest .</kbd>
 error: highest is not defined
 </pre>
-<p>The name of a list is a word, too. It makes the list available again, and <a href="../doc/words.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
+<p>The name of a list is also a word. It makes the list available again, and <a href="../doc/words.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
 <pre class="session">
 <kbd>games 3 highest . end-wordlist</kbd> 18  ok
 </pre>
-<p>Often a few words are meant for others and the rest are only details. <a href="../doc/words.html#export"><code>export</code></a> moves the first kind to the list outside. They still work, although <code>sides</code>
-is out of sight there:</p>
+<p>Often, only a few words of a list are meant for use elsewhere, and the others are details. <a href="../doc/words.html#export"><code>export</code></a> moves the given words to
+the surrounding list. <code>highest</code> still works there, although <code>sides</code> cannot be found:</p>
 <pre class="session">
 <kbd>games</kbd>  ok
 <kbd>export highest</kbd>  ok
@@ -196,14 +204,15 @@ is out of sight there:</p>
 <kbd>sides</kbd>
 error: sides is not defined
 </pre>
-<p><a href="../doc/words.html#wordlists"><code>wordlists</code></a> prints all lists as a tree. Those of the OS each have a list named <code>internals</code>, with all that others should not depend on:</p>
+<p><a href="../doc/words.html#wordlists"><code>wordlists</code></a> prints all lists as a tree. Each part of the OS has a list named <code>internals</code>, which contains the words that are
+only meant for this part:</p>
 <pre class="session">
 <kbd>wordlists</kbd>
 <var>...</var>
 </pre>
 <h2>Forgetting</h2>
-<p>Memory for words is limited, so a wordlist can be given up. <a href="../doc/words.html#forget"><code>forget</code></a> removes the name and frees the memory. It is not obvious what should happen to a word that
-others still use:</p>
+<p>Memory for words is limited, so a wordlist can be removed when it is no longer needed. <a href="../doc/words.html#forget"><code>forget</code></a> removes its name and frees
+the memory. Words that are still used elsewhere need special treatment:</p>
 <pre class="session">
 <kbd>wordlist toys</kbd>  ok
 <kbd>: wheels 4 ;</kbd>  ok
@@ -217,16 +226,18 @@ others still use:</p>
 error: cars is not defined
 <kbd>parking-lot</kbd> 40 wheels ok
 </pre>
-<p>The name <code>cars</code> is gone, and still <code>parking-lot</code> works. <code>forget</code> has searched memory for addresses that lead to forgotten words. It found <code>cars</code> in the definition of <code>parking-lot</code>, and <code>wheels</code>
-in that of <code>cars</code>. These two stay. Nothing uses <code>colour</code>. The last lines of <code>wordlists</code> show the same:</p>
+<p>The name <code>cars</code> can no longer be found, but <code>parking-lot</code> still works. <code>forget</code> has searched the memory for addresses of
+forgotten words. It found <code>cars</code> in the definition of <code>parking-lot</code>, and <code>wheels</code> in the definition of <code>cars</code>, so these two are
+kept. <code>colour</code> is not used anywhere, so its memory was freed. The last lines of <code>wordlists</code> show the result:</p>
 <pre class="session">
 <kbd>wordlists</kbd>
 <var>...</var>
 forgotten, but still in use: cars wheels
  ok
 </pre>
-<p>Languages such as Java, Python and JavaScript do this all the time for all data. It is called garbage collection: start with what is certainly in use, follow every pointer, and free
-what was never reached. <a href="../doc/forth.html">The Forth interpreter</a> describes the details for this OS.</p>
+<p>Languages such as Java and JavaScript do this regularly for all data. It is called garbage collection: the search starts with
+the data that is certainly in use and follows every pointer. Everything that it does not reach is freed. <a
+href="../doc/forth.html">The Forth interpreter</a> describes the details for this OS.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
@@ -242,7 +253,7 @@ what was never reached. <a href="../doc/forth.html">The Forth interpreter</a> de
 <pre class="session">
 <kbd>1 available longest</kbd> <var>...</var> ok
 </pre></details></li>
-<li>Names are only bytes in memory. What happens if the first letter of a name is changed?
+<li>Names are ordinary bytes in memory. What happens if the first letter of a name is changed?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: bat ." flies" ;</kbd>  ok
@@ -255,8 +266,8 @@ error: bat is not defined
 : night cat ;
  ok
 </pre>
-<p><code>see</code> has only the address, and prints the name that it finds there now.</p></details></li>
-<li>Take the word <code>middle</code> out of the dictionary, so that it is no longer found, by changing one pointer.
+<p><code>see</code> finds the address of the word in the definition, and prints the name that is currently stored in its description.</p></details></li>
+<li>Remove the word <code>middle</code> from the dictionary by changing one pointer, so that it is no longer found.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: first-one 1 ; : middle 2 ; : last-one 3 ;</kbd>  ok
@@ -265,8 +276,9 @@ error: bat is not defined
 <kbd>middle</kbd>
 error: middle is not defined
 </pre>
-<p>The word after it now leads to the one before it. A chain like this is called a linked list, and removing something from the middle of one always takes a single change.</p></details></li>
-<li><a href="../doc/words.html#only"><code>only</code></a> makes all lists unavailable except the outermost one. What is left of the OS then, and what brings the rest back?
+<p>The word after <code>middle</code> now leads to the word before it. A chain like this is called a linked list. Removing an item from the
+middle only takes a single change.</p></details></li>
+<li><a href="../doc/words.html#only"><code>only</code></a> makes all lists unavailable except the outermost one. Which words can still be used then, and how can the others be made available again?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>only</kbd>  ok
@@ -277,8 +289,8 @@ error: + is not defined
 <kbd>default-words</kbd>  ok
 <kbd>2 3 + .</kbd> 5  ok
 </pre>
-<p>Numbers still work, because they are not in the dictionary. <a href="../doc/words.html#default-words"><code>default-words</code></a> makes the lists available that are there after a start. Other lists come back
-when their names are typed.</p></details></li>
+<p>Numbers still work, because they are not in the dictionary. <a href="../doc/words.html#default-words"><code>default-words</code></a> makes the lists available that are available
+after a start. Other lists become available again when their names are entered.</p></details></li>
 </ol>
 
 <p class="next">Next: <a href="threaded-code.html">Threaded code</a></p>

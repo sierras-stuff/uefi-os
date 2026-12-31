@@ -47,40 +47,43 @@
 <li><a href="network.html">23. The network</a></li>
 <li><a href="graphics.html">24. Graphics</a></li>
 <li><a href="windows.html">25. Windows</a></li>
-<li><a href="letter.html">26. The way of a letter</a></li>
+<li><a href="letter.html">26. The journey of a letter</a></li>
 </ul>
 </nav>
 <main>
 <h1>Making a language</h1>
-<p class="lead">A program is easier to read if its language has words for the topic. This lesson makes words that make other words, and ends with a small language for
-pictures.</p>
+<p class="lead">A program is easier to read if its language has words for its subject. This lesson shows words that define other
+words, and ends with a small language for pictures.</p>
 
 <h2>Words for a topic</h2>
-<p>Often, nothing special is needed. Two short words are enough to write down durations:</p>
+<p>Often, ordinary definitions are sufficient. A few short words are enough to describe durations:</p>
 <pre class="session">
 <kbd>: seconds ;</kbd>  ok
 <kbd>: minutes 60 * ;</kbd>  ok
 <kbd>: hours 60 * minutes ;</kbd>  ok
 <kbd>2 hours 30 minutes + 15 seconds + .</kbd> 9015  ok
 </pre>
-<p><code>seconds</code> does nothing. It is there for the reader. The OS has many words like that, because a line that says what it means needs no comment.</p>
+<p><code>seconds</code> does nothing and only makes the line easier to read. The OS uses words in this way in many places, because a line
+that is easy to understand needs no comment.</p>
 
-<h2>Words that read on</h2>
-<p>A word can also read what follows it. <a href="../doc/words.html#%27"><code>'</code></a> does so, and <code>:</code> with the name of the definition. <a href="../doc/words.html#parse-name"><code>parse-name</code></a> reads the next word of the line. This makes a <code>+</code> that stands between two numbers:</p>
+<h2>Words that read the text after them</h2>
+<p>A word can also read the text that follows it. For example, <a href="../doc/words.html#%27"><code>'</code></a> and <code>:</code> both read a name. <a href="../doc/words.html#parse-name"><code>parse-name</code></a> reads the next word
+of the line. With its help, an addition can be written between two numbers:</p>
 <pre class="session">
 <kbd>: plus ( n "number" -- n ) parse-name evaluate + ;</kbd>  ok
 <kbd>3 plus 4 .</kbd> 7  ok
 <kbd>3 plus 4 plus 5 .</kbd> 12  ok
 </pre>
-<p>By custom, the comment shows in quotes what is read from the text.</p>
+<p>By convention, the comment shows the parts that are read from the text in quotes.</p>
 
 <h2>Words with data</h2>
-<p><a href="../doc/words.html#create"><code>create</code></a> reads a name, too, and makes a word that returns an address. The data after it can be filled with <a href="../doc/words.html#%2C"><code>,</code></a>. A counter could be made like this:</p>
+<p><a href="../doc/words.html#create"><code>create</code></a> also reads a name, and defines a word that returns an address. <a href="../doc/words.html#%2C"><code>,</code></a> stores data at this address. A counter could be
+defined in this way:</p>
 <pre class="session">
 <kbd>create visitors 0 ,</kbd>  ok
 <kbd>1 visitors +! visitors @ .</kbd> 1  ok
 </pre>
-<p>If there are several counters, the second line has to be repeated for each of them. It would be better if the word itself knew what to do. <a href="../doc/words.html#does%3E"><code>does&gt;</code></a> allows that:</p>
+<p>The second line has to be repeated for each use of the counter. It would be better if the word did this itself. <a href="../doc/words.html#does%3E"><code>does&gt;</code></a> makes this possible:</p>
 <pre class="code">
 : counter ( n "name" -- )
   create ,
@@ -91,23 +94,26 @@ pictures.</p>
 <kbd>100 counter invoice</kbd>  ok
 <kbd>ticket . ticket . invoice . ticket .</kbd> 1 2 101 3  ok
 </pre>
-<p>A definition with <code>does&gt;</code> has two parts, which run at different times. The first one runs when <code>counter</code> is used. It makes the word and stores the number. The second one runs whenever <code>ticket</code> or <code>invoice</code> is used, and finds the
-address of the data on the stack. <code>see</code> shows both sides:</p>
+<p>A definition with <code>does&gt;</code> has two parts, which run at different times. The first part runs when <code>counter</code> is used. It defines
+the new word and stores the number. The second part runs whenever <code>ticket</code> or <code>invoice</code> is used, with the address of the data on
+the stack. <code>see</code> shows how the word was made and what it runs:</p>
 <pre class="session">
 <kbd>see ticket</kbd>
 \ ticket was made with counter. Its data is at <var>$3d57b38</var>. It runs:
   1 over +! @ ;
  ok
 </pre>
-<p>All counters share one piece of code, and each has its own data. In other languages, this is what a class and its objects are. Constants need nothing more:</p>
+<p>All counters share one piece of code, and each has its own data. This is similar to a class and its objects in other languages.
+Constants can be defined in the same way:</p>
 <pre class="session">
 <kbd>: my-constant create , does&gt; @ ;</kbd>  ok
 <kbd>12 my-constant dozen</kbd>  ok
 <kbd>dozen .</kbd> 12  ok
 </pre>
 
-<h2>A table that checks</h2>
-<p>The lesson about <a href="memory.html">Memory</a> had a table that returned nonsense for numbers that were too large. A word that makes tables can add the check once, for all of them:</p>
+<h2>A table that checks its limits</h2>
+<p>The table in the lesson about <a href="memory.html">Memory</a> returned meaningless values for numbers that were too large. A
+word that defines tables can contain a check that applies to all of them:</p>
 <pre class="code">
 : list: ( n "name" -- ) \ room for n numbers
   create dup , 0 do 0 , loop
@@ -124,14 +130,15 @@ error: there is no such item in the list
 <kbd>-1 rainfall @ .</kbd>
 error: there is no such item in the list
 </pre>
-<p>The first number of the data is the length. <a href="../doc/words.html#u%3C"><code>u&lt;</code></a> compares without a sign, and -1 is then the largest number of all, so one comparison finds both mistakes.</p>
+<p>The first number of the data is the length. <a href="../doc/words.html#u%3C"><code>u&lt;</code></a> compares numbers without a sign. In this case, -1 is the largest possible
+number, so a single comparison finds both mistakes.</p>
 
 <h2>A language for pictures</h2>
 <p>Small pictures, such as the pointer of the mouse, are often stored with one bit for each point. Written as numbers, they look like this:</p>
 <pre class="code">
 create heart-numbers $66 c, $ff c, $ff c, $7e c, $3c c, $18 c,
 </pre>
-<p>Nobody can see a heart in there. With a word that reads dots and signs, the text itself is the picture:</p>
+<p>The shape cannot be recognized from these numbers. With a word that reads dots and number signs, the source text itself shows the picture:</p>
 <pre class="code">
 : | ( "points" -- ) \ makes a byte of eight points
   0 parse-name bounds do
@@ -161,24 +168,24 @@ create heart-numbers $66 c, $ff c, $ff c, $7e c, $3c c, $18 c,
 . . . ####. . . 
  ok
 </pre>
-<p><code>|</code> is a word like any other. It reads the points, turns them into bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words.html#bounds"><code>bounds</code></a> turns an address and a length into the two numbers that <code>do</code> needs, and <a href="../doc/words.html#count"><code>count</code></a> takes the height from
-in front of the rows. In memory, there is no difference:</p>
+<p><code>|</code> is an ordinary word. It reads the points, converts them to bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words.html#bounds"><code>bounds</code></a> converts an address and a length to the two numbers that <code>do</code> needs, and <a href="../doc/words.html#count"><code>count</code></a> reads the height, which is stored before the rows. The data in memory is the same in both cases:</p>
 <pre class="session">
 <kbd>' heart &gt;body 1+ 6 heart-numbers 6 text= .</kbd> -1  ok
 </pre>
-<p>A small language for one purpose is called a domain-specific language. Usually, it needs a program that reads it. Here, it has taken ten lines, and all of Forth can still be used in between.</p>
+<p>A small language for a single purpose is called a domain-specific language. Such a language usually needs a separate program
+that reads it. In Forth, about ten lines are enough, and all other Forth words can still be used in between.</p>
 
 <h2>Languages in the OS</h2>
-<p>The OS is written in this way wherever something would otherwise be a long row of numbers:</p>
+<p>The OS uses such small languages in many places that would otherwise contain long rows of numbers:</p>
 <table>
 <tr><th>Words</th><th>What they describe</th></tr>
-<tr><td><a href="../doc/words.html#structure"><code>structure</code></a>, <a href="../doc/words.html#cell%3A"><code>cell:</code></a>, <a href="../doc/words.html#end-structure"><code>end-structure</code></a></td><td>What is where in a piece of memory</td></tr>
-<tr><td><a href="../doc/words.html#enum%3A"><code>enum:</code></a></td><td>Names for numbers that count up</td></tr>
+<tr><td><a href="../doc/words.html#structure"><code>structure</code></a>, <a href="../doc/words.html#cell%3A"><code>cell:</code></a>, <a href="../doc/words.html#end-structure"><code>end-structure</code></a></td><td>The layout of an area of memory</td></tr>
+<tr><td><a href="../doc/words.html#enum%3A"><code>enum:</code></a></td><td>Names for consecutive numbers</td></tr>
 <tr><td><a href="../doc/words.html#menu"><code>menu</code></a>, <a href="../doc/words.html#items%3A"><code>items:</code></a></td><td>The menus of a window</td></tr>
-<tr><td><a href="../doc/words.html#server%3A"><code>server:</code></a>, <a href="../doc/words.html#uses-ports"><code>uses-ports</code></a></td><td>A driver, and what it may do</td></tr>
-<tr><td><a href="../doc/words.html#code"><code>code</code></a></td><td>Assembly language: a whole assembler, which takes over the reading of the text</td></tr>
+<tr><td><a href="../doc/words.html#server%3A"><code>server:</code></a>, <a href="../doc/words.html#uses-ports"><code>uses-ports</code></a></td><td>A driver and its permissions</td></tr>
+<tr><td><a href="../doc/words.html#code"><code>code</code></a></td><td>Assembly language, with a complete assembler that reads the text itself</td></tr>
 </table>
-<p>The first of them would have been useful in earlier lessons. This describes a point on the screen, and nobody has to count bytes for it:</p>
+<p>The first group would have been useful in earlier lessons. This example describes a point on the screen, without the need to count bytes:</p>
 <pre class="code">
 structure
   cell: point-x
@@ -193,14 +200,14 @@ create corner point-size allot
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>Make <code>unit:</code>, so that <code>60 unit: minutes</code> defines a word that multiplies by 60.
+<li>Define <code>unit:</code>, so that <code>60 unit: minutes</code> defines a word that multiplies by 60.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: unit: ( n "name" -- ) create , does&gt; @ * ;</kbd>  ok
 <kbd>60 unit: minutes 3600 unit: hours 86400 unit: days</kbd>  ok
 <kbd>1 days 1 hours + 1 minutes + .</kbd> 90060  ok
 </pre></details></li>
-<li>Make <code>mirrored</code>, which shows a picture with left and right exchanged. It takes the xt of the picture.
+<li>Define <code>mirrored</code>, which shows a picture with left and right exchanged. It takes the xt of the picture.
 <details><summary>Answer</summary>
 <pre class="code">
 : mirror ( byte -- byte )
@@ -221,10 +228,10 @@ create corner point-size allot
 . . . ##. . . . 
  ok
 </pre>
-<p>The lowest bit is taken from one side and added on the other, eight times.</p></details></li>
-<li>Structures are made with only a few words. Write <code>part:</code>, which works like <code>cell:</code>, with <code>create</code> and <code>does&gt;</code>.
+<p>This moves the lowest bit from one number to the other eight times, which reverses their order.</p></details></li>
+<li>The words for structures are simple. Write <code>part:</code>, which works like <code>cell:</code>, with <code>create</code> and <code>does&gt;</code>.
 <details><summary>Answer</summary>
-<p>The offset of the next part is on the stack between the lines. Each word keeps it, and adds 8 for the one after it:</p>
+<p>The offset of the next part stays on the stack between the lines. <code>part:</code> stores it in the new word, and adds 8 for the following part:</p>
 <pre class="code">
 : part: ( offset "name" -- offset )
   create dup , 8 +
