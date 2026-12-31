@@ -37,7 +37,7 @@
 </nav>
 <main>
 <h1>Source files</h1>
-<p class="lead">What is where, and how to change it.</p>
+<p class="lead">How the source code is organized, and how to change it.</p>
 
 <h2>Building and testing</h2>
 <p>Requirements: GCC, GNU binutils, NASM, GNU make, Python 3, and QEMU with its UEFI firmware.
@@ -50,20 +50,21 @@ commands:</p>
 <tr><td><code>make test</code></td><td>Checks these pages, boots the OS without a window, and runs the <a href="tests.html">tests</a> in it. Then it checks the <a href="../learn/index.html">lessons</a></td></tr>
 <tr><td><code>make learn</code></td><td>Only checks the examples in the lessons</td></tr>
 <tr><td><code>make doc</code></td><td>Only checks these pages and makes the copy of the source</td></tr>
-<tr><td><code>make clean</code></td><td>Deletes everything that was built. Refuses if there are changes that have not come back to the shared folder</td></tr>
+<tr><td><code>make clean</code></td><td>Deletes everything that was built. Refuses if there are changes that have not been copied back to the
+shared folder</td></tr>
 </table>
 <p>If the firmware files are not in <code>/usr/share/qemu</code>, pass their paths:
 <code>make run OVMF_CODE=... OVMF_VARS=...</code>. <code>build/kernel.elf</code> has the debug symbols.</p>
-<p>The build picks up new <code>.c</code> and <code>.asm</code> files by itself. A new <code>.fs</code> file also has to be
+<p>New <code>.c</code> and <code>.asm</code> files are built automatically. A new <code>.fs</code> file also has to be
 listed in the <code>main.fs</code> of its folder, a new folder in <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, and a file of built-in words in
 <a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a>. Includes start from <code>src/kernel/</code>, as in
 <code>#include "memory/paging.h"</code>.</p>
 
 <h2>Files</h2>
-<p>The folder of a file in <code>src/</code> says where its code runs. Code in <code>kernel/</code> runs in kernel mode, where it can
-reach everything. Code in <code>user/</code> runs in <a href="processes.html">processes</a>, in user mode, and gets everything else from the kernel.
-Both sides use the words in <code>common/</code>, each with its own copy of the variables. <a href="source/src/load.fs.html"><code>src/load.fs</code></a> loads
-the folders in the order in which they need each other.</p>
+<p>The folder of a file in <code>src/</code> says where its code runs. Code in <code>kernel/</code> runs in kernel mode, where it can access everything.
+Code in <code>user/</code> runs in <a href="processes.html">processes</a> in user mode, and has to ask the kernel for everything outside of its own memory.
+Both sides use the words in <code>common/</code>, each with its own copy of the variables. <a href="source/src/load.fs.html"><code>src/load.fs</code></a> loads the folders in an order in
+which each one only needs those before it.</p>
 
 <h3 id="files-kernel">Kernel</h3>
 <table>
@@ -71,13 +72,14 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/boot/boot.c.html"><code>src/kernel/boot/boot.c</code></a></td><td><code>efi_main</code>: collects information and leaves the firmware</td></tr>
 <tr><td><a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a></td><td>Choosing the resolution, and how much to enlarge everything</td></tr>
 <tr><td><a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a></td><td>Reading <code>settings.txt</code></td></tr>
-<tr><td><a href="source/src/kernel/boot/boot.h.html"><code>src/kernel/boot/boot.h</code></a></td><td>What the loader tells the kernel</td></tr>
+<tr><td><a href="source/src/kernel/boot/boot.h.html"><code>src/kernel/boot/boot.h</code></a></td><td>The information that the loader passes to the kernel</td></tr>
 <tr><td><a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a></td><td>The parts of the UEFI specification that are used</td></tr>
 <tr><td><a href="source/src/kernel/boot/kernel.c.html"><code>src/kernel/boot/kernel.c</code></a></td><td><code>kernel_main</code>: starts everything else</td></tr>
 <tr><td><a href="source/src/kernel/cpu/cpu.c.html"><code>src/kernel/cpu/cpu.c</code></a>, <a href="source/src/kernel/cpu/cpu.h.html"><code>src/kernel/cpu/cpu.h</code></a></td><td>Segments, exceptions, recovery, port access</td></tr>
-<tr><td><a href="source/src/kernel/cpu/entry.asm.html"><code>src/kernel/cpu/entry.asm</code></a></td><td>Kernel stack, and where interrupts enter</td></tr>
+<tr><td><a href="source/src/kernel/cpu/entry.asm.html"><code>src/kernel/cpu/entry.asm</code></a></td><td>Kernel stack, and entry points of interrupts</td></tr>
 <tr><td><a href="source/src/kernel/cpu/processors.asm.html"><code>src/kernel/cpu/processors.asm</code></a></td><td>The first code that another processor runs</td></tr>
-<tr><td><a href="source/src/kernel/cpu/processors.c.html"><code>src/kernel/cpu/processors.c</code></a>, <a href="source/src/kernel/cpu/processors.h.html"><code>src/kernel/cpu/processors.h</code></a></td><td>What another processor needs to run in the kernel, and doing its work</td></tr>
+<tr><td><a href="source/src/kernel/cpu/processors.c.html"><code>src/kernel/cpu/processors.c</code></a>, <a href="source/src/kernel/cpu/processors.h.html"><code>src/kernel/cpu/processors.h</code></a></td><td>Setting up another processor in the kernel, and
+running its work</td></tr>
 <tr><td><a href="source/src/kernel/platform/acpi.c.html"><code>src/kernel/platform/acpi.c</code></a>, <a href="source/src/kernel/platform/acpi.h.html"><code>src/kernel/platform/acpi.h</code></a></td><td>Tables from the firmware</td></tr>
 <tr><td><a href="source/src/kernel/platform/apic.c.html"><code>src/kernel/platform/apic.c</code></a>, <a href="source/src/kernel/platform/apic.h.html"><code>src/kernel/platform/apic.h</code></a></td><td>The local interrupt controller and the timer</td></tr>
 <tr><td><a href="source/src/kernel/memory/memory.c.html"><code>src/kernel/memory/memory.c</code></a>, <a href="source/src/kernel/memory/memory.h.html"><code>src/kernel/memory/memory.h</code></a></td><td>Page allocator</td></tr>
@@ -105,7 +107,7 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/forth/task.c.html"><code>src/kernel/forth/task.c</code></a></td><td>Tasks, and switching between them</td></tr>
 <tr><td><a href="source/src/kernel/forth/process.c.html"><code>src/kernel/forth/process.c</code></a></td><td>Running words in user mode</td></tr>
 <tr><td><a href="source/src/kernel/forth/errors.c.html"><code>src/kernel/forth/errors.c</code></a></td><td>Reporting errors, <code>catch</code> and <code>throw</code></td></tr>
-<tr><td><a href="source/src/kernel/forth/internal.h.html"><code>src/kernel/forth/internal.h</code></a></td><td>What these C files share</td></tr>
+<tr><td><a href="source/src/kernel/forth/internal.h.html"><code>src/kernel/forth/internal.h</code></a></td><td>Declarations that these C files share</td></tr>
 <tr><td><a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a></td><td>Includes the files below: the built-in words</td></tr>
 <tr><td><a href="source/src/kernel/forth/core.asm.html"><code>src/kernel/forth/core.asm</code></a></td><td>The Forth files that are in the kernel</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/macros.asm.html"><code>src/kernel/forth/words/macros.asm</code></a></td><td>How words are defined in assembly, and what they share with C</td></tr>
@@ -113,40 +115,40 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/forth/words/stack.asm.html"><code>src/kernel/forth/words/stack.asm</code></a></td><td>Moving items</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/arithmetic.asm.html"><code>src/kernel/forth/words/arithmetic.asm</code></a></td><td>Numbers, bits, comparing</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/memory.asm.html"><code>src/kernel/forth/words/memory.asm</code></a></td><td>Reading and writing memory</td></tr>
-<tr><td><a href="source/src/kernel/forth/words/functions.asm.html"><code>src/kernel/forth/words/functions.asm</code></a></td><td>What the first Forth file needs to define words</td></tr>
+<tr><td><a href="source/src/kernel/forth/words/functions.asm.html"><code>src/kernel/forth/words/functions.asm</code></a></td><td>Words that the first Forth file needs for its definitions</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/tasks.asm.html"><code>src/kernel/forth/words/tasks.asm</code></a></td><td>Tasks</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/processes.asm.html"><code>src/kernel/forth/words/processes.asm</code></a></td><td>Processes</td></tr>
-<tr><td><a href="source/src/kernel/forth/words/compiling.asm.html"><code>src/kernel/forth/words/compiling.asm</code></a></td><td>What definitions are compiled to</td></tr>
+<tr><td><a href="source/src/kernel/forth/words/compiling.asm.html"><code>src/kernel/forth/words/compiling.asm</code></a></td><td>Words that compiled definitions consist of, such as jumps and literals</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/source.asm.html"><code>src/kernel/forth/words/source.asm</code></a></td><td>Reading source text</td></tr>
-<tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads them from the disk</td></tr>
-<tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Allowing changes to disks, and saving programs: loads the next ones</td></tr>
+<tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads the other Forth files from the disk</td></tr>
+<tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Permission to change disks, and saving programs: loads the next two files</td></tr>
 <tr><td><a href="source/src/kernel/files/allow.fs.html"><code>src/kernel/files/allow.fs</code></a></td><td>Which disks can be written</td></tr>
 <tr><td><a href="source/src/kernel/files/programs.fs.html"><code>src/kernel/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a></td><td>Tasks and processes: loads the files that are not in the kernel, and the drivers</td></tr>
-<tr><td><a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a></td><td>Looking at tasks, waiting</td></tr>
+<tr><td><a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a></td><td>Listing tasks, waiting</td></tr>
 <tr><td><a href="source/src/kernel/system/keys.fs.html"><code>src/kernel/system/keys.fs</code></a></td><td>Typed keys, and which task gets them</td></tr>
 <tr><td><a href="source/src/kernel/system/program.fs.html"><code>src/kernel/system/program.fs</code></a></td><td>The program, and the text prompt</td></tr>
 <tr><td><a href="source/src/kernel/system/pci.fs.html"><code>src/kernel/system/pci.fs</code></a></td><td>Finding devices</td></tr>
-<tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>What all disks have in common</td></tr>
+<tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>The parts that all disks have in common</td></tr>
 <tr><td><a href="source/src/kernel/system/partitions.fs.html"><code>src/kernel/system/partitions.fs</code></a></td><td>Partitions, and which disks can be written</td></tr>
 <tr><td><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a></td><td>SATA disks</td></tr>
 <tr><td><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a></td><td>USB controllers, hubs, and finding devices</td></tr>
 <tr><td><a href="source/src/kernel/system/usb-disk.fs.html"><code>src/kernel/system/usb-disk.fs</code></a></td><td>USB disks</td></tr>
 <tr><td><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a></td><td>NVMe disks</td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
-<tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Dividing the processors between processes</td></tr>
+<tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Assigning processors to processes</td></tr>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
-<tr><td><a href="source/src/kernel/system/servers.fs.html"><code>src/kernel/system/servers.fs</code></a></td><td>Servers: starting them, and what they may use</td></tr>
+<tr><td><a href="source/src/kernel/system/servers.fs.html"><code>src/kernel/system/servers.fs</code></a></td><td>Servers: starting them, and their permissions</td></tr>
 <tr><td><a href="source/src/kernel/system/sharing.fs.html"><code>src/kernel/system/sharing.fs</code></a></td><td>Memory that a server shares with others</td></tr>
 <tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
-<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Sectors for the server for files</td></tr>
-<tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>What the driver of the keyboard and the mouse can ask the kernel for</td></tr>
+<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Access to sectors for the server for files</td></tr>
+<tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>Services of the kernel for the driver of the keyboard and the mouse</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
 <tr><td><a href="source/src/kernel/net/main.fs.html"><code>src/kernel/net/main.fs</code></a></td><td>The kernel's part of the network, and the wordlist for all of it</td></tr>
 <tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Network card</td></tr>
 <tr><td><a href="source/src/kernel/net/frames.fs.html"><code>src/kernel/net/frames.fs</code></a></td><td>Exchanging frames with the server for the network</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
-<tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>What both sides of a window in a process need</td></tr>
+<tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>Values that both sides of a window in a process share</td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
 <tr><td><a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a></td><td>Changing how much everything is enlarged</td></tr>
 <tr><td><a href="source/src/kernel/gui/main.fs.html"><code>src/kernel/gui/main.fs</code></a></td><td>The desktop: its wordlist and its files</td></tr>
@@ -157,7 +159,7 @@ the folders in the order in which they need each other.</p>
 <tr><td><a href="source/src/kernel/gui/desktop.fs.html"><code>src/kernel/gui/desktop.fs</code></a></td><td>A frame of the desktop, and its task</td></tr>
 <tr><td><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a></td><td><code>shutdown</code> and <code>reboot</code>, which ask first</td></tr>
 <tr><td><a href="source/src/kernel/editor/process.fs.html"><code>src/kernel/editor/process.fs</code></a></td><td>Editor: a process for each text, and calling words there</td></tr>
-<tr><td><a href="source/src/kernel/editor/jobs.fs.html"><code>src/kernel/editor/jobs.fs</code></a></td><td>Editor: what its process asks the first task to do</td></tr>
+<tr><td><a href="source/src/kernel/editor/jobs.fs.html"><code>src/kernel/editor/jobs.fs</code></a></td><td>Editor: work that its process passes to the first task</td></tr>
 <tr><td><a href="source/src/kernel/editor/run.fs.html"><code>src/kernel/editor/run.fs</code></a></td><td>Editor: running the text</td></tr>
 <tr><td><a href="source/src/kernel/editor/focus.fs.html"><code>src/kernel/editor/focus.fs</code></a></td><td>Editor: which text or window gets the keys</td></tr>
 <tr><td><a href="source/src/kernel/editor/windows.fs.html"><code>src/kernel/editor/windows.fs</code></a></td><td>Editor: the windows of the processes</td></tr>
@@ -180,7 +182,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
-<tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Asking servers, and answering</td></tr>
+<tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
 <tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
@@ -191,16 +193,16 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/net/dig.fs.html"><code>src/common/net/dig.fs</code></a></td><td><code>dig</code></td></tr>
 <tr><td><a href="source/src/common/assembler/main.fs.html"><code>src/common/assembler/main.fs</code></a></td><td>The assembler: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/common/assembler/code.fs.html"><code>src/common/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
-<tr><td><a href="source/src/common/assembler/operands.fs.html"><code>src/common/assembler/operands.fs</code></a></td><td>What stands behind an instruction</td></tr>
+<tr><td><a href="source/src/common/assembler/operands.fs.html"><code>src/common/assembler/operands.fs</code></a></td><td>Operands of instructions</td></tr>
 <tr><td><a href="source/src/common/assembler/instructions.fs.html"><code>src/common/assembler/instructions.fs</code></a></td><td>All instructions</td></tr>
-<tr><td><a href="source/src/common/assembler/assemble.fs.html"><code>src/common/assembler/assemble.fs</code></a></td><td>Goes through the source; <code>code</code></td></tr>
+<tr><td><a href="source/src/common/assembler/assemble.fs.html"><code>src/common/assembler/assemble.fs</code></a></td><td>Processes the source text; contains <code>code</code></td></tr>
 <tr><td><a href="source/src/common/see/main.fs.html"><code>src/common/see/main.fs</code></a></td><td><code>see</code>: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/common/see/definitions.fs.html"><code>src/common/see/definitions.fs</code></a></td><td><code>see</code>: definitions in Forth</td></tr>
 <tr><td><a href="source/src/common/see/machine-code.fs.html"><code>src/common/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
-<tr><td><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a></td><td>Chooses between them</td></tr>
-<tr><td><a href="source/src/common/files/main.fs.html"><code>src/common/files/main.fs</code></a></td><td>Files as programs use them: loads the next ones</td></tr>
+<tr><td><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a></td><td>Contains <code>see</code>, which chooses between the two above</td></tr>
+<tr><td><a href="source/src/common/files/main.fs.html"><code>src/common/files/main.fs</code></a></td><td>Words for using files: loads the next files</td></tr>
 <tr><td><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a></td><td>Reading FAT disks. This file is in the kernel</td></tr>
-<tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>What the server for files can be asked</td></tr>
+<tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>The list of requests to the server for files</td></tr>
 <tr><td><a href="source/src/common/files/names.fs.html"><code>src/common/files/names.fs</code></a></td><td>Names of files</td></tr>
 <tr><td><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a></td><td>Reading files and folders</td></tr>
 <tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
@@ -220,31 +222,31 @@ similar widgets</td></tr>
 <h3 id="files-user">Processes</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
-<tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next ones</td></tr>
+<tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next files</td></tr>
 <tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a></td><td>The data disk: its format, and the records of its catalog</td></tr>
 <tr><td><a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a></td><td>Its free blocks, and moving contents</td></tr>
 <tr><td><a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a></td><td>Finding its files by an attribute</td></tr>
 <tr><td><a href="source/src/user/files/data.fs.html"><code>src/user/files/data.fs</code></a></td><td>Reading its catalog, and changing its files</td></tr>
 <tr><td><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a></td><td>Changing attributes, and queries</td></tr>
-<tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>What it remembers, and its requests</td></tr>
+<tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>The server for files: its data in memory, and its requests</td></tr>
 <tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The server for the network: loads its files</td></tr>
 <tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames from the kernel and to it</td></tr>
 <tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>Writing messages part by part</td></tr>
 <tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
 <tr><td><a href="source/src/user/net/ip.fs.html"><code>src/user/net/ip.fs</code></a></td><td>Packets, echoes</td></tr>
-<tr><td><a href="source/src/user/net/handles.fs.html"><code>src/user/net/handles.fs</code></a></td><td>Who has which socket or connection</td></tr>
+<tr><td><a href="source/src/user/net/handles.fs.html"><code>src/user/net/handles.fs</code></a></td><td>Which program owns which socket or connection</td></tr>
 <tr><td><a href="source/src/user/net/udp.fs.html"><code>src/user/net/udp.fs</code></a></td><td>Messages</td></tr>
 <tr><td><a href="source/src/user/net/dhcp.fs.html"><code>src/user/net/dhcp.fs</code></a></td><td>Getting an address</td></tr>
 <tr><td><a href="source/src/user/net/dns.fs.html"><code>src/user/net/dns.fs</code></a></td><td>Names of computers</td></tr>
 <tr><td><a href="source/src/user/net/tcp.fs.html"><code>src/user/net/tcp.fs</code></a></td><td>Connections: their memory and segments</td></tr>
-<tr><td><a href="source/src/user/net/tcp-send.fs.html"><code>src/user/net/tcp-send.fs</code></a></td><td>Connections: what to send, and when again</td></tr>
-<tr><td><a href="source/src/user/net/tcp-receive.fs.html"><code>src/user/net/tcp-receive.fs</code></a></td><td>Connections: what arrives</td></tr>
-<tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>Connections: what programs can ask for</td></tr>
+<tr><td><a href="source/src/user/net/tcp-send.fs.html"><code>src/user/net/tcp-send.fs</code></a></td><td>Connections: what to send, and when to send it again</td></tr>
+<tr><td><a href="source/src/user/net/tcp-receive.fs.html"><code>src/user/net/tcp-receive.fs</code></a></td><td>Connections: handling segments that arrive</td></tr>
+<tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>Connections: requests of programs</td></tr>
 <tr><td><a href="source/src/user/net/server.fs.html"><code>src/user/net/server.fs</code></a></td><td>Requests, and the loop of the server</td></tr>
 <tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
 <tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
-<tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Keys to characters</td></tr>
+<tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
 <tr><td><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
 <tr><td><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a></td><td>Server for the keyboard and the mouse, and their controller</td></tr>
 <tr><td><a href="source/src/user/editor/main.fs.html"><code>src/user/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
@@ -257,10 +259,10 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/editor/window.fs.html"><code>src/user/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
 <tr><td><a href="source/src/user/editor/signals.fs.html"><code>src/user/editor/signals.fs</code></a></td><td>Editor: closing a text, and its answer when the system stops</td></tr>
 <tr><td><a href="source/src/user/explorer/main.fs.html"><code>src/user/explorer/main.fs</code></a></td><td>File explorer: which files it consists of</td></tr>
-<tr><td><a href="source/src/user/explorer/actions.fs.html"><code>src/user/explorer/actions.fs</code></a></td><td>What can be done with the selected file</td></tr>
-<tr><td><a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a></td><td>Its dialogs, such as the one for a query</td></tr>
+<tr><td><a href="source/src/user/explorer/actions.fs.html"><code>src/user/explorer/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
+<tr><td><a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
 <tr><td><a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
-<tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>Its keys, menus and window</td></tr>
+<tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
 <tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application</td></tr>
 <tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application</td></tr>
 <tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>The page viewer: its wordlist and its files</td></tr>
@@ -270,46 +272,48 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/web/window.fs.html"><code>src/user/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
 </table>
 
-<h3 id="files-others">Others</h3>
+<h3 id="files-others">Other files</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
-<tr><td><a href="source/src/load.fs.html"><code>src/load.fs</code></a></td><td>Loads the others, folder by folder</td></tr>
+<tr><td><a href="source/src/load.fs.html"><code>src/load.fs</code></a></td><td>Loads the Forth files, folder by folder</td></tr>
 <tr><td><a href="source/linker.ld.html"><code>linker.ld</code></a></td><td>Layout of the program</td></tr>
 <tr><td><code>tests/*.fs</code></td><td>The tests, a file for each topic. See <a href="tests.html">Tests</a></td></tr>
-<tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks what it prints</td></tr>
-<tr><td><a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a></td><td>The network that the tests use</td></tr>
+<tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks the output</td></tr>
+<tr><td><a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a></td><td>The simulated network for the tests</td></tr>
 <tr><td><a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a></td><td>The other side of connections in that network</td></tr>
-<tr><td><a href="source/tools/test_pages.py.html"><code>tools/test_pages.py</code></a></td><td>Its web pages</td></tr>
+<tr><td><a href="source/tools/test_pages.py.html"><code>tools/test_pages.py</code></a></td><td>The web pages in that network</td></tr>
 <tr><td><a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a></td><td>Starts the OS from damaged and unusual disks</td></tr>
-<tr><td><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a></td><td>Starts it on computers with USB</td></tr>
-<tr><td><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a></td><td>Runs the choice of the resolution with made up monitors</td></tr>
+<tr><td><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a></td><td>Starts the OS on simulated computers with USB and NVMe devices</td></tr>
+<tr><td><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a></td><td>Tests the choice of the resolution with simulated monitors</td></tr>
 <tr><td><a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a></td><td>Types the examples in the lessons into the OS and compares the output</td></tr>
 <tr><td><code>learn/*.html</code></td><td>The <a href="../learn/index.html">lessons</a>, and the part of their style that these pages do not need</td></tr>
 <tr><td><a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a></td><td>Creates the disk that the OS starts from</td></tr>
 <tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
 <tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
-<tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Looks at them after the tests</td></tr>
+<tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Checks the disks after the tests</td></tr>
 <tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
-<tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Puts the shared folder on a disk, and brings the changes back</td></tr>
+<tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Copies the shared folder to a disk, and copies the changes back</td></tr>
 <tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
 </table>
 
-<h2>Keeping these pages right</h2>
+<h2>Keeping these pages up to date</h2>
 <p>The pages in <code>doc/</code> are written by hand. They link to code by the name of a definition, which stays valid when
 lines move:</p>
 <pre>&lt;a href="source/src/kernel/memory/memory.c.html#pages_alloc"&gt;</pre>
-<p>Everything in <code>doc/source/</code> is made by <a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a> and is not in git. That script also stops
-<code>make</code> and <code>make test</code> with an error if a link in <code>doc/</code> or <code>learn/</code> goes to a function, word or file that was renamed or removed,
+<p>Everything in <code>doc/source/</code> is generated by <a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a> and is not in git. This script also stops <code>make</code> and <code>make
+test</code> with an error if a link in <code>doc/</code> or <code>learn/</code> points to a function, word or file that was renamed or removed,
 a source file is not mentioned on any page, or
 a word in <code>src/kernel/forth/words/</code>, <code>first.fs</code> or <code>core.fs</code> is missing from the
 <a href="words.html">word reference</a>.</p>
-<p>It cannot tell whether the text is still true. A change to how something works needs a look at the page about it.
-Each page in the copy of the source says at the top where that file is described.</p>
-<p>The lessons in <code>learn/</code> are written by hand as well. They explain ideas and leave the details to these pages, so a file that only a lesson mentions still counts as missing here. Their examples are
+<p>The script cannot check whether the text is still correct. After a change to how something works, read the page that describes
+it. Each page in the copy of the source has links at the top to the pages that describe the file.</p>
+<p>The lessons in <code>learn/</code> are also written by hand. They explain ideas and leave the details to these pages, so every source file
+has to be mentioned here even if a lesson already mentions it. Their examples are
 <a href="tests.html#lessons">typed into the OS</a>.</p>
-<p>After a push to <code>main</code>, <code>.github/workflows/pages.yml</code> runs the same script on GitHub and publishes both folders with GitHub Pages. If the script finds a
-problem, the site stays as it was. In the settings of the repository, the source of Pages has to be "GitHub Actions".</p>
+<p>After a push to <code>main</code>, <code>.github/workflows/pages.yml</code> runs the same script on GitHub and publishes both folders with GitHub
+Pages. If the script finds a problem, the site is not updated. In the settings of the repository, the source of Pages has to be
+"GitHub Actions".</p>
 </main>
 </body>
 </html>

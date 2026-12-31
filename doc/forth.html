@@ -40,31 +40,31 @@
 one has compiled.</p>
 
 <h2>Words</h2>
-<p>Each word has a <a href="source/src/kernel/forth/internal.h.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or
-<em>xt</em>: what <a href="words.html#%27"><code>&#x27;</code></a> returns.</p>
+<p>Each word has a <a href="source/src/kernel/forth/internal.h.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or <em>xt</em>. <a href="words.html#%27"><code>&#x27;</code></a>
+returns this address.</p>
 <table>
 <tr><th>Offset</th><th>Field</th><th>Contents</th></tr>
 <tr><td>0</td><td><code>previous</code></td><td>The word defined before this one in the same wordlist</td></tr>
 <tr><td>8</td><td><code>code</code></td><td>Address of the machine code that runs it</td></tr>
-<tr><td>16</td><td>one of several</td><td>Length of the code or definition, where the part after <a href="words.html#does%3E"><code>does&gt;</code></a> is, or a C function</td></tr>
+<tr><td>16</td><td>one of several</td><td>Length of the code or definition, address of the part after <a href="words.html#does%3E"><code>does&gt;</code></a>, or address of a C function</td></tr>
 <tr><td>24</td><td><code>name</code>, <code>length</code></td><td>The name</td></tr>
-<tr><td>36</td><td><code>flags</code></td><td>For example whether it is immediate, or only works on the <a href="cpu.html#processors">first processor</a></td></tr>
+<tr><td>36</td><td><code>flags</code></td><td>For example, whether the word is immediate, or only works on the <a href="cpu.html#processors">first processor</a></td></tr>
 <tr><td>40</td><td><code>body</code></td><td>The definition, value or data. <a href="words.html#%3Ebody"><code>&gt;body</code></a> returns its address</td></tr>
 </table>
 
 <h2 id="wordlists">Wordlists</h2>
-<p>The dictionary consists of wordlists. Each <a href="source/src/kernel/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them.
-Its name is a word in another list, so the lists form a tree, and a list can only be reached by name while the one around it is
-available.</p>
-<p>Each task has a <strong>search order</strong>, which says what is available. <a href="source/src/kernel/forth/dictionary.c.html#find"><code>find</code></a> goes through these lists, and through
-each from the newest word on. The name of a list calls <a href="source/src/kernel/forth/wordlists.c.html#enter_wordlist"><code>enter_wordlist</code></a>, which puts it first. That is the current list, where
-new words go. The outermost list is always the last. It has only the words about wordlists, and its name is
-<a href="words.html#only"><code>only</code></a>, because entering it removes all others. The order has room for 32 lists. A new definition hides an
+<p>The dictionary consists of wordlists. Each <a href="source/src/kernel/forth/internal.h.html#struct-wordlist"><code>struct wordlist</code></a> has its own words, and its own memory for them. Its name is a word
+in another list, so the lists form a tree. The name of a list can only be used while the list that contains it is available.</p>
+<p>Each task has a <strong>search order</strong>, which contains the available lists. <a href="source/src/kernel/forth/dictionary.c.html#find"><code>find</code></a> searches these lists in order, and
+each of them from the newest word to the oldest. The name of a list calls <a href="source/src/kernel/forth/wordlists.c.html#enter_wordlist"><code>enter_wordlist</code></a>, which puts the list first. The first
+list is the current one, to which new words are added. The outermost list is always the last. It only has the words that manage
+wordlists, and its name is <a href="words.html#only"><code>only</code></a>, because entering it removes all others. The order has room for 32 lists. A new definition hides
+an
 older one of the same name, and words that already use the old one keep it.</p>
-<p>A new task starts with the order of the one that starts it, and a process with that of the task that makes it. After an error, the order is what
-it was before the line, or before the <code>catch</code>. The kernel itself needs a few words, such as the prompt. <a href="source/src/kernel/forth/dictionary.c.html#find_anywhere"><code>find_anywhere</code></a>
-finds these in any list, so the prompt also works after <code>only</code>.</p>
-<p>The system is divided in the same way:</p>
+<p>A new task starts with the search order of the task that starts it, and a process with that of the task that creates it. After
+an error, the order is the same as before the line, or before the <code>catch</code>. The kernel itself needs a few words, such as the
+prompt. <a href="source/src/kernel/forth/dictionary.c.html#find_anywhere"><code>find_anywhere</code></a> finds these in any list, so the prompt also works after <code>only</code>.</p>
+<p>The words of the system are divided into these lists:</p>
 <pre>only                        the words about wordlists
   forth                     kernel/forth/words/, and basic words of common/language/
     system-words            common/language/, kernel/system/
@@ -81,61 +81,58 @@ finds these in any list, so the prompt also works after <code>only</code>.</p>
     explorer-words          user/explorer/, kernel/apps/explorer.fs
     web-words               user/web/
     clock-words             user/clock.fs</pre>
-<p>Each of these is a part, which the file <code>main.fs</code> of its folder begins with <a href="words.html#part"><code>part</code></a>. That makes a list for the words that others use, and in it
-one called <code>internals</code>, where the files define all their words. At the end of a file,
-<a href="words.html#export"><code>export</code></a> moves some of them out. <code>main.fs</code> also says what the folder needs:
-<a href="words.html#default-words"><code>default-words</code></a> makes all parts available that exist so far, and <code>ui-words internals</code>, for example, adds the
-inner words of another folder. Words that belong in <code>forth</code> or the outermost list go there directly, with
-<a href="source/src/common/language/wordlists.fs.html#move-words"><code>move-words</code></a>.</p>
-<p>A list only grows, until <a href="source/src/kernel/system/forget.fs.html#forget"><code>forget</code></a> removes it with all lists inside it.</p>
-<p>Machine code is in one separate area, as it must not be writable. A list takes a block of 64 KiB of it
-when it first needs one (<a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a>).</p>
+<p>Each list whose name ends in <code>-words</code> is a part of the system. The file <code>main.fs</code> of its folder starts it with <a href="words.html#part"><code>part</code></a>. This
+creates a list for the words that others use, and inside it a list called <code>internals</code>, in which the files define all their words.
+At the end of a file, <a href="words.html#export"><code>export</code></a> moves the words for others to the outer list. <code>main.fs</code> also selects the lists that the folder
+needs. <a href="words.html#default-words"><code>default-words</code></a> makes all parts available that exist at this point, and <code>ui-words internals</code>, for example, adds the
+internal words of another folder. Words that belong in <code>forth</code> or the outermost list are moved there with <a href="source/src/common/language/wordlists.fs.html#move-words"><code>move-words</code></a>.</p>
+<p>A list can only grow, until <a href="source/src/kernel/system/forget.fs.html#forget"><code>forget</code></a> removes it together with all lists inside it.</p> <p>Machine code is stored in a separate
+area, as it must not be writable. A list gets a block of 64 KiB from this area when it first needs one (<a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a>).</p>
 
 <h2>Forgetting</h2>
-<p>After <a href="words.html#forget"><code>forget</code></a>, no name in the list can be found any more, so nothing new can use its words.
-But words that are still used by others stay in memory and go on working. The rest is freed.</p>
-<p><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a> finds out what is used, like a garbage collector:</p>
+<p>After <a href="words.html#forget"><code>forget</code></a>, the names in the list can no longer be found, so new definitions cannot use its words. Words that are still
+used elsewhere stay in memory and continue to work. The others are freed.</p> <p><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a> determines which
+words are used, in a similar way to a garbage collector:</p>
 <ol>
-<li><a href="source/src/kernel/system/forget.fs.html#search-tasks"><code>search-tasks</code></a> and <a href="source/src/kernel/system/forget.fs.html#search-lists"><code>search-lists</code></a> search what is certainly in use for addresses of forgotten words: all
-wordlists that are left, with their machine code, and the stacks of all tasks. That includes open windows, whose words the desktop
-keeps in a list, and definitions that have yet to go on. <a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> puts the place to return to on the return
-stack for this. On the kernel stack, only machine code to return to counts.</li>
-<li><a href="source/src/kernel/system/forget.fs.html#search-found"><code>search-found</code></a> does the same with each word it finds, until there are no new ones. Words that only
-use each other are not found.</li>
-<li><a href="source/src/kernel/system/forget.fs.html#free-unused-pages"><code>free-unused-pages</code></a> frees all pages of 4 KiB on which there is nothing in use.</li>
+<li><a href="source/src/kernel/system/forget.fs.html#search-tasks"><code>search-tasks</code></a> and <a href="source/src/kernel/system/forget.fs.html#search-lists"><code>search-lists</code></a> search all memory that is certainly in use for addresses of forgotten words: the remaining
+wordlists with their machine code, and the stacks of all tasks. This includes open windows, whose words are in a list of the
+desktop, and definitions that are still running, whose addresses <a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> keeps on the return stack. On the kernel stack, only
+return addresses in machine code are considered.</li>
+<li><a href="source/src/kernel/system/forget.fs.html#search-found"><code>search-found</code></a> does the same with each word that was found, until there are no new ones. Forgotten words that are only used by
+each other are not found, and are therefore freed.</li>
+<li><a href="source/src/kernel/system/forget.fs.html#free-unused-pages"><code>free-unused-pages</code></a> frees all pages of 4 KiB that contain nothing in use.</li>
 </ol>
-<p>A number that happens to look like an address counts as one, so a word is occasionally kept without need. Texts
-would do that often, so <a href="source/src/kernel/forth/dictionary.c.html#align_here"><code>align_here</code></a> does not put zeros after them. Words
+<p>A number that happens to look like an address is treated as one, so a word is occasionally kept without need. Texts followed by
+zeros would often cause this, so <a href="source/src/kernel/forth/dictionary.c.html#align_here"><code>align_here</code></a> fills the space after them with other values. Words
 that lose their last user later are freed at the next <code>forget</code> or <code>wordlist</code>. <a href="words.html#wordlists"><code>wordlists</code></a> shows
-which ones are kept. One place is not searched: memory from <a href="words.html#pages"><code>pages</code></a>. If the address of a forgotten
-word is only in there, do not use it.</p>
+which ones are kept. Memory from <a href="words.html#pages"><code>pages</code></a> is not searched. If the address of a forgotten word is only stored there, it must no longer be used.</p>
 <p>The lists of the system can be forgotten as well. <code>forget asm-words</code>, for example, removes the assembler
-until the next start. What <code>see</code> uses of it stays in memory. The exceptions are <code>system-words</code>, which has the prompt and
-<code>forget</code> itself, <code>driver-words</code>, whose words run in interrupts, and the lists around them
+until the next start. The words that <code>see</code> uses stay in memory. Some lists cannot be forgotten: <code>system-words</code>, which contains the
+prompt and <code>forget</code> itself, <code>driver-words</code>, whose words run in interrupts, and the lists that contain these two
 (<a href="source/src/kernel/system/forget.fs.html#needed%3F"><code>needed?</code></a>).</p>
 <p>A list that is available can be forgotten, unless it or a list inside it is the current one of a task.
-<a href="source/src/kernel/forth/wordlists.c.html#drop_wordlist"><code>drop_wordlist</code></a> then takes it out of the search orders of all tasks, and out of those that an error would bring back.</p>
-<p>All this is written in Forth, so <code>forget</code> searches its own list and its own stacks, too. That is why
-<a href="source/src/kernel/system/forget.fs.html#free-forgotten"><code>free-forgotten</code></a> notes where the stacks end before it begins, and why no variable of it may have the address of
-a word during the search. <a href="source/src/common/language/code-words.fs.html#next-pointer"><code>next-pointer</code></a> in assembly does the slow part, looking at every byte.</p>
+<a href="source/src/kernel/forth/wordlists.c.html#drop_wordlist"><code>drop_wordlist</code></a> then removes it from the search orders of all tasks, and from those that would be restored after an error.</p>
+<p><code>forget</code> is written in Forth, so it also searches its own list and its own stacks. For this reason, <a href="source/src/kernel/system/forget.fs.html#free-forgotten"><code>free-forgotten</code></a> records
+the ends of the stacks before it begins, and none of its variables may contain the address of a word during the search.
+<a href="source/src/common/language/code-words.fs.html#next-pointer"><code>next-pointer</code></a>, which is written in assembly, does the slow part of checking every byte.</p>
 
 <h2>Reading text: the outer interpreter</h2>
-<p><a href="source/src/kernel/forth/forth.c.html#interpret"><code>interpret</code></a> takes the next word of the text and looks it up. If it exists, it runs. If not, it has to
-be a number, which goes on the stack.</p>
-<p>After <a href="words.html#%3A"><code>:</code></a> the interpreter is compiling: instead of running a word, it adds its xt to the new definition.
-<em>Immediate</em> words run even then. This is sufficient for control structures, so
+<p><a href="source/src/kernel/forth/forth.c.html#interpret"><code>interpret</code></a> takes the next word of the text and looks it up. If the word exists, it runs. Otherwise the text has to be a
+number, which is put on the stack.</p>
+<p>After <a href="words.html#%3A"><code>:</code></a>, the interpreter compiles: instead of running a word, it adds its xt to the new definition.
+<em>Immediate</em> words run even while compiling. This is sufficient for control structures, so
 <a href="words.html#if"><code>if</code></a>,
 <a href="words.html#do"><code>do</code></a> and the others are written in Forth, in <a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> and <a href="source/src/common/language/core.fs.html"><code>src/common/language/core.fs</code></a>:</p>
 <pre>: if    [ ' 0branch ] literal , here 0 , ; immediate compile-only
 : then  here swap ! ; immediate compile-only</pre>
-<p><code>if</code> compiles a jump with an unknown target and leaves the place of the target on the stack.
+<p><code>if</code> compiles a jump with an unknown target and leaves the address of this target cell on the stack.
 <code>then</code> fills it in.</p>
 
 <h2 id="inner">Running definitions: the inner interpreter</h2>
 <p>The body of <code>: square dup * ;</code> is a list of three xts:</p>
 <pre>[dup] [*] [exit]</pre>
-<p><a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> in <a href="source/src/kernel/forth/words/interpreter.asm.html"><code>src/kernel/forth/words/interpreter.asm</code></a> steps through such a list. It takes the xt that
-<code>rbx</code> points to, moves <code>rbx</code> on, and calls the word's machine code:</p>
+<p><a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> in <a href="source/src/kernel/forth/words/interpreter.asm.html"><code>src/kernel/forth/words/interpreter.asm</code></a> steps through such a list. It takes the xt that <code>rbx</code> points to, advances
+<code>rbx</code>, and calls the word's machine code:</p>
 <table>
 <tr><th>Kind of word</th><th>Its code</th><th>What that does</th></tr>
 <tr><td>Written in assembly, built in</td><td>its own</td><td></td></tr>
@@ -146,49 +143,47 @@ interpreter's registers and calls it</td></tr>
 <tr><td>Constant or value</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_constant"><code>run_constant</code></a></td><td>Puts the number on the stack</td></tr>
 <tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
 <tr><td>Part of a structure</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a></td><td>Adds its offset to the address on the stack, or to the one in a value</td></tr>
-<tr><td>Made with <code>table:</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a></td><td>Turns the number on the stack into the address of that structure</td></tr>
+<tr><td>Made with <code>table:</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a></td><td>Replaces the number on the stack with the address of the structure with this number</td></tr>
 <tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/common/language/code-words.fs.html#%28run-does%29"><code>(run-does)</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
-<tr><td>Written in C, and works with the stacks itself</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds them, and calls the function</td></tr>
+<tr><td>Written in C, and accesses the stacks directly</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds
+them, and calls the function</td></tr>
 <tr><td>Made with <code>procedure:</code>, <code>function:</code> or <code>test:</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_procedure"><code>run_procedure</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_function"><code>run_function</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_test"><code>run_test</code></a></td><td>Takes items from the stack, calls a function in C with them, and puts its result there</td></tr>
 </table>
 <p>Numbers and jumps are words that use the next cell of the list (<code>HAS_OPERAND</code> in their flags), such as <a href="source/src/kernel/forth/words/compiling.asm.html#%28literal%29"><code>(literal)</code></a> and
 <a href="source/src/kernel/forth/words/compiling.asm.html#0branch"><code>0branch</code></a>.</p>
 
 <h2 id="functions">Words for functions in C</h2>
-<p>Most of what the kernel does for Forth is a function in C that takes a few numbers. A word for it needs one line, with the
-number of items it takes, its name, and that of the function:</p>
+<p>Most functions in C that the kernel provides for Forth take a few numbers. A word for such a function needs one line, with the
+number of items that it takes, its name, and the name of the function:</p>
 <pre>1 procedure: emit console_put           \ no result
 2 function: map-device map_device       \ a number
 2 test: (pages-in-use?) pages_in_use    \ true or false</pre>
-<p>Functions that work with the stacks themselves, such as that of <code>catch</code>, are made into words with <a href="words.html#c-word:"><code>c-word:</code></a>.
-<a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> has these words, and those that are needed to read the disk. <a href="source/src/common/language/functions.fs.html"><code>src/common/language/functions.fs</code></a> has the others.
+<p>Functions that access the stacks directly, such as the one for <code>catch</code>, are made into words with <a href="words.html#c-word:"><code>c-word:</code></a>.
+<a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> contains these defining words, and the functions that are needed to read the disk.
+<a href="source/src/common/language/functions.fs.html"><code>src/common/language/functions.fs</code></a> contains the others.
 <a href="words.html#kernel'"><code>kernel'</code></a> finds the function in a list of names, to which <a href="source/src/kernel/forth/words/macros.asm.html#EXTERN"><code>EXTERN</code></a> in assembly adds
-them. A function that has a second result writes it to an address, which can be that of an item on the stack
+them. A function with a second result writes it to an address, which can be the address of an item on the stack
 (<a href="source/src/common/language/first.fs.html#parse"><code>parse</code></a>).</p>
 
 <h2 id="values">Named values</h2>
-<p>A definition that uses more than two or three items is hard to read if it only moves them around on the stack.
-<a href="words.html#%7B"><code>{</code></a> gives them names. It looks like the usual comment about the stack:</p>
+<p>A definition that uses more than two or three items is hard to read if it has to keep moving them around on the stack. <a href="words.html#%7B"><code>{</code></a>
+gives names to the items. The syntax resembles the usual stack comment:</p>
 <pre>: area { width height -- n } width height * ;
 : sum { address n | total -- total }
   n 0 ?do i cells address + @ +to total loop  total ;</pre>
-<p>The names before <code>|</code> are taken from the stack, the last one from the top. Those after it are 0 at first. What
-follows <code>--</code> is only for the reader. A name gives its value, and <a href="words.html#to"><code>to</code></a> and <a href="words.html#%2Bto"><code>+to</code></a> change it. The names are gone
-after <code>;</code>, and until then they hide words that are called the same.</p>
-<p>The values are on the return stack, and <code>r15</code> points to them. The return stack can change after that, for example
-in a loop, so <code>r12</code> cannot be used for this. Every call has its own values, and
-<a href="words.html#exit"><code>exit</code></a> removes them together with the loops it is in, so it needs no <a href="words.html#unloop"><code>unloop</code></a>.
-<a href="words.html#alone"><code>alone</code></a> has to come before the names, because it also leaves something on that stack.</p>
+<p>The names before <code>|</code> are taken from the stack, the last one from the top. Those after it are 0 at first. The part after <code>--</code> is only for the reader. A name returns its value, and <a href="words.html#to"><code>to</code></a> and <a href="words.html#%2Bto"><code>+to</code></a> change it. The names are only valid until <code>;</code>, and hide other words of the same name in the meantime.</p>
+<p>The values are on the return stack, and <code>r15</code> points to them. <code>r12</code> cannot be used for this, because the return stack can
+change afterwards, for example in a loop. Every call has its own values. <a href="words.html#exit"><code>exit</code></a> removes them together with the data of all
+surrounding loops, so <a href="words.html#unloop"><code>unloop</code></a> is not needed. <a href="words.html#alone"><code>alone</code></a> has to come before the names, because it also stores data on the return
+stack.</p>
 <p><a href="source/src/kernel/forth/words/compiling.asm.html#%28local%29"><code>(local)</code></a> takes about as long as
-<a href="words.html#dup"><code>dup</code></a>, because all items of the stack are in memory. So names are no slower where
-they replace two or more words like <code>swap</code>. A short definition with one or two items is faster and as clear
-without them.</p>
-<p><a href="source/src/kernel/forth/locals.c.html"><code>src/kernel/forth/locals.c</code></a> finds the names while it compiles. They stay in the definition, so <a href="words.html#see"><code>see</code></a> can show them.</p>
+<a href="words.html#dup"><code>dup</code></a>, because all stack items are in memory. Names are therefore at least as fast when they replace two or more words like
+<code>swap</code>. A short definition with one or two items is faster without them, and just as clear.</p>
+<p><a href="source/src/kernel/forth/locals.c.html"><code>src/kernel/forth/locals.c</code></a> handles the names during compilation. They are stored in the definition, so <a href="words.html#see"><code>see</code></a> can show them.</p>
 
 <h2 id="structures">Describing data</h2>
-<p>A <em>structure</em> is memory with parts that have names. The words between <a href="words.html#structure"><code>structure</code></a> and
-<a href="words.html#end-structure"><code>end-structure</code></a> say how long each part is, so no offsets have to be
-counted:</p>
+<p>A <em>structure</em> is memory with parts that have names. The words between <a href="words.html#structure"><code>structure</code></a> and <a href="words.html#end-structure"><code>end-structure</code></a> define the size of
+each part, so offsets do not have to be calculated by hand:</p>
 <pre>structure
   cell: neighbour-address
   8 bytes: neighbour-mac
@@ -198,13 +193,12 @@ end-structure neighbour-size
 16 neighbour-size table: neighbour      \ 16 of them
 
 3 neighbour neighbour-time @            \ the time of number 3</pre>
-<p>The offset is on the stack between these lines, and each word adds its size. The names have their own kind of machine code,
-<a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, because they are used so often. Structures that C or a device
-has as well, with parts that Forth does not need, use <a href="words.html#offset%3A"><code>offset:</code></a> with the
-number.</p>
+<p>The offset is on the stack between these lines, and each word adds its size. These names are used very often, so they have
+their own machine code, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>. Structures that are defined by C code or by a device may have parts that Forth does not
+need. For these, <a href="words.html#offset%3A"><code>offset:</code></a> defines a name with a given offset.</p>
 <p>Some files work on one structure at a time, such as a TCP connection or a FAT volume, whose address is in a value.
-<a href="words.html#part-of%3A"><code>part-of:</code></a> makes words that add their offset to that, so <code>send-next @</code> is enough.
-<a href="words.html#enum%3A"><code>enum:</code></a> makes constants that count up, for example for the states of a connection.</p>
+<a href="words.html#part-of%3A"><code>part-of:</code></a> defines words that add their offset to this address, so that <code>send-next @</code> is sufficient. <a href="words.html#enum%3A"><code>enum:</code></a> defines constants
+with consecutive numbers, for example for the states of a connection.</p>
 
 <h2>Registers</h2>
 <table>
@@ -215,90 +209,86 @@ number.</p>
 <tr><td><code>r15</code></td><td>The named values of the definition</td></tr>
 <tr><td><code>rdi</code></td><td>The word that is starting</td></tr>
 </table>
-<p>C functions preserve the first four. While C runs, the first three are also in
-<a href="source/src/kernel/forth/internal.h.html#task"><code>struct task</code></a>, with everything else that belongs to one thread of work: its
-stacks, <code>catch</code>es, source text, search order, <code>base</code>, and the definition it has begun.
+<p>C functions preserve the first four. While C runs, the first three are also stored in <a href="source/src/kernel/forth/internal.h.html#task"><code>struct task</code></a>. It contains all other data
+of a task as well: its stacks, <code>catch</code>es, source text, search order, <code>base</code>, and unfinished definition.
 The variable <a href="source/src/kernel/forth/task.c.html#task"><code>task</code></a> points to the one that is running.</p>
 
-<h2>What is written in what</h2>
-<p>Assembly is for the inner interpreter and the small words that nearly every definition uses: moving items, arithmetic,
-memory, jumps. In Forth they would be impossible or considerably slower. They are in the folder
-<code>src/kernel/forth/words/</code>, a file for each topic, which
-<a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a> puts together. Macros such as <a href="source/src/kernel/forth/words/macros.asm.html#CODE"><code>CODE</code></a> create the
-dictionary entries when the kernel is built. Words in assembly that are not needed until the assembler is there are in
-<a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a>, written with <code>code</code>. There,
-<a href="source/src/common/language/code-words.fs.html#run-directly"><code>run-directly</code></a> makes them equal to the others: without <code>run_user</code> they are as fast, and can use the interpreter's registers.</p>
-<p>C is for what has to be there before anything in Forth can run, or while it cannot, such as
-<a href="source/src/kernel/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/kernel/forth/errors.c.html#w_catch"><code>catch</code></a>: <a href="source/src/kernel/forth/dictionary.c.html"><code>src/kernel/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/kernel/forth/wordlists.c.html"><code>src/kernel/forth/wordlists.c</code></a> enters
-wordlists, <a href="source/src/kernel/forth/locals.c.html"><code>src/kernel/forth/locals.c</code></a> has the named values, <a href="source/src/kernel/forth/code.c.html"><code>src/kernel/forth/code.c</code></a> the memory for machine code, <a href="source/src/kernel/forth/text.c.html"><code>src/kernel/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/kernel/forth/errors.c.html"><code>src/kernel/forth/errors.c</code></a> reports errors, <a href="source/src/kernel/forth/task.c.html"><code>src/kernel/forth/task.c</code></a> switches between tasks, and <a href="source/src/kernel/forth/forth.c.html"><code>src/kernel/forth/forth.c</code></a> has the outer
-interpreter. They share <a href="source/src/kernel/forth/internal.h.html"><code>src/kernel/forth/internal.h</code></a>. <a href="source/src/kernel/forth/forth.h.html"><code>src/kernel/forth/forth.h</code></a> is all that the rest of
-the kernel sees.</p>
-<p>Forth is for everything else. It is interpreted at every start, so words added there are part of the OS.
-<a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> comes first. It starts with only
-<code>:</code>, words in assembly and numbers. From these it defines <code>immediate</code>, comments, <code>if</code>,
-<code>constant</code> and others, each with the ones before it.
-<a href="source/src/common/language/core.fs.html"><code>src/common/language/core.fs</code></a> has counted loops, structures and simple words
-made of others. The other files of that folder and those in <code>src/kernel/system/</code> have further basic words:
+<h2>Assembly, C and Forth</h2>
+<p>Assembly is used for the inner interpreter and for the small words that nearly every definition needs: moving items,
+arithmetic, memory access, jumps. In Forth, they would be impossible or considerably slower. They are in the folder
+<code>src/kernel/forth/words/</code>, with one file for each topic. <a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a> includes these files. Macros such as <a href="source/src/kernel/forth/words/macros.asm.html#CODE"><code>CODE</code></a>
+create the
+dictionary entries when the kernel is built. Words in assembly that are only needed after the assembler has been loaded are in
+<a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a>, written with <code>code</code>. <a href="source/src/common/language/code-words.fs.html#run-directly"><code>run-directly</code></a> makes them equivalent to the built-in ones: they run
+without <code>run_user</code>, so they are just as fast and can use the interpreter's registers.</p>
+<p>C is used for code that has to exist before Forth can run, or that runs when Forth cannot. Examples are <a href="source/src/kernel/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/kernel/forth/errors.c.html#w_catch"><code>catch</code></a>.
+<a href="source/src/kernel/forth/dictionary.c.html"><code>src/kernel/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/kernel/forth/wordlists.c.html"><code>src/kernel/forth/wordlists.c</code></a> enters
+wordlists, <a href="source/src/kernel/forth/locals.c.html"><code>src/kernel/forth/locals.c</code></a> handles named values, <a href="source/src/kernel/forth/code.c.html"><code>src/kernel/forth/code.c</code></a> manages the memory for machine code,
+<a href="source/src/kernel/forth/text.c.html"><code>src/kernel/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/kernel/forth/errors.c.html"><code>src/kernel/forth/errors.c</code></a> reports errors, <a href="source/src/kernel/forth/task.c.html"><code>src/kernel/forth/task.c</code></a>
+switches between tasks, and <a href="source/src/kernel/forth/forth.c.html"><code>src/kernel/forth/forth.c</code></a> contains the outer interpreter. They share <a href="source/src/kernel/forth/internal.h.html"><code>src/kernel/forth/internal.h</code></a>.
+The rest of the kernel only uses <a href="source/src/kernel/forth/forth.h.html"><code>src/kernel/forth/forth.h</code></a>.</p>
+<p>Everything else is written in Forth. These files are interpreted at every start, so words that are added to them become part of the OS.
+<a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> is loaded first. At this point, only <code>:</code>, words in assembly and numbers are available. The file
+uses these to define <code>immediate</code>, comments, <code>if</code>, <code>constant</code> and others, each with the help of the ones before it.
+<a href="source/src/common/language/core.fs.html"><code>src/common/language/core.fs</code></a> contains counted loops, structures and simple combinations of other words. The other files of this
+folder and those in <code>src/kernel/system/</code> contain further basic words:
 <a href="source/src/common/language/wordlists.fs.html"><code>src/common/language/wordlists.fs</code></a> and <a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a> for wordlists, <a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a>,
-<a href="source/src/common/language/numbers.fs.html"><code>src/common/language/numbers.fs</code></a> for printing numbers, <a href="source/src/kernel/system/keys.fs.html"><code>src/kernel/system/keys.fs</code></a>, which gives typed keys to the right task, <a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a>,
+<a href="source/src/common/language/numbers.fs.html"><code>src/common/language/numbers.fs</code></a> for printing numbers, <a href="source/src/kernel/system/keys.fs.html"><code>src/kernel/system/keys.fs</code></a>, which passes typed keys to the right task,
+<a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a>,
 and <a href="source/src/kernel/system/program.fs.html"><code>src/kernel/system/program.fs</code></a> with the program and the text prompt. Offsets in <code>struct word</code>, <code>struct wordlist</code>
 and <code>struct task</code> are repeated there and in <code>first.fs</code>.</p>
 
 <h2>Errors</h2>
-<p>Both stacks lie between unmapped pages (<a href="source/src/kernel/forth/task.c.html#make_stack"><code>make_stack</code></a>). Using a missing item causes a page fault, and
-<a href="source/src/kernel/forth/errors.c.html#on_fault"><code>on_fault</code></a> tells from the address that it was a stack
-underflow. The words therefore need no check of their own, but each has to
-read even an item that it only drops.</p>
+<p>Both stacks lie between unmapped pages (<a href="source/src/kernel/forth/task.c.html#make_stack"><code>make_stack</code></a>). Using a missing item causes a page fault, and <a href="source/src/kernel/forth/errors.c.html#on_fault"><code>on_fault</code></a> recognizes from
+the address that it was a stack underflow. The words therefore do not have to check the stack themselves, but each word must read
+every item that it takes, even one that it only drops.</p>
 <p>All errors end in <a href="source/src/kernel/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
 <a href="words.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/kernel/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/kernel/forth/forth.c.html#restart"><code>restart</code></a>
-goes back to the desktop or to the prompt. The search order is again what it was before.
+returns to the desktop or to the prompt. The previous search order is restored.
 In any task but the first, <a href="source/src/kernel/forth/task.c.html#end_task"><code>end_task</code></a> ends the task instead.</p>
 
 <h2 id="tasks">Tasks</h2>
 <p><a href="source/src/kernel/forth/task.c.html#w_start_task"><code>start-task</code></a> allocates a <a href="source/src/kernel/forth/internal.h.html#task"><code>struct task</code></a> together with two Forth stacks and a kernel
-stack, which C functions and machine code need. The first task is there from the start and runs the commands, at the text
+stack, which C functions and machine code need. The first task exists from the start and runs the commands, at the text
 prompt or in the Forth window. All tasks form a ring, in the order of their turns.</p>
-<p>Every millisecond, the timer sets <a href="source/src/kernel/forth/task.c.html#attention"><code>attention</code></a>. <a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> looks at it between two words, and
-<a href="source/src/kernel/forth/task.c.html#attend"><code>attend</code></a> goes on with the next task in the ring. <a href="words.html#pause"><code>pause</code></a> does so at once. <a href="source/src/kernel/cpu/entry.asm.html#switch_stack"><code>switch_stack</code></a> saves the
-registers that C functions preserve on the old kernel stack, and takes those of the other task from the new one. So for
-each task, a switch looks like a word that took some time.</p>
-<p>A task that waits for a key or for time to pass calls <a href="source/src/kernel/forth/task.c.html#wait_turn"><code>wait_turn</code></a>, which is <a href="words.html#wait-turn"><code>wait-turn</code></a> in Forth. When all of them wait, that lets the
-processor sleep.</p>
+<p>Every millisecond, the timer sets <a href="source/src/kernel/forth/task.c.html#attention"><code>attention</code></a>. <a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> checks it between two words, and <a href="source/src/kernel/forth/task.c.html#attend"><code>attend</code></a> then switches to the next
+task in the ring. <a href="words.html#pause"><code>pause</code></a> switches immediately. <a href="source/src/kernel/cpu/entry.asm.html#switch_stack"><code>switch_stack</code></a> saves the registers that C functions preserve on the old kernel
+stack, and restores those of the other task from the new one. To each task, a switch therefore looks like a word that took some
+time.</p>
+<p>A task that waits for a key or for time to pass calls <a href="source/src/kernel/forth/task.c.html#wait_turn"><code>wait_turn</code></a>, which is <a href="words.html#wait-turn"><code>wait-turn</code></a> in Forth. When all tasks are waiting,
+this function lets the processor sleep.</p>
 <h3>What tasks share</h3>
-<p>As a switch only happens between words, those in assembly and C need no locks. In Forth, anything can happen between
-two words. The words for files, windows and <code>see</code> use variables that exist once, so they begin with
-<a href="words.html#alone"><code>alone</code></a>. It counts up a number in the task, which prevents switching, and puts an address on the return stack.
-There, <code>exit</code> finds two words that count down again and return. <code>catch</code> restores the number, too. If the turn of the
-task was over meanwhile, the next one follows at once (<a href="source/src/kernel/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
-<p>A whole frame of the desktop is drawn like this. The <a href="desktop.html">desktop</a> has a task of its own. Besides that one, only
-the first task can run an interface (<a href="source/src/common/ui/interface.fs.html#check-screen"><code>check-screen</code></a>).</p>
-<p>A wordlist belongs to the task that has added to it, until that enters another list or ends
-(<a href="source/src/kernel/forth/wordlists.c.html#claim_wordlist"><code>claim_wordlist</code></a>). Otherwise, data that two tasks put into the dictionary at the same time would be mixed. And
-<code>forget</code> waits while another task is in a definition (<a href="source/src/kernel/system/forget.fs.html#others-define%3F"><code>others-define?</code></a>), as does <code>code</code> while another one uses the
-assembler (<a href="source/src/kernel/forth/dictionary.c.html#wait_for_code"><code>wait_for_code</code></a>).</p>
+<p>As switches only happen between words, words in assembly and C need no locks. In a Forth definition, another task can run
+between any two words. The words for files, windows and <code>see</code> use variables that all tasks share, so they begin with <a href="words.html#alone"><code>alone</code></a>. It
+increases a counter in the task, which prevents switching, and puts an address on the return stack. When the definition ends,
+<code>exit</code> finds two words at this address that decrease the counter again and return. <code>catch</code> also restores the counter. If the
+task's turn ended in the meantime, the switch to the next task follows immediately (<a href="source/src/kernel/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
+<p>Each frame of the desktop is drawn in this way. The <a href="desktop.html">desktop</a> has its own task. Apart from this one, only the first task can
+run an interface (<a href="source/src/common/ui/interface.fs.html#check-screen"><code>check-screen</code></a>).</p>
+<p>A wordlist belongs to the task that has added words to it, until this task enters another list or ends (<a href="source/src/kernel/forth/wordlists.c.html#claim_wordlist"><code>claim_wordlist</code></a>).
+Otherwise, data that two tasks add to the dictionary at the same time would be mixed. <code>forget</code> waits while another task is
+compiling a definition (<a href="source/src/kernel/system/forget.fs.html#others-define%3F"><code>others-define?</code></a>), and <code>code</code> waits while another task is using the assembler (<a href="source/src/kernel/forth/dictionary.c.html#wait_for_code"><code>wait_for_code</code></a>).</p>
 <h3>Ctrl-C</h3>
-<p><a href="source/src/kernel/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> decides whom it is for, and sets <a href="source/src/kernel/forth/task.c.html#stop_running"><code>stop_running</code></a>. That is the first task, which
-gets the next turn. If the running one has not let go after half a second, it is stopped instead.</p>
+<p><a href="source/src/kernel/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> decides which task Ctrl-C applies to, and sets <a href="source/src/kernel/forth/task.c.html#stop_running"><code>stop_running</code></a>. This is normally the first task, which gets
+the next turn. If the running task has not let it run after half a second, the running task is stopped instead.</p>
 <p>Built-in words are never stopped in the middle. Words written with <code>code</code> can be stopped, because they may
-contain an endless loop. In Forth, a definition is protected by
-<a href="words.html#undisturbed"><code>undisturbed</code></a>, which is
-<code>alone</code> with a second number in the task.
-<a href="source/src/kernel/forth/errors.c.html#check_interrupted"><code>check_interrupted</code></a> does nothing while that is not
-0, and machine code is not stopped during that time either. <code>forget</code> and the
-words that move others between lists begin with it, because the dictionary would be inconsistent if Ctrl-C stopped them
-halfway.</p>
-<h3>The end</h3>
-<p>A task that ends still needs its kernel stack to switch to the next one, so that one frees its memory
+contain an endless loop. A definition in Forth can be protected with <a href="words.html#undisturbed"><code>undisturbed</code></a>, which works like <code>alone</code> and uses a second
+counter in the task. <a href="source/src/kernel/forth/errors.c.html#check_interrupted"><code>check_interrupted</code></a> does nothing while this counter is not 0, and machine code is not stopped during that
+time either. <code>forget</code> and the
+words that move others between lists begin with <code>undisturbed</code>, because the dictionary would be inconsistent if Ctrl-C stopped them halfway.</p>
+<h3>Ending a task</h3>
+<p>A task that ends still needs its kernel stack to switch to the next task. The next task therefore frees its memory
 (<a href="source/src/kernel/forth/task.c.html#free_ended"><code>free_ended</code></a>).</p>
 
 <h2>Remembering the program</h2>
-<p><a href="source/src/kernel/system/program.fs.html#interpret-line"><code>interpret-line</code></a> runs a line that was typed. If the dictionary has changed afterwards
-(<a href="source/src/kernel/forth/internal.h.html#task"><code>definition_changes</code></a> counts that, and entering another wordlist), the line defined something and is added to the program that
-<a href="words.html#save"><code>save</code></a> writes. The lines of a longer definition count once it is finished.</p>
+<p><a href="source/src/kernel/system/program.fs.html#interpret-line"><code>interpret-line</code></a> runs a typed line. If the line has changed the dictionary or entered another wordlist, which
+<a href="source/src/kernel/forth/internal.h.html#task"><code>definition_changes</code></a> counts, it is added to the program that <a href="words.html#save"><code>save</code></a> writes. A definition of several lines is added when it is
+finished.</p>
 
 <h2>Sizes</h2>
-<p>Each stack has room for 2048 numbers, the kernel stack of a task has 64 KiB, the wordlist <code>forth</code> has 16 MiB and each other one 1 MiB. The program and
-the area for machine code have 1 MiB each. They are set by <a href="source/src/kernel/forth/task.c.html#STACK_PAGES"><code>STACK_PAGES</code></a> and <a href="source/src/kernel/forth/wordlists.c.html#FORTH_PAGES"><code>FORTH_PAGES</code></a>, with the constants next to them.</p>
+<p>Each stack has room for 2048 numbers, the kernel stack of a task has 64 KiB, the wordlist <code>forth</code> has 16 MiB, and every other
+list has 1 MiB. The program and
+the area for machine code have 1 MiB each. These sizes are set by <a href="source/src/kernel/forth/task.c.html#STACK_PAGES"><code>STACK_PAGES</code></a>, <a href="source/src/kernel/forth/wordlists.c.html#FORTH_PAGES"><code>FORTH_PAGES</code></a> and the constants next to them.</p>
 </main>
 </body>
 </html>

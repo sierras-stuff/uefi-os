@@ -3,9 +3,8 @@
 A small x86-64 operating system that boots through UEFI, written in C, assembly
 and Forth as a learning project.
 
-It takes over the machine from the firmware and starts a graphical desktop with a
-Forth system, which is both its command line and its programming language. Words can
-also run in user mode. The OS includes a file system, an editor, a file explorer, a text-only
+It takes control of the machine from the firmware and starts a graphical desktop. Its command line and its programming language
+are both Forth. Words can also run in user mode. The OS includes a file system, an editor, a file explorer, a text-only
 web page viewer, an assembler and a disassembler. Its files are on a data disk without folders, where they
 have attributes and are found by queries. It also reads and writes FAT disks, exchanges files with the folder
 `shared/` of the computer that runs QEMU, and supports UDP, TCP and DNS.
@@ -42,26 +41,28 @@ shutdown
 ```
 
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
-folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA, USB or NVMe disk.
+folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is an image of such a disk for QEMU. The OS can
+start from SATA, USB and NVMe disks.
 
-To start a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
+To start the OS on a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
 `sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
-details. The OS supports xHCI controllers with hubs, disks, keyboards and mice, and has been tested only in QEMU.
+details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. Nearly all testing is done in QEMU.
 
 ## Lessons
 
 ![A word in machine code: its definition, its result, and its bytes in memory](doc/images/machine-code.png)
 
 `learn/index.html` is the start of a course about how a computer works, with this OS as the example. It begins with bits, memory
-and the processor, and goes on with how an OS takes over the machine. The examples are typed in the Forth window. Open it
-after `make`, because it links to the documentation.
+and the processor, and continues with how an OS takes control of the machine. The examples are typed in the Forth window. Run
+`make` before opening it, because it links to the documentation.
 
 ## Documentation
 
-After `make`, open `doc/index.html` in a browser. It has a guide to using the OS, a
+After `make`, open `doc/index.html` in a browser. It contains a guide to using the OS, a
 reference of the Forth words, and an explanation of how each part works, with
 links to the code.
 
 GitHub Actions publishes `doc/` and `learn/` with GitHub Pages after each push to `main` (`.github/workflows/pages.yml`).
 
-After a change to the code, update the page about it. `doc/source.html` explains how, and `make` reports broken links and code that is not documented.
+After a change to the code, update the page that describes it. `doc/source.html` explains how. `make` reports broken links and
+source files that no page mentions.

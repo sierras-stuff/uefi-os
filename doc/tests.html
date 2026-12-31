@@ -37,7 +37,7 @@
 </nav>
 <main>
 <h1>Tests</h1>
-<p class="lead">What is tested, how it works, and how to add a test.</p>
+<p class="lead">What the tests cover, how they work, and how to add a test.</p>
 
 <h2>Running them</h2>
 <table>
@@ -45,52 +45,48 @@
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
 <tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files of <code>tests/</code></td></tr>
 <tr><td><code>make learn</code></td><td>Runs only the examples of the <a href="#lessons">lessons</a></td></tr>
-<tr><td><code>make learn LESSONS="numbers memory"</code></td><td>Runs only those of these pages</td></tr>
+<tr><td><code>make learn LESSONS="numbers memory"</code></td><td>Runs only the examples of these lessons</td></tr>
 </table>
-<p>The tests have a shared folder of their own, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> makes it, three more FAT disks, and a small data disk.
-What they change on the disk that the OS starts from is gone when QEMU ends.
-The network is simulated as well: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> plays
-the other computers in it, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> the other side of
-connections. For each file there
-is one line, and one for each problem with the place to look at:</p>
+<p>The tests use a separate shared folder, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> creates this folder,
+three more FAT disks, and a small data disk. Changes to the disk that the OS starts from are discarded when QEMU ends.
+The network is also simulated: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> acts as the other computers, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> as the other side of
+connections. The output has one line for each file, and one for each problem with its location:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
 FAIL stack          21 tests    0 lines of output   0.1 s
   tests/stack.fs:8: wrong result: T{ 1 2 nip -&gt; 3 }T</pre>
-<p>All that the OS printed is in <code>build/serial.log</code>.</p>
+<p>The complete output of the OS is in <code>build/serial.log</code>.</p>
 
 <h2>How they work</h2>
-<p>The tests are typed, as a user would do it. <a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a>
-starts the OS in QEMU without a
-window, and connects to its serial port. What it sends there arrives in the same queue as the keys of a
-keyboard (see <a href="devices.html">Devices</a>), and what the OS prints comes back. So a test goes through everything: drivers, prompt,
-interpreter and the word in question.</p>
+<p>The tests are typed into the OS, as a user would do it. <a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> starts the OS in QEMU without a window, and
+connects to its serial port. Text that it sends arrives in the same queue as the keys of a keyboard (see <a href="devices.html">Devices</a>), and the
+output of the OS is sent back. A test therefore covers the whole system: drivers, prompt, interpreter and the tested word.</p>
 <ol>
-<li><a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a> comes first. It defines the words that the tests are written with.</li>
-<li>The other files follow, all in the same machine. A file starts at an empty prompt, but memory and dictionary
-are as the last file left them. This finds words that leave something behind.</li>
+<li><a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a> is typed first. It defines the words that the tests use.</li>
+<li>The other files follow without a restart of the OS. A file starts at an empty prompt, but memory and dictionary are in the
+state in which the previous file left them. This reveals words that do not clean up.</li>
 <li>At the end of each file, the script compares the output with what the file expects.</li>
 <li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
-<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> looks for damage on the disks, and whether the right files are on
-them and in the shared folder. It reads the format with code of its own, because the OS could make the same mistake in reading and
-writing.</li>
+<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> checks the disks for damage, and checks that the right files are on them and in the
+shared folder. It has its own code for the formats, because the OS could make the same mistake in reading and writing.</li>
 <li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
-missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
-without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
-<li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs on this computer. It imitates the firmware with different monitors, and checks which
+missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to report the problem,
+or start without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
+<li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs outside of the OS. It simulates the firmware with different monitors, and checks which
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
-<li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
-in what is connected. Some read and write files on a stick, or in a <a href="data.html#partition">partition</a>, and then this program reads them, too. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. One computer has a PS/2 mouse that moves while its
-<a href="devices.html#ps2">driver</a> starts, and others restart in each of the possible ways, or with settings that the loader has to read. The memory of all
-these computers is full of other data at the start, as in a real one. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
-wrongly, so these cases are not tested.</li>
-<li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
+<li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts the OS on simulated computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
+connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
+On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. On one computer, a
+PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. Others restart in each of the possible ways, or have settings that the loader has to
+read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are
+slow to start, that need a hub to translate for them, or that send wrong answers, so these cases are not tested.</li>
+<li>Finally, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> runs the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>
 
 <h2>What each file tests</h2>
-<p>Each group of tests in these files begins with a comment that says what it is about. The order is the one in
-which they run: what others need comes first, so the first failure is the one to look at.</p>
+<p>Each group of tests in these files begins with a comment that says what it is about. The table lists the files in the order in
+which they run. Basic features are tested first, so the first failure is usually the cause of the others.</p>
 <table>
 <tr><th>The language</th><th></th></tr>
 <tr><td><a href="source/tests/stack.fs.html"><code>stack</code></a></td><td>Moving items on the stack, arithmetic, bits, comparing, numbers</td></tr>
@@ -104,10 +100,10 @@ which they run: what others need comes first, so the first failure is the one to
 <tr><td><a href="source/tests/assembler.fs.html"><code>assembler</code></a></td><td>From text to machine code, and mistakes in the text</td></tr>
 <tr><td><a href="source/tests/machine-code.fs.html"><code>machine-code</code></a></td><td>Code and Forth calling each other,
 and errors in code</td></tr>
-<tr><td><a href="source/tests/see.fs.html"><code>see</code></a></td><td>What <code>see</code> shows has to define the same
-word again; this is tried with every word of the system</td></tr>
+<tr><td><a href="source/tests/see.fs.html"><code>see</code></a></td><td>The output of <code>see</code> has to define the same word again. This is tested with every word of the system</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
-<tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, also over the edges, and the canvas, on which several processors have to draw the same as one</td></tr>
+<tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, including beyond the edges, and the canvas, on which several processors have to produce the
+same picture as one</td></tr>
 <tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The driver of the keyboard and the mouse: codes, messages, the way through the controller, Ctrl-C while
 it is busy or hangs, and starting it again after errors. Also a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
 <tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, menus and text
@@ -117,47 +113,48 @@ fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, the names of files, and what they mean without a data disk</td></tr>
 <tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
 <tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
-<tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, what is checked, and a server that ends while it writes</td></tr>
-<tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and changes that do not get to their end</td></tr>
+<tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
+server that ends while it writes</td></tr>
+<tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
 <tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, and errors in both</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
 <tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, and questions before something is lost</td></tr>
 <tr><td><a href="source/tests/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, queries, attributes, copying, deleting,
 and the window and its menus with a simulated mouse, in the kernel and in its process</td></tr>
 <tr><th>Tasks</th><th></th></tr>
-<tr><td><a href="source/tests/tasks.fs.html"><code>tasks</code></a></td><td>A state for each task, errors in one of them, and stopping</td></tr>
+<tr><td><a href="source/tests/tasks.fs.html"><code>tasks</code></a></td><td>Separate state of each task, errors in a task, and stopping</td></tr>
 <tr><td><a href="source/tests/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
 <tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
-<tr><td><a href="source/tests/processors.fs.html"><code>processors</code></a></td><td>Words in machine code and in Forth on other processors, those that are refused, their errors, and what the first one does meanwhile. Left out if there is only one processor</td></tr>
-<tr><td><a href="source/tests/processes.fs.html"><code>processes</code></a></td><td>Words in user mode, and all that they must not be able to do</td></tr>
-<tr><td><a href="source/tests/schedule.fs.html"><code>schedule</code></a></td><td>Processes that run at the same time, also more than there are processors</td></tr>
-<tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that others can ask: messages, errors, servers that end or hang, shared memory, and a driver with ports and interrupts</td></tr>
-<tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, those that hang, and what they may draw</td></tr>
+<tr><td><a href="source/tests/processors.fs.html"><code>processors</code></a></td><td>Words in machine code and in Forth on other processors, words that are refused, errors, and the work
+of the first processor at the same time. Skipped if there is only one processor</td></tr>
+<tr><td><a href="source/tests/processes.fs.html"><code>processes</code></a></td><td>Words in user mode, and actions that must not be possible there</td></tr>
+<tr><td><a href="source/tests/schedule.fs.html"><code>schedule</code></a></td><td>Processes that run at the same time, including more processes than processors</td></tr>
+<tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that handle requests: messages, errors, servers that end or hang, shared memory, and a driver
+with ports and interrupts</td></tr>
+<tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, and the limits on what they can draw</td></tr>
 <tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, and the clock application: its angles, its window and its process</td></tr>
 <tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, and the settings application with its file</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files</td></tr>
 <tr><th>The whole system</th><th></th></tr>
-<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, also lost and damaged ones, processes that use the network, and what its
-server may do</td></tr>
-<tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, also in a bad network and with another
-side that violates the protocol</td></tr>
+<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the
+network, and the permissions of its server</td></tr>
+<tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, including those in an unreliable network and with a partner that violates the protocol</td></tr>
 <tr><td><a href="source/tests/web.fs.html"><code>web</code></a></td><td>The page viewer: addresses, damaged pages, and the
 window with a simulated mouse, in the kernel and in its process</td></tr>
-<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops what hangs and nothing else, and copies in the editor</td></tr>
+<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops only the code that hangs, and copies in the editor</td></tr>
 <tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
 </table>
 
 <h2 id="writing">Writing a test</h2>
-<p>There are two kinds. The first compares what some code leaves on the stack with what it should be:</p>
+<p>There are two kinds of tests. The first compares the results of some code on the stack with the expected ones:</p>
 <pre>T{ 2 3 + -&gt; 5 }T</pre>
-<p><a href="source/tests/tester.fs.html#t{"><code>T{</code></a> remembers how deep the stack is, <a href="source/tests/tester.fs.html#->"><code>-&gt;</code></a> takes the results away, and <a href="source/tests/tester.fs.html#}t"><code>}T</code></a> compares them
-with what stands behind the arrow. The second kind looks at the output. A comment after the code gives a line
-that has to appear exactly like this:</p>
+<p><a href="source/tests/tester.fs.html#t{"><code>T{</code></a> records the depth of the stack, <a href="source/tests/tester.fs.html#->"><code>-&gt;</code></a> removes and stores the results, and <a href="source/tests/tester.fs.html#}t"><code>}T</code></a> compares them with the values after the
+arrow. The second kind checks the output. A comment after the code contains a line that must appear exactly in this form:</p>
 <pre>nonsense
 \ expect: error: nonsense is not defined</pre>
-<p>A line that starts with <code>error:</code> and that no comment expects makes the file fail, because an error
-skips the rest of the line, which may contain a test.</p>
-<p><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> knows these comments. They have to start at the beginning of a line:</p>
+<p>If the output contains a line that starts with <code>error:</code> and that no comment expects, the file fails, because an error skips the
+rest of the typed line, which may contain a test.</p> <p><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> recognizes the following comments at the beginning
+of a line:</p>
 <table>
 <tr><th>Comment</th><th>Meaning</th></tr>
 <tr><td><code>\ expect: </code>text</td><td>This line has to be in the output of the file</td></tr>
@@ -171,43 +168,47 @@ skips the rest of the line, which may contain a test.</p>
 
 <h3>Rules</h3>
 <ul>
-<li>Say above each group what it tests and, if it is not obvious, why that could fail.</li>
-<li>A file must not need another one. What several files use belongs in <a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a>.</li>
+<li>Write a comment above each group that explains what it tests and, if it is not obvious, why that could fail.</li>
+<li>A file must not depend on another one. Words that several files use belong in <a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a>.</li>
 <li>Delete the files that a test has written, so that they do not change the result of later ones.</li>
 <li>Do not measure exact times or count how often tasks switch, as this depends on the computer. Wait until
 something has happened.</li>
-<li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in it. That process only knows words from before
-<code>test-network</code>, which starts it.</li>
-<li>Look at each new test failing once, for example without the change that it is for.</li>
-<li>Keep lines under 200 characters. The prompt does not take more.</li>
-<li>A new file also needs a place in <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and in the table above.</li>
+<li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in this process. It only knows words that
+were defined before <code>test-network</code>, which starts it.</li>
+<li>Make sure that each new test can fail, for example by running it without the change that it tests.</li>
+<li>Keep lines under 200 characters. The prompt does not accept longer ones.</li>
+<li>Add a new file to <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and to the table above.</li>
 </ul>
 
 <h2 id="lessons">The examples in the lessons</h2>
-<p>The <a href="../learn/index.html">lessons</a> show what to type and what the OS answers. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> takes both from the pages, types the
-examples in their order, and compares. The number of blanks does not matter. The classes of <code>pre</code> say what an example is, and one without a class is not tried:</p>
+<p>The <a href="../learn/index.html">lessons</a> show what to type and what the OS prints. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> reads both from the pages, types the
+examples in order, and compares the output. The number of spaces does not matter. The class of a <code>pre</code> element defines the kind of
+an example. Elements without a class are not tested:</p>
 <table>
 <tr><th>In the page</th><th>Meaning</th></tr>
 <tr><td><code>&lt;pre class="session"&gt;</code></td><td>Lines to type and the output, as they appear in the Forth window</td></tr>
-<tr><td><code>&lt;kbd&gt;</code></td><td>What to type in a session. One element for each line</td></tr>
+<tr><td><code>&lt;kbd&gt;</code></td><td>Text to type in a session, with one element for each line</td></tr>
 <tr><td><code>&lt;kbd class="key"&gt;</code></td><td>A key that is pressed half a second later, while the line before is running</td></tr>
 <tr><td><code>&lt;var&gt;</code></td><td>Output that is different each time or on other computers. If it contains only three dots, it stands for any
 number of lines</td></tr>
 <tr><td><code>&lt;pre class="code"&gt;</code></td><td>Lines to type that print nothing but <code>ok</code> or <code>compiled</code></td></tr>
 </table>
-<p>What is in <code>var</code> is not compared, so it can be wrong without an error. All that a run has printed is in <code>build/learn.log</code>, and a look at it helps when a lesson draws a conclusion from such
-numbers. Each lesson has a wordlist of its own that the next one does not see. So a lesson has to define all the words that it uses, and works alone. Examples must not write to a disk, as those who try them may have files there.
+<p>The contents of <code>var</code> are not compared, so they can be wrong without causing an error. The complete output is in
+<code>build/learn.log</code>. Check it if a lesson draws a conclusion from such numbers. Each lesson has its own wordlist, which other
+lessons cannot use. A lesson therefore has to define all words that it needs, and also works on its own. Examples must not write
+to a disk, as readers may have files there.
 The lesson about several processors is skipped if the computer has fewer than it needs.</p>
-<p>The computer for this has a network in which only QEMU answers, so nothing reaches the real one. The lesson about windows runs in the desktop, and all others at the text prompt. In a lesson
-whose examples read keys, each line is typed when the one before is done. Lists at the start of the script name these lessons.</p>
-<p>A new lesson goes in the menu of all pages in <code>learn/</code>, and in the table of <code>learn/index.html</code>.</p>
+<p>The network of the simulated computer only contains QEMU itself, so no data reaches the real network. The lesson about windows
+runs in the desktop, and all others run at the text prompt. In a lesson whose examples read keys, each line is typed after the
+previous one is done. Lists at the start of the script name these lessons.</p>
+<p>A new lesson has to be added to the menu of all pages in <code>learn/</code>, and to the table of <code>learn/index.html</code>.</p>
 
-<h2>What they cannot tell</h2>
+<h2>Limits of the tests</h2>
 <p>The tests read some pixels, but a person has to judge whether the desktop looks right.
-They only know the devices of QEMU, so they do not show whether the OS works on real hardware.
-For PS/2, they have the controller send bytes as if they came from the keyboard and the mouse.</p>
-<p>Timing is different without hardware virtualization, and memory is different above 4 GiB. After changes to the
-interpreter, tasks, interrupts or memory, it is worth running the tests like this, too:</p>
+The tests only use the devices of QEMU, so they do not show whether the OS works on real hardware. To test PS/2, they make the
+controller send bytes as if they came from the keyboard and the mouse.</p> <p>The timing is different without hardware
+virtualization, and the memory map is different with more than 4 GiB. After changes to the interpreter, tasks, interrupts or
+memory, also run the tests with these options:</p>
 <pre>make test ACCEL=tcg
 make test MEMORY=6G
 make test PROCESSORS=1</pre>

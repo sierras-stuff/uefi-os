@@ -37,22 +37,22 @@
 </nav>
 <main>
 <h1>The data disk</h1>
-<p class="lead">This disk has a format of its own, without folders. Each file has a name and can have other attributes. The
+<p class="lead">This disk has its own format, without folders. Each file has a name and can have other attributes. The
 catalog, which lists all files, works like a small database.</p>
-<p>It is the main place for files. A name without a disk, such as <code>letter</code>, belongs to it, and <code>data:letter</code> is the same file. All <a href="files.html">words for files</a> work with it.
-Its format is the work of the same <a href="files.html#server">server</a> as that of the FAT disks, and the name of the file decides between them.
-The disk can always be changed, as no other system uses the format.</p>
-<p>A name has up to 255 characters. It cannot have a slash, a colon or a quote. Capital and small letters are the same.</p>
+<p>It is the main place for files. A name without a disk, such as <code>letter</code>, refers to this disk, and <code>data:letter</code> is the same
+file. All <a href="files.html">words for files</a> work with it. The <a href="files.html#server">server</a> for files handles both this format and FAT, and chooses between them by the
+name of the file. Writing to the data disk is always permitted, as no other system uses the format.</p>
+<p>A name has up to 255 characters. It cannot contain a slash, a colon or a quote. Capital and small letters are treated as equal.</p>
 
 <h2 id="attributes">Attributes and queries</h2>
 <pre>set letter kind=text author="Ann Lee" year=2026
 attributes letter                    shows all of them
 find kind=text year&gt;2020             lists the files for which all of this is true
-find letter                          lists those with this in their name
+find letter                          lists files with this text in their name
 set letter author=                   removes an attribute
 set letter name=post                 gives the file another name</pre>
-<p>The name of an attribute consists of up to 31 letters, digits, dots, hyphens and underscores. The value is a text of up to 255 characters. If it has blanks, it needs quotes.
-Capital and small letters are the same in both.</p>
+<p>The name of an attribute consists of up to 31 letters, digits, dots, hyphens and underscores. The value is a text of up to 255
+characters. If it contains spaces, it needs quotes. Capital and small letters are treated as equal in both.</p>
 <table>
 <tr><th>In a query</th><th>True for files with</th></tr>
 <tr><td><code>year=2026</code>, <code>year&lt;&gt;2026</code></td><td>this value, or another one or none</td></tr>
@@ -62,11 +62,11 @@ Capital and small letters are the same in both.</p>
 <tr><td><code>letter</code></td><td>this text in the name</td></tr>
 <tr><td><code>author=</code>, <code>author&lt;&gt;</code></td><td>no such attribute, or one with any value</td></tr>
 </table>
-<p>Two whole numbers are compared as numbers, so 9 is less than 10. All other values are compared as texts, in the order of the alphabet.</p>
-<p><code>size</code>, <code>date</code> and <code>time</code> can be used in the same way. They belong to the contents and cannot be set. A date is a number such as 20261229, and
-a time one such as 190500. <code>date&gt;=20261201</code> finds the files that have been written since then.</p>
-<p>When a file is replaced, its attributes stay. A copy only has the contents. All settings of one line are one <a href="#order">change</a>, which happens
-completely or not at all.</p>
+<p>If both values are whole numbers, they are compared as numbers, so 9 is less than 10. All other values are compared alphabetically.</p>
+<p><code>size</code>, <code>date</code> and <code>time</code> can be used in the same way. They describe the contents and cannot be set. A date is a number such as 20261229, and
+a time one such as 190500. <code>date&gt;=20261201</code> finds the files that have been written since that day.</p> <p>When a file is
+replaced, its attributes are kept. A copy of a file does not include its attributes. All settings in one line form a single
+<a href="#order">change</a>, which happens completely or not at all.</p>
 <p>The <a href="using.html#explorer">file explorer</a> has dialogs for queries and for the attributes of a file.</p>
 <p>Programs use <a href="words.html#set-attributes"><code>set-attributes</code></a>, <a href="words.html#attribute"><code>attribute</code></a>, <a href="words.html#each-attribute"><code>each-attribute</code></a> and
 <a href="words.html#each-found"><code>each-found</code></a>, in the kernel and in processes. This prints the names of all large texts:</p>
@@ -74,16 +74,19 @@ completely or not at all.</p>
 s" kind=text size&gt;100000" ' .name each-found</pre>
 
 <h2 id="partition">A partition as the data disk</h2>
-<p>Instead of a whole disk, a partition in a GPT can be the data disk, for example on the <a href="using.html#real">stick</a> that the OS starts from. The kind of the partition has to be
-<code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses it. The contents are the same as on a
+<p>Instead of a whole disk, a partition in a GPT can be the data disk, for example on the <a href="using.html#real">stick</a> that the OS starts from. The
+partition must have the type <code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses
+it. The contents are the same as on a
 whole disk. The OS can only write inside of the partition, and the rest of the disk stays protected.</p>
-<p>If there are several data disks, the OS uses the first that it finds. It looks at SATA disks first, then at USB disks, and at NVMe disks last. A partition of this kind without the mark at the start is not used.</p>
+<p>If there are several data disks, the OS uses the first one that it finds. It checks SATA disks first, then USB disks, and NVMe
+disks last. A partition of this type is ignored if the mark at its start is missing.</p>
 
-<h2>Creating one</h2>
-<p><code>make run</code> creates <code>data.img</code> with 1 GiB if there is no such file, and never replaces or deletes it. Only what has been written takes room on
-the real disk. <code>DATA_MEGABYTES=4096</code> makes a larger one, and <code>DATA=other.img</code> uses another file.</p>
-<p>The OS cannot create such a disk. <a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> does, and it can also list, extract and check
-the files while the OS does not run:</p>
+<h2>Creating a data disk</h2>
+<p><code>make run</code> creates <code>data.img</code> with 1 GiB if this file does not exist, and never replaces or deletes it. The image only takes up
+as much space on the real disk as has been written to it. <code>DATA_MEGABYTES=4096</code> creates a larger one, and <code>DATA=other.img</code> uses
+another file.</p>
+<p>The OS itself cannot create such a disk. <a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> does this, and can also list, extract and check the files while
+the OS is not running:</p>
 <pre>tools/data_disk.py list data.img
 tools/data_disk.py extract data.img letter letter.txt
 tools/data_disk.py check data.img</pre>
@@ -91,55 +94,61 @@ tools/data_disk.py check data.img</pre>
 <a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a> creates such a disk.</p>
 
 <h2>The format</h2>
-<p>The disk consists of blocks of 4096 bytes. All numbers have their lowest byte first, and every checksum is the one of
-<a href="words.html#checksum"><code>checksum</code></a>.</p>
+<p>The disk consists of blocks of 4096 bytes. All numbers are stored with the lowest byte first, and all checksums are calculated with <a href="words.html#checksum"><code>checksum</code></a>.</p>
 <table>
 <tr><th>Blocks</th><th>Contents</th></tr>
-<tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html#partitions">kernel</a> knows the disk
+<tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html#partitions">kernel</a> recognizes the disk
 (<a href="source/src/kernel/system/drives.fs.html#data-drive"><code>data-drive</code></a>), the version of the format, and the sizes of a catalog area and of the disk</td></tr>
-<tr><td>The next two parts</td><td>Two areas for the catalog, of which one is in use. Each has 1/256 of the disk, but at least 256 KiB and at most 4 MiB</td></tr>
+<tr><td>The next two parts</td><td>Two areas for the catalog, of which one is in use. The size of each is 1/256 of the disk, but
+at least 256 KiB and at most 4 MiB</td></tr>
 <tr><td>The rest</td><td>The contents of files</td></tr>
 </table>
-<p><strong>Records.</strong> The catalog is a list of records in <a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a>. A record has
-everything about a file: its number, size, date and time, where its contents are, and its attributes. An attribute is a name and a value. The first one is
-the name of the file. The <a href="files.html#server">stamp</a> is there, too, and is never used again for other contents.</p>
-<p><strong>Changes.</strong> A record is never changed. A new one goes to the end, and the last one about a file counts. To delete a file, the
-new record says so.</p>
-<p><strong>Two areas.</strong> When one is full, <a href="source/src/user/files/data.fs.html#change-area"><code>change-area</code></a> writes the records that still count to the other one. The first block
-of an area has a sequence number, and the area with the higher number is in use. That block is written last, so the old area counts until the new one is complete.</p>
-<p><strong>Free blocks</strong> are not listed on the disk. All blocks that no record mentions are free, so none can be lost.</p>
+<p><strong>Records.</strong> The catalog is a list of records in <a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a>. A record describes one file: its
+number, size, date and time, the location of its contents, and its attributes. An attribute consists of a name and a value. The
+first attribute is the name of the file. The record also contains the <a href="files.html#server">stamp</a>, which is never used again for other contents.</p>
+<p><strong>Changes.</strong> A record is never changed. New records are added at the end, and the last record of a file is the
+valid one. To delete a file, a record is added that marks it as deleted.</p>
+<p><strong>Two areas.</strong> When the area in use is full, <a href="source/src/user/files/data.fs.html#change-area"><code>change-area</code></a> writes all records that are still valid to the other
+one. The first block of an area contains a sequence number, and the area with the higher number is in use. This block is written
+last, so the old area stays valid until the new one is complete.</p>
+<p><strong>Free blocks</strong> are not listed on the disk. All blocks that no valid record refers to are free, so no space can be lost.</p>
 
 <h2 id="order">The order of a change</h2>
 <p><a href="source/src/user/files/data.fs.html#data-write"><code>data-write</code></a> works in three steps:</p>
 <ol>
-<li>The contents go to free blocks.</li>
+<li>The contents are written to free blocks.</li>
 <li><a href="source/src/user/files/data.fs.html#commit-record"><code>commit-record</code></a> writes the record, after the disk has stored the contents permanently.</li>
-<li>The blocks of the old version are free.</li>
+<li>The blocks of the old version become free.</li>
 </ol>
-<p>If the power fails before the record is complete, its checksum is wrong, and the file is the old one. Otherwise it is the new one. Nothing needs a repair
-in either case. There has to be room for both versions, as on a FAT disk.</p>
-<p>A record with a wrong checksum is only allowed at the end. If others follow it, it was damaged later
-(<a href="source/src/user/files/data.fs.html#check-end"><code>check-end</code></a>). The numbers in the records are checked as well: places have to be in the area for contents, and
-cannot belong to two files. If something is wrong, the server refuses all requests for this disk. The other disks still work.</p>
+<p>If the power fails before the record is complete, its checksum is wrong, and the old version of the file stays valid.
+Otherwise, the new version is valid. No repair is needed in either case. As on a FAT disk, there has to be room for both
+versions.</p>
+<p>A record with a wrong checksum is only allowed at the end. If other records follow it, it was damaged later
+(<a href="source/src/user/files/data.fs.html#check-end"><code>check-end</code></a>). The numbers in the records are also checked. The contents of a file must lie in the area for contents, and no block
+can belong to two files. If something is wrong, the server refuses all requests for this disk. The other disks still work.</p>
 
 <h2>In memory</h2>
-<p>With the first request, <a href="source/src/user/files/data.fs.html#read-catalog"><code>read-catalog</code></a> reads the area that is in use. After that, only the contents of files are read. The server keeps:</p>
+<p>For the first request, <a href="source/src/user/files/data.fs.html#read-catalog"><code>read-catalog</code></a> reads the area that is in use. After that, only the contents of files have to be read.
+The server keeps the following in memory:</p>
 <ul>
 <li>the area itself, and for each file the address of its record</li>
-<li>a byte for each block, in <a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a>, which says whether it is free. <a href="source/src/user/files/blocks.fs.html#find-places"><code>find-places</code></a> looks for free ones in one piece, and otherwise takes several</li>
-<li>an index of all attributes, in <a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a>. A checksum of the name and value of an attribute leads to a short chain of entries, which
-has the files with that attribute. <a href="source/src/user/files/index.fs.html#file-named"><code>file-named</code></a> finds a file by its name that way</li>
+<li>a byte for each block, in <a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a>, which shows whether it is free. <a href="source/src/user/files/blocks.fs.html#find-places"><code>find-places</code></a> looks for one free piece
+that is large enough, and otherwise uses several</li>
+<li>an index of all attributes, in <a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a>. A checksum of the name and value of an attribute leads to a short
+chain of entries for the files with this attribute. <a href="source/src/user/files/index.fs.html#file-named"><code>file-named</code></a> uses the index to find a file by its name</li>
 </ul>
-<p><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a> reads settings and queries. For terms with <code>=</code>, a query uses the index. If there are several,
-<a href="source/src/user/files/query.fs.html#rarest-term"><code>rarest-term</code></a> finds the one with the fewest files, and only these are compared with the other terms. A query without such a term compares all files.</p>
-<p>After an error in the middle of a change, and when something else has written to a disk, the server reads the catalog again. It never has something in
-memory that differs from the disk.</p>
-<p>With 10,000 files, reading the catalog takes about 30 ms in QEMU with KVM. Finding a file takes about as long as with a single one.
+<p><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a> reads settings and queries. A query uses the index for terms with <code>=</code>. If there are several,
+<a href="source/src/user/files/query.fs.html#rarest-term"><code>rarest-term</code></a> finds the one with the fewest files, and only these files are compared with the other terms. A query without such a
+term compares all files.</p>
+<p>The server reads the catalog again after an error in the middle of a change, and when something else has written to a disk. Its
+data in memory therefore always matches the disk.</p>
+<p>With 10,000 files, reading the catalog takes about 30 ms in QEMU with KVM. Finding a file takes about as long as with a single file on the disk.
 A query for a rare value takes about 0.05 ms, and one that compares all files about 10 ms.</p>
 
 <h2>Limits</h2>
-<p>A file can have 1900 characters of names and values of attributes, and be in 2000 pieces. The catalog of a disk of 1 GiB or more has room for about 50,000 files with short names. If a
-change does not fit, there is an error, and the disk stays as it was.</p>
+<p>The names and values of all attributes of a file can have 1900 characters in total, and its contents can be divided into 2000
+pieces. The catalog of a disk of 1 GiB or more has room for about 50,000 files with short names. If a change does not fit, it
+causes an error, and the disk remains unchanged.</p>
 </main>
 </body>
 </html>
