@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from data_disk import create
-from fat import END, FOLDER, LABEL, SECTOR, Volume, entry, long_entries, write_gpt, write_mbr
+from fat import END, FOLDER, LABEL, SECTOR, SYSTEM_KIND, Volume, entry, long_entries, write_gpt, write_mbr
 
 
 def folder(volume, entries, inside=None):
@@ -106,7 +106,7 @@ def main():
         with (target / f"fat{bits}.img").open("wb") as file:
             volume.write(file, start, root)
             if bits == 32:
-                write_gpt(file, start, sectors)
+                write_gpt(file, [(5, SYSTEM_KIND, "", start, sectors)])
             elif start:
                 write_mbr(file, start, sectors, 6)
     shared_folder(target / "test-shared")

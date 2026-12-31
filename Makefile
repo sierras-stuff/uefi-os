@@ -61,13 +61,18 @@ FORTH := $(B)/esp/forth
 KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
 
-.PHONY: all run test learn doc clean
+.PHONY: all run stick test learn doc clean
 all: $(BOOT) doc
 
 run: $(BOOT) $(B)/vars.fd $(DATA)
 	tools/run-shared.py $(SHARED) $(B)/shared -- \
 	    $(QEMU) $(QEMUFLAGS) $(NETWORK) \
 	    -drive format=raw,file=$(B)/shared.img -drive format=raw,file=$(DATA) -serial stdio
+
+# An image for a USB stick, from which a real computer can start. It also has a place for files, of this size.
+STICK_MEGABYTES ?= 1024
+stick: $(BOOT)
+	tools/make-stick.py $(B)/esp $(B)/stick.img $(STICK_MEGABYTES)
 
 $(DATA):
 	tools/data_disk.py create $@ $(DATA_MEGABYTES)

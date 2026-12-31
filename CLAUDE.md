@@ -16,6 +16,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 ## Commands
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
+- `make stick`: `build/stick.img` for a real computer, with a data partition.
 - `make learn`: types the examples of `learn/` into the OS. `make learn LESSONS="numbers memory"` runs only these. `make test` includes it.
 - `make test`: checks the docs, boots without a window and types the files of `tests/`
   over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg`,
@@ -128,7 +129,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
   these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
-- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. Its catalog is a list of records that are never changed. A new record has
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`kernel/system/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.

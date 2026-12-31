@@ -128,30 +128,14 @@ first-sector 510 + constant first-end-mark
   first-sector sector-bytes sector drive drive-read
   describes-fat? dup if drive sector add-volume then ;
 
-\ Newer computers use the partition table of UEFI, called GPT. Sector 1 says where it is, how
-\ many entries it has, and their size. An entry has a kind, which is 0 if it is not used, and
-\ at 32 the first sector.
-sector-bytes buffer: gpt-sector
-0 value gpt-start  0 value gpt-entry-size
-: find-in-gpt { drive | entry -- }
-  gpt-sector sector-bytes 1 drive drive-read
-  gpt-sector 8 s" EFI PART" text= 0= if exit then
-  gpt-sector 72 + @ to gpt-start  gpt-sector 84 + l@ to gpt-entry-size
-  \ An entry must not go over the end of a sector.
-  gpt-entry-size dup 128 = over 256 = or swap 512 = or 0= if exit then
-  gpt-sector 80 + l@ 128 min 0 ?do
-    i gpt-entry-size * sector-bytes /mod swap gpt-sector + to entry
-    gpt-sector sector-bytes rot gpt-start + drive drive-read
-    entry @ if drive entry 32 + @ try-volume drop then
-  loop ;
-
-\ The older partition table is at the end of the first sector of a disk. If there is a GPT, it
-\ has only one entry, of the kind $ee, to keep old systems away.
+: try-partition ( entry drive -- ) swap part-first @ try-volume drop ;
+\ The older partition table is at the end of the first sector of a disk. Newer computers have a GPT
+\ (kernel/system/partitions.fs).
 create partitions 4 cells allot
 : find-volumes-on { drive | entry -- }
   drive 0 try-volume if exit then
   first-end-mark w@ $aa55 <> if exit then
-  first-sector 450 + c@ $ee = if drive find-in-gpt exit then
+  first-sector gpt? if drive ['] try-partition each-partition exit then
   4 0 do
     first-sector 446 + i 16 * + to entry
     entry 4 + c@ if entry 8 + l@ else 0 then  partitions i cells + !

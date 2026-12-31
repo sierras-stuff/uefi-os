@@ -14,7 +14,7 @@ from pathlib import Path
 from runpy import run_path
 
 from data_disk import BLOCK, create
-from fat import Disk, Volume, store_folder, write_gpt
+from fat import SYSTEM_KIND, Disk, Volume, store_folder, write_gpt
 
 make_boot = run_path(str(Path(__file__).with_name("make-boot.py")))["make_boot"]
 PATIENCE = 60
@@ -89,7 +89,7 @@ def gpt_disk(folder, image):
     root = store_folder(volume, folder)
     with image.open("wb") as file:
         volume.write(file, 2048, root)
-        write_gpt(file, 2048, 70000, 1)
+        write_gpt(file, [(1, SYSTEM_KIND, "", 2048, 70000)])
 
 
 def bad_data_disk(path):

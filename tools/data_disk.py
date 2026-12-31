@@ -6,14 +6,18 @@ Usage: data_disk.py create IMAGE MEGABYTES [BLOCKS OF AN AREA]
        data_disk.py extract IMAGE NAME FILE
        data_disk.py check IMAGE
 
+IMAGE can also be a disk with a data partition, such as /dev/sdb.
+
 This shares no code with the Forth words for the same format (src/user/files/), so each can find the
 mistakes of the other.
 """
 import struct
 import sys
+import uuid
 from pathlib import Path
 
-BLOCK = 4096
+BLOCK, SECTOR = 4096, 512
+KIND = uuid.UUID("ec6d0a7c-3e8e-4421-9ea5-208d6bc5d694")      # of a data partition
 MARK, AREA_MARK = b"UEFIOSDB", b"CATALOG "
 FIRST = struct.Struct("<3x8s5xIIQ")         # mark, version, blocks of an area, blocks of the disk
 AREA = struct.Struct("<8sQQ")               # mark, sequence, stamp
@@ -35,14 +39,33 @@ def with_sum(data):
 
 
 def create(path, megabytes, area=None):
-    blocks = megabytes * (1 << 20) // BLOCK
-    area = area or min(max(blocks // 256, 64), 1024)
     with open(path, "xb") as file:          # never replaces one
-        file.truncate(blocks * BLOCK)
-        file.seek(BLOCK)
-        file.write(with_sum(AREA.pack(AREA_MARK, 1, 1)))
-        file.seek(0)
-        file.write(with_sum(FIRST.pack(MARK, 1, area, blocks)))
+        file.truncate(megabytes << 20)
+        write_empty(file, 0, megabytes, area)
+
+
+def write_empty(file, start, megabytes, area=None):
+    """Writes what makes a place of zeros, which begins at byte START, an empty data disk."""
+    blocks = (megabytes << 20) // BLOCK
+    area = area or min(max(blocks // 256, 64), 1024)
+    file.seek(start + BLOCK)
+    file.write(with_sum(AREA.pack(AREA_MARK, 1, 1)))
+    file.seek(start)
+    file.write(with_sum(FIRST.pack(MARK, 1, area, blocks)))
+
+
+def find_start(image):
+    """Where the data disk begins: at 0, or at a partition of the right kind"""
+    image.seek(SECTOR)
+    header = image.read(SECTOR)
+    if header[:8] == b"EFI PART":
+        table, count, size = struct.unpack_from("<QII", header, 72)
+        for i in range(count):
+            image.seek(table * SECTOR + i * size)
+            entry = image.read(size)
+            if entry[:16] == KIND.bytes_le:
+                return struct.unpack_from("<Q", entry, 32)[0] * SECTOR
+    return 0
 
 
 class Damaged(Exception):
@@ -76,6 +99,7 @@ class DataDisk:
 
     def __init__(self, image):
         self.image, self.problems, self.files = image, [], {}
+        self.start = find_start(image)
         first = self.at(0, FIRST.size + 4)
         mark, version, self.area, self.blocks = FIRST.unpack_from(first)
         if mark != MARK or first != with_sum(first[:-4]) or version != 1:
@@ -93,7 +117,7 @@ class DataDisk:
         self.check()
 
     def at(self, block, size):
-        self.image.seek(block * BLOCK)
+        self.image.seek(self.start + block * BLOCK)
         return self.image.read(size)
 
     def record(self, data, at):

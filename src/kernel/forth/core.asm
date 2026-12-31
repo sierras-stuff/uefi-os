@@ -11,6 +11,7 @@ core_start:
     incbin "src/common/language/numbers.fs"
     incbin "src/kernel/system/pci.fs"
     incbin "src/kernel/system/drives.fs"
+    incbin "src/kernel/system/partitions.fs"
     incbin "src/kernel/system/sata.fs"
     incbin "src/kernel/system/usb.fs"
     incbin "src/kernel/system/usb-disk.fs"

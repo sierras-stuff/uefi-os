@@ -109,7 +109,7 @@ ignored. A file system is good if one can pull the plug at any moment. The tests
 <pre class="session">
 <kbd>sector 512 0 data-drive drive-read sector 3 + 8 type</kbd> UEFIOSDB ok
 </pre>
-<p>The driver looks for these letters in <a href="../doc/source/src/kernel/system/drives.fs.html#add-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
+<p>The driver looks for these letters in <a href="../doc/source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
 <li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try it with <code>BOOTX64</code>, the name of the file with the kernel.
 <details><summary>Answer</summary>
 <pre class="code">

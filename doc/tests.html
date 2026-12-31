@@ -77,7 +77,7 @@ writing.</li>
 missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
 without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a>, which differ in their controllers and
-in what is connected. Some read and write files on a stick. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
+in what is connected. Some read and write files on a stick, or in a <a href="data.html#partition">partition</a>, and then this program reads them, too. On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
 wrongly, so these cases are not tested.</li>
 <li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>

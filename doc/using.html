@@ -79,15 +79,18 @@ the kernel crashes, a report fills the screen.</p>
 <p>The OS starts from a USB stick on 64-bit PCs with UEFI. They need a USB 3 controller, which nearly all have had since about 2012. The OS has been tested only in
 QEMU, so a computer may have something that it does not expect.</p>
 <ol>
-<li>Build the OS with <code>make</code>.</li>
+<li><code>make stick</code> creates <code>build/stick.img</code>, which has the OS and a <a href="data.html#partition">partition for files</a> with 1 GiB.
+<code>make stick STICK_MEGABYTES=4096</code> makes a larger one.</li>
 <li>Connect the stick, and find its name with <code>lsblk</code>. The next step deletes everything on it, and the wrong name would delete another disk.</li>
-<li><code>sudo dd if=build/boot.img of=/dev/NAME bs=4M conv=fsync</code></li>
+<li><code>sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync</code></li>
 <li>In the settings of the firmware, turn off Secure Boot, because the OS is not signed.</li>
 <li>Restart, and choose the stick in the boot menu of the firmware.</li>
 </ol>
-<p>Without a <a href="data.html">data disk</a>, there is no place to save files. A second stick can be one. It has to be connected before the OS starts:</p>
-<pre>tools/data_disk.py create build/stick.img 1024
-sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync</pre>
+<p>The files that are saved on the stick stay there. To put a newer version of the OS on it without deleting them, replace only the first partition, whose name is that
+of the stick with <code>1</code> or <code>p1</code> at the end:</p>
+<pre>make
+sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</pre>
+<p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files, and the same program can <a href="data.html#partition">extract</a> them.</p>
 <p>The OS writes to no other disks unless <a href="words.html#allow-writing"><code>allow-writing</code></a> allows it. The network works only with the card of QEMU. If the OS
 cannot start, the reason is on the screen. <a href="words.html#usb"><code>usb</code></a> shows which devices were found.</p>
 

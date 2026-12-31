@@ -1,5 +1,5 @@
 \ Disks. Each has a driver, for SATA (sata.fs) or USB (usb-disk.fs), which moves sectors between the disk
-\ and one buffer. This file has the rest, which is the same for both. All that touches a controller is
+\ and one buffer. This file has the rest, which is the same for both. partitions.fs looks at what is on a disk. All that touches a controller is
 \ UNDISTURBED, because it would go on with a command that nothing waits for any more.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
@@ -13,8 +13,8 @@
 9 constant max-drives                    \ a name of a file has one digit for it
 structure
   cell: drive-runner                     \ the word of its driver, see RUN-COMMAND
-  cell: drive-port                       \ address of its registers, or the USB device
-  cell: drive-memory                     \ a page for its commands, if the driver needs one
+  cell: drive-port                       \ address of its registers, the USB device, or the disk it is a part of
+  cell: drive-memory                     \ a page for its commands, or the first sector of a part
   cell: drive-sectors
   cell: drive-allowed                    \ whether it can be written
 end-structure drive-bytes
@@ -39,19 +39,6 @@ $25 constant disk-read   $35 constant disk-write   $ea constant disk-flush
 \ Copies sectors to or from the buffer. Only DISK-WRITE changes the disk.
 : run-command { command sector count n -- ok? }
   command sector count n  n drive drive-runner @ execute ;
-
-\ A driver that has found a disk fills in number DRIVES of the table and calls this. Disks with one of two
-\ marks can be written. The format has room for a name in front of what describes the disk.
-: exactly? ( address text length -- flag ) drop @ swap @ = ;     \ for eight characters
-: add-drive ( -- ok? ) \ if it can be read
-  drives drive { new }
-  false new drive-allowed !
-  disk-read 0 1 drives run-command 0= if false exit then
-  drive-buffer 3 + s" UEFIOSRW" exactly?  dup new drive-allowed !
-  shared-drive 0< and if drives to shared-drive then
-  drive-buffer 3 + s" UEFIOSDB" exactly?  dup if true new drive-allowed ! then
-  data-drive 0< and if drives to data-drive then
-  1 +to drives true ;
 
 \ ---- Reading and writing
 

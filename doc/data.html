@@ -73,6 +73,12 @@ completely or not at all.</p>
 <pre>: .name ( name length size folder? -- ) 2drop type cr ;
 s" kind=text size&gt;100000" ' .name each-found</pre>
 
+<h2 id="partition">A partition as the data disk</h2>
+<p>Instead of a whole disk, a partition in a GPT can be the data disk, for example on the <a href="using.html#real">stick</a> that the OS starts from. The kind of the partition has to be
+<code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses it. The contents are the same as on a
+whole disk. The OS can only write inside of the partition, and the rest of the disk stays protected.</p>
+<p>If there are several data disks, the OS uses the first that it finds. It looks at SATA disks before USB disks. A partition of this kind without the mark at the start is not used.</p>
+
 <h2>Creating one</h2>
 <p><code>make run</code> creates <code>data.img</code> with 1 GiB if there is no such file, and never replaces or deletes it. Only what has been written takes room on
 the real disk. <code>DATA_MEGABYTES=4096</code> makes a larger one, and <code>DATA=other.img</code> uses another file.</p>
@@ -81,13 +87,15 @@ the files while the OS does not run:</p>
 <pre>tools/data_disk.py list data.img
 tools/data_disk.py extract data.img letter letter.txt
 tools/data_disk.py check data.img</pre>
+<p>These also work with a disk that has a data partition, such as <code>build/stick.img</code> or, as root, <code>/dev/NAME</code>.
+<a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a> creates such a disk.</p>
 
 <h2>The format</h2>
 <p>The disk consists of blocks of 4096 bytes. All numbers have their lowest byte first, and every checksum is the one of
 <a href="words.html#checksum"><code>checksum</code></a>.</p>
 <table>
 <tr><th>Blocks</th><th>Contents</th></tr>
-<tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html">disk driver</a> knows the disk
+<tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html#partitions">kernel</a> knows the disk
 (<a href="source/src/kernel/system/drives.fs.html#data-drive"><code>data-drive</code></a>), the version of the format, and the sizes of a catalog area and of the disk</td></tr>
 <tr><td>The next two parts</td><td>Two areas for the catalog, of which one is in use. Each has 1/256 of the disk, but at least 256 KiB and at most 4 MiB</td></tr>
 <tr><td>The rest</td><td>The contents of files</td></tr>

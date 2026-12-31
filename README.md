@@ -21,6 +21,7 @@ UEFI firmware.
 |---|---|
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal. The first time, this creates the data disk `data.img` |
+| `make stick` | Creates `build/stick.img`, from which a real computer can start. It has a partition for files |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
 | `make learn` | Checks only the examples of the lessons in `learn/` |
 | `make clean` | Deletes what was built, but keeps `data.img` and the files in `shared/` |
@@ -43,8 +44,8 @@ shutdown
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
 folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA or USB disk.
 
-To start a real computer, write `build/boot.img` to a USB stick. This deletes everything on the stick:
-`sudo dd if=build/boot.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
+To start a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
+`sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
 details. The OS supports xHCI controllers with hubs, disks, keyboards and mice, and has been tested only in QEMU.
 
 ## Lessons

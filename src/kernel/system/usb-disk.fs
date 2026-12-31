@@ -107,7 +107,6 @@ true value accepts-disks
 ' use-disk-device to use-device
 ' forget-disk to forget-device
 
-: show-drives ( -- ) ." disks: " drives . cr ;
 ' start-usb catch drop
 ' settle-usb catch drop
 show-drives

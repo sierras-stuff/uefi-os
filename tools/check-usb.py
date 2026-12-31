@@ -9,15 +9,18 @@ VARIABLES are the unused settings of the firmware. Those in FOLDER already have 
 import json
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from runpy import run_path
 
-from data_disk import create
+from data_disk import BLOCK, DataDisk, create
 
+make_stick = run_path(str(Path(__file__).with_name("make-stick.py")))["make_stick"]
 PATIENCE = 60
 # After these, nothing more will come. The second is what the firmware shows if it finds no disk.
 HOPELESS = ["System halted", "Shell>", "error: "]
@@ -85,6 +88,13 @@ stick reset-disk mark
 # The devices, what to type at the serial port or the steps above, and the lines that have to appear in this order
 CASES = {
     "stick": ([*XHCI, *START, *usb("data")], FILES, ["disks: 2", READY, *FILES_WORK]),
+    # One stick with a partition for files. Everything else on it has to stay protected.
+    "one-stick": ([*XHCI, *usb("both")], FILES + "drives . 0 drive-writable? . 1 drive-writable? .\n",
+                  ["disks: 1 and a data partition", READY, *FILES_WORK, "2 0 -1  ok"]),
+    "one-disk": (["-device", "ide-hd,drive=both,bus=ide.0"], FILES, ["disks: 1 and a data partition", READY, *FILES_WORK]),
+    # Data partitions that end after the disk, begin in the partition table, or have never been prepared
+    "bad-parts": ([*XHCI, *SATA, *usb("late"), *usb("early"), *usb("empty")], "drives . data-drive .\n",
+                  ["disks: 4", READY, "4 -1  ok"]),
     # Another controller, with older kinds of ports
     "nec": (["-device", "nec-usb-xhci,id=xhci", *START, *usb("data")], FILES, ["disks: 2", READY, *FILES_WORK]),
     "hub": ([*XHCI, "-device", "usb-hub,port=1", *usb("start", "port=1.2"), *usb("data", "port=1.3")],
@@ -113,6 +123,41 @@ CASES = {
 }
 
 
+def change_partition(first, sectors):
+    def do(path):
+        with path.open("r+b") as image:
+            image.seek(2 * 512 + 128 + 32)          # the places in the second entry of the partition table
+            image.write(struct.pack("<QQ", first, first + sectors - 1))
+            if first < 34:                          # so that only its place is wrong
+                image.seek(first * 512 + 3)
+                image.write(b"UEFIOSDB")
+            image.seek(-512, 2)                     # The firmware would repair the table from its copy.
+            image.write(bytes(512))
+    return do
+
+
+def clear_mark(path):
+    with path.open("rb") as image:
+        start = DataDisk(image).start
+    with path.open("r+b") as image:
+        image.seek(start)
+        image.write(bytes(BLOCK))
+
+
+STICKS = {"both": lambda path: None, "late": change_partition(102400, 32 * 2048 + 34), "early": change_partition(33, 65536),
+          "empty": clear_mark}
+
+
+def wrong_files(path):
+    """Whether the OS has written the files where this computer finds them"""
+    with path.open("rb") as image:
+        disk = DataDisk(image)
+        big = bytes(i * 7 + (i >> 8) & 255 for i in range(200000))
+        if disk.start and not disk.problems and disk.read("letter") == b"from a stick" and disk.read("big") == big:
+            return None
+    return f"FAIL: the files in the data partition of {path} are not right"
+
+
 def flags_for(name, here, build, command):
     """The flags of the Makefile, but with the first disk not connected yet"""
     flags = [f.replace(str(build / "vars.fd"), str(here / "vars.fd")) for f in command]
@@ -125,6 +170,11 @@ def flags_for(name, here, build, command):
     if any("drive=data" in d for d in devices):
         create(here / "data.img", 32)
         flags += ["-drive", f"format=raw,file={here / 'data.img'},if=none,id=data"]
+    for image, damage in STICKS.items():
+        if any(f"drive={image}" in d for d in devices):
+            make_stick(build / "esp", here / f"{image}.img", 32)
+            damage(here / f"{image}.img")
+            flags += ["-drive", f"format=raw,file={here / image}.img,if=none,id={image}"]
     if name == "removed":
         create(here / "other.img", 32)
         flags += ["-drive", f"format=raw,file={here / 'other.img'},if=none,id=other"]
@@ -229,7 +279,9 @@ def run(name, build, variables, command):
             by_hand = not isinstance(steps, str)
             line = wait(process, path, wanted, None if by_hand else steps)
             if line or not by_hand:
-                return line and failure(name, line, path)
+                if line:
+                    return failure(name, line, path)
+                return wrong_files(here / "both.img") if (here / "both.img").exists() else None
             remote, at = Remote(f"{short}/qmp"), len(read(path))
             time.sleep(.5)
             for kind, *what in steps:

@@ -117,9 +117,13 @@ the disk and <a href="source/src/kernel/system/drives.fs.html#drive-buffer"><cod
 <a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. Neither another task nor Ctrl-C can come in between, because of
 <a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would otherwise continue with a command whose
 result is no longer expected.</p>
-<p>The disks are found when these files are loaded, first those for SATA. <a href="source/src/kernel/system/drives.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
+<p>The disks are found when these files are loaded, first those for SATA. <a href="source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
 <a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a> and the one with the <a href="files.html#shared-folder">shared folder</a>, which have a mark, and those that <a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
 Disks keep recent writes in memory of their own, and <a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
+<p id="partitions"><a href="source/src/kernel/system/partitions.fs.html"><code>src/kernel/system/partitions.fs</code></a> looks at what is on a disk. <a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a> reads the partition table of UEFI, called GPT, also for
+the <a href="files.html">FAT volumes</a>. A partition of the right kind is a <a href="data.html#partition">data disk</a>. It gets a number like a disk, and
+<a href="source/src/kernel/system/partitions.fs.html#run-partition"><code>run-partition</code></a> is its driver, which adds the place of the partition to each sector and calls the driver of the whole disk. So nothing else
+has to know the difference, and a mistake elsewhere cannot write outside of the partition.</p>
 <p>Disks work with sectors of 512 bytes. Those with others are not used. The <a href="files.html">files</a> are a layer above that.</p>
 
 <h3>SATA</h3>

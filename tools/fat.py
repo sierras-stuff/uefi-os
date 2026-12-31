@@ -178,17 +178,22 @@ def write_mbr(file, start, sectors, kind):
     file.write(b"\x55\xaa")
 
 
-def write_gpt(file, start, sectors, number=5):
-    """Writes the partition table of UEFI, in which partition NUMBER is the only one."""
-    end = start + sectors + 33                  # the last sector, which has a copy of it
-    kind = uuid.UUID("c12a7328-f81f-11d2-ba4b-00a0c93ec93b").bytes_le
+SYSTEM_KIND = uuid.UUID("c12a7328-f81f-11d2-ba4b-00a0c93ec93b")
+
+
+def write_gpt(file, partitions):
+    """Writes the partition table of UEFI, and a copy of it after the last partition.
+    PARTITIONS has for each: number, kind, name, first sector, sectors."""
+    end = max(start + sectors for *_, start, sectors in partitions) + 32
     table = bytearray(128 * 128)
-    struct.pack_into("<16s16sQQQ", table, (number - 1) * 128, kind, b"\1" * 16,
-                     start, start + sectors - 1, 0)
+    for number, kind, name, start, sectors in partitions:
+        struct.pack_into("<16s16sQQQ72s", table, (number - 1) * 128, kind.bytes_le, uuid.uuid4().bytes_le,
+                         start, start + sectors - 1, 0, name.encode("utf-16-le"))
+    disk = uuid.uuid4().bytes_le
 
     def header(here, other, table_at):
         text = struct.pack("<8sIIIIQQQQ16sQIII", b"EFI PART", 0x10000, 92, 0, 0, here, other,
-                           34, end - 33, b"\2" * 16, table_at, 128, 128, zlib.crc32(table))
+                           34, end - 33, disk, table_at, 128, 128, zlib.crc32(table))
         return text[:16] + struct.pack("<I", zlib.crc32(text)) + text[20:]
 
     first = struct.pack("<B3sB3sII", 0, b"\0\2\0", 0xee, b"\xff" * 3, 1, end)

@@ -58,7 +58,7 @@ asks the server, too.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> looks
 at all disks when a FAT disk is needed for the first time. A disk
 consists of one volume, or has a partition table: the old kind with up to four, or a GPT, as UEFI uses
-(<a href="source/src/common/files/fat.fs.html#find-in-gpt"><code>find-in-gpt</code></a>).</p>
+(<a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
 <p><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, has for each
 cluster the number of the next one of the same file. <a href="source/src/common/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows it, and reads clusters that lie next to each
 other in one go. <a href="source/src/common/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>
