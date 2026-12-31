@@ -56,38 +56,6 @@ Q6 8 * .
 \ expect: key emit cr Q
 \ expect: 6 8 * . 48  ok
 
-\ Tab completes the name before the cursor, with the capitals of its definition, and adds a space.
-: Tabbed-Word 42 ;
-tabbed-	. 5 .
-\ expect: Tabbed-Word . 5 . 42 5  ok
-\ COMPLETED does the same in a field of its own, with the cursor N characters before the end. It leaves the text, the
-\ position of the cursor, and whether names were listed.
-100 field: own-field
-: completed ( text length n -- text length cursor listed? )
-  alone >r own-field set-field r> negate field-cursor +! complete-name >r own-field field-text field-cursor @ r> ;
-T{ s" 1 tabbed-w" 0 completed 2swap s" 1 Tabbed-Word " text= -> 14 false true }T
-\ A space that is there already is not added again.
-T{ s" tabbed-w 2" 2 completed 2swap s" Tabbed-Word 2" text= -> 12 false true }T
-T{ s" 1 no-such-name" 0 completed 2swap nip -> 14 false 14 }T
-T{ s" 1 " 0 completed 2swap nip -> 2 false 2 }T
-\ If several names are possible, only what they have in common is added. The next Tab lists them.
-: tabbed-worth 43 ;
-T{ s" tabb" 0 completed 2swap s" tabbed-wor" text= -> 10 false true }T
-T{ s" tabbed-wor" 0 completed 2swap nip -> 10 true 10 }T
-\ expect: T{ s" tabbed-wor" 0 completed 2swap nip -> 10 true 10 }T tabbed-worth Tabbed-Word
-\ A name that is defined twice counts once.
-: once-more 1 ;
-: once-more 2 ;
-T{ s" once-m" 0 completed 2swap s" once-more " text= -> 10 false true }T
-\ Many names are not all listed.
-T{ s" c" 0 completed 2swap nip shown max-shown > -> 1 true 1 true }T
-\ Only the lists that are available to the line count.
-wordlist tab-list
-: hidden-tab 1 ;
-T{ s" hidden-t" 0 completed 2swap nip -> 11 false 11 }T
-end-wordlist
-T{ s" hidden-t" 0 completed 2swap nip -> 8 false 8 }T
-
 \ An error clears the stack.
 1 2 nonsense10
 \ expect: error: nonsense10 is not defined

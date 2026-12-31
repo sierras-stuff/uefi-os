@@ -73,9 +73,16 @@ window, ordered from the bottom to the top. <a href="words.html#open-window"><co
 the stack are removed.
 <a href="source/src/kernel/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top after all windows have been drawn.
 <a href="source/src/kernel/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
-<p>Tab completes the name before the cursor (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). The task of the desktop does this, so no command has to run. It
-uses the wordlists that are available to the first task (<a href="source/src/common/language/functions.fs.html#available-to"><code>available-to</code></a>), because that task runs the line. Up to
-60 names are listed. Words whose names begin with a parenthesis are left out, as by <a href="words.html#words"><code>words</code></a>.</p>
+<h3 id="completion">Completion</h3>
+<p>For Tab, <a href="source/src/kernel/gui/completion.fs.html#scan-line"><code>scan-line</code></a> goes through the line up to the cursor. It finds the command in whose arguments the cursor is, if that has a
+completer, and otherwise the name of a word is completed. <a href="using.html#completion">Using the OS</a> explains how to write a completer.
+<a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a> has those for files, wordlists and <a href="words.html#dig"><code>dig</code></a>. The editor and the page viewer
+have their own next to their commands.</p>
+<p>A completer runs once for each Tab (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). <a href="words.html#offer"><code>offer</code></a> keeps the texts that fit, and what
+all of them have in common, which then replaces the argument. A list is only shown if this adds nothing. It has up to 60 texts.</p>
+<p>The task of the desktop does this, so no command has to run, but a slow completer stops the desktop for that time. Words are looked up in the
+wordlists that are available to the first task (<a href="source/src/common/language/functions.fs.html#available-to"><code>available-to</code></a>), because that task runs the line. Words
+whose names begin with a parenthesis are left out, as by <a href="words.html#words"><code>words</code></a>.</p>
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
 windows of all applications of the system work in this way. The Forth window needs the

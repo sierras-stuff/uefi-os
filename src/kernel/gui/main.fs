@@ -22,3 +22,6 @@ include kernel/gui/dialog.fs
 include kernel/gui/desktop.fs
 include kernel/gui/stop.fs
 include kernel/gui/services.fs
+
+default-words net-words internals file-words internals ui-words internals gui-words internals
+include kernel/gui/completers.fs

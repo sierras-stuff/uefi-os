@@ -158,5 +158,6 @@ false value going-back
   text length process mail 2 0 ['] open-address process in-process ;
 ' open-page s" Web" opens-with
 : web ( "address" -- ) parse-name dup if open-page else 2drop show-web then ;
+' offer-addresses 1 completes web
 
 export web

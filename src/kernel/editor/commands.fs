@@ -60,4 +60,6 @@
   false to ed-separate  ['] editor-1 dup to current-editor  ed-init ;
 : ed-apart ( -- ) true to ed-separate  0 next-text to current-editor ;
 
+' offer-files 1 completes edit   ' offer-files 1 completes edit-as
+
 export edit discard edit-as

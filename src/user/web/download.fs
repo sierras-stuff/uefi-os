@@ -45,4 +45,8 @@ create download-name max-path 1+ allot
   length 0= abort" an address is missing"
   address length set-target  name size choose-name  cr ['] run-download run-apart ;
 
+\ The addresses come from earlier lines, also those of WEB.
+: offer-addresses ( -- ) argument-number if offer-files else offer-earlier then ;
+' offer-addresses 2 completes download
+
 export download

@@ -1,60 +1,183 @@
-\ Tab in the Forth window completes the name of a word.
+\ Tab in the Forth window completes the name of a word, or the argument of a command.
 \
-\ The task of the desktop does this, but the names are those that the first task would find, as that runs the line.
+\ What can be an argument is known to a completer, a word that calls OFFER with each possible text:
+\
+\   : offer-colours ( -- ) s" red" offer  s" green" offer ;
+\   ' offer-colours 1 completes paint
+\
+\ The task of the desktop runs it, so it must not take long. It can offer everything, as OFFER leaves out what does not
+\ begin like the argument. Names of words are found as the first task would find them, as that runs the line.
 
-\ Capitals do not matter, as when a line is run.
-: begins-with? { name length start size -- flag }
-  length size < if false else name size start size text= then ;
-: each-completion { start size xt | n word -- } \ calls XT ( word -- ) for each word that begins like this
-  begin first-task n available-to dup to word while
-    begin word @ dup to word while
-      word internal? 0= if
-        word word-name start size begins-with? if word xt execute then
-      then
-    repeat
-    1 +to n
+\ ---- Which completer a command has
+
+8 constant most-arguments
+48 constant max-completers
+structure
+  cell: completed-word
+  cell: word-completer
+  cell: word-arguments                   \ how many arguments it is for
+end-structure completer-size
+max-completers completer-size table: nth-completer
+0 value completer-count
+
+: completer-of { word -- completer | 0 }
+  completer-count 0 ?do i nth-completer completed-word @ word = if i nth-completer exit then loop 0 ;
+: remove-completer ( n -- )
+  -1 +to completer-count
+  completer-count nth-completer swap nth-completer completer-size move
+  completer-count nth-completer completer-size erase ;     \ so that FORGET can free its words
+: remove-completers { word | n -- } \ also that of an older version of the word
+  completer-count to n
+  begin n while
+    -1 +to n  word n nth-completer completed-word @ replaces? if n remove-completer then
   repeat ;
+: completes ( xt count "name" -- ) \ A count of 0 only removes the completer.
+  alone ' { xt count word }
+  count 0 most-arguments 1+ within 0= abort" a completer is for at most 8 arguments"
+  word remove-completers
+  part-of-program
+  count 0= if exit then
+  completer-count max-completers = abort" there are too many completers"
+  word completer-count nth-completer completed-word !
+  xt completer-count nth-completer word-completer !
+  count completer-count nth-completer word-arguments !  1 +to completer-count ;
+
+\ ---- The arguments in a line
+
+\ What TAKE-TOKEN has found. An argument with blanks is in quotes, which do not count.
+0 value token  0 value token-length
+false value token-quoted?
+false value token-complete?              \ whether something follows, if only a space
+: take-token { text length quotes? -- text length } \ returns the rest
+  begin length if text c@ bl <= else false then while 1 +to text -1 +to length repeat
+  quotes? length 0<> and if text c@ [char] " = else false then to token-quoted?
+  token-quoted? if 1 +to text -1 +to length then
+  text to token  0 to token-length
+  begin
+    token-length length < if
+      text token-length + c@  token-quoted? if [char] " <> else bl > then
+    else false then
+  while 1 +to token-length repeat
+  token-length length < to token-complete?
+  text length  token-length token-complete? 1 and +  /string ;
+
 : find-for-line { name length | n list -- word | 0 }
   begin first-task n available-to dup to list while
     name length list find-in ?dup if exit then  1 +to n
   repeat 0 ;
+: token-completer ( -- completer | 0 ) token token-length find-for-line dup if completer-of then ;
 
-\ What all of them have in common
-0 value common-name  0 value common-length     \ the start of the first one that was found
-false value several?                     \ whether there are different names
+\ Goes through a line, and calls EACH ( text length n completer -- ) for each argument that is complete. The rest is in
+\ TOKEN, and belongs to the completer that is returned. What follows a command directly is an argument, even if a
+\ command has the same name. Other arguments can be left out, so there the next command can follow.
+: scan-line { text length each | completer n new -- completer n }
+  begin
+    text length completer 0<> take-token to length to text
+  token-complete? while
+    completer 0<> n 0= and if 0 else token-completer then to new
+    new if new to completer  0 to n else
+      completer if
+        token token-length n completer each execute
+        1 +to n  n completer word-arguments @ = if 0 to completer  0 to n then
+      then
+    then
+  repeat
+  completer n ;
+
+\ ---- For completers
+
+0 value line-completer                   \ of the command in whose arguments the cursor is, or 0
+0 value argument-number                  \ from 0
+0 value argument-start  0 value argument-length  false value argument-quoted?
+create arguments most-arguments 2* cells allot
+: >argument ( n -- address ) 2* cells arguments + ;
+: argument ( -- text length ) argument-start argument-length ;     \ as far as it has been typed
+: earlier-argument ( n -- text length )
+  dup argument-number u< if >argument dup @ swap cell+ @ else drop s" " then ;
+: keep-argument { text length n completer -- } \ COMPLETER is not used here.
+  completer drop  text n >argument !  length n >argument cell+ ! ;
+
+\ What has been offered is listed if there is nothing to add. Without room, it only counts.
+8192 constant offers-size
+offers-size buffer: offers
+0 value offers-used
+0 value offered                          \ how many
+create common-text 256 allot             \ the start that all have
+false value more-follows?                \ whether the last one is only the first part of an argument
+
 : same-start { one other length -- n } \ how many characters are the same
   length 0 ?do one i + c@ capital other i + c@ capital <> if i exit then loop length ;
-: compare-completion { word | name length -- }
-  word word-name to length to name
-  common-name 0= if name to common-name  length to common-length exit then
-  length common-length =  name common-name length common-length min same-start length =  and if exit then
-  true to several?
-  common-name name length common-length min same-start to common-length ;
+: offered-before? { text length | at -- flag }
+  begin at offers-used < while
+    offers at + count text length text= if true exit then
+    offers at + c@ 1+ +to at
+  repeat false ;
+: add-offer { text length more? -- }
+  length 1 256 within 0=  length argument-length < or if exit then
+  text argument-length argument text= 0= if exit then
+  text length offered-before? if exit then
+  offered 0= if text length common-text place-text else
+    common-text 1+ text  common-text c@ length min  same-start common-text c!
+  then
+  more? to more-follows?  1 +to offered
+  offers-used length + 1+ offers-size > if exit then
+  text length offers offers-used + place-text  length 1+ +to offers-used ;
+: offer      ( text length -- ) false add-offer ;
+: offer-part ( text length -- ) true add-offer ;           \ No space follows it, as for a folder.
 
-\ If there is nothing to add, all of them are listed. A word that another one hides is left out.
+\ These call XT ( word -- ) for all words that WORDS would show.
+: each-available { xt | n word -- }
+  begin first-task n available-to dup to word while
+    begin word @ dup to word while word internal? 0= if word xt execute then repeat
+    1 +to n
+  repeat ;
+: offer-word ( word -- ) word-name offer ;
+: offer-words ( -- ) argument-length if ['] offer-word each-available then ;
+: offer-list ( word -- ) dup wordlist-name? if offer-word else drop then ;
+: offer-wordlists ( -- ) ['] offer-list each-available ;
+
+\ ---- Tab
+
 60 constant max-shown                    \ These fit in the window.
-0 value shown  0 value shown-columns
-: show-name ( text length -- ) \ on the next line if it does not fit
-  dup 1+ shown-columns + transcript-width > if cr 0 to shown-columns then
-  shown-columns if space 1 +to shown-columns then  dup +to shown-columns  type ;
-: show-completion ( word -- )
-  dup word-name find-for-line over <> if drop exit then
-  shown max-shown < if dup word-name show-name then drop  1 +to shown ;
-: show-completions ( start size -- )
-  0 to shown  0 to shown-columns  ['] show-completion each-completion
-  shown max-shown > if cr ." and " shown max-shown - . ." more" then  cr ;
+0 value shown-columns
+: has-blank? ( text length -- flag ) bl scan nip 0<> ;
+: show-offer { text length | quotes columns -- } \ on the next line if it does not fit
+  text length has-blank? 1 and to quotes
+  length quotes 2* + to columns
+  shown-columns columns + 1+ transcript-width > if cr 0 to shown-columns then
+  shown-columns if space 1 +to shown-columns then  columns +to shown-columns
+  quotes if [char] " emit then  text length type  quotes if [char] " emit then ;
+: show-offers { | at shown -- }
+  0 to shown-columns
+  begin at offers-used <  shown max-shown < and while
+    offers at + count show-offer  offers at + c@ 1+ +to at  1 +to shown
+  repeat
+  offered shown > if cr ." and " offered shown - . ." more" then  cr ;
 
-: typed-name ( -- text length ) \ from the last space to the cursor, in FIELD
-  field-at 0 begin over field-start > if over 1- c@ bl > else false then while 1+ swap 1- swap repeat ;
-: end-name ( -- ) \ with a space, or after the one that is there
-  field-rest if field-at c@ bl = else false then if 1 field-cursor +! else bl insert-char then ;
-: complete-name ( -- listed? )
-  alone typed-name { start size }
-  size 0= if false exit then
-  0 to common-name  false to several?
-  start size ['] compare-completion each-completion
-  common-name 0= if false exit then
-  common-name start size move            \ with the capitals of the definition
-  common-length size ?do common-name i + c@ insert-char loop
-  several? 0= if end-name false exit then
-  common-length size = dup if start size show-completions then ;
+: pass-or-insert { char -- } \ goes behind the character if it is there already
+  field-rest if field-at c@ char = else false then
+  if 1 field-cursor +! else char insert-char then ;
+: insert-text ( text length -- ) bounds ?do i c@ insert-char loop ;
+\ Replaces what was typed by what is common to all, also because of capitals.
+: insert-common { | quotes? typed -- added? }
+  common-text count has-blank? argument-quoted? or to quotes?
+  argument-length argument-quoted? 1 and + to typed
+  field-length @ typed - common-text c@ + 3 + field @ > if false exit then
+  typed negate field-cursor +!  typed 0 ?do delete-char loop
+  quotes? if [char] " insert-char then  common-text count insert-text
+  offered 1 =  more-follows? 0= and if
+    quotes? if [char] " pass-or-insert then  bl pass-or-insert
+  then
+  common-text c@ argument-length >  quotes? argument-quoted? <> or ;
+
+: run-completer ( -- )
+  line-completer if line-completer word-completer @ else ['] offer-words then execute ;
+: complete-name ( -- printed? ) \ in FIELD, before the cursor
+  alone  0 to offered  0 to offers-used
+  field-start field-cursor @ ['] keep-argument scan-line to argument-number to line-completer
+  token to argument-start  token-length to argument-length  token-quoted? to argument-quoted?
+  ['] run-completer catch if true exit then                \ That has shown the error.
+  offered 0= if false exit then
+  insert-common 0=  offered 1 > and  dup if show-offers then ;
+
+export completes offer offer-part offered offer-words offer-wordlists argument argument-number earlier-argument

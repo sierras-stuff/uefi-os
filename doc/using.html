@@ -57,7 +57,7 @@ Ctrl-C stops a running program. After an error, even an invalid memory access, t
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Recall an earlier line</td><td>Up and Down</td></tr>
-<tr><td>Complete the name of a word</td><td>Tab. If several words begin like this, it adds what they have in common, and lists them if there is
+<tr><td>Complete the name of a word, or the <a href="#completion">argument</a> of a command</td><td>Tab. If several are possible, it adds what they have in common, and lists them if there is
 nothing to add</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
@@ -73,6 +73,21 @@ the mouse again.</p>
 does not read becomes the next line. A line can have up to 200 characters, and a definition can span several lines. An error in
 another window closes only that window. Commands can also be entered over the serial port, which is the terminal that started
 QEMU. Without a usable display, this is the only prompt. If the kernel crashes, it shows a report on the whole screen.</p>
+
+<h3 id="completion">Completing arguments</h3>
+<p>After commands for files, such as <a href="words.html#load"><code>load</code></a>, <a href="words.html#edit"><code>edit</code></a> and <a href="words.html#copy"><code>copy</code></a>, Tab completes names of files, folders and disks. A name with blanks gets
+quotes. <a href="words.html#set"><code>set</code></a> also completes the attributes that the file has. For <a href="words.html#dig"><code>dig</code></a>, <a href="words.html#host"><code>host</code></a>, <a href="words.html#ping"><code>ping</code></a>, <a href="words.html#web"><code>web</code></a> and <a href="words.html#download"><code>download</code></a>, names and
+addresses come from the last 16 lines, and <code>dig</code> completes the kind of record as well. <a href="words.html#forget"><code>forget</code></a> completes wordlists. The list for an empty
+argument shows everything that is possible.</p>
+<p>A program can add this for its own commands. A completer is a word that calls <a href="words.html#offer"><code>offer</code></a> for each possible text. Those that do not begin with what
+was typed are ignored:</p>
+<pre>
+: paint ( "colour" "file" -- ) parse-name type space file-name type ;
+: complete-paint ( -- )
+  argument-number if offer-files else s" red" offer s" green" offer then ;
+' complete-paint 2 completes paint</pre>
+<p><a href="words.html#completes"><code>completes</code></a> gets the number of arguments. The <a href="words.html#desktop-words">word reference</a> lists what else a completer
+can use. It should not take long, because the desktop waits for it.</p>
 
 <h2 id="real">Starting on a real computer</h2>
 <p>The OS starts from a USB stick on 64-bit PCs with UEFI and a USB 3 controller, which most PCs have had since about 2012. Nearly
