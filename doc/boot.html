@@ -101,7 +101,7 @@ defined before it. For this reason, <a href="source/src/common/language/main.fs.
 <p>Most of the Forth code can therefore be changed by replacing these files. <code>make</code> copies them to <code>build/esp/forth</code>, and
 <a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
 <p>The folder also has the file <code>help.txt</code>, which <a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a> makes from the pages of the
-<a href="words.html">word reference</a>. The word <a href="source/src/kernel/files/help.fs.html"><code>help</code></a> reads this file each time it is used, so the text takes no memory otherwise.</p>
+<a href="words.html">word reference</a>. The words <a href="source/src/kernel/files/help.fs.html"><code>help</code></a> and <code>help-about</code> read this file each time they are used, so the text takes no memory otherwise.</p>
 <p>A part that no later part uses can be left out by removing its line from <code>load.fs</code>. All parts need <code>common/language/</code>,
 <code>common/assembler/</code> and <code>kernel/system/</code>, and the words for files also need <code>user/drivers/</code>. The three folders called <code>files/</code>
 belong together. Without the web viewer, for example, only the word

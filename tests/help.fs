@@ -39,3 +39,44 @@ s" help dup" look-up
 \ expect some error
 s" help no-such-word" look-up
 T{ pages-free -> before @ }T
+
+\ ---- HELP-ABOUT
+\ A line has the name and the first sentence. This also finds names, and ignores capitals.
+\ expect: ?dup              Copy the top item unless it is 0.
+help-about ?DUP
+
+\ The parts, with an entry made here. Two blanks begin a line of a description, and four an example.
+create sample 200 allot
+: sample-line ( text length -- ) sample append-text 10 sample append-char ;
+s" " sample place-text
+s" paint  n --" sample-line  s" " sample-line  s"   Choose a colour. It is for" sample-line
+s"   the next box." sample-line  s" " sample-line  s"     7 paint draw-it" sample-line
+s" " sample-line  s" subjects" sample-line  s" " sample-line  s"   Nothing" sample-line
+: sample-size ( -- n ) sample count entry-size ;
+: in-sample? ( text length -- flag ) { text size } sample 1+ sample-size text size mentions-all? ;
+T{ sample 1+ sample-size + 8 s" subjects" text= -> true }T
+\ Names and all lines of the description count. Examples do not.
+T{ s" paint" in-sample? s" COLOUR" in-sample? s" box" in-sample? s" draw-it" in-sample? -> true true true false }T
+\ Several words can be in any order and on different lines, but all of them have to be there.
+T{ s" box  colour" in-sample? s" box circle" in-sample? s" colour. It" in-sample? -> true false true }T
+\ expect: paint             Choose a colour.
+cr sample 1+ sample-size .summary
+\ The search ends before the subjects.
+T{ s" nothing" sample count .mentions -> false }T
+T{ s" a.b c. d" first-sentence nip s" no end" first-sentence nip -> 6 6 }T
+\ expect: 12345.
+\ expect: 1234...
+\ expect: 12...
+cr s" 12345." 6 .shortened cr
+cr s" 12345678" 7 .shortened cr
+cr s" 12" 7 .shortened cr
+
+\ expect: error: help-about needs a text to look for
+help-about
+\ expect: error: zebra is not mentioned in the word reference
+help-about zebra
+pages-free before !
+s" help-about disk" look-up
+\ expect some error
+s" help-about zebra" look-up
+T{ pages-free -> before @ }T

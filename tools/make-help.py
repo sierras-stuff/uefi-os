@@ -64,15 +64,16 @@ def main():
     order = re.findall(r'<h2 id=.*?href="words/(\w+)\.html"', (DOC / "words.html").read_text())
     pages = {name: WordPage((DOC / f"words/{name}.html").read_text()) for name in order}
     column = max(map(len, pages)) + 2
-    entries = [entry("subjects", [
+    # Words come first. HELP-ABOUT stops at the entry "subjects", and HELP shows both entries of a name that is a
+    # word and a subject, in this order.
+    entries = [entry(*word) for page in pages.values() for word in page.entries]
+    entries.append(entry("subjects", [
         ("effect", ""),
         ("p", "help and the name of a word shows what the word does, with examples. help and one of these "
               "subjects lists its words:"),
         ("pre", "\n".join(f"{name:{column}}{page.title}" for name, page in pages.items())),
-        ("p", "The word words lists everything that is available, and see shows how a word is defined.")])]
-    for page in pages.values():
-        entries += [entry(*word) for word in page.entries]
-    # A name can be a word and a subject. HELP shows both, in this order.
+        ("p", "help-about and a text lists the words whose descriptions mention it. The word words lists everything "
+              "that is available, and see shows how a word is defined.")]))
     for name, page in pages.items():
         entries.append(entry(name, [("effect", "(a subject)"), ("p", " ".join(word for word, _ in page.entries))]))
     text = ("\n\n".join(entries) + "\n").translate(REPLACED)

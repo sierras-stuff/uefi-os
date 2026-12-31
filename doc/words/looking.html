@@ -43,6 +43,7 @@
 <ul class="columns">
 <li><a href="#words"><code>words</code></a></li>
 <li><a href="#help"><code>help</code></a></li>
+<li><a href="#help-about"><code>help-about</code></a></li>
 <li><a href="#see"><code>see</code></a></li>
 <li><a href="#see-word"><code>see-word</code></a></li>
 <li><a href="#see-text"><code>see-text</code></a></li>
@@ -125,6 +126,27 @@ subjects
  ok
 <kbd>help no-such-word</kbd>
 error: no-such-word is not in the word reference</pre>
+<h2 id="help-about"><a href="../source/src/kernel/files/help.fs.html#help-about"><code>help-about</code></a> <span class="effect"><code>"text" --</code></span></h2>
+<p>List the words whose names or descriptions contain a text, with the first sentence of each description. The text is the rest of the line.</p>
+<pre class="session"><kbd>help-about remainder</kbd>
+drop              Remove the top item.
+mod               The remainder of a division.
+/mod              The remainder and the result of a division ...
+umod              Remainder of numbers without signs.
+*/mod             Like */, but also returns the remainder.
+ ok</pre>
+<p>Capitals make no difference. If the text has several words, all of them have to be in the description, in any order. Examples and
+the names of subjects are not searched. This finds the words for the second stack, and two others that use both words in a different sense.</p>
+<pre class="session"><kbd>help-about return stack</kbd>
+&gt;r                Move the top item to the return stack.
+r&gt;                Move the top item of the return stack back.
+r@                Copy the top item of the return stack.
+abort             Return to the prompt.
+catch             Run a word and return what it threw, or 0.
+rp@               Top of the return stack.
+ ok
+<kbd>help-about zebra</kbd>
+error: zebra is not mentioned in the word reference</pre>
 <h2 id="see"><a href="../source/src/common/see/see.fs.html#see"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show how a word is defined.</p>
 <pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok
