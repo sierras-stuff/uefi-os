@@ -37,8 +37,8 @@
 </nav>
 <main>
 <h1>Devices</h1>
-<p class="lead">Finding the hardware, and the drivers for the timer, keyboard, mouse, serial port and
-disk.</p>
+<p class="lead">Finding the hardware, and the drivers for the timer, keyboard, mouse, serial port,
+disks and USB.</p>
 
 <h2>Finding the hardware</h2>
 <p><strong>ACPI</strong> is a set of tables in which the firmware describes the computer.
@@ -111,19 +111,46 @@ the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a
 it leaves characters in the port until <a href="words.html#take-typed"><code>take-typed</code></a> has made room.
 <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
 
-<h2>The disk</h2>
-<p><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a> drives SATA disks through an AHCI controller. It sends one command at a time and
-waits for it. Neither another task nor Ctrl-C can come in between, because of
+<h2 id="disks">Disks</h2>
+<p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> has what all disks have in common. Each has a driver, for SATA or USB, which moves sectors between
+the disk and <a href="source/src/kernel/system/drives.fs.html#drive-buffer"><code>drive-buffer</code></a>. All data passes through this buffer, so callers can use any address.
+<a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. Neither another task nor Ctrl-C can come in between, because of
 <a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would otherwise continue with a command whose
 result is no longer expected.</p>
-<p><a href="source/src/kernel/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all ports when the file is loaded. <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works.
-<a href="source/src/kernel/system/sata.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a> and the one with the <a href="files.html#shared-folder">shared folder</a>, which have a mark, and those that <a href="source/src/kernel/system/sata.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
-<a href="source/src/kernel/system/sata.fs.html#run-command"><code>run-command</code></a> writes a command to memory and tells the controller to fetch it. All data passes through
-<a href="source/src/kernel/system/sata.fs.html#drive-buffer"><code>drive-buffer</code></a>, so callers can use any address. A controller that can only reach the first 4 GiB is not used if
-the buffer is above that.
-Disks keep recent writes in memory of their own, and
-<a href="source/src/kernel/system/sata.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
-<p>Disks work with sectors of 512 bytes. The <a href="files.html">files</a> are a layer above that.</p>
+<p>The disks are found when these files are loaded, first those for SATA. <a href="source/src/kernel/system/drives.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
+<a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a> and the one with the <a href="files.html#shared-folder">shared folder</a>, which have a mark, and those that <a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
+Disks keep recent writes in memory of their own, and <a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
+<p>Disks work with sectors of 512 bytes. Those with others are not used. The <a href="files.html">files</a> are a layer above that.</p>
+
+<h3>SATA</h3>
+<p><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a> drives SATA disks through an AHCI controller. <a href="source/src/kernel/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all
+ports, and <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works. <a href="source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to
+fetch it, and waits for the end. A controller that can only reach the first 4 GiB is not used if
+the buffer is above that.</p>
+
+<h2 id="usb">USB</h2>
+<p><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all speeds. Older
+controllers are not supported.</p>
+<p>The kernel and the controller share <strong>rings</strong> in memory. <a href="source/src/kernel/system/usb.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to
+a register of the controller, a bell, says that there is something new. There is a ring for commands to the controller, and one for each endpoint of
+a device, which is a channel for data. The controller answers with events in another ring, and
+<a href="source/src/kernel/system/usb.fs.html#use-events"><code>use-events</code></a> reads them. Each request has a bit that tells whether it is new. The meaning of the bit changes whenever a ring starts again
+from the beginning, so nothing has to be erased.</p>
+<p>When the file is loaded, <a href="source/src/kernel/system/usb.fs.html#start-controller"><code>start-controller</code></a> takes each controller over from the firmware and resets it. <a href="source/src/kernel/system/usb.fs.html#look-at-usb"><code>look-at-usb</code></a> then compares the
+ports with the devices that are known. It works like this for a new device:</p>
+<ol>
+<li>The port is reset, which tells the speed of the device.</li>
+<li><a href="source/src/kernel/system/usb.fs.html#start-device"><code>start-device</code></a> gets a number for it from the controller, and asks the device what it is.</li>
+<li><a href="source/src/kernel/system/usb.fs.html#read-configuration"><code>read-configuration</code></a> reads the description of its parts, and notes the endpoints of those that have a driver.</li>
+<li><a href="source/src/kernel/system/usb.fs.html#configure"><code>configure</code></a> tells the controller about these endpoints, and turns the device on.</li>
+<li>If it is a hub, <a href="source/src/kernel/system/usb.fs.html#start-hub"><code>start-hub</code></a> turns on its ports, which are then looked at like those of the controller. Otherwise its
+driver gets it.</li>
+</ol>
+<p>Devices need some time until they appear, so <a href="source/src/kernel/system/usb.fs.html#settle-usb"><code>settle-usb</code></a> looks again until nothing has changed for a while. A device that does not work is
+left alone until it is connected again. Computers without such a controller do not wait.</p>
+<p><a href="source/src/kernel/system/usb-disk.fs.html"><code>src/kernel/system/usb-disk.fs</code></a> is the driver for USB disks and sticks. They get the commands of SCSI. Each takes three transfers: a message with the command, the
+data, and a message that tells how it went (<a href="source/src/kernel/system/usb-disk.fs.html#scsi"><code>scsi</code></a>). After an error, <a href="source/src/kernel/system/usb-disk.fs.html#run-usb-disk"><code>run-usb-disk</code></a> tries again. Only
+disks that are there at the start can be used, because the list of disks does not change later. A disk that is removed while the OS runs causes an error at the next access.</p>
 
 <h2>Turning off and restarting</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code

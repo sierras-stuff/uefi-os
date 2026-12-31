@@ -546,15 +546,15 @@ char</code></td><td>The key typed since the last frame, or 0</td></tr>
 <tr id="port-l!"><td><a href="source/src/kernel/forth/words/memory.asm.html#port-l%21"><code>port-l!</code></a></td><td><code>n port --</code></td><td></td></tr>
 <tr id="map-device"><td><a href="source/src/common/language/first.fs.html#map-device"><code>map-device</code></a></td><td><code>address size -- address</code></td><td>Make registers of a device accessible</td></tr>
 <tr id="acpi-table"><td><a href="source/src/common/language/functions.fs.html#acpi-table"><code>acpi-table</code></a></td><td><code>name n -- table | 0</code></td><td>Find a table of the firmware by the four letters at an address. <code>n</code> chooses among tables with the same name, from 0</td></tr>
-<tr id="drives"><td><a href="source/src/kernel/system/sata.fs.html#drives"><code>drives</code></a></td><td><code>--
+<tr id="drives"><td><a href="source/src/kernel/system/drives.fs.html#drives"><code>drives</code></a></td><td><code>--
 n</code></td><td>How many disks there are, including those of other systems. They have numbers from 0</td></tr>
-<tr id="drive-size"><td><a href="source/src/kernel/system/sata.fs.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
-<tr id="drive-read"><td><a href="source/src/kernel/system/sata.fs.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
-<tr id="drive-write"><td><a href="source/src/kernel/system/sata.fs.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on the data disk, the disk of the shared folder and on those that were allowed with <code>allow-drive</code></td></tr>
-<tr id="drive-flush"><td><a href="source/src/kernel/system/sata.fs.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
-<tr id="drive-writable?"><td><a href="source/src/kernel/system/sata.fs.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
-<tr id="disk-changes"><td><a href="source/src/kernel/system/sata.fs.html#disk-changes"><code>disk-changes</code></a></td><td><code>-- n</code></td><td>Is another number whenever a disk was written</td></tr>
-<tr id="allow-drive"><td><a href="source/src/kernel/system/sata.fs.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
+<tr id="drive-size"><td><a href="source/src/kernel/system/drives.fs.html#drive-size"><code>drive-size</code></a></td><td><code>drive -- sectors</code></td><td></td></tr>
+<tr id="drive-read"><td><a href="source/src/kernel/system/drives.fs.html#drive-read"><code>drive-read</code></a></td><td><code>address bytes sector drive --</code></td><td>Read from any disk</td></tr>
+<tr id="drive-write"><td><a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a></td><td><code>address bytes sector drive --</code></td><td>Only on the data disk, the disk of the shared folder and on those that were allowed with <code>allow-drive</code></td></tr>
+<tr id="drive-flush"><td><a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a></td><td><code>drive --</code></td><td>Wait until all that was written is safely stored</td></tr>
+<tr id="drive-writable?"><td><a href="source/src/kernel/system/drives.fs.html#drive-writable%3F"><code>drive-writable?</code></a></td><td><code>drive -- flag</code></td><td>Whether a disk can be written</td></tr>
+<tr id="disk-changes"><td><a href="source/src/kernel/system/drives.fs.html#disk-changes"><code>disk-changes</code></a></td><td><code>-- n</code></td><td>Is another number whenever a disk was written</td></tr>
+<tr id="allow-drive"><td><a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a></td><td><code>drive --</code></td><td>Allow it, until the system restarts</td></tr>
 <tr id="checksum"><td><a href="source/src/common/language/code-words.fs.html#checksum"><code>checksum</code></a></td><td><code>text length -- n</code></td><td>FNV-1a, 32 bits</td></tr>
 </table>
 <h2 id="looking-at-the-system-words">Looking at the system</h2>

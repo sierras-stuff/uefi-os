@@ -1,30 +1,5 @@
 \ SATA disks, through an AHCI controller. The driver sends one command at a time and waits for
-\ it. All that touches the controller is UNDISTURBED, because it would go on with a command
-\ that nothing waits for any more.
-\
-\ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
-\ be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
-
-512 constant sector-bytes
-: sectors ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
-
-\ ---- What is known about each disk
-
-9 constant max-drives                    \ a name of a file has one digit for it
-structure
-  cell: drive-port                       \ address of its registers
-  cell: drive-memory                     \ a page for its commands
-  cell: drive-sectors
-  cell: drive-allowed                    \ whether it can be written
-end-structure drive-bytes
-max-drives drive-bytes table: drive
-0 value drives                           \ how many there are
--1 value data-drive                      \ the number of the one that user/files/data.fs uses
--1 value shared-drive                    \ the number of the one with the shared folder
-: drive? ( n -- flag ) drives u< ;
-
-16 4096 * constant buffer-bytes
-0 value drive-buffer                     \ all data passes through here
+\ it. drives.fs has what the disks have in common.
 
 \ ---- Registers, which have 32 bits
 
@@ -76,8 +51,7 @@ $78000000 constant event-trouble
 \ ---- Commands. The memory of a disk has first a list of them, of which only one is used.
 \ That says where the rest is: the request to the disk, and the place of the data.
 
-$25 constant ata-read   $35 constant ata-write
-$ea constant ata-flush  $ec constant ata-identify
+$ec constant ata-identify                \ the others are in drives.fs
 
 0 value port  0 value memory             \ of the disk that has the command
 : request     ( -- address ) memory 1280 + ;
@@ -91,7 +65,7 @@ $ea constant ata-flush  $ec constant ata-identify
   request 144 erase
   drive-buffer data-place address!  count sector-bytes * 1- data-place 12 + l!
   \ The size of the request, whether data goes to the disk, and whether there is any
-  5  command ata-write = if $40 or then  count if $10000 or then  memory l!
+  5  command disk-write = if $40 or then  count if $10000 or then  memory l!
   0 memory 4 + l!  request memory 8 + address!
   command sector count write-request ;
 : await-command ( -- ok? )
@@ -100,52 +74,40 @@ $ea constant ata-flush  $ec constant ata-identify
   repeat drop
   port port-events l@ event-trouble and  port port-task-file l@ task-error and  or 0= ;
 
-: run-command { command sector count drive -- ok? } \ to or from the buffer
-  drive drive-port @ to port  drive drive-memory @ to memory
+: run-sata { command sector count n | disk -- ok? } \ to or from the buffer
+  n drive to disk
+  disk drive-port @ to port  disk drive-memory @ to memory
   task-busy port port-task-file wait-until-clear 0= if false exit then
   command sector count write-command  all-bits port port-events l!  1 port port-issue l!
   await-command dup 0= if                \ restarting makes the port accept commands again
-    port stop-port if drive start-port then
+    port stop-port if disk start-port then
   then ;
 
 \ ---- Finding the disks
 
-: exactly? ( address text length -- flag ) drop @ swap @ = ;     \ for eight characters
-\ Whether it works. If so, it is ready for use, and the buffer has its first sector.
-: try-drive { drive -- works? }
-  drive start-port
-  ata-identify 0 1 drive run-command 0= if false exit then
+\ Whether it works
+: try-drive { n | disk -- works? }
+  n drive to disk  disk start-port
+  ata-identify 0 1 n run-sata 0= if false exit then
   \ Bit 12 says that sectors are not 512 bytes, if bits 15 and 14 are 01.
   drive-buffer 212 + w@ $d000 and $5000 = if false exit then
-  drive-buffer 200 + @ drive drive-sectors !
-  drive drive-sectors @ 0= if false exit then
-  ata-read 0 1 drive run-command ;
-: add-drive ( port -- )
-  drives drive { port new }
-  port new drive-port !
-  drives 4096 * drive-buffer buffer-bytes + + new drive-memory !
-  new try-drive 0= if port stop-port drop exit then
-  \ The format has room for a name in front of what describes the disk.
-  drive-buffer 3 + s" UEFIOSRW" exactly?  dup new drive-allowed !
-  shared-drive 0< and if drives to shared-drive then
-  drive-buffer 3 + s" UEFIOSDB" exactly?  dup if true new drive-allowed ! then
-  data-drive 0< and if drives to data-drive then
-  1 +to drives ;
+  drive-buffer 200 + @ dup disk drive-sectors !  0<> ;
+: add-sata { port | new -- }
+  drives drive to new  1 pages to memory
+  memory 0= if exit then  memory 4096 erase
+  ['] run-sata new drive-runner !  port new drive-port !  memory new drive-memory !
+  drives try-drive if add-drive if exit then then
+  port stop-port drop  new drive-memory @ 1 free-pages ;
 : disk-connected? ( port -- flag )
   dup port-link l@ 15 and 3 =  swap port-kind l@ $101 = and ;
 
 : find-drives ( -- )
-  $010601 find-device { device | controller size usable }
+  $010601 find-device { device | controller usable }
   device 0< if exit then
   device 5 device-area ?dup 0= if exit then
   device enable-device  $1100 map-device to controller
-  buffer-bytes max-drives 4096 * + to size
-  size 4096 / pages to drive-buffer
-  drive-buffer 0= abort" there is no memory for the disks"
-  \ Some controllers can only reach the first 4 GiB of memory.
-  drive-buffer size + $100000000 >  controller ahci-abilities l@ $80000000 and 0= and
-  if exit then
-  drive-buffer buffer-bytes + max-drives 4096 * erase
+  need-buffer
+  drive-buffer beyond-32-bits?  controller ahci-abilities l@ $80000000 and 0= and if exit then
   $80000000 controller ahci-control bits-on
   \ The firmware may have left ports running. Stop all of them before using one.
   32 0 do
@@ -155,57 +117,8 @@ $ea constant ata-flush  $ec constant ata-identify
   loop
   32 0 do
     usable i rshift 1 and  drives max-drives < and if
-      i controller ahci-port dup disk-connected? if add-drive else drop then
+      i controller ahci-port dup disk-connected? if add-sata else drop then
     then
   loop ;
 
-\ ---- Reading and writing
-
-0 value data  0 value data-bytes  0 value data-sector    \ what is left to do
-0 value batch                            \ as many bytes as fit in the buffer
-: on-drive? { bytes sector drive -- flag }
-  sector drive drive-sectors @ u> if false exit then
-  bytes  drive drive-sectors @ sector - sector-bytes *  u> 0= ;
-: fill-buffer ( -- ) \ with zeros to the end of the last sector
-  data drive-buffer batch move
-  drive-buffer batch +  batch sectors sector-bytes * batch -  erase ;
-0 value data-command  0 value used-drive
-: move-data ( -- ok? )
-  data-bytes data-sector used-drive on-drive? 0= if false exit then
-  begin data-bytes while
-    data-bytes buffer-bytes min to batch
-    data-command ata-write = if fill-buffer then
-    data-command data-sector batch sectors used-drive run-command 0= if false exit then
-    data-command ata-read = if drive-buffer data batch move then
-    batch +to data  batch negate +to data-bytes  batch sectors +to data-sector
-  repeat true ;
-: transfer ( address bytes sector n command -- ok? )
-  undisturbed to data-command
-  dup drive? 0= if 2drop 2drop false exit then
-  drive to used-drive to data-sector to data-bytes to data
-  move-data  0 to data ;                 \ for FORGET, an address that stays would be a use
-
-0 value disk-changes                     \ counts whatever is written, for those who remember what they read
-
-\ These have the number of a disk. Sizes are in bytes, but the place is that of a sector.
-\ Disks keep what is written in memory of their own at first, and may store it in any order.
-\ It is safe after DRIVE-FLUSH.
-
-: drive-size ( n -- sectors ) dup drive? if drive drive-sectors @ else drop 0 then ;
-: drive-writable? ( n -- flag ) dup drive? if drive drive-allowed @ else drop false then ;
-: allow-drive ( n -- ) dup drive? if true swap drive drive-allowed ! else drop then ;
-: try-write ( address bytes sector n -- ok? )
-  dup drive-writable? if 1 +to disk-changes ata-write transfer else 2drop 2drop false then ;
-: try-flush ( n -- ok? )
-  undisturbed dup drive? if >r ata-flush 0 0 r> drive run-command else drop false then ;
-: drive-read  ( address bytes sector n -- )
-  ata-read transfer 0= abort" cannot read from that disk" ;
-: drive-write ( address bytes sector n -- ) try-write 0= abort" cannot write to that disk" ;
-: drive-flush ( n -- ) try-flush 0= abort" cannot write to that disk" ;
-
 ' find-drives catch drop
-: show-drives ( -- ) ." disks: " drives . cr ;
-show-drives
-
-export sector-bytes sectors drives data-drive shared-drive drive-size drive-writable? allow-drive
-export drive-read drive-write drive-flush disk-changes

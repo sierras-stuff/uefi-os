@@ -76,6 +76,9 @@ writing.</li>
 <li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
 missing or has a mistake, and some whose <code>load.fs</code> leaves out folders that nothing else needs. The OS has to say what is wrong, or start
 without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
+<li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts it on computers with <a href="devices.html#usb">USB</a>, which differ in their controllers and
+in what is connected. Each reads and writes files on a stick. QEMU has no devices that are slow to start, that need a hub to translate for them, or that answer
+wrongly, so these cases are not tested.</li>
 <li>Last, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> tries the examples of the lessons, as described <a href="#lessons">below</a>.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the

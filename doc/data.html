@@ -88,7 +88,7 @@ tools/data_disk.py check data.img</pre>
 <table>
 <tr><th>Blocks</th><th>Contents</th></tr>
 <tr><td>0</td><td>The mark <code>UEFIOSDB</code> at byte 3, by which the <a href="devices.html">disk driver</a> knows the disk
-(<a href="source/src/kernel/system/sata.fs.html#data-drive"><code>data-drive</code></a>), the version of the format, and the sizes of a catalog area and of the disk</td></tr>
+(<a href="source/src/kernel/system/drives.fs.html#data-drive"><code>data-drive</code></a>), the version of the format, and the sizes of a catalog area and of the disk</td></tr>
 <tr><td>The next two parts</td><td>Two areas for the catalog, of which one is in use. Each has 1/256 of the disk, but at least 256 KiB and at most 4 MiB</td></tr>
 <tr><td>The rest</td><td>The contents of files</td></tr>
 </table>

@@ -73,7 +73,7 @@ and the kernel only reads those that it needs to start.</p>
 <ul>
 <li><strong>A faster screen.</strong> <a href="source/src/kernel/memory/paging.c.html#paging_init"><code>paging_init</code></a> maps the framebuffer uncached.
 Write-combining would let the processor send many pixels at once.</li>
-<li><strong>NVMe disks</strong>, which most newer computers have instead of SATA. Without a driver for them, or for USB sticks, the OS
+<li><strong>NVMe disks</strong>, which most newer computers have instead of SATA. Without a driver for them, the OS
 cannot <a href="boot.html#files">start from there</a>.</li>
 <li><strong>USB keyboards and mice.</strong> This is the largest item: a controller, hubs, and
 the devices themselves.</li>

@@ -133,7 +133,7 @@ example because it sleeps.</p>
 <h2 id="shared-folder">The shared folder</h2>
 <p>QEMU can show a folder as a disk by itself, but its writing to such a disk is known to damage files. So
 <a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a> makes an image of a FAT disk from the folder before QEMU starts, and compares it with the folder
-when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be written (<a href="source/src/kernel/system/sata.fs.html#shared-drive"><code>shared-drive</code></a>). Without such a disk, the OS starts as well.</p>
+when QEMU has ended. The image has a mark in its first sector, by which the disk driver knows that it can be written (<a href="source/src/kernel/system/drives.fs.html#shared-drive"><code>shared-drive</code></a>). Without such a disk, the OS starts as well.</p>
 <p>Only files that the OS has changed are touched. Their old versions, and deleted files, go to a folder next to it that ends in <code>.old</code>.
 If a file has changed in the folder as well, both versions stay. That of the OS gets <code>(from uefi-os)</code> in its name.
 If the script is stopped, the next <code>make run</code> brings the changes back first.

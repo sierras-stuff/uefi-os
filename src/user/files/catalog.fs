@@ -32,7 +32,7 @@ max-kept kept-size table: nth-kept
 \ ---- The description of the disk, and that of an area
 
 structure
-  16 +                                   \ has the mark that sata.fs looks for
+  16 +                                   \ has the mark that drives.fs looks for
   l: first-version
   l: first-area-blocks                   \ of each of the two
   cell: first-blocks                     \ of the whole disk

@@ -83,6 +83,7 @@ test: $(BOOT) $(B)/vars.fd doc
 	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img)
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
+	tools/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)
 	$(MAKE) --no-print-directory learn
 
 # Types the examples of learn/ into the OS. LESSONS="numbers memory" checks only these pages.

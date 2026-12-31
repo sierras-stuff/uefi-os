@@ -51,7 +51,7 @@ Otherwise it goes straight to the screen, as after <a href="words.html#console">
 <a href="source/src/kernel/display/console.c.html#cells"><code>cells</code></a> what is where, and compares with that when it scrolls.</p>
 <p><a href="source/src/kernel/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/kernel/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel
 cannot recover from and halts. <a href="source/src/kernel/display/console.c.html#console_show_report"><code>console_show_report</code></a> first makes sure that the report can be
-seen.</p>
+seen, and shows the last lines that were printed before it. The same happens if the OS cannot load all of its files, so the reason is on the screen of computers without a serial port, too.</p>
 
 <h2>Drawing</h2>
 <p><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a> has two basic operations:

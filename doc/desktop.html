@@ -205,7 +205,7 @@ because the task of the desktop cannot wait for an answer that it has to draw it
 <h2>The file explorer</h2>
 <p><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a> has the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time. <a href="source/src/common/ui/file-list.fs.html#refresh"><code>refresh</code></a> copies its entries to memory and sorts them. That happens when another folder is opened, and
 when a file
-has changed (<a href="source/src/kernel/system/sata.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
+has changed (<a href="source/src/kernel/system/drives.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
 <p>The list of all disks is shown in the same way as a folder, so
 <a href="source/src/common/ui/file-list.fs.html#go-up"><code>go-up</code></a> and
 <a href="source/src/common/ui/file-list.fs.html#enter-folder"><code>enter-folder</code></a> are all that is needed to

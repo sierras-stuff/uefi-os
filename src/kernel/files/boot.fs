@@ -8,12 +8,22 @@
 
 : system-here? ( -- flag ) \ on the current volume
   s" efi/boot/bootx64.efi" fat-exists?  s" forth/load.fs" fat-exists? and ;
-: find-system ( -- )
+: look-for-system ( -- )
   find-volumes
   volume-count 0 ?do
     i volume!  ['] system-here? catch 0= if if i to system-volume unloop exit then then
-  loop
-  true abort" no SATA disk has the files of Forth, in the folder forth" ;
+  loop ;
+\ Some USB disks take several seconds to start.
+10000 constant longest-start
+: find-system ( -- )
+  look-for-system
+  begin system-volume 0<  usb-controllers 0<> and  uptime longest-start < and while
+    drives  settle-usb  drives <> if
+      false to volumes-known  0 to volume-count  look-for-system
+    then
+  repeat
+  false to accepts-disks
+  system-volume 0< abort" no disk has the files of Forth, in the folder forth" ;
 
 \ The server for files is one of the files that this has to load. From then on, it reads them, and
 \ PROGRAMS.FS changes the value READS-PART.

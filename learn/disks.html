@@ -66,7 +66,7 @@ only prepares a request:</p>
 <li>The controller fetches the command from memory, sends it to the disk, and puts the data in memory when it arrives.</li>
 <li>The controller clears the bit, and the driver sees that the work is done.</li>
 </ol>
-<p><a href="../doc/source/src/kernel/system/sata.fs.html#write-command"><code>write-command</code></a> does the first step, and <a href="../doc/source/src/kernel/system/sata.fs.html#run-command"><code>run-command</code></a> the others.</p>
+<p><a href="../doc/source/src/kernel/system/sata.fs.html#write-command"><code>write-command</code></a> does the first step, and <a href="../doc/source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> the others.</p>
 <p>A controller with DMA does not go through the page tables of the processor. It uses physical addresses, and it writes wherever it is told. A driver with a wrong address in a command
 destroys memory without causing an exception. For this reason, the driver for disks has stayed in the kernel, while the one for the keyboard could move to user mode.</p>
 
@@ -109,7 +109,7 @@ ignored. A file system is good if one can pull the plug at any moment. The tests
 <pre class="session">
 <kbd>sector 512 0 data-drive drive-read sector 3 + 8 type</kbd> UEFIOSDB ok
 </pre>
-<p>The driver looks for these letters in <a href="../doc/source/src/kernel/system/sata.fs.html#try-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
+<p>The driver looks for these letters in <a href="../doc/source/src/kernel/system/drives.fs.html#add-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
 <li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try it with <code>BOOTX64</code>, the name of the file with the kernel.
 <details><summary>Answer</summary>
 <pre class="code">

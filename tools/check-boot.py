@@ -60,7 +60,7 @@ def shorten(forth):
 NO_PROMPT = "there is no prompt yet, as its files could not be loaded"
 NO_WEB = "error: web is not defined"
 CASES = {
-    "no-files": (remove_all, ["error: no SATA disk has the files of Forth, in the folder forth",
+    "no-files": (remove_all, ["error: no disk has the files of Forth, in the folder forth",
                               "Forth is not complete.", NO_PROMPT]),
     "one-missing": (remove_one, ["error: user/net/udp.fs is not on the disk of the system",
                                  "in forth/user/net/main.fs, line ", "Forth is not complete.", "3  ok"]),

@@ -91,10 +91,13 @@ WORD(w_evaluate) { cell length = pop(); evaluate((char *)pop(), length); }
 /* Goes back to plain text output on the screen. */
 void leave_graphics(void)
 {
-    console_capture(false);
     if (canvas_in_use) {
         canvas_in_use = false;
+        console_capture(false);
         console_clear();
+    } else {
+        /* There was no desktop yet, so nothing that was printed is on the screen. */
+        console_show_report();
     }
 }
 

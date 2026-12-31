@@ -107,6 +107,17 @@ void console_show_report(void)
         return;
     capturing = false;
     console_clear();
+
+    /* The lines before the report usually say what led to it. A computer without a serial
+     * port shows them nowhere else. Half of the screen is left for the report. */
+    uint64_t age = transcript_count() < rows / 2 ? transcript_count() : rows / 2;
+    while (age--) {
+        uint32_t length;
+        const char *text = transcript_line(age, &length);
+        for (uint32_t i = 0; i < length; i++)
+            screen_put(text[i]);
+        screen_put('\n');
+    }
 }
 
 void console_erase(void)
