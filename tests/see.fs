@@ -31,9 +31,10 @@ T{ 2 5 see13 2 3 see13 -> 10 7 }T
 \ expect:   { n place }
 \ expect:   place @ n + ;
 
-\ Every word that is part of the system can be shown.
+\ Every word that is part of the system can be shown. A dot for each wordlist shows the tester that this goes on,
+\ as it takes long on an emulated processor.
 : see-list @ begin dup while dup see-word see-length 0= abort" nothing" @ repeat drop ;
-: see-all 0 begin next-wordlist dup while dup see-list repeat drop ;
+: see-all 0 begin next-wordlist dup while dup see-list [char] . emit repeat drop ;
 \ This would notice a kind of word for which SEE leaves something on the stack.
 T{ see-all -> }T
 

@@ -7,7 +7,8 @@ variable typed-in  variable typed-out    \ count up forever
 0 typed-in !  0 typed-out !
 : typed-place ( n -- address ) typed-size mod typed + ;
 : typed? ( -- flag ) typed-in @ typed-out @ <> ;
-: typed-full? ( -- flag ) typed-in @ typed-out @ - typed-size = ;
+: typed-room ( -- n ) typed-size typed-in @ - typed-out @ + ;
+: typed-full? ( -- flag ) typed-room 0= ;
 
 \ Ctrl-C stops the running command, so it works even if no program reads the queue. While
 \ TAKES-CTRL-C is set, it is a character like others, so that the editor can copy with it.
@@ -25,11 +26,10 @@ variable ctrl-c-time   0 ctrl-c-time !   \ since when one waits to be read, or 0
 : press-ctrl-c ( -- character? )
   ctrl-c-is-character? dup if exit then  0 ctrl-c-time !  1 interrupted c! ;
 
-\ These run in interrupts, or while they are off.
+\ This runs in interrupts, or while they are off.
 : put-typed ( char -- ) typed-full? if drop exit then  typed-in @ typed-place c!  1 typed-in +! ;
-: add-typed ( char -- ) dup ctrl-c = if press-ctrl-c 0= if drop exit then then  put-typed ;
 
-\ The serial port keeps characters for which there is no room.
+\ The serial port keeps characters for which there is no room (serial.fs).
 4 constant serial-irq
 variable held-back  false held-back !
 

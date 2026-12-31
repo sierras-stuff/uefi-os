@@ -139,7 +139,7 @@ two ports, which only this server uses. It starts with the system and answers ea
 the desktop, which is also a process. A request takes about 13 microseconds.</p>
 <p>If the driver fails, there is an error message, and a file that is being written gets the date 1980-01-01, the first that a FAT disk can store.</p>
 
-<h2 id="input">Keyboard and mouse</h2>
+<h2 id="input">Keyboard, mouse and serial port</h2>
 <p><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a> is a server with two interrupts, one for each device:</p>
 <pre>
 server: ps2-driver run-ps2
@@ -158,6 +158,9 @@ Forth command is running, it takes about a millisecond until a key is processed.
 ps2-driver stop-server  ps2-driver watch-server
 </pre>
 <p>It has to be entered over the serial port, as the keyboard does not work in this case.</p>
+<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a>, works in the same way. It uses no ports, because the
+kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. A server that hangs has not ended, so
+<code>serial-driver stop-server</code> then has to be entered with the keyboard.</p>
 
 <h2 id="shared">Shared memory</h2>
 <p>A message is too small for a picture or a part of a disk. <a href="words.html#share-pages"><code>share-pages</code></a> allocates memory that both the caller and the server

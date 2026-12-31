@@ -73,8 +73,17 @@ $4600 constant start-request             \ and the number of the page
   n page request  n 2 wait-running
   n running? 0= if n page request  n 100 wait-running then    \ Some need the request twice.
   n running? 0= if n init-request request then ;
+
+$4031 constant wake-request              \ VECTOR_WAKE in cpu.h
+: interrupt-processor ( n -- ) wake-request request ;
+\ Waits until it does not run a process. An interrupt can come just before the work begins, and be lost.
+: vacate { n memory -- }
+  begin memory memory-word @ 0=  memory memory-work @ 0<> and while n interrupt-processor repeat ;
+
+\ They may have started before. A process would never continue if its processor were reset.
 : start-processors ( -- )
-  list-processors  processor-total 1 = if exit then
+  alone list-processors  processor-total 1 = if exit then
+  processor-total 1 ?do i running? if i  i processor processor-memory @  vacate then loop
   prepare-processors { page }
   page 0= abort" there is no memory for starting the other processors"
   processor-total 1 ?do i init-request request loop  10 ms
@@ -130,22 +139,17 @@ max-found cells buffer: found-words
   other-processor dup memory-word @ 0<> swap memory-work @ 0<> and ;
 
 256 constant max-arguments
-$4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 \ The system uses a processor for processes while it has nothing else to do (kernel/system/schedule.fs).
 \ Such work ends soon after an interrupt, and nobody wants results from it.
 : free-processor? { n | memory -- flag }
   n running? 0= if false exit then
   n processor processor-memory @ to memory
   memory memory-word @  memory memory-work @ or 0= ;
-: interrupt-processor ( n -- ) wake-request request ;
 : processor-tables ( n -- tables ) processor processor-memory @ memory-tables @ ;
 : start-slice { item xt n | memory -- } \ runs a word with one item there
   n processor processor-memory @ to memory
   item memory memory-top @ 1 cells - !  memory memory-top @ 1 cells - memory memory-sp !
   0 memory memory-error !  xt memory memory-work !  n interrupt-processor ;
-\ An interrupt can come just before the work begins, and be lost.
-: vacate { n memory -- }
-  begin memory memory-word @ 0=  memory memory-work @ 0<> and while n interrupt-processor repeat ;
 
 \ Gives it the word, and the upper n items below that.
 : run-on ( i*x n xt processor -- )

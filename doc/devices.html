@@ -76,8 +76,7 @@ computer is set. <code>make run</code> sets the clock of QEMU to the local time.
 <h2 id="input">Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot distinguish them. The <a href="tests.html">tests</a> use this to
 type over the serial port.</p>
-<p>The queue is in <a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a>. The serial port adds to it during its interrupts (<a href="source/src/kernel/drivers/input.fs.html#add-typed"><code>add-typed</code></a>), and
-the driver of the keyboard with a <a href="processes.html">service</a>, <a href="words.html#type-key"><code>type-key</code></a>.
+<p>The queue is in <a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a>. The drivers add to it with <a href="processes.html">services</a>, <a href="words.html#type-key"><code>type-key</code></a> and <a href="words.html#type-serial"><code>type-serial</code></a>.
 Which task reads the characters is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/kernel/system/keys.fs.html#key%3F"><code>key?</code></a>), and
 <a href="words.html#take-typed"><code>take-typed</code></a> returns the next one.</p>
@@ -108,10 +107,17 @@ such a loop appear after it has ended.</p>
 <p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words.html#move-mouse"><code>move-mouse</code></a>. The position and
 the buttons are in one cell, so <a href="words.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
 
-<h3>The serial port</h3>
-<p><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> receives from the first serial port. If the queue is full, the characters stay in the port until
-<a href="words.html#take-typed"><code>take-typed</code></a> has made room.
-<a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
+<h3 id="serial">The serial port</h3>
+<p>The driver for input from the first serial port has two parts as well. The server <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a> turns the
+characters that a terminal sends into keys. A terminal sends 13 for Enter and 127 for Backspace, for example. In the kernel,
+<a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> fetches the characters during the interrupt and checks them for Ctrl-C
+(<a href="source/src/kernel/drivers/serial.fs.html#collect-serial"><code>collect-serial</code></a>).</p>
+<p>No character is lost if text arrives faster than it is read. When the queue of typed characters is full, the server waits in
+<a href="words.html#received-text"><code>received-text</code></a>. The kernel then stores 256 more characters, and the rest stay in the port, which makes the sender wait.
+The server only gets a copy of the characters. The kernel keeps them until it receives the keys with <a href="words.html#type-serial"><code>type-serial</code></a>, so none are lost if the server is stopped in between.</p>
+<p>While the server is not running, the kernel also does its work (<a href="source/src/kernel/drivers/serial.fs.html#receive-serial"><code>receive-serial</code></a>). Commands can therefore be entered over the serial port
+if the files in <code>user/</code> could not be loaded, or after a driver has failed.</p>
+<p>Output is sent by the kernel, which reports errors there. <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
 
 <h2 id="disks">Disks</h2>
 <p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> contains the parts that all disks have in common. Each disk has a driver for SATA, USB or NVMe,

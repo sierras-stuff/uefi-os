@@ -176,6 +176,7 @@ create service-code runs-in-kernel ,
 : on-signal-for ( xt -- ) caller process-signal ! ;
 1 0 ' on-signal-for service-by on-signal
 : send-signal { signal process | does -- flag } \ true from one without a word for signals
+  process process-exists? 0= abort" there is no such process"
   process process-signal @ to does  does 0= if true exit then
   process process-server @ if true exit then             \ It never has time for this.
   signal 1 1 does process in-process ;

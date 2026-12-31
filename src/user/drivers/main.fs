@@ -6,3 +6,4 @@ include user/drivers/clock.fs
 include user/drivers/keyboard.fs
 include user/drivers/mouse.fs
 include user/drivers/ps2.fs
+include user/drivers/serial.fs

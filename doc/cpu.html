@@ -72,7 +72,8 @@ first processor uses them.</p>
 controllers. Processors that the firmware has turned off are left out.</li>
 <li><a href="source/src/kernel/cpu/processors.c.html#processors_prepare"><code>processors_prepare</code></a> copies <a href="source/src/kernel/cpu/processors.asm.html#start_code"><code>start_code</code></a> to a page in the first MiB. A processor starts in 16-bit mode, like the first PC, and
 can only reach memory in this area. The page is only executable until all processors have started.</li>
-<li><a href="source/src/kernel/drivers/processors.fs.html#start-processors"><code>start-processors</code></a> sends each processor a request to reset itself, and waits 10 milliseconds. <a href="source/src/kernel/platform/apic.c.html#apic_send"><code>apic_send</code></a> sends such requests
+<li><a href="source/src/kernel/drivers/processors.fs.html#start-processors"><code>start-processors</code></a> sends each processor a request to reset itself, and waits 10 milliseconds. If the processors have been started before, it first waits
+until they are not running a process, which could not continue after the reset. <a href="source/src/kernel/platform/apic.c.html#apic_send"><code>apic_send</code></a> sends such requests
 through the interrupt controllers.</li>
 <li><a href="source/src/kernel/drivers/processors.fs.html#start-processor"><code>start-processor</code></a> sends a second request, which contains the number of the page. Processors are started one at a time, because
 <a href="source/src/kernel/cpu/processors.c.html#starting_processor"><code>starting_processor</code></a> holds the memory for the one that is starting. If a processor does not respond, the request is repeated once.

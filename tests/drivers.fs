@@ -115,14 +115,57 @@ T{ right-main restart-driver 1000 ms type-abc typed-text s" aaBc" text= -> true 
 \ expect: error: this process is not a server
 old-mouse mouse-state !
 
-\ While nothing reads what is typed, 256 characters fit in the queue. The serial port holds the others back.
-create long-text 400 allot
-: read-late cr ." busy" cr 500 ms long-text 400 accept ;
+\ The serial port. Its driver in user mode is at work, and the kernel only fetches.
+T{ serial-driver server-process @ alive?  serial-irq irq-state irq-collector @ ' collect-serial = -> true true }T
+\ Enter, Backspace, and what is not ASCII
+T{ 13 from-terminal 127 from-terminal 65 from-terminal 3 from-terminal 200 from-terminal -> 10 8 65 3 0 }T
+: takes-text received-text 2drop ;
+' takes-text in-new
+\ expect: error: this process is not a server
+: types-text s" x" 0 type-serial ;
+' types-text in-new
+\ expect: error: this process is not a server
+
+\ While nothing reads what is typed, 256 characters fit in the queue. The others wait in that of the kernel and
+\ in the serial port.
+create long-text 700 allot
+: read-late cr ." busy" cr 500 ms long-text 700 accept ;
 : in-order? ( length -- flag ) true swap 0 ?do long-text i + c@ i 10 mod [char] 0 + = and loop ;
 read-late constant long-length
 \ until: busy
 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
 T{ long-length dup in-order? -> 380 true }T
+
+\ Without the driver, the kernel does the same. This is also how these lines arrive.
+serial-driver stop-server
+T{ serial-driver server-process @ alive?  1 2 + -> false 3 }T
+read-late constant kernel-length
+\ until: busy
+01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
+T{ kernel-length dup in-order? -> 380 true }T
+\ Ctrl-C stops machine code in both cases.
+cr .( waiting) cr endless-code
+\ until: waiting
+\ press: ctrl-c
+\ until: stopped
+serial-driver watch-server
+T{ 50 ms serial-driver server-process @ alive? -> true }T
+cr .( waiting again) cr endless-code
+\ until: waiting again
+\ press: ctrl-c
+\ until: stopped
+
+\ If the driver fails, the kernel takes over until the next one starts.
+serial-driver server-main @ constant right-serial
+: restart-serial ( xt -- ) serial-driver server-main !  serial-driver stop-server  serial-driver watch-server ;
+T{ ' fails-now restart-serial 50 ms serial-driver server-process @ alive? -> false }T
+T{ right-serial serial-driver server-main !  serial-driver server-process @ alive? -> false }T
+T{ 1500 ms serial-driver server-process @ alive? -> true }T
+\ If it hangs, the next driver gets what has arrived.
+: hang-serial ['] hangs-later restart-serial  50 ms  cr ." hanging" cr  500 ms  right-serial restart-serial ;
+hang-serial
+\ until: hanging
+T{ 3 4 + -> 7 }T
 
 \ A word can run in interrupts, here those of the clock that keeps the time while the computer is off.
 \ It interrupts anything, such as machine code that uses all registers, or a word that is ALONE.

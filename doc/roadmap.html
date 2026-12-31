@@ -54,8 +54,7 @@ windows of processes</a>, and help to <a href="display.html#strips">draw the scr
 Running whole tasks on them would require locks for the dictionary, memory and drivers.</p>
 
 <h2>3. More drivers in user mode</h2>
-<p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard and the mouse</a> already have drivers in user mode. The serial port could follow, although a part of
-its driver has to stay in the kernel, which uses the port to report errors. The <a href="network.html#server">network</a> protocols and the <a href="files.html#server">files</a> are also
+<p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode. The <a href="network.html#server">network</a> protocols and the <a href="files.html#server">files</a> are also
 handled by servers, but the drivers of the network card and the disks are in the kernel. These devices write to memory directly,
 so their drivers would still have to be trusted, unless the kernel restricts the devices with an IOMMU.</p>
 
