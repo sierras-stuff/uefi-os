@@ -77,7 +77,7 @@ s" kind=text size&gt;100000" ' .name each-found</pre>
 <p>Instead of a whole disk, a partition in a GPT can be the data disk, for example on the <a href="using.html#real">stick</a> that the OS starts from. The kind of the partition has to be
 <code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses it. The contents are the same as on a
 whole disk. The OS can only write inside of the partition, and the rest of the disk stays protected.</p>
-<p>If there are several data disks, the OS uses the first that it finds. It looks at SATA disks before USB disks. A partition of this kind without the mark at the start is not used.</p>
+<p>If there are several data disks, the OS uses the first that it finds. It looks at SATA disks first, then at USB disks, and at NVMe disks last. A partition of this kind without the mark at the start is not used.</p>
 
 <h2>Creating one</h2>
 <p><code>make run</code> creates <code>data.img</code> with 1 GiB if there is no such file, and never replaces or deletes it. Only what has been written takes room on

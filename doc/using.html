@@ -95,7 +95,7 @@ sudo umount /mnt</pre>
 <p>The <a href="#settings">settings</a> stay as well. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
 replaces all of it, and the settings are lost.</p>
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files, and the same program can <a href="data.html#partition">extract</a> them.</p>
-<p>The OS writes to no other disks unless <a href="words.html#allow-writing"><code>allow-writing</code></a> allows it. The network works only with the card of QEMU. If the OS
+<p>FAT partitions on other disks of the computer can be read, for example that of the firmware. <a href="words.html#disks"><code>disks</code></a> shows their names. The OS writes to no other disks unless <a href="words.html#allow-writing"><code>allow-writing</code></a> allows it. The network works only with the card of QEMU. If the OS
 cannot start, the reason is on the screen. <a href="words.html#usb"><code>usb</code></a> shows which devices were found.</p>
 <p>If the pointer does not move, this starts the <a href="devices.html#ps2">driver</a> for PS/2 again, which most laptops use for the keyboard, the touchpad and the nub:</p>
 <pre>ps2-driver stop-server  ps2-driver watch-server</pre>
@@ -385,7 +385,7 @@ start-all show-all</pre>
 <ul>
 <li>A file in the editor can have up to 128 KiB. Copying from the output in the Forth window is not possible.</li>
 <li>Folders cannot be created or deleted in the OS.</li>
-<li>Disks have to be SATA or <a href="devices.html#usb">USB</a> disks that are connected when the OS starts. There is no NVMe. Keyboards have a US layout.</li>
+<li>Disks have to be SATA, <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks with sectors of 512 bytes that are connected when the OS starts. Keyboards have a US layout.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise output goes to the serial port
 only.</li>
 <li>The desktop waits while a command runs, and shows its output when it is done. A

@@ -1,5 +1,5 @@
-\ Disks. Each has a driver, for SATA (sata.fs) or USB (usb-disk.fs), which moves sectors between the disk
-\ and one buffer. This file has the rest, which is the same for both. partitions.fs looks at what is on a disk. All that touches a controller is
+\ Disks. Each has a driver, for SATA (sata.fs), USB (usb-disk.fs) or NVMe (nvme.fs), which moves sectors
+\ between the disk and one buffer. This file has the rest, which is the same for both. partitions.fs looks at what is on a disk. All that touches a controller is
 \ UNDISTURBED, because it would go on with a command that nothing waits for any more.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
@@ -13,8 +13,8 @@
 9 constant max-drives                    \ a name of a file has one digit for it
 structure
   cell: drive-runner                     \ the word of its driver, see RUN-COMMAND
-  cell: drive-port                       \ address of its registers, the USB device, or the disk it is a part of
-  cell: drive-memory                     \ a page for its commands, or the first sector of a part
+  cell: drive-port                       \ address of its registers, the USB device, the NVMe controller, or the disk it is a part of
+  cell: drive-memory                     \ a page for its commands, a number for the controller, or the first sector of a part
   cell: drive-sectors
   cell: drive-allowed                    \ whether it can be written
 end-structure drive-bytes

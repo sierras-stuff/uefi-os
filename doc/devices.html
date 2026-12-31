@@ -116,12 +116,12 @@ it leaves characters in the port until <a href="words.html#take-typed"><code>tak
 <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
 
 <h2 id="disks">Disks</h2>
-<p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> has what all disks have in common. Each has a driver, for SATA or USB, which moves sectors between
+<p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> has what all disks have in common. Each has a driver, for SATA, USB or NVMe, which moves sectors between
 the disk and <a href="source/src/kernel/system/drives.fs.html#drive-buffer"><code>drive-buffer</code></a>. All data passes through this buffer, so callers can use any address.
 <a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. Neither another task nor Ctrl-C can come in between, because of
 <a href="words.html#undisturbed"><code>undisturbed</code></a>: the controller would otherwise continue with a command whose
 result is no longer expected.</p>
-<p>The disks are found when these files are loaded, first those for SATA. <a href="source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
+<p>The disks are found when these files are loaded, first those for SATA, then USB and NVMe. <a href="source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
 <a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a> and the one with the <a href="files.html#shared-folder">shared folder</a>, which have a mark, and those that <a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> was called for.
 Disks keep recent writes in memory of their own, and <a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
 <p id="partitions"><a href="source/src/kernel/system/partitions.fs.html"><code>src/kernel/system/partitions.fs</code></a> looks at what is on a disk. <a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a> reads the partition table of UEFI, called GPT, also for
@@ -135,6 +135,18 @@ has to know the difference, and a mistake elsewhere cannot write outside of the 
 ports, and <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works. <a href="source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to
 fetch it, and waits for the end. A controller that can only reach the first 4 GiB is not used if
 the buffer is above that.</p>
+
+<h3 id="nvme">NVMe</h3>
+<p><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a> drives the disks of most newer computers. Such a disk is a PCI device and has its own controller, whose registers are for
+starting it and for telling it about commands. The commands go to a <strong>queue</strong> in memory, and the answers come back in another. After writing a command, <a href="source/src/kernel/system/nvme.fs.html#send-command"><code>send-command</code></a> writes the place of the next one to a
+register called doorbell, and waits for the answer. A bit in each answer changes with every round through the queue, so a new one differs from what was there before.</p>
+<p>The firmware may have used the controller, so <a href="source/src/kernel/system/nvme.fs.html#start-nvme"><code>start-nvme</code></a> first turns it off. It then creates one pair of queues for commands about the controller, and with these another pair for data. A command
+contains the address of each page of the buffer, or that of a list with them (<a href="source/src/kernel/system/nvme.fs.html#describe-data"><code>describe-data</code></a>). Some controllers can only move a few pages at once, so <a href="source/src/kernel/system/nvme.fs.html#run-nvme"><code>run-nvme</code></a> divides what is
+longer. If there is no answer, it starts the controller again, and reports that the command has failed.</p>
+<p>One controller can have several disks, called namespaces (<a href="source/src/kernel/system/nvme.fs.html#add-nvme-disk"><code>add-nvme-disk</code></a>). Before the computer is turned off or restarted, <a href="source/src/kernel/system/nvme.fs.html#rest-nvme"><code>rest-nvme</code></a> tells the controllers to
+store what they have in memory.</p>
+<p>In some laptops, the firmware combines such disks to a RAID, or puts them behind an Intel device called VMD. They are then not visible as NVMe disks. The settings of the firmware may have
+a choice named AHCI or NVMe instead, but changing it can keep other systems on that disk from starting.</p>
 
 <h2 id="usb">USB</h2>
 <p><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all speeds. Older

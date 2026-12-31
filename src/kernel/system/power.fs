@@ -55,10 +55,11 @@
   fixed-table to table
   table if table control-port-a l@ if table off-codes if
     to b to a  table take-control
+    rest-nvme
     a table control-port-a l@ sleep  b table control-port-b l@ sleep
     1000 ms                              \ it may take a moment
   then then then
-  true abort" this computer cannot be turned off by software" ;
+  wake-nvme  true abort" this computer cannot be turned off by software" ;
 
 \ There are three ways to restart. Newer computers have a register for it, which the ACPI table describes.
 112 offset: hardware-flags               \ bit 10: there is such a register
@@ -86,6 +87,6 @@ code restart-by-exception ( -- )
   int3
   ret
 end-code compile-only
-: (reboot) ( -- ) undisturbed restart-by-acpi restart-by-keyboard restart-by-exception ;
+: (reboot) ( -- ) undisturbed rest-nvme restart-by-acpi restart-by-keyboard restart-by-exception ;
 
 export (shutdown) (reboot)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Starts the OS on computers with USB, and checks that it finds what is connected. One has an older mouse instead.
+"""Starts the OS on computers with USB or NVMe, and checks that it finds what is connected. One has an older mouse instead.
 Usage: check-usb.py FOLDER VARIABLES [NAMES] -- QEMU FLAGS...
 
 FOLDER is the one with the finished system, build. What this creates goes to FOLDER/usb-tests. The
@@ -92,6 +92,16 @@ stick reset-disk mark
 .( the end) cr
 """
 
+# A disk refuses what lies after its end. The controller can be started again, also after it has stopped without a reason.
+NVME_ERRORS = """system-words internals
+disk-read 99999999 1 1 run-command .
+create sector 512 allot  : mark sector 512 0 1 drive-read sector 3 + 8 type ;  mark
+: again undisturbed rest-nvme wake-nvme ;  again mark
+: stop-it 1 0 nvme-controller nvme-registers @ nvme-control bits-off ;  stop-it mark
+mark
+s" letter" read-file type cr
+"""
+
 # After a restart, the loader has read these.
 SETTINGS = "1920 1080 choose-resolution 2 choose-scale save-settings\nreboot\n"
 SETTINGS_WORK = ["display: 960x540", "enlarged 2 times", "settings.txt has been read", READY]
@@ -139,6 +149,17 @@ CASES = {
     "restart-keys": (SATA, "system-words internals restart-by-keyboard\n", [READY, "uefi-os", READY]),
     "restart-last": (["-machine", "i8042=off", *SATA], "system-words internals : last restart-by-keyboard restart-by-exception ;\nlast\n",
                      [READY, "uefi-os", READY]),
+    # NVMe disks: to start from, and for files. The second can only move 8 KiB at once, and the third has one partition for each.
+    "nvme": (["-device", "nvme,serial=1,drive=start", "-device", "nvme,serial=2,drive=data"], FILES, ["disks: 2", READY, *FILES_WORK]),
+    "nvme-small": ([*SATA, "-device", "nvme,serial=2,drive=data,mdts=1"], FILES, ["disks: 2", READY, *FILES_WORK]),
+    "nvme-part": (["-device", "nvme,serial=1,drive=both"], FILES + "drives . 0 drive-writable? . 1 drive-writable? .\n",
+                  ["disks: 1 and a data partition", READY, *FILES_WORK, "2 0 -1  ok"]),
+    # Several disks of one controller, of which one has other sectors
+    "nvme-disks": ([*SATA, "-device", "nvme,id=nvme,serial=1", "-device", "nvme-ns,nsid=1,drive=late,logical_block_size=4096,physical_block_size=4096",
+                    "-device", "nvme-ns,nsid=3,drive=data"], FILES + NVME_ERRORS,
+                   ["does not have sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command . 0  ok", "mark UEFIOSDB ok",
+                    "again mark UEFIOSDB ok",
+                    "error: cannot read from that disk", "mark UEFIOSDB ok", "from a stick"]),
     "empty": ([*XHCI, *SATA], "1 2 + .\n", ["disks: 1", READY, "3  ok"]),
 }
 
@@ -381,7 +402,7 @@ def main():
         print(problem)
     if problems:
         sys.exit(1)
-    print(f"PASS: the OS starts on {len(names)} computers with USB")
+    print(f"PASS: the OS starts on {len(names)} computers with USB or NVMe")
 
 
 main()

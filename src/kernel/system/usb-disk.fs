@@ -109,5 +109,4 @@ true value accepts-disks
 
 ' start-usb catch drop
 ' settle-usb catch drop
-show-drives
 export usb-controllers settle-usb accepts-disks

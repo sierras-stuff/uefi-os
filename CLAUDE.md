@@ -127,6 +127,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - USB (`kernel/system/usb.fs`, `usb-disk.fs`) is in the kernel's own group, as the OS starts from it. All that waits for a device is `undisturbed` and
   polls with `usb-poller`. Handlers of endpoints (`ep-handler`) run in the interrupt and must not wait, so the task `run-usb` repairs what failed.
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
+- NVMe (`kernel/system/nvme.fs`) is in the same group, and found after USB, so that the disk names of a stick stay the same. It is tested by `check-usb.py`, too.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.

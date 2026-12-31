@@ -42,7 +42,7 @@ shutdown
 ```
 
 The kernel is `build/esp/EFI/BOOT/BOOTX64.EFI`. When it starts, it loads most of Forth from the
-folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA or USB disk.
+folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is such a disk, for QEMU. The disk has to be a SATA, USB or NVMe disk.
 
 To start a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
 `sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
