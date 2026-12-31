@@ -1,23 +1,27 @@
-\ The page viewer: getting a page from a web server. The window has to be drawn meanwhile, so this never waits.
-\ In each frame, it goes on as far as it can in a few milliseconds.
+\ Getting a page or a file from a web server, for the page viewer and for DOWNLOAD. The window has to be drawn
+\ meanwhile, so this never waits. In each frame, it goes on as far as it can in a few milliseconds.
 
 \ The answer of the server arrives in memory of its own, as the links of the page that is shown still point
 \ into the old one. Then the two change places.
-262144 constant answer-room              \ the longest answer
+262144 value answer-room                 \ how much fits into it now
+262144 value most-answer                 \ the longest answer, for which ANSWER-ROOM can grow
 64 constant answer-end                   \ zeros behind it, so that looking for the end of something can
                                          \ go a little too far
 0 value raw  0 value raw-length          \ the new answer
 0 value shown-raw  0 value shown-length  \ that of the page that is shown
 false value raw-cut                      \ whether there was more
 0 value raw-body                         \ where the page begins, after what is about it
-: need-raw ( -- )
-  raw 0= if
-    answer-room 4096 / 1+ pages dup 0= abort" there is not enough memory" to raw
-  then  0 to raw-length  false to raw-cut ;
+: new-raw ( -- address ) answer-room 4096 / 1+ pages dup 0= abort" there is not enough memory" ;
+: need-raw ( -- ) raw 0= if new-raw to raw then  0 to raw-length  false to raw-cut ;
+: grow-raw { | old old-pages -- }
+  raw to old  answer-room 4096 / 1+ to old-pages
+  answer-room 2* most-answer min to answer-room  new-raw to raw
+  old raw raw-length move  old old-pages free-pages ;
 : show-raw ( -- ) \ from now on, this is the page that is shown
   shown-raw raw to shown-raw to raw  raw-length to shown-length ;
 
 1200 constant max-request
+false value any-kind?                    \ whether it can be something else than a text
 create crlf 13 c, 10 c, align
 max-request field: web-request
 : say-line ( text length -- ) web-request add-to  crlf 2 web-request add-to ;
@@ -28,7 +32,7 @@ max-request field: web-request
   s" GET " web-request add-to  url-path url-path-length web-request add-to  s"  HTTP/1.0" say-line
   s" Host: " web-request add-to  url-host url-host-length say-line
   s" User-Agent: text-viewer/1.0" say-line
-  s" Accept: text/html, text/plain" say-line  s" " say-line ;
+  any-kind? if s" Accept: */*" else s" Accept: text/html, text/plain" then say-line  s" " say-line ;
 : target-server ( -- text length port ) web-target field-text split-url url-server ;
 
 \ ---- The steps. Each returns false if it has to be tried again.
@@ -54,6 +58,7 @@ false value raw-ended                    \ whether all of it has come
   connection connected? dup if
     web-request field-text connection send-tcp  fetch-answer to fetch-step then ;
 : keep-part { text length | room -- }
+  begin raw-length length + answer-room >  answer-room most-answer < and while grow-raw repeat
   answer-room raw-length - to room
   length room > to raw-cut  length room min to length
   text raw raw-length + length move  length +to raw-length ;
@@ -74,12 +79,13 @@ false value raw-ended                    \ whether all of it has come
 \ The network itself reports a server that cannot be reached, but that takes longer.
 : patience ( -- ms ) fetch-step fetch-answer = if 15000 else 60000 then ;
 : check-server ( -- ) uptime fetch-since - patience > abort" the server does not answer" ;
+: go-on ( -- ) next-step if uptime to fetch-since else check-server 1 ms then ;
 \ Goes on, and returns whether the answer is there. While something happens, the next frame should not wait
 \ for the usual time.
 : fetch-done? ( -- flag )
   uptime { start }
   begin
-    next-step if uptime to fetch-since else check-server 1 ms then
+    go-on
     fetch-step fetch-nothing = if true exit then
   uptime start - fetch-ms >= until
   uptime fetch-since - hurry-ms < if frame-soon then  false ;

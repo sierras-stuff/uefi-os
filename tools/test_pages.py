@@ -24,9 +24,13 @@ PAGES = {
     "/picture": ("200 OK", "image/png", b"\x89PNG"),
     "/long": ("200 OK", "text/html", b"<p>" + b"word " * 80000),
     "/lines": ("200 OK", "text/html", b"<br>" * 20000),
+    "/files/data.bin?v=1": ("200 OK", "application/octet-stream", bytes(i * 7 + (i >> 8) & 255 for i in range(700000))),
     "/a%20b": ("200 OK", "text/plain", b"a blank"),
 }
-MOVED = {"/old": "/plain", "/circle": "/circle", "/safe": "https://gate.test/"}
+# These have a length in the first part, which can be wrong.
+LENGTHS = {"/exact": b"Content-Length: 5", "/less": b"Content-Length: 50", "/more": b"Content-Length: 3",
+           "/odd": b"Content-Length: five", "/pieces": b"Transfer-Encoding: chunked"}
+MOVED = {"/old": "/plain", "/moved-file": "/files/data.bin?v=1", "/circle": "/circle", "/safe": "https://gate.test/"}
 
 
 def answer(request):
@@ -47,6 +51,8 @@ def answer(request):
         for _ in range(40):
             data[chance.randrange(len(data))] = chance.choice(b"<>&;\"'=/#! a\0\xe2\xff")
         return b"HTTP/1.0 200 OK\r\n\r\n" + bytes(data[:chance.randrange(len(data))]), True
+    if path in LENGTHS:
+        return b"HTTP/1.0 200 OK\r\n" + LENGTHS[path] + b"\r\n\r\nhello", True
     if path in MOVED:
         return f"HTTP/1.0 301 Moved\r\nLocation: {MOVED[path]}\r\n\r\n".encode(), True
     status, kind, text = PAGES.get(path, ("404 Not Found", "text/html", b"<h1>Not there</h1>"))

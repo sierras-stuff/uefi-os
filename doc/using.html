@@ -168,6 +168,13 @@ the Forth window. The window shows the text of the page, with its links underlin
 <p>Only addresses with <code>http</code> work. Most web sites require <code>https</code>, which is not supported because it needs encryption. The window
 then shows a message. Pictures, colours, forms and scripts are left out, and only the first 256 KiB of a page are shown. The
 history of visited pages is lost when the window closes.</p>
+<h3 id="download">Saving files from a web server</h3>
+<p><a href="words.html#download"><code>download</code></a> saves a file of any kind, with up to 64 MiB:</p>
+<pre>download example.com/notes.txt               saves it as notes.txt
+download example.com/notes.txt letter        under another name
+download example.com/notes.txt shared:       on another disk</pre>
+<p>The prompt waits until the file is complete, and Ctrl-C stops the download. Files that exist already are never replaced. If the server reports
+a problem, or the connection ends too early, nothing is saved.</p>
 
 <h2 id="explorer">The file explorer</h2>
 <p>Choose Files in the menu. The window shows the <a href="#data">data disk</a>. Backspace shows the list of all disks, where another one can be

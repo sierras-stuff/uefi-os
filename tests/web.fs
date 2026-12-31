@@ -199,6 +199,77 @@ T{ 30 frames requests ' web-window close-window ' web-window own-host -> 1 0 }T
 T{ all-ended process-count before = -> true true }T
 false canvas page
 0 to raise-word  0 to focus
+
+\ Saving files. They get the last part of the address as their name, or the one that is given.
+: reads? ( name length text length -- flag ) 2swap read-file 2dup >r >r text= r> r> free-file ;
+download gate.test/exact
+\ expect: saved exact, 5 bytes
+T{ s" data:exact" s" hello" reads? -> true }T
+download gate.test/exact
+\ expect: error: that file exists already
+download http://gate.test/more "data:three letters"
+\ expect: saved three letters, 3 bytes
+T{ s" data:three letters" s" hel" reads? -> true }T
+download gate.test/exact shared:
+\ expect: saved shared:exact, 5 bytes
+T{ s" shared:exact" s" hello" reads? -> true }T
+\ A large file that is not a text, and that is at another address
+: right-data? ( text length -- flag ) \ see test_pages.py
+  700000 = swap  700000 0 do dup i + c@ i 7 * i 8 rshift + 255 and = 0= if 2drop false unloop exit then loop drop ;
+: data-right? ( name length -- flag ) read-file 2dup right-data? >r free-file r> ;
+download gate.test/files/data.bin?v=1
+\ expect: saved data.bin, 700000 bytes
+download gate.test/moved-file
+\ expect: saved moved-file, 700000 bytes
+T{ s" data.bin" data-right? s" moved-file" data-right? -> true true }T
+\ Other tasks go on meanwhile, such as the one that draws the desktop.
+variable ticks
+: tick begin 1 ticks +! 1 ms again ;
+' tick start-task constant ticking
+0 ticks !
+download gate.test/files/data.bin?v=1 again
+\ expect: saved again, 700000 bytes
+T{ ticks @ 5 > -> true }T
+ticking stop-task
+delete again
+\ Ctrl-C ends one, and nothing of it stays.
+cr ." waiting" cr
+\ until: waiting
+download gate.test/slow
+\ wait: 0.5
+\ press: ctrl-c
+\ until: stopped
+T{ all-ended process-count before = s" slow" file-exists? -> true true false }T
+\ Nothing is saved if something is wrong.
+download gate.test/less
+\ expect: error: the connection has ended before all of the file was there
+download gate.test/odd
+\ expect: error: the server sent something that is not a page
+download gate.test/pieces
+\ expect: error: the server sent the file in a form that is not supported
+download gate.test/none
+\ expect: The server reports problem 404
+\ expect: error: the server did not send the file
+download gate.test/circle
+\ expect: error: that page leads from one address to another without an end
+download gate.test
+\ expect: error: the address does not end with a name; add one, as in download example.com/ page
+download gate.test/plain a/b
+\ expect: error: a name on the data disk cannot have a slash, a colon or a quote
+download https://gate.test/plain
+\ expect: error: that page needs encryption (https), which is missing here
+download
+\ expect: error: an address is missing
+download missing.test/x
+\ expect: error: there is no computer of that name
+: none? ( name length -- flag ) file-exists? 0= ;
+T{ s" less" none? s" odd" none? s" pieces" none? s" none" none? s" circle" none? s" x" none? -> true true true true true true }T
+T{ all-ended process-count before = -> true true }T
+delete exact
+delete "three letters"
+delete shared:exact
+delete data.bin
+delete moved-file
 normal-network
 default-words
 new
