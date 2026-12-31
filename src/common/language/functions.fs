@@ -95,5 +95,5 @@ export transcript-width screen screen-width screen-height screen-stride screen-s
 export start-task pause stop-task wait-turn check-stop new-process
 export copy-to-process copy-from-process process-pages free-process-pages
 export call-handler first-process code-area code-area-size code-origin
-export free-code-blocks pages-free program-length program-finished acpi-table
+export free-code-blocks available pages-free program-length program-finished acpi-table
 forth-list move-words page text>n

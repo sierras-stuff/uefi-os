@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The compiler - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+</nav>
+<main>
+<h1>The compiler</h1>
+<p class="lead">A compiler turns text into a program. That of Forth is so small that it fits in one lesson, and it can be extended while it is
+running.</p>
+
+<h2>Two ways to read a word</h2>
+<p>The interpreter reads one word after the other and looks for it in the dictionary. What happens then depends on a variable named <a href="../doc/words.html#state"><code>state</code></a>. If it is 0, the word runs at once. After <code>:</code>, it is 1, and the xt of the word is added to
+the new definition, which is a list of such addresses, as <a href="threaded-code.html">Threaded code</a> has shown. <code>;</code> sets it back to 0. In full, these are the rules:</p>
+<table>
+<tr><th>The text is</th><th><code>state</code> is 0</th><th><code>state</code> is 1</th></tr>
+<tr><td>a word</td><td>run it</td><td>add its xt to the definition</td></tr>
+<tr><td>a number</td><td>put it on the stack</td><td>add <code>(literal)</code> and the number</td></tr>
+<tr><td>an immediate word, such as <code>;</code></td><td>run it</td><td>run it</td></tr>
+<tr><td>anything else</td><td>an error</td><td>an error</td></tr>
+</table>
+<p>The original is hardly longer: <a href="../doc/source/src/kernel/forth/forth.c.html#interpret"><code>interpret</code></a>. The last line but one is the interesting one. An immediate word runs in the middle of a definition, and it can do whatever it likes there.</p>
+
+<h2>Going back for a moment</h2>
+<p><code>[</code> is an immediate word that sets <code>state</code> to 0, and <code>]</code> sets it to 1 again. What stands between them runs while the definition is being written:</p>
+<pre class="session">
+<kbd>: quiet [ 6 7 * . ] ;</kbd> 42  ok
+<kbd>quiet</kbd>  ok
+</pre>
+<p>The 42 appeared once, and <code>quiet</code> is empty. This is useful for a calculation that has to be made only once. <a href="../doc/words.html#literal"><code>literal</code></a> takes the result from the stack and puts it into the definition as
+a number:</p>
+<pre class="session">
+<kbd>: day ( -- seconds ) [ 24 60 * 60 * ] literal ;</kbd>  ok
+<kbd>see day</kbd>
+: day 86400 ;
+ ok
+</pre>
+<p>Compilers of other languages look for calculations like this and do them on their own. Here, the author decides.</p>
+
+<h2>Immediate words</h2>
+<p><a href="../doc/words.html#immediate"><code>immediate</code></a> after a definition sets the flag for it:</p>
+<pre class="session">
+<kbd>: note ." (being compiled) " ; immediate</kbd>  ok
+<kbd>: nothing note ;</kbd> (being compiled)  ok
+<kbd>nothing</kbd>  ok
+</pre>
+<p>In most languages, comments, decisions and loops are built into the compiler. In Forth, they are ordinary immediate words. A comment is the simplest: <a href="../doc/words.html#%28"><code>(</code></a> reads the text up to the next
+parenthesis and does nothing with it. The compiler continues after it.</p>
+<p>The word <code>if</code> has more to do. It has to add a jump, <code>0branch</code>, to the definition, but the target is not known yet. So it leaves an empty place, and puts the address of that place on the stack. <code>then</code> takes
+the address, and stores there where the definition has got to. <a href="../doc/words.html#here"><code>here</code></a> returns that address, and <a href="../doc/words.html#%2C"><code>,</code></a> adds a number to the definition:</p>
+<pre class="code">
+: my-if ['] 0branch ,  here  0 , ; immediate
+: my-then here swap ! ; immediate
+: warn ( n -- ) 0&lt; my-if ." below zero" my-then ;
+</pre>
+<pre class="session">
+<kbd>-3 warn</kbd> below zero ok
+<kbd>3 warn</kbd>  ok
+<kbd>see warn</kbd>
+: warn 0&lt; if ." below zero" then ;
+ ok
+</pre>
+<p><code>see</code> cannot tell the difference, as there is none. The real words are lines of the same length in <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a>, the first file that the OS reads. Before these lines, it has no decisions.</p>
+<p>The stack that holds the address is the normal one. It is free, because the numbers in a definition go into the list while it is being written. As it is a stack, one <code>if</code> can be inside of another: the last one that was opened is
+closed first. If something is left at the end, <code>;</code> notices it:</p>
+<pre class="session">
+<kbd>: unfinished if ;</kbd>
+error: unfinished IF, DO, BEGIN or similar in this definition
+</pre>
+<p>Loops need a jump back, and that is easier, because the target is already known. <a href="../doc/words.html#begin"><code>begin</code></a> is only <code>here</code>, and <code>until</code> adds <code>0branch</code> and the address that <code>begin</code> has left:</p>
+<pre class="code">
+: my-begin here ; immediate
+: my-until ['] 0branch , , ; immediate
+: halves ( n -- ) my-begin dup . 2 / dup 0= my-until drop ;
+</pre>
+<pre class="session">
+<kbd>100 halves</kbd> 100 50 25 12 6 3 1  ok
+</pre>
+
+<h2>Words that use immediate words</h2>
+<p>Suppose there should be an <code>unless</code>, which is <code>if</code> for the opposite. It has to add <code>0=</code> to the definition, and then do what <code>if</code> does. Inside of <code>unless</code>, a plain <code>if</code> would run
+too early, because it is immediate. <a href="../doc/words.html#postpone"><code>postpone</code></a> delays a word by one step, whichever kind it is: <code>postpone 0=</code> means that <code>unless</code> adds <code>0=</code>, and <code>postpone if</code> means that <code>unless</code> runs <code>if</code>.</p>
+<pre class="code">
+: unless postpone 0= postpone if ; immediate
+: check ( n -- ) 10 &lt; unless ." large" then ;
+</pre>
+<pre class="session">
+<kbd>12 check</kbd> large ok
+<kbd>see check</kbd>
+: check 10 &lt; 0= if ." large" then ;
+ ok
+</pre>
+<p>The language has a new kind of decision now, and nothing in the kernel had to change for it. The OS uses this freely. For example, <code>{</code>, which gives names to the items on the stack, is an immediate word, too.</p>
+
+<h2>A compiler in Forth</h2>
+<p>What is left is the loop that reads the text. The words for it are <a href="../doc/words.html#parse-name"><code>parse-name</code></a>, which reads the next word and returns it as a text, and a search through the dictionary, as in
+<a href="dictionary.html">The dictionary</a>:</p>
+<pre class="code">
+: search { text length word -- xt | 0 }
+  begin word @ to word  word while
+    word 24 + @  word 32 + l@  text length text= if word exit then
+  repeat 0 ;
+: find-everywhere { text length | n -- xt | 0 }
+  begin n available while
+    text length n available search ?dup if exit then
+    1 +to n
+  repeat 0 ;
+</pre>
+<p>The table at the top of this page becomes one word. It uses <a href="../doc/words.html#evaluate"><code>evaluate</code></a> for numbers, which runs a text as if it had been typed:</p>
+<pre class="code">
+: compile-one { text length -- }
+  text length find-everywhere ?dup if
+    dup 36 + l@ 1 and if execute else , then
+  else
+    text length evaluate  ['] (literal) , ,
+  then ;
+</pre>
+<p><code>define</code> takes the place of <code>:</code>. <a href="../doc/words.html#create"><code>create</code></a> makes the description of a new word, but for data. So <code>define</code> changes the address of the machine code at offset 8 to that of a definition, and takes it from one that
+exists. At the end, it adds <code>exit</code> and notes the length for <code>see</code>:</p>
+<pre class="code">
+: define ( "name words end" -- )
+  create  ['] check 8 + @  newest 8 + !
+  begin
+    parse-name dup 0= abort" the word end is missing"
+    2dup s" end" text= 0=
+  while compile-one repeat 2drop
+  ['] exit ,  here newest &gt;body -  newest 16 + ! ;
+</pre>
+<pre class="session">
+<kbd>define cube dup dup * * end</kbd>  ok
+<kbd>5 cube .</kbd> 125  ok
+<kbd>define limit dup 100 &gt; if drop 100 then end</kbd>  ok
+<kbd>70 limit . 170 limit .</kbd> 70 100  ok
+<kbd>see limit</kbd>
+: limit dup 100 &gt; if drop 100 then ;
+ ok
+</pre>
+<p>That is a compiler of about 25 lines, which even understands <code>if</code>, <code>unless</code> and nearly every other immediate word, because those bring their own part of the compiler with them. A few things are missing. The definition
+has to fit on one line. A mistake leaves half a word behind, where <code>:</code> would remove it. And words that look at <code>state</code>, such as <a href="../doc/words.html#.%22"><code>."</code></a>, believe that nothing is being compiled.</p>
+
+<h2>Other compilers</h2>
+<p>The kernel is partly in C, and its compiler, GCC, has millions of lines. It does four things that this one does not. It understands expressions such as <code>a + b * c</code>, in which the order of the text is not the order of the
+work. It checks whether numbers, texts and addresses are used in the right places. It writes machine code for several kinds of processors. And above all, it looks for ways to make the program faster. The core is the same: read
+names, look them up, and write down what they stand for.</p>
+<p>How can a compiler be written in its own language? The first version has to be made in another way, and then each version translates the next. This OS shows such a beginning on a small scale. The interpreter in C and
+assembly can only read words and numbers, <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a> adds comments and <code>if</code>, and with those, everything else can be written.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Define <code>my-else</code>, so that it works with <code>my-if</code> and <code>my-then</code>.
+<details><summary>Answer</summary>
+<pre class="code">
+: my-else ['] branch ,  here 0 ,  swap  here swap ! ; immediate
+: sign ( n -- ) 0&lt; my-if ." minus" my-else ." plus" my-then ;
+</pre>
+<pre class="session">
+<kbd>-1 sign</kbd> minus ok
+<kbd>1 sign</kbd> plus ok
+</pre>
+<p>The first part needs a jump to the end, whose target is not known yet. After this jump, the second part begins, so the target of <code>my-if</code> can be filled in. The new empty place stays on the stack for
+<code>my-then</code>.</p></details></li>
+<li>Define <code>times</code> and <code>end-times</code>, which repeat what is between them as often as the number on the stack says. The words <code>do</code> and <code>loop</code> can do most of the work.
+<details><summary>Answer</summary>
+<pre class="code">
+: times 0 postpone literal postpone ?do ; immediate
+: end-times postpone loop ; immediate
+: line ( n -- ) times ." -" end-times ;
+</pre>
+<pre class="session">
+<kbd>12 line</kbd> ------------ ok
+<kbd>0 line</kbd>  ok
+</pre>
+<p><code>0 postpone literal</code> first puts a 0 on the stack while <code>times</code> runs, and then <code>literal</code> adds it to the definition. <a href="../doc/words.html#%3Fdo"><code>?do</code></a> is like <code>do</code>, but skips the loop if there is nothing to
+do.</p></details></li>
+<li>Why does the following line print 5 and not 25, and what does <code>[</code> have to do with it? <code>: square dup * ; : test 5 [ ' square drop ] ; test .</code>
+<details><summary>Answer</summary>
+<p>Between the brackets, <code>'</code> finds the xt of <code>square</code> and <code>drop</code> removes it, all while <code>test</code> is being written. Nothing of it gets into the definition, which only has the 5:</p>
+<pre class="session">
+<kbd>: square dup * ; : test 5 [ ' square drop ] ; test .</kbd> 5  ok
+<kbd>see test</kbd>
+: test 5 ;
+ ok
+</pre>
+<p>With <code>[ ' square , ]</code>, the xt would be added, as the compiler does it.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="language.html">Making a language</a></p>
+</main>
+</body>
+</html>

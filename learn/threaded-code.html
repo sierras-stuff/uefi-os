@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threaded code - Learning uefi-os</title>
+<link rel="stylesheet" href="../doc/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">The course</a></li>
+<li><a href="../doc/index.html">Documentation</a></li>
+</ul>
+<ul>
+<li><a href="prompt.html">1. A first conversation</a></li>
+<li><a href="numbers.html">2. Numbers</a></li>
+<li><a href="memory.html">3. Memory</a></li>
+<li><a href="processor.html">4. The processor</a></li>
+<li><a href="machine-code.html">5. Machine code</a></li>
+<li><a href="speed.html">6. Speed</a></li>
+<li><a href="devices.html">7. Devices</a></li>
+</ul>
+<ul>
+<li><a href="starting.html">8. Starting</a></li>
+<li><a href="pages.html">9. Pages</a></li>
+<li><a href="interrupts.html">10. Interrupts</a></li>
+<li><a href="driver.html">11. A driver</a></li>
+<li><a href="disks.html">12. Disks</a></li>
+</ul>
+<ul>
+<li><a href="dictionary.html">13. The dictionary</a></li>
+<li><a href="threaded-code.html">14. Threaded code</a></li>
+<li><a href="compiler.html">15. The compiler</a></li>
+<li><a href="language.html">16. Making a language</a></li>
+</ul>
+</nav>
+<main>
+<h1>Threaded code</h1>
+<p class="lead">A processor runs machine code, and yet no Forth definition is translated into any. This lesson shows what is in a definition instead, and how five
+instructions are enough to run it.</p>
+
+<h2>A list of addresses</h2>
+<p>These words print the contents of a definition. <a href="../doc/words.html#%3Ebody"><code>&gt;body</code></a> skips the description of the word, which the lesson about <a href="dictionary.html">the dictionary</a> explains:</p>
+<pre class="code">
+: h. ( n -- ) hex u. decimal ;
+: .name ( xt -- ) dup 24 + @ swap 32 + l@ type space ;
+: square dup * ;
+: fourth square square ;
+</pre>
+<pre class="session">
+<kbd>' fourth &gt;body 24 dump</kbd>
+<var>...</var>
+<kbd>' square h. ' exit h.</kbd> <var>3d57178 3e14ce28</var>  ok
+</pre>
+<p>Reading eight bytes at a time, with the lowest first, there are three numbers. The first two are both the address of <code>square</code>, and the third is that of <a href="../doc/words.html#exit"><code>exit</code></a>, which <code>;</code> has added.
+So a definition is a list of the words that it uses:</p>
+<pre class="session">
+<kbd>' fourth &gt;body @ .name</kbd> square  ok
+<kbd>' fourth &gt;body 8 + @ .name</kbd> square  ok
+<kbd>' fourth &gt;body 16 + @ .name</kbd> exit  ok
+</pre>
+<p>This is called threaded code, as the addresses are strung together like pearls on a thread.</p>
+
+<h2>Five instructions</h2>
+<p>Something has to go along the thread. That is the inner interpreter, and without what it does for tasks, it is only this loop:</p>
+<pre>
+.next:
+    mov rdi, [rbx]              ; the xt of the next word
+    add rbx, 8                  ; the one after that is next
+    call [rdi + 8]              ; the machine code for this kind of word
+    test rbx, rbx               ; 0 means that everything is done
+    jnz .next
+</pre>
+<p>The register <code>rbx</code> always points to the next item of the list. It is for a definition what <code>rip</code> is for machine code. The whole loop is in
+<a href="../doc/source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a>.</p>
+<p>At offset 8 of its description, each word says what to do when it runs. For <code>dup</code>, that is machine code that copies the top item. For a definition such as <code>square</code>, it is a short piece that all definitions
+have in common:</p>
+<pre>
+run_definition:
+    rpush rbx                   ; keep the place in the old list
+    lea rbx, [rdi + 40]         ; go on with the list of this word
+    ret
+</pre>
+<p>Nothing is run in there. It only changes where the loop continues. <code>exit</code> is the opposite, and takes the old place back into <code>rbx</code>. So definitions can use
+definitions that use others, and at the bottom there is always machine code.</p>
+
+<h2>The return stack</h2>
+<p>The places to return to are kept on a stack of their own, the return stack. The stack with the numbers would not do, because words leave results there. <a href="../doc/words.html#%3Er"><code>&gt;r</code></a> moves
+a number to the return stack, <a href="../doc/words.html#r%3E"><code>r&gt;</code></a> brings it back, and <a href="../doc/words.html#r%40"><code>r@</code></a> copies it:</p>
+<pre class="session">
+<kbd>: under ( a b -- a+1 b ) &gt;r 1+ r&gt; ;</kbd>  ok
+<kbd>10 20 under .s</kbd> &lt;2&gt; 11 20  ok
+<kbd>drop drop</kbd>  ok
+</pre>
+<p>A definition has to take back everything that it puts there. Otherwise, <code>exit</code> would take the number for a place in a list. This can also be used on purpose. At the beginning of
+a word, the top of the return stack is the place where the caller goes on, so a word can look at what comes after it:</p>
+<pre class="session">
+<kbd>: peek r@ @ .name ;</kbd>  ok
+<kbd>: example peek square . ;</kbd>  ok
+<kbd>5 example</kbd> square 25  ok
+</pre>
+<p>It can also change that place. <code>skip</code> moves it by one item, and the caller never notices that a word was left out:</p>
+<pre class="session">
+<kbd>: skip r&gt; 8 + &gt;r ;</kbd>  ok
+<kbd>: example 5 skip square . ;</kbd>  ok
+<kbd>example</kbd> 5  ok
+</pre>
+
+<h2>Numbers in the list</h2>
+<p>A list of addresses has no obvious place for a number. This definition uses one:</p>
+<pre class="session">
+<kbd>: add-seven 7 + ;</kbd>  ok
+<kbd>' add-seven &gt;body @ .name</kbd> (literal)  ok
+<kbd>' add-seven &gt;body 8 + @ .</kbd> 7  ok
+<kbd>' add-seven &gt;body 16 + @ .name</kbd> +  ok
+</pre>
+<p>The word <code>(literal)</code> stands before the 7. When it runs, <code>rbx</code> already points to the next item, which is the number. It puts the number on the stack and moves <code>rbx</code> past it, so the
+loop never sees the 7. The words <code>r&gt;</code> and <code>&gt;r</code> are enough to make the same in Forth:</p>
+<pre class="session">
+<kbd>: my-literal r&gt; dup 8 + &gt;r @ ;</kbd>  ok
+<kbd>: seven my-literal [ 7 , ] ;</kbd>  ok
+<kbd>seven .</kbd> 7  ok
+</pre>
+<p>What the brackets do is a topic of the next lesson. Here, they put the 7 into the list.</p>
+<p><code>see</code> knows <code>(literal)</code>, but it cannot know that <code>my-literal</code> is followed by a number. It takes the 7 for the address of a word, and tries to read the flags at offset 36 of it. 7 + 36 is 43, or <code>2b</code> in
+hexadecimal:</p>
+<pre class="session">
+<kbd>see seven</kbd>
+error: cannot access address $2b
+</pre>
+
+<h2>Jumps in the list</h2>
+<p>There is no word for <code>if</code> in a definition, either. This prints everything that <code>size</code> contains:</p>
+<pre class="code">
+: size ( n -- ) 100 &gt; if ." large" else ." small" then ;
+variable place
+: item ( -- n ) place @ @ 8 place +! ;
+</pre>
+<pre class="session">
+<kbd>' size &gt;body place !</kbd>  ok
+<kbd>item .name item .</kbd> (literal) 100  ok
+<kbd>item .name</kbd> &gt;  ok
+<kbd>item .name item ' size &gt;body - .</kbd> 0branch 88  ok
+</pre>
+<p><code>0branch</code> takes a number from the stack. If it is 0, it puts the item after it into <code>rbx</code>, which is a jump. Otherwise, it skips that item as <code>(literal)</code> does. Here, the target is 88 bytes after the beginning, where the part after
+<code>else</code> is. At the end of the first part is <code>branch</code>, which always jumps. All loops and decisions of Forth consist of such jumps, in the same way as those in <a href="machine-code.html">Machine code</a> consist of
+<code>jmp</code> and <code>jnz</code>.</p>
+
+<h2>An interpreter in Forth</h2>
+<p>All parts are known now, so the inner interpreter can be written again, in Forth. The variable <code>place</code> does the work of <code>rbx</code>. <a href="../doc/words.html#execute"><code>execute</code></a> runs a word whose xt is on the stack. To see
+something, this one prints each word and then the stack:</p>
+<pre class="code">
+: step ( -- flag )
+  item
+  dup ['] exit = if drop false exit then
+  dup ['] (literal) = if drop item true exit then
+  dup ['] branch = if drop item place ! true exit then
+  dup ['] 0branch = if
+    drop item swap if drop else place ! then true exit
+  then
+  dup .name  execute  .s cr  true ;
+: walk ( xt -- ) &gt;body place !  begin step while repeat ;
+: down ( n -- 0 ) begin dup while 1- repeat ;
+</pre>
+<pre class="session">
+<kbd>2 ' down walk</kbd> dup &lt;2&gt; 2 2
+1- &lt;1&gt; 1
+dup &lt;2&gt; 1 1
+1- &lt;1&gt; 0
+dup &lt;2&gt; 0 0
+ ok
+<kbd>drop</kbd>  ok
+</pre>
+<p><a href="../doc/words.html#%5B%27%5D"><code>[']</code></a> is <code>'</code> for use inside a definition. <code>walk</code> does what a debugger does: it runs a program one step at a time, and shows what each step has changed. It does not know every word that is
+followed by something, so it cannot run a definition with a text or with <code>do</code>.</p>
+
+<h2>What it costs</h2>
+<p>Each word takes the five instructions of the loop, and a call and a return that the processor finds hard to guess. For a word such as <code>+</code>, that is more than the work itself, so Forth is often ten times slower than machine code.
+<a href="speed.html">Speed</a> has measured it.</p>
+<p>In exchange, everything is simple. A definition is compiled as fast as it can be read, <code>see</code> can turn it back into text, and between two words there is always a moment in which nothing is
+half done. The OS uses this moment to give another task a turn, and to look for Ctrl-C.</p>
+<p>Many languages work in a similar way. Python translates programs into a list of numbers, one for each step, and a loop in C looks at one after the other. Java begins like
+that, too, and translates the parts that run most often into machine code later.</p>
+
+<h2>Exercises</h2>
+<ol class="exercises">
+<li>Define <code>leave-if-zero</code>, which ends the definition that calls it if the number on the stack is 0.
+<details><summary>Answer</summary>
+<pre class="session">
+<kbd>: leave-if-zero ( n -- ) 0= if r&gt; drop then ;</kbd>  ok
+<kbd>: per ( a b -- ) dup leave-if-zero / . ;</kbd>  ok
+<kbd>12 4 per</kbd> 3  ok
+<kbd>12 0 per .s</kbd> &lt;2&gt; 12 0  ok
+<kbd>drop drop</kbd>  ok
+</pre>
+<p>Without its return address, <code>leave-if-zero</code> returns to whoever has called <code>per</code>.</p></details></li>
+<li><code>walk</code> runs <code>square</code> inside of <code>fourth</code> as one step. Change it so that it goes into definitions and shows their words.
+<details><summary>Answer</summary>
+<p>At offset 8, all definitions have the same address, which tells them apart from other words. The old place has to be kept meanwhile, and the return stack is right for it, as it is
+for the real interpreter:</p>
+<pre class="code">
+: definition? ( xt -- flag ) 8 + @ ['] square 8 + @ = ;
+variable walker
+: deep-step ( -- flag )
+  place @ @ definition? if
+    item dup .name ." : " cr  walker @ execute  true exit
+  then step ;
+: deep-walk ( xt -- )
+  place @ &gt;r  &gt;body place !
+  begin deep-step while repeat  r&gt; place ! ;
+' deep-walk walker !
+</pre>
+<pre class="session">
+<kbd>3 ' fourth deep-walk .</kbd> square :
+dup &lt;2&gt; 3 3
+* &lt;1&gt; 9
+square :
+dup &lt;2&gt; 9 9
+* &lt;1&gt; 81
+81  ok
+</pre>
+<p><code>deep-step</code> needs <code>deep-walk</code>, which is only defined after it. So it gets the xt from a variable.</p></details></li>
+<li>How many bytes has the definition of <code>down</code>, and how many would it have in machine code?
+<details><summary>Answer</summary>
+<pre class="code">
+code fast-down ( n -- 0 )
+  mov rax, [rbp]
+.next:
+  test rax, rax
+  jz .done
+  dec rax
+  jmp .next
+.done:
+  mov [rbp], rax
+  ret
+end-code
+</pre>
+<pre class="session">
+<kbd>' down 16 + @ .</kbd> 56  ok
+<kbd>' fast-down code-of . drop</kbd> <var>19</var>  ok
+</pre>
+<p>With addresses of eight bytes, threaded code is not small. When Forth was made, addresses had two bytes, and it was one of the most compact forms that a program could
+have.</p></details></li>
+</ol>
+
+<p class="next">Next: <a href="compiler.html">The compiler</a></p>
+</main>
+</body>
+</html>
