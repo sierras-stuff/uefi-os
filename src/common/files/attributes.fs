@@ -30,7 +30,7 @@ create settings mail-size allot
   name settings length move  text settings length + size move
   length 1 settings length size + files-set ask-files 2drop drop ;
 
-\ Runs a word for each file that fits a query. An empty query fits all files.
+\ Runs a word for each file that fits a query, in the order that the query asks for. An empty query fits all files.
 : each-found ( query length xt -- ) alone files-query each-entry ;       \ xt: name length size folder? --
 
 export set-attributes attribute each-attribute each-found

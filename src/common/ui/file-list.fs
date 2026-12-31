@@ -45,7 +45,7 @@ fx-init
 : fx-quiet ( -- ) 0 fx-status c!  false to fx-sure ;    \ That is only true while the question is shown.
 : fx-say ( text length -- ) 64 min fx-status place-text ;
 
-\ Folders come first, and then everything goes by the name.
+\ In a folder, those in it come first, and then everything goes by the name.
 
 : name-before? { name1 length1 name2 length2 | one other -- flag }
   length1 length2 min 0 ?do
@@ -80,7 +80,7 @@ fx-init
     fx-query c@ if fx-query count fx-entries read-found else fx-path count fx-entries read-folder then
   then to fx-count
   fx-count 0 ?do i fx-entry-size * fx-entries + i cells fx-order + ! loop
-  fx-disks? 0= if sort-entries then ;
+  fx-disks? fx-query c@ or 0= if sort-entries then ;    \ READ-FOUND has sorted the others.
 
 : fx-select ( n -- ) \ the nearest that there is, and scrolls to it
   fx-count 1- min 0 max to fx-selected  false to fx-sure

@@ -78,17 +78,16 @@ mail-size buffer: reply
     item-name count place listed-name place-text
     place listed-name item-name c@ 1+ + to place  next to at
   repeat reply place over - 0 ;
-\ The place to go on is the number of a file here.
 : list-matches ( -- text length next )
-  0 number max-files min 0 max reply { file place | record }
-  begin file next-match to file  file max-files < while
-    file record-of to record
+  0 number max-files min 0 max reply { at place | record }
+  begin at next-place while
+    record-of to record to at
     record pairs-of pair-value nip listed-name 1+ place +  reply mail-size + >
-    if reply place over - file exit then
+    if reply place over - at exit then
     record record-size @ place listed-size !  false place listed-folder? !
     record pairs-of pair-value place listed-name place-text
-    place listed-name count + to place  1 +to file
-  repeat reply place over - 0 ;
+    place listed-name count + to place  at 1+ to at
+  repeat drop reply place over - 0 ;
 : data-for-list ( -- text length next )
   open-data  1 data-after without-disk nip abort" the data disk has no folders"
   s" " prepare-query list-matches ;

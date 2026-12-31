@@ -55,7 +55,7 @@
   area area-bytes area-number area-sector data-drive drive-read
   area-bytes record-header / to max-files
   max-files 1+ cells data-memory to file-records \ The last one stays 0.
-  max-files data-memory to candidates
+  max-files data-memory to candidates  0 to matches
   disk-blocks data-memory to block-map  contents-start to next-block
   chain-count cells data-memory to chains  0 to free-entries
   read-records

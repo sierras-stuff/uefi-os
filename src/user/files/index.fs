@@ -6,6 +6,7 @@
 0 value max-files
 0 value file-count
 0 value candidates                       \ a byte for each file, for query.fs
+0 value matches  0 value match-order  0 value spare-order    \ for sorting them, or 0 if not needed yet
 0 value first-free                       \ No lower number is free.
 : record-place ( file -- address ) cells file-records + ;
 : record-of ( file -- record | 0 ) record-place @ ;

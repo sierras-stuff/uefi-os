@@ -124,6 +124,7 @@ set notes kind=text year=2026        gives a file attributes
 attributes notes                     shows them
 find kind=text year&gt;2020             lists the files for which both are true
 find note                            lists files with this text in their name
+find kind=text sort:year             sorts them by the year
 set notes name=diary                 gives a file another name</pre>
 <p>The <a href="data.html#attributes">page about the data disk</a> describes queries in full.</p>
 
@@ -172,7 +173,8 @@ history of visited pages is lost when the window closes.</p>
 <p>Choose Files in the menu. The window shows the <a href="#data">data disk</a>. Backspace shows the list of all disks, where another one can be
 opened. The menu Go opens a disk directly.</p>
 <p>Ctrl-F opens a dialog that takes a <a href="data.html#attributes">query</a>, such as <code>kind=text year&gt;2020</code>, or a part of a name. Enter shows all matching
-files of the data disk, regardless of which folder was shown before. The list is updated when files change.</p>
+files of the data disk, regardless of which folder was shown before. They are sorted by their names, unless the query contains <code>sort:</code> or
+<code>reverse:</code>. The list is updated when files change.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open in the menu File</td></tr>

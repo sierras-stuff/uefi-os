@@ -49,6 +49,8 @@ name of the file. Writing to the data disk is always permitted, as no other syst
 attributes letter                    shows all of them
 find kind=text year&gt;2020             lists the files for which all of this is true
 find letter                          lists files with this text in their name
+find kind=text sort:year             sorts them by an attribute
+find kind=text or kind=mail          lists the files of both kinds
 set letter author=                   removes an attribute
 set letter name=post                 gives the file another name</pre>
 <p>The name of an attribute consists of up to 31 letters, digits, dots, hyphens and underscores. The value is a text of up to 255
@@ -63,6 +65,12 @@ characters. If it contains spaces, it needs quotes. Capital and small letters ar
 <tr><td><code>author=</code>, <code>author&lt;&gt;</code></td><td>no such attribute, or one with any value</td></tr>
 </table>
 <p>If both values are whole numbers, they are compared as numbers, so 9 is less than 10. All other values are compared alphabetically.</p>
+<p>The word <code>or</code> divides a query into groups. A file is listed if all terms of at least one group are true for it. For example,
+<code>kind=text year&gt;2020 or kind=mail</code> lists all mail, but only the texts since 2021. To search for a name that contains the text
+<code>or</code>, put it in quotes: <code>find "or"</code>.</p>
+<p><code>sort:year</code> sorts the files by an attribute, and <code>reverse:year</code> starts with the largest value. If there are several of these, the first
+one is the most important, and the others only decide between files that have the same value. They apply to the whole query and can be anywhere in it. Numbers come before texts,
+or after them in the reverse order. Files without the attribute always come last.</p>
 <p><code>size</code>, <code>date</code> and <code>time</code> can be used in the same way. They describe the contents and cannot be set. A date is a number such as 20261229, and
 a time one such as 190500. <code>date&gt;=20261201</code> finds the files that have been written since that day.</p> <p>When a file is
 replaced, its attributes are kept. A copy of a file does not include its attributes. All settings in one line form a single
@@ -140,10 +148,15 @@ chain of entries for the files with this attribute. <a href="source/src/user/fil
 <p><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a> reads settings and queries. A query uses the index for terms with <code>=</code>. If there are several,
 <a href="source/src/user/files/query.fs.html#rarest-term"><code>rarest-term</code></a> finds the one with the fewest files, and only these files are compared with the other terms. A query without such a
 term compares all files.</p>
+<p>If a query has several groups, each of them needs a term with <code>=</code>. Otherwise, all files are compared.</p>
+<p><a href="source/src/user/files/query.fs.html#sort-by"><code>sort-by</code></a> sorts the files that were found with a merge sort, which keeps the order of files with the same value. For
+several attributes, the server sorts by the least important one first and by the most important one last. A long list is sent in several
+messages. The server keeps the sorted list until the next change or the next query, so it only has to sort once.</p>
 <p>The server reads the catalog again after an error in the middle of a change, and when something else has written to a disk. Its
 data in memory therefore always matches the disk.</p>
 <p>With 10,000 files, reading the catalog takes about 30 ms in QEMU with KVM. Finding a file takes about as long as with a single file on the disk.
-A query for a rare value takes about 0.05 ms, and one that compares all files about 10 ms.</p>
+A query for a rare value takes about 0.05 ms, and one that compares all files about 10 ms.
+Sorting all 10,000 files by their names takes about 0.1 seconds.</p>
 
 <h2>Limits</h2>
 <p>The names and values of all attributes of a file can have 1900 characters in total, and its contents can be divided into 2000

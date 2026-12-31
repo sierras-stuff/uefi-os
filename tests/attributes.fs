@@ -85,6 +85,64 @@ s" set=t1 author<x" found
 s" set=t1 nothing>1" found
 \ expect: found:  ok
 
+\ OR divides a query into groups, and all terms of one group have to be true. In quotes, it is a part of a name.
+s" set=t1 year=2026 or set=t1 kind=mail" found
+\ expect: found: t-one;t-two; ok
+s" set=t1 year>2000 OR kind=nothing or set=t1 size=5" found
+\ expect: found: t-one;t-two;t three; ok
+s" kind=nothing or kind=nobody" found
+\ expect: found:  ok
+look-for set=t1 "or"
+\ expect: found:  ok
+s" set=t1 or" found
+\ expect: error: there has to be a term on both sides of or
+s" or set=t1" found
+\ expect: error: there has to be a term on both sides of or
+s" set=t1 or or set=t2" found
+\ expect: error: there has to be a term on both sides of or
+
+\ Sorting: numbers come first, then texts, and files without the attribute last, even in the reverse order.
+\ Files with the same value stay in the order in which they came, or are sorted by the next attribute.
+s" set=t1 sort:year" found
+\ expect: found: t three;t-two;t-one; ok
+s" reverse:year set=t1" found
+\ expect: found: t-one;t-two;t three; ok
+s" set=t1 sort:kind" found
+\ expect: found: t-two;t-one;t three; ok
+s" set=t1 sort:kind reverse:name" found
+\ expect: found: t-two;t-one;t three; ok
+s" set=t1 sort:kind sort:year" found
+\ expect: found: t-two;t three;t-one; ok
+s" set=t1 reverse:kind sort:name" found
+\ expect: found: t three;t-one;t-two; ok
+s" set=t1 sort:author" found
+\ expect: found: t-one;t-two;t three; ok
+s" set=t1 reverse:author" found
+\ expect: found: t-one;t-two;t three; ok
+s" set=t1 reverse:size sort:name" found
+\ expect: found: t three;t-one;t-two; ok
+s" set=t1 kind=mail or set=t1 kind=text sort:year" found
+\ expect: found: t three;t-two;t-one; ok
+set data:t-two year=9b
+s" set=t1 sort:year" found
+\ expect: found: t three;t-one;t-two; ok
+s" set=t1 reverse:year" found
+\ expect: found: t-two;t-one;t three; ok
+set data:t-two year=2019
+s" set=t1 sort:" found
+\ expect: error: the attribute to sort by is missing, as in sort:year
+s" set=t1 sort:year>3" found
+\ expect: error: the attribute to sort by is missing, as in sort:year
+s" sort:a sort:b sort:c sort:d sort:e sort:f sort:g sort:h sort:i" found
+\ expect: error: these are too many attributes to sort by
+look-for set=t1 author="Ann
+\ expect: error: a value has no quote at its end
+\ These have no meaning in a setting.
+set data:t-one kind=text or year=1
+\ expect: error: a setting needs an equals sign, as in kind=text
+set data:t-one kind=text sort:year
+\ expect: error: a setting needs an equals sign, as in kind=text
+
 \ An empty value removes an attribute. If one is there twice, the last one counts.
 set data:t-one author= year=1 year=2 pages=10
 s" data:t-one" shown
@@ -188,6 +246,20 @@ make-many
 : how-many ( query length -- n ) 0 counted ! ['] count-file each-found counted @ ;
 : results s" set=t2" how-many s" part=1 set=t2" how-many s" set~t2 part<>1" how-many s" set~t2 part>0 t-many-1" how-many ;
 T{ results -> 300 100 200 75 }T
+\ OR finds no file twice, whether all groups can use the index or only one of them can.
+T{ s" set=t2 part=0 or set=t2 part=1 or part=1" how-many s" set=t2 part=0 or set~t2 part>0" how-many -> 200 300 }T
+\ A sorted list that needs several answers is still in order: first by the part, and then by the name.
+0 value in-order  0 value last-part  create last-name 40 allot
+: number-in ( name length -- n ) s" t-many-" nip /string whole-number drop ;
+: check-order { name length size folder? | n part -- }
+  name length number-in to n  n 3 mod to part
+  part last-part < if 1 +to in-order then      \ each time that the part gets smaller
+  part last-part = if name length last-name count compare-texts 0> if 1 +to in-order then then
+  part to last-part  name length last-name place-text  1 counted +! ;
+: order-of ( query length -- changes files )
+  0 to in-order  5 to last-part  0 last-name c!  0 counted !  ['] check-order each-found  in-order counted @ ;
+T{ s" set=t2 reverse:part reverse:name" order-of -> 3 300 }T
+T{ s" set=t2 reverse:part reverse:name part<9" order-of -> 3 300 }T
 file-server stop-server
 T{ results -> 300 100 200 75 }T
 : delete-many 300 0 do i nth-name delete-file loop ;
