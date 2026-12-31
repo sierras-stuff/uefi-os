@@ -37,33 +37,31 @@
 </nav>
 <main>
 <h1>uefi-os</h1>
-<p class="lead">A small x86-64 operating system that boots through UEFI. It takes over the
-machine from the firmware and starts a graphical desktop with a Forth system, which is
-both its command line and its programming language.</p>
+<p class="lead">A small x86-64 operating system that boots through UEFI. It takes control of the machine from the firmware and
+starts a graphical desktop. Its command line and its programming language are both Forth.</p>
 
 <p><img src="images/desktop.png" width="1280" height="800" alt="The desktop with the Forth window, a clock and the file explorer. In the Forth window are commands and their output"></p>
 
 <p>These pages explain how it works, with links to the code that does it. A name such as
-<a href="source/src/kernel/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> opens its definition in a copy of the source, where the names link on to
-their own definitions.</p>
+<a href="source/src/kernel/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> opens its definition in a copy of the source code, where names link to their definitions as well.</p>
 
 <h2>Where to start</h2>
 <ul>
-<li>To learn how a computer works, with this OS as the example, take the <a href="../learn/index.html">lessons</a>. They start with bits and
-bytes and need little knowledge in advance.</li>
-<li>To use it, read <a href="using.html">Using the OS</a>, and look words up in the
+<li>To learn how a computer works, with this OS as the example, read the <a href="../learn/index.html">lessons</a>. They start with bits and bytes and require
+little prior knowledge.</li>
+<li>To use the OS, read <a href="using.html">Using the OS</a>, and look up words in the
 <a href="words.html">word reference</a>.</li>
-<li>To understand it, follow it from power-on: <a href="boot.html">Booting</a>,
+<li>To understand how it works, read these pages in order: <a href="boot.html">Booting</a>,
 <a href="memory.html">Memory</a>, <a href="cpu.html">Processor and interrupts</a>,
-<a href="forth.html">The Forth interpreter</a>, <a href="processes.html">User mode</a>, and then
-<a href="servers.html">Servers and drivers</a>.</li>
-<li>To change it, see <a href="source.html">Source files</a> for what is where, and for how
-to build and document a change. <a href="tests.html">Tests</a> tells how to test it.</li>
-<li>For what could come next, see the <a href="roadmap.html">Roadmap</a>.</li>
+<a href="forth.html">The Forth interpreter</a>, <a href="processes.html">User mode</a> and <a href="servers.html">Servers and drivers</a>.</li>
+<li>To change the OS, see <a href="source.html">Source files</a>, which describes how the code is organized and how to build and document a change.
+<a href="tests.html">Tests</a> explains how to test it.</li>
+<li>For features that are not there yet, see the <a href="roadmap.html">Roadmap</a>.</li>
 </ul>
 
 <h2>Layers</h2>
-<p>Everything is one program, <code>BOOTX64.EFI</code>. Each layer uses the ones below it.</p>
+<p>The loader and the kernel are one program, <code>BOOTX64.EFI</code>. Most of the Forth code is loaded from files next to it. Each layer
+uses the ones below it.</p>
 <div class="layers">
 <div><a href="desktop.html">Desktop, editor, widgets</a><span>Forth</span></div>
 <div><a href="files.html">Files</a> &middot; <a href="network.html">Network</a><span>Forth</span></div>
@@ -76,17 +74,17 @@ to build and document a change. <a href="tests.html">Tests</a> tells how to test
 
 <h2>Design decisions</h2>
 <ul>
-<li><strong>Commands are not restricted.</strong> They run with full access to the machine. The kernel
-recovers from mistakes, but does not prevent them. Only a word that runs in a <a href="processes.html">process</a> is kept
-away from the rest.</li>
+<li><strong>Commands are not restricted.</strong> They run with full access to the machine. The kernel recovers from most
+mistakes, but does not prevent them. Only words that run in a <a href="processes.html">process</a> are isolated from the rest of the system.</li>
 <li><strong>Addresses are physical.</strong> Memory is mapped at its physical address, so a pointer can be given to a device
 without conversion.</li>
 <li><strong>Memory is never both writable and executable.</strong> That includes machine code that is entered at the
 prompt.</li>
-<li><strong>The hardware detects stack errors.</strong> Stacks lie between unmapped pages, so
-that no word has to check whether there is something on the stack.</li>
-<li><strong>One thing at a time.</strong> Tasks, the dictionary and the drivers stay on one processor, and the <a href="cpu.html#processors">others</a> only get single words that need none of these. Tasks take turns, but only
-between two Forth words, and interrupts only collect input and count time. So nothing needs locks.</li>
+<li><strong>The hardware detects stack errors.</strong> Each stack lies between unmapped pages, so words do not have to check
+whether the stack is empty or full.</li>
+<li><strong>The kernel needs no locks.</strong> Tasks, the dictionary and the drivers all run on one processor. The <a href="cpu.html#processors">others</a> only
+run processes, and words that use none of these. Switches between tasks only happen between two Forth words, and interrupt
+handlers only collect input and count time.</li>
 </ul>
 </main>
 </body>

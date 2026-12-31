@@ -42,106 +42,102 @@
 <h2>Tables</h2>
 <p><a href="source/src/kernel/cpu/cpu.c.html#cpu_init"><code>cpu_init</code></a> installs three tables that the CPU reads by
 itself.</p>
-<p>The <strong>GDT</strong> defines segments. In 64-bit mode they have little effect, but the CPU requires them.
-<a href="source/src/kernel/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is in assembly because the code segment only
-changes with a jump.
+<p>The <strong>GDT</strong> defines segments. In 64-bit mode they have little effect, but the CPU requires them. <a href="source/src/kernel/cpu/entry.asm.html#load_gdt"><code>load_gdt</code></a> is
+written in assembly because the code segment can only be changed by a jump.
 The <strong>IDT</strong> has an entry for each of the
-<a href="source/src/kernel/cpu/cpu.h.html#VECTOR_COUNT"><code>VECTOR_COUNT</code></a> interrupt vectors in use: 0 to 31 are
-exceptions, 32 is the timer, and those above are devices. The last one is for calls from <a href="processes.html">user
+<a href="source/src/kernel/cpu/cpu.h.html#VECTOR_COUNT"><code>VECTOR_COUNT</code></a> interrupt vectors in use: 0 to 31 are exceptions, 32 is the timer, and higher numbers belong to devices. The last
+one is used for calls from <a href="processes.html">user
 mode</a>.
-The <strong>TSS</strong> has the addresses of the stacks for interrupts, and says which ports <a href="servers.html#devices">a driver in user mode</a> can use.</p>
+The <strong>TSS</strong> contains the addresses of the stacks for interrupts, and defines which ports <a href="servers.html#devices">a driver in user mode</a> can use.</p>
 
 <h2>From an interrupt to C</h2>
 <p>Each vector starts at a small piece of code in <a href="source/src/kernel/cpu/entry.asm.html"><code>src/kernel/cpu/entry.asm</code></a>, which pushes the number of the
-vector. <a href="source/src/kernel/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> adds all registers, which together with what the CPU pushed form a
-<a href="source/src/kernel/cpu/cpu.h.html#struct-interrupt_frame"><code>struct interrupt_frame</code></a>. Then it calls <a href="source/src/kernel/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>. Whatever that changes in the
-frame ends up in the registers when the interrupt returns.</p>
-<p>For a device, it runs <a href="source/src/kernel/forth/task.c.html#run_interrupt_word"><code>run_interrupt_word</code></a>, because the <a href="devices.html#interrupts">drivers</a> are written in Forth.</p>
+vector. <a href="source/src/kernel/cpu/entry.asm.html#save_and_dispatch"><code>save_and_dispatch</code></a> then pushes all registers. Together with the values that the CPU has pushed, they form a <a href="source/src/kernel/cpu/cpu.h.html#struct-interrupt_frame"><code>struct interrupt_frame</code></a>. The handler in C is <a href="source/src/kernel/cpu/cpu.c.html#interrupt_dispatch"><code>interrupt_dispatch</code></a>. Any change that it makes to the frame takes effect in the registers
+when the interrupt returns.</p> <p>For interrupts of devices, it calls <a href="source/src/kernel/forth/task.c.html#run_interrupt_word"><code>run_interrupt_word</code></a>, because the <a href="devices.html#interrupts">drivers</a> are written in
+Forth.</p>
 
 <h2>Stacks for interrupts</h2>
-<p>Interrupts do not use the kernel stack, because a program may have nearly filled it. There are three
-others: for interrupts, for exceptions, and for serious problems such as a double fault. An exception can
-happen during an interrupt, and a serious problem during either, so each needs its own. Together with the GDT and the TSS, they are in
-<a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables"><code>struct cpu_tables</code></a>, which every processor has for itself.
-<a href="source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses.</p>
+<p>Interrupts do not use the kernel stack, because a program may have nearly filled it. There are three separate stacks: for
+interrupts, for exceptions, and for serious problems such as a double fault. An exception can happen during an interrupt, and a
+serious problem during either, so each needs its own stack. <a href="source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses the right one. The stacks, the GDT and the TSS are
+in <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables"><code>struct cpu_tables</code></a>, and every processor has its own copy.</p>
 
 <h2 id="processors">Other processors</h2>
 <p>Most computers have several processors, usually as cores of one chip. When the system starts, only one of them runs. <a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a>
-starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> shows them. After that they sleep until there is work for them, which is always a word,
-in Forth or in machine code. The dictionary, tasks and drivers all work without locks, because only the first processor uses them.</p>
+starts the others while Forth is loaded, and <a href="words.html#processors"><code>processors</code></a> lists them. The new processors then sleep until there is work for them.
+Work is always a word, written in Forth or in machine code. The dictionary, tasks and drivers need no locks, because only the
+first processor uses them.</p>
 <ol>
-<li><a href="source/src/kernel/drivers/processors.fs.html#list-processors"><code>list-processors</code></a> reads their numbers from the <a href="devices.html">ACPI</a> table <code>APIC</code>, the same one that lists the
-interrupt controllers. It leaves out those that the firmware has turned off.</li>
-<li><a href="source/src/kernel/cpu/processors.c.html#processors_prepare"><code>processors_prepare</code></a> copies <a href="source/src/kernel/cpu/processors.asm.html#start_code"><code>start_code</code></a> to a page in the first MiB. A processor starts in 16-bit mode, like the
-first PC, and cannot reach other memory. The page is executable only until all have started.</li>
-<li><a href="source/src/kernel/drivers/processors.fs.html#start-processors"><code>start-processors</code></a> sends each processor a request that resets it, and waits 10 milliseconds.
-<a href="source/src/kernel/platform/apic.c.html#apic_send"><code>apic_send</code></a> does this with the interrupt controllers.</li>
-<li><a href="source/src/kernel/drivers/processors.fs.html#start-processor"><code>start-processor</code></a> sends another request with the number of the page. This happens one processor at a time, because
-<a href="source/src/kernel/cpu/processors.c.html#starting_processor"><code>starting_processor</code></a> says which memory the new one gets. If one does not answer, the request is repeated once. After another
-100 milliseconds, the processor is reset again, so that it cannot start later with the memory of another one.</li>
-<li>The new processor goes through 32-bit mode to 64-bit mode. For that it uses the page tables and settings of the first one, which are at the
-end of the page. At <a href="source/src/kernel/cpu/processors.asm.html#processor_entry"><code>processor_entry</code></a> it is in the kernel and gets a stack.</li>
+<li><a href="source/src/kernel/drivers/processors.fs.html#list-processors"><code>list-processors</code></a> reads the numbers of the processors from the <a href="devices.html">ACPI</a> table <code>APIC</code>, which also lists the interrupt
+controllers. Processors that the firmware has turned off are left out.</li>
+<li><a href="source/src/kernel/cpu/processors.c.html#processors_prepare"><code>processors_prepare</code></a> copies <a href="source/src/kernel/cpu/processors.asm.html#start_code"><code>start_code</code></a> to a page in the first MiB. A processor starts in 16-bit mode, like the first PC, and
+can only reach memory in this area. The page is only executable until all processors have started.</li>
+<li><a href="source/src/kernel/drivers/processors.fs.html#start-processors"><code>start-processors</code></a> sends each processor a request to reset itself, and waits 10 milliseconds. <a href="source/src/kernel/platform/apic.c.html#apic_send"><code>apic_send</code></a> sends such requests
+through the interrupt controllers.</li>
+<li><a href="source/src/kernel/drivers/processors.fs.html#start-processor"><code>start-processor</code></a> sends a second request, which contains the number of the page. Processors are started one at a time, because
+<a href="source/src/kernel/cpu/processors.c.html#starting_processor"><code>starting_processor</code></a> holds the memory for the one that is starting. If a processor does not respond, the request is repeated once.
+If it has still not started after another 100 milliseconds, it is reset again, so that it cannot start later and use the memory of
+another processor.</li>
+<li>The new processor switches to 32-bit mode and then to 64-bit mode. It uses the page tables and settings of the first
+processor, which are stored at the end of the page. At <a href="source/src/kernel/cpu/processors.asm.html#processor_entry"><code>processor_entry</code></a>, it enters the kernel and gets a stack.</li>
 <li><a href="source/src/kernel/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, turns on its interrupt controller, reports that it runs, and sleeps.</li>
 </ol>
 <h3>Work for them</h3>
 <p><a href="using.html#processors">Using the OS</a> shows an example. <a href="words.html#run-on"><code>run-on</code></a> copies the arguments to the data stack of the other processor, writes the address of the
 word to its <a href="source/src/kernel/cpu/processors.c.html#struct-processor"><code>struct processor</code></a>, and wakes it with an interrupt. <a href="source/src/kernel/cpu/processors.c.html#work"><code>work</code></a> there runs the word, clears the address, and wakes
 the first processor. <a href="words.html#processor-results"><code>processor-results</code></a> waits for that and copies back what is on the stack.</p>
-<p>These things need care:</p>
+<p>Several cases need special treatment:</p>
 <ul>
-<li><strong>Exceptions.</strong> <a href="source/src/kernel/cpu/cpu.c.html#dispatch_other"><code>dispatch_other</code></a> makes the interrupt return to <a href="source/src/kernel/cpu/processors.c.html#recover"><code>recover</code></a>, which notes what happened.
-<code>processor-results</code> reports it as an error. The stacks lie between unmapped pages here, too.</li>
-<li><strong>Forth.</strong> Each processor has a data stack and a return stack, and an <a href="forth.html#inner">inner interpreter</a> of its own, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_elsewhere"><code>run_elsewhere</code></a>.
-It works like the normal one, without tasks and Ctrl-C. Some code has to do something else there, such as what goes from machine code to Forth and back
-(<a href="source/src/kernel/forth/words/interpreter.asm.html#run_user"><code>run_user</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>). It recognizes another processor by a mark in the register <code>fs</code>.</li>
-<li><strong>Words that need the first processor.</strong> Those that use the task, the dictionary, output or a device have a flag, which <a href="words.html#first-only"><code>first-only</code></a> sets.
-Words for C functions have it unless they say <a href="words.html#any-processor"><code>any-processor</code></a>. <a href="source/src/kernel/drivers/processors.fs.html#check-support"><code>check-support</code></a> looks through a definition and all that it uses before
-<code>run-on</code> starts it. It cannot know what <code>execute</code> will get, so the interpreter looks at the flag of each word again.
-As <code>alone</code> has the flag, everything that relies on it is refused as well.</li>
-<li><strong>Errors from words.</strong> <code>abort"</code> and <code>throw</code> work. <a href="source/src/kernel/cpu/processors.c.html#processor_fail"><code>processor_fail</code></a> notes the text or the number for <code>processor-results</code>. There is no
-<code>catch</code>.</li>
-<li><strong>New machine code.</strong> While <code>code</code> adds a word, all machine code is writable and cannot be executed for a moment. If another processor
-runs into that, <code>dispatch_other</code> lets it try again.</li>
-<li><strong>Changed page tables.</strong> A processor remembers translations of addresses. Before each piece of work, <a href="source/src/kernel/cpu/processors.c.html#forget_translations"><code>forget_translations</code></a>
-drops them.</li>
-<li><strong><code>forget</code>.</strong> <a href="source/src/kernel/system/forget.fs.html#search-processors"><code>search-processors</code></a> counts the word that a processor runs as used, and everything that an address on its stacks
-points to.</li>
+<li><strong>Exceptions.</strong> <a href="source/src/kernel/cpu/cpu.c.html#dispatch_other"><code>dispatch_other</code></a> makes the interrupt return to <a href="source/src/kernel/cpu/processors.c.html#recover"><code>recover</code></a>, which records what happened.
+<code>processor-results</code> then reports it as an error. The stacks of these processors also lie between unmapped pages.</li>
+<li><strong>Forth.</strong> Each processor has a data stack and a return stack. The <a href="forth.html#inner">inner interpreter</a> for them is
+<a href="source/src/kernel/forth/words/interpreter.asm.html#run_elsewhere"><code>run_elsewhere</code></a>, which works like the normal one, but without tasks and Ctrl-C. Some code has to behave differently on these
+processors, such as the code that switches between machine code and Forth (<a href="source/src/kernel/forth/words/interpreter.asm.html#run_user"><code>run_user</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>). It recognizes them by a mark
+in the register <code>fs</code>.</li>
+<li><strong>Words that need the first processor.</strong> Words that use the task, the dictionary, output or a device have a flag,
+which <a href="words.html#first-only"><code>first-only</code></a> sets. Words for C functions have the flag unless they are marked with <a href="words.html#any-processor"><code>any-processor</code></a>. Before <code>run-on</code> starts a
+word, <a href="source/src/kernel/drivers/processors.fs.html#check-support"><code>check-support</code></a> checks its definition and all words that it uses. This cannot cover words that are run with <code>execute</code>, so
+the interpreter checks the flag of each word again. <code>alone</code> has the flag, so definitions that rely on it are refused as well.</li>
+<li><strong>Errors from words.</strong> <code>abort"</code> and <code>throw</code> work, but <code>catch</code> does not. <a href="source/src/kernel/cpu/processors.c.html#processor_fail"><code>processor_fail</code></a> records the text or the
+number for <code>processor-results</code>.</li>
+<li><strong>New machine code.</strong> While <code>code</code> adds a word, all machine code is writable and cannot be executed for a moment.
+If this causes an exception on another processor, <code>dispatch_other</code> lets it try again.</li>
+<li><strong>Changed page tables.</strong> A processor caches address translations. <a href="source/src/kernel/cpu/processors.c.html#forget_translations"><code>forget_translations</code></a> discards them before each piece of work.</li>
+<li><strong><code>forget</code>.</strong> <a href="source/src/kernel/system/forget.fs.html#search-processors"><code>search-processors</code></a> treats the word that a processor is running as used, and also everything that
+the addresses on its stacks point to.</li>
 </ul>
-<p>Several can also work on the same thing. <a href="source/src/kernel/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> writes the address of a word to
-<a href="source/src/kernel/cpu/processors.c.html#shared_word"><code>shared_word</code></a> and wakes those that have nothing else to do. They run it once, without stacks for Forth, so it has to be in machine code. The word itself divides the work,
-and has to return at once when a processor comes too late for it. The system <a href="display.html#strips">draws the screen</a> in this way. Work from <code>run-on</code> comes
-first when a processor is done with its part, so the two do not get in each other's way.</p>
-<p>The rest of their time is for <a href="processes.html#schedule">processes</a>, such as the windows of the editor.</p>
-<p><a href="words.html#stop-processor"><code>stop-processor</code></a> starts the processor again from the beginning, whatever it was doing. It cannot hold a lock, as there are none.</p>
+<p>Several processors can also share one piece of work. <a href="source/src/kernel/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> writes the address of a word to <a href="source/src/kernel/cpu/processors.c.html#shared_word"><code>shared_word</code></a> and wakes all
+idle processors. Each of them runs the word once. There are no stacks for Forth in this case, so the word has to be in machine
+code. The word itself divides the work, and must return at once if nothing is left to do. The system <a href="display.html#strips">draws the screen</a> in this
+way. When a processor has finished its part, work from <code>run-on</code> has priority over further shared work.</p>
+<p>In the remaining time, the processors run <a href="processes.html#schedule">processes</a>, such as the windows of the editor.</p>
+<p><a href="words.html#stop-processor"><code>stop-processor</code></a> restarts the processor regardless of what it was doing. This is safe because there are no locks that it could be holding.</p>
 
 <h2>Recovering from mistakes</h2>
-<p>When the kernel accesses a wrong address, the cause is usually a typing mistake in Forth, so the kernel can continue.</p>
+<p>When an invalid address is accessed, the cause is usually a mistake in a Forth command, and the kernel can continue.</p>
 <ol>
 <li>Forth registers its function <a href="source/src/kernel/forth/errors.c.html#on_fault"><code>on_fault</code></a> with <a href="source/src/kernel/cpu/cpu.c.html#cpu_set_fault_handler"><code>cpu_set_fault_handler</code></a>.</li>
-<li>When an exception happens, <a href="source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a> checks that this is safe: interrupts have to be on, which
-rules out faults in interrupt handlers, and it must not be a serious problem.</li>
+<li>When an exception happens, <a href="source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a> checks that recovery is safe. Interrupts must be on, which rules out faults in
+interrupt handlers, and the exception must not be a serious problem such as a double fault.</li>
 <li><a href="source/src/kernel/cpu/cpu.c.html#divert"><code>divert</code></a> changes the frame so that the interrupt "returns" to <code>on_fault</code>, on a separate
 stack.</li>
-<li>That prints an error and goes back to the prompt or to <a href="words.html#catch"><code>catch</code></a>.</li>
+<li><code>on_fault</code> prints an error and returns to the prompt or to <a href="words.html#catch"><code>catch</code></a>.</li>
 </ol>
-<p>The handler is used only once, and is set again when recovery is complete. A second fault in between
-therefore halts the kernel with a report of all registers, instead of repeating forever.</p>
+<p>The handler is cleared when it is used, and set again when recovery is complete. A second fault in the meantime therefore halts
+the kernel with a report of all registers, instead of repeating forever.</p>
 
 <h2>Ctrl-C</h2>
-<p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/kernel/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> sees that and
-sets <a href="source/src/kernel/forth/task.c.html#stop_running"><code>stop_running</code></a>, if it is for the <a href="forth.html#tasks">task</a> that is running. (The editor can also <a href="desktop.html">copy</a> with it.) The Forth interpreter checks between
-words. Machine code written by the user does not check anything, so it is handled by
-<a href="source/src/kernel/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a>. At the end of each
-interrupt,
-<a href="source/src/kernel/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at where the CPU was. If that was code of the
-user and it has to stop, it diverts to the same
-<code>on_fault</code>. Since the timer interrupts every millisecond, this works at once, unless the code has
-turned interrupts off.</p>
+<p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>. Within a millisecond, <a href="source/src/kernel/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> notices this and sets <a href="source/src/kernel/forth/task.c.html#stop_running"><code>stop_running</code></a>, if Ctrl-C
+applies to the <a href="forth.html#tasks">task</a> that is running. (In the editor, Ctrl-C can also mean <a href="desktop.html">copy</a>.) The Forth interpreter checks this variable
+between words. Machine code written by the user contains no such check, so <a href="source/src/kernel/cpu/cpu.c.html#cpu_set_stoppable_code"><code>cpu_set_stoppable_code</code></a> registers where this code is.
+At the end of each interrupt, <a href="source/src/kernel/cpu/cpu.c.html#stop_code"><code>stop_code</code></a> looks at the address where the CPU was interrupted. If this is in the user's code and it
+has to stop, execution is diverted to the same <code>on_fault</code>. The timer interrupts every millisecond, so the code stops almost
+immediately, unless it has turned interrupts off.</p>
 
-<h2>Other things in cpu.h</h2>
-<p><a href="source/src/kernel/cpu/cpu.h.html"><code>src/kernel/cpu/cpu.h</code></a> also has the small functions for instructions that C does not know, such as
-<a href="source/src/kernel/cpu/cpu.h.html#inb"><code>inb</code></a> and <a href="source/src/kernel/cpu/cpu.h.html#outb"><code>outb</code></a> for ports. <a href="source/src/kernel/cpu/cpu.h.html#wait_for_interrupt"><code>wait_for_interrupt</code></a> sleeps until something happens; the CPU guarantees that
-no interrupt can arrive between turning them on and going to sleep.</p>
+<h2>Functions for single instructions</h2>
+<p><a href="source/src/kernel/cpu/cpu.h.html"><code>src/kernel/cpu/cpu.h</code></a> also has small functions for instructions that C has no equivalent for, such as <a href="source/src/kernel/cpu/cpu.h.html#inb"><code>inb</code></a> and <a href="source/src/kernel/cpu/cpu.h.html#outb"><code>outb</code></a> for
+ports. <a href="source/src/kernel/cpu/cpu.h.html#wait_for_interrupt"><code>wait_for_interrupt</code></a> sleeps until the next interrupt. The CPU guarantees that no interrupt can arrive between turning
+interrupts on and going to sleep.</p>
 </main>
 </body>
 </html>

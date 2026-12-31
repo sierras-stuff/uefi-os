@@ -37,75 +37,82 @@
 </nav>
 <main>
 <h1>Text and graphics</h1>
-<p class="lead">Two ways to the screen: a console for text, and drawing for the desktop.</p>
+<p class="lead">The OS has two ways to use the screen: a console for text, and drawing words for the desktop.</p>
 
 <h2>The console</h2>
 <p>All text goes through <a href="source/src/kernel/display/console.c.html#console_put"><code>console_put</code></a> in <a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>
-(<a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a>). The serial port always gets a copy. The rest depends on
-<a href="source/src/kernel/display/console.c.html#console_capture"><code>console_capture</code></a>. While capturing, text goes to the <strong>transcript</strong>, the last 512 lines in memory
+(<a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a>). The serial port always gets a copy. Where the text appears on the screen depends on
+<a href="source/src/kernel/display/console.c.html#console_capture"><code>console_capture</code></a>. While this is on, text goes to the <strong>transcript</strong>, the last 512 lines in memory
 (<a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>,
 <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a>). The Forth window shows them.
-Capturing is on from the start, so the messages from booting are at the top of that window.
-Otherwise it goes straight to the screen, as after <a href="words.html#console"><code>console</code></a>.</p>
-<p>Reading the screen's memory is very slow on real hardware. The console therefore remembers in
-<a href="source/src/kernel/display/console.c.html#cells"><code>cells</code></a> what is where, and compares with that when it scrolls.</p>
-<p><a href="source/src/kernel/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/kernel/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel
-cannot recover from and halts. <a href="source/src/kernel/display/console.c.html#console_show_report"><code>console_show_report</code></a> first makes sure that the report can be
-seen, and shows the last lines that were printed before it. The same happens if the OS cannot load all of its files, so the reason is on the screen of computers without a serial port, too.</p>
+Capturing is on from the start, so the messages from booting are at the top of that window. When it is off, for example after
+<a href="words.html#console"><code>console</code></a>, text goes directly to the screen.</p>
+<p>Reading the screen's memory is very slow on real hardware. The console therefore keeps a copy of all characters on the screen
+in <a href="source/src/kernel/display/console.c.html#cells"><code>cells</code></a>, and uses this copy when it scrolls.</p>
+<p><a href="source/src/kernel/display/console.c.html#kprintf"><code>kprintf</code></a> is the kernel's <code>printf</code>. <a href="source/src/kernel/display/console.c.html#panic"><code>panic</code></a> reports a problem that the kernel cannot recover from, and halts.
+<a href="source/src/kernel/display/console.c.html#console_show_report"><code>console_show_report</code></a> first switches to the console, so that the report is visible, and shows the last lines that were printed
+before it. The same happens if the OS cannot load all of its files, so the reason is also visible on computers without a serial
+port.</p>
 
 <h2 id="large">Screens with small pixels</h2>
-<p>Text and windows have fixed sizes in pixels. On a screen with very many pixels, they would be too small. <a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a> decides about this while the
-firmware is still running, as only the firmware can change the resolution:</p>
+<p>Text and windows have fixed sizes in pixels. On a screen with a very high resolution, they would be too small.
+<a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a> handles this while the firmware is still running, as only the firmware can change the resolution:</p>
 <ol>
-<li><a href="source/src/kernel/boot/screen.c.html#wanted_scale"><code>wanted_scale</code></a> calculates how much larger everything should be, as a whole number. The size of the picture comes from the monitor itself, if it tells
-(<a href="source/src/kernel/boot/screen.c.html#picture_width"><code>picture_width</code></a>). Otherwise the number of rows decides, and 1800 or more are too many. At least 1280 by 720 pixels have to remain for the desktop.</li>
-<li>If the monitor offers a resolution of about the right size and the same shape, that is used (<a href="source/src/kernel/boot/screen.c.html#smaller_mode"><code>smaller_mode</code></a>). There is less to draw, and the monitor enlarges
-the picture.</li>
-<li>Otherwise the kernel draws each pixel as a square of several. A screen with 3000 by 2000 pixels then looks like one with 1500 by 1000 to all programs.</li>
+<li><a href="source/src/kernel/boot/screen.c.html#wanted_scale"><code>wanted_scale</code></a> calculates how much larger everything should be, as a whole number. The monitor itself usually reports the
+physical size of its picture
+(<a href="source/src/kernel/boot/screen.c.html#picture_width"><code>picture_width</code></a>). If it does not, everything is enlarged on screens with 1800 or more rows. At least 1280 by 720 pixels have to
+remain for the desktop.</li>
+<li>If the monitor offers a resolution of about the right size with the same proportions, this resolution is used
+(<a href="source/src/kernel/boot/screen.c.html#smaller_mode"><code>smaller_mode</code></a>). There are then fewer pixels to draw, and the monitor enlarges the picture.</li>
+<li>Otherwise, the kernel draws each pixel as a square of several real pixels. A screen with 3000 by 2000 pixels then looks like
+one with 1500 by 1000 to all programs.</li>
 </ol>
-<p>In the last case, <a href="words.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and only the words that write to the screen
-enlarge what they draw: <code>show</code> with <a href="source/src/kernel/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>, and the console.
-A program that writes to <a href="words.html#screen"><code>screen</code></a> itself reaches the real pixels.</p>
-<p id="scale">The user can decide otherwise in the <a href="using.html#settings">settings</a>. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
+<p>In the last case, <a href="words.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and the picture is only enlarged when it is
+written to the screen: <code>show</code> with <a href="source/src/kernel/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>, and the console.
+A program that writes to <a href="words.html#screen"><code>screen</code></a> directly has to work with the real pixels.</p>
+<p id="scale">The <a href="using.html#settings">settings</a> can override this choice. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
 <a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a> reads them from a file with the help of the firmware. The scale can also change while the OS runs, with
 <a href="words.html#set-scale"><code>set-scale</code></a> (<a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a>). <a href="source/src/kernel/drivers/graphics.fs.html#change-scale"><code>change-scale</code></a> waits until no processor is drawing
-(<a href="source/src/kernel/drivers/graphics.fs.html#stop-strips"><code>stop-strips</code></a>), makes a canvas of the new size, and tells the console. What was drawn in this frame is lost, so the next one follows at once.
-Processes get the size with the other <a href="desktop.html#hosts">shared values</a>. A picture that one of them began before the change is left out, because it could go over the edges
-(<a href="source/src/kernel/ui/scale.fs.html#forget-pictures"><code>forget-pictures</code></a>). If the screen gets smaller, <a href="source/src/common/ui/windows.fs.html#drag-window"><code>drag-window</code></a> moves windows so that a part of the title can still be reached.</p>
-<p>Writing to the memory of a screen is slow, as it is in another device. <a href="source/src/kernel/memory/paging.c.html#use_combined_writes"><code>use_combined_writes</code></a> lets the processor collect what is written there and send up to
-64 bytes at once.</p>
+(<a href="source/src/kernel/drivers/graphics.fs.html#stop-strips"><code>stop-strips</code></a>), makes a canvas of the new size, and tells the console. The current frame is lost, so the next one follows immediately.
+Processes receive the new size with the other <a href="desktop.html#hosts">shared values</a>. A picture that a process began before the change is discarded,
+because it could extend beyond the edges
+(<a href="source/src/kernel/ui/scale.fs.html#forget-pictures"><code>forget-pictures</code></a>). If the screen gets smaller, <a href="source/src/common/ui/windows.fs.html#drag-window"><code>drag-window</code></a> moves windows so that a part of the title stays visible.</p>
+<p>Writing to screen memory is slow, as it belongs to another device. <a href="source/src/kernel/memory/paging.c.html#use_combined_writes"><code>use_combined_writes</code></a> allows the processor to collect these
+writes and send up to 64 bytes at once.</p>
 
 <h2>Drawing</h2>
 <p><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a> has two basic operations:
 <a href="words.html#box"><code>box</code></a> fills a rectangle, and <a href="words.html#draw-text"><code>draw-text</code></a> draws characters from the
-8&times;8 font in <a href="source/src/kernel/display/font.c.html"><code>src/kernel/display/font.c</code></a> (<a href="source/src/kernel/display/font.h.html"><code>src/kernel/display/font.h</code></a>) at twice their size. Everything else is
-made of these. A line, for example, is many boxes of one pixel. The two are written in machine code, because they handle
-every pixel, and leave out what is outside the screen.</p>
-<p>Anything drawn piece by piece on the screen flickers. So the desktop draws on a <strong>canvas</strong> in
-memory, which <a href="words.html#canvas"><code>canvas</code></a> turns on, and <a href="words.html#show"><code>show</code></a> copies the result to the screen. It keeps a second copy of what is
-shown, and writes only the pixels that changed, because screen memory is slow. Most frames change little, so it compares
+8&times;8 font in <a href="source/src/kernel/display/font.c.html"><code>src/kernel/display/font.c</code></a> (<a href="source/src/kernel/display/font.h.html"><code>src/kernel/display/font.h</code></a>) at twice their size. Everything else is built from
+these. A line, for example, consists of many boxes of one pixel. The two words are written in machine code, because they handle
+every single pixel. They leave out everything that is outside the screen.</p>
+<p>Drawing directly on the screen would cause flickering, because the steps would be visible. The desktop therefore draws on a
+<strong>canvas</strong> in memory, which <a href="words.html#canvas"><code>canvas</code></a> turns on, and <a href="words.html#show"><code>show</code></a> copies the result to the screen. As screen memory is slow,
+<code>show</code> keeps a second copy of the screen contents and only writes the pixels that have changed. Most frames change little, so it
+compares
 eight pixels at a time (<a href="source/src/kernel/drivers/graphics.fs.html#show-rows"><code>show-rows</code></a>).</p>
 
 <h3 id="strips">Dividing a frame between processors</h3>
-<p>While the canvas is in use, <code>box</code> and <code>draw-text</code> do not draw. They cut off what is outside the screen and add the rest to a list, with a copy of the text.
+<p>While the canvas is in use, <code>box</code> and <code>draw-text</code> do not draw. They remove the parts outside the screen and add the rest to a
+list, with a copy of the text.
 <code>show</code> then draws the list, with the help of the <a href="cpu.html#processors">other processors</a>:</p>
 <ol>
-<li><a href="source/src/kernel/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> wakes up to seven processors that have nothing else to do. More would cost more time than they save.</li>
-<li>Each of them, and the first one, runs <a href="source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>. This takes a strip of 48 rows, goes through the list and draws
-what is in these rows (<a href="source/src/kernel/drivers/graphics.fs.html#%28paint-rows%29"><code>paint-rows</code></a>), copies the pixels that changed to the screen, and takes the next strip. The strips do not overlap,
-so none has to wait for another. All that they change together is the number of the next row and the number of rows that are done. Both take
-only one instruction with <code>lock</code>.</li>
-<li><a href="source/src/kernel/drivers/graphics.fs.html#wait-for-rows"><code>wait-for-rows</code></a> waits until all rows are done. A processor that wakes up late, or is busy with something else, has no strip, so the
-others do its part.</li>
-<li>The strips leave out the rows with the mouse pointer. The first processor now puts it on the canvas (<a href="source/src/kernel/drivers/graphics.fs.html#cover"><code>cover</code></a>), shows these rows,
+<li><a href="source/src/kernel/drivers/processors.fs.html#ask-for-help"><code>ask-for-help</code></a> wakes up to seven idle processors. Waking more would take longer than the time that they save.</li>
+<li>Each of them, and the first one, runs <a href="source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>. This takes a strip of 48 rows, goes through the list and draws everything
+in these rows (<a href="source/src/kernel/drivers/graphics.fs.html#%28paint-rows%29"><code>paint-rows</code></a>), copies the changed pixels to the screen, and takes the next strip. The strips do not overlap, so no
+processor has to wait for another. The processors only share two counters: the number of the next row, and the number of rows that
+are done. Each is updated with a single <code>lock</code> instruction.</li>
+<li><a href="source/src/kernel/drivers/graphics.fs.html#wait-for-rows"><code>wait-for-rows</code></a> waits until all rows are done. If a processor wakes up late or is busy with something else, the others draw all strips.</li>
+<li>The strips leave out the rows with the mouse pointer. The first processor then draws the pointer on the canvas (<a href="source/src/kernel/drivers/graphics.fs.html#cover"><code>cover</code></a>), shows these rows,
 and removes it again (<a href="source/src/kernel/drivers/graphics.fs.html#uncover"><code>uncover</code></a>).</li>
 </ol>
 <p>With four windows of text in QEMU, a frame takes about 0.43 milliseconds with one processor, 0.13 with four and 0.09 with eight. If the list is full before
-<code>show</code>, the first processor draws all of it on the canvas and starts a new one (<a href="source/src/kernel/drivers/graphics.fs.html#%28new-command%29"><code>new-command</code></a>).</p>
+<code>show</code>, the first processor draws the whole list on the canvas and starts a new one (<a href="source/src/kernel/drivers/graphics.fs.html#%28new-command%29"><code>new-command</code></a>).</p>
 <h3 id="pictures">Pictures of processes</h3>
-<p>A process that draws <a href="desktop.html#hosts">a window</a> uses the same machine code, but with a list of its own (<a href="source/src/kernel/drivers/graphics.fs.html#begin-picture"><code>begin-picture</code></a>). It cannot reach the canvas, and what does not fit in 64 KiB is left out.
-The kernel copies the list. As a process can write anything there, <a href="source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> then checks the size of every command and that boxes are on the screen, and
-<a href="source/src/kernel/drivers/graphics.fs.html#add-picture"><code>add-picture</code></a> adds it to the list of the canvas. So from then on, it is drawn like everything else.</p>
+<p>A process that draws <a href="desktop.html#hosts">a window</a> uses the same machine code, but with its own list (<a href="source/src/kernel/drivers/graphics.fs.html#begin-picture"><code>begin-picture</code></a>), because it cannot access
+the canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
+any data there, <a href="source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. <a href="source/src/kernel/drivers/graphics.fs.html#add-picture"><code>add-picture</code></a> then adds
+the commands to the list of the canvas, and they are drawn like everything else.</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>
