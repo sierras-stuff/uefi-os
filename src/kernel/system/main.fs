@@ -21,4 +21,5 @@ include kernel/system/disks.fs
 include kernel/system/forget.fs
 
 default-words driver-words internals system-words internals
+include kernel/system/helpers.fs
 include kernel/system/input.fs

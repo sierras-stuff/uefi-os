@@ -39,6 +39,13 @@ max-processors processor-size table: processor
  96 offset: memory-thrown
 16384 constant stack-bytes               \ of each stack
 
+\ A process has no processors, but it can have helpers, which run words at the same time and use its memory.
+\ For them, all that follows from RUN-ON on works in a process as it is: the table there has the memory of the
+\ helpers, and only the short words that follow are services (kernel/system/helpers.fs). A process begins with an
+\ empty table.
+: need-helpers ( -- ) ;                  \ fills the table of a process
+: use-table ( -- ) processor-total 0= if need-helpers then ;
+
 : known? ( id -- flag ) false processor-total 0 ?do over i processor processor-id @ = or loop nip ;
 : add-processor ( id -- )
   dup known?  processor-total max-processors = or if drop exit then
@@ -90,7 +97,7 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
   processor-total 1 ?do i  page 4096 / start-request or  start-processor loop
   finish-processors ;
 
-: processor-count ( -- n ) 0 processor-total 0 ?do i running? if 1+ then loop ;
+: processor-count ( -- n ) use-table  0 processor-total 0 ?do i running? if 1+ then loop ;
 
 \ ---- Which words can run there
 
@@ -131,8 +138,10 @@ max-found cells buffer: found-words
 
 \ ---- Work
 
+: wake-processor ( n -- ) wake-request request ;           \ because there is work
+: wait-for-work ( n time -- ) 2drop wait-turn ;           \ until it is done or the time has come, or less long
 : other-processor ( n -- memory )
-  dup 1 processor-total within if dup running? else false then
+  use-table  dup 1 processor-total within if dup running? else false then
   0= abort" there is no such processor for this"
   processor processor-memory @ ;
 : processor-working? ( n -- flag )
@@ -164,7 +173,7 @@ max-found cells buffer: found-words
   items memory memory-sp !  xt memory memory-word !
   0 memory memory-error !  0 memory memory-thrown !
   xt memory memory-work !                \ This comes last, as the processor may be awake.
-  number wake-request request ;
+  number wake-processor ;
 
 \ Reports it here. For a word that it cannot run, there is no text.
 : report-work { memory -- }
@@ -182,8 +191,8 @@ max-found cells buffer: found-words
   0 ?do memory memory-top @ i 1+ cells - @ loop ;
 \ Waits until the work is done, and returns what it has left on its stack.
 : processor-results ( processor -- i*x )
-  other-processor { memory }
-  begin memory memory-word @ 0<>  memory memory-work @ 0<> and while wait-turn repeat
+  dup other-processor { n memory }
+  begin memory memory-word @ 0<>  memory memory-work @ 0<> and while n uptime 1000 + wait-for-work repeat
   memory take-results ;
 
 \ Ends work that takes too long, by starting the processor again.

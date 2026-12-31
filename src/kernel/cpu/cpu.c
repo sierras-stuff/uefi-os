@@ -320,7 +320,7 @@ static void open_ports(struct cpu_tables *t, const struct port_range *ranges, bo
 }
 
 struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space,
-                                   const struct port_range *ports, bool once)
+                                   const struct port_range *ports, const void *mark, bool once)
 {
     struct cpu_tables *t = current_tables();
     bool first = t == &first_tables;
@@ -333,9 +333,13 @@ struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space,
     t->user_tables = (uint64_t)space;
     t->leave_always = once || !first;
     __asm__ volatile("mov %%cr3, %0" : "=r"(kernel_tables));
-    /* A process works the same on every processor, so it must not find the mark of the others.
-     * interrupt_dispatch puts that back. */
-    __asm__ volatile("mov %0, %%fs" : : "r"(DATA_SELECTOR));
+    /* A process works the same on every processor, so it must not find the mark of the others. Only its
+     * helpers do. interrupt_dispatch puts back what belongs to this processor. */
+    __asm__ volatile("mov %0, %%fs" : : "r"(mark ? OTHER_PROCESSOR_MARK : DATA_SELECTOR));
+    if (mark) {                 /* In user mode, gs keeps its address only with a segment for that. */
+        __asm__ volatile("mov %0, %%gs" : : "r"(OTHER_PROCESSOR_MARK));
+        write_msr(MSR_GS_BASE, (uint64_t)mark);
+    }
     open_ports(t, ports, true);
     enter_user_mode(&t->user_frame, t->user_tables, &t->kernel_sp);
     open_ports(t, ports, false);

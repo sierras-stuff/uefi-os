@@ -296,14 +296,13 @@ another name. A new text gets its name when it is saved. If something else chang
 <p>Choose Clock in the menu, or type <code>show-clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p>Choose Mandelbrot in the menu, or type <a href="words.html#mandelbrot"><code>mandelbrot</code></a>. It draws the Mandelbrot set on the whole screen, with all processors. The line at the bottom
+<p>Choose Mandelbrot in the menu, or type <a href="words.html#mandelbrot"><code>mandelbrot</code></a>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
 shows how many milliseconds the calculation has taken.</p>
 <table>
 <tr><th>Input</th><th></th></tr>
 <tr><td>Click, <code>+</code>, wheel up</td><td>Show the part around the mouse pointer twice as large</td></tr>
 <tr><td><code>-</code>, wheel down</td><td>Half as large again, until the whole set is visible</td></tr>
 <tr><td><code>p</code></td><td>Calculate the picture again with only one processor, or with all of them</td></tr>
-<tr><td>Esc</td><td>Return to the desktop</td></tr>
 </table>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
@@ -416,6 +415,7 @@ create table 1000 cells allot
 cannot use a shared loop itself. If the word causes an error for one number, the shared loop
 reports it at the end, and the word may have run for all other numbers. Ctrl-C stops the loop on all processors. Starting a
 shared loop takes some tenths of a millisecond, so it is only faster than a normal loop if there is more work than that.</p>
+<p>A <a href="processes.html">process</a> can use a shared loop, too. Its <a href="processes.html#helpers">helpers</a> then take part in the loop.</p>
 
 <h2>Limits</h2>
 <ul>

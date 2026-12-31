@@ -43,6 +43,8 @@ kernel' call_handler constant call-handler
 kernel' first_process constant first-process
 c-word: new-process w_new_process
 c-word: (end-process) w_end_process
+c-word: new-helper w_new_helper
+c-word: (start-helper) w_start_helper
 c-word: (in-process) w_run_process
 c-word: (start-in-process) w_start_process
 c-word: (attend-process) w_attend_process
@@ -52,6 +54,7 @@ c-word: finish-process w_finish_process
 1 procedure: run-slice process_run_slice  any-processor  \ process --
 c-word: copy-to-process w_copy_to_process
 c-word: copy-from-process w_copy_from_process
+c-word: copy-rows w_copy_rows
 c-word: process-pages w_process_pages
 c-word: free-process-pages w_free_process_pages
 c-word: allow-ports w_allow_ports
@@ -93,7 +96,7 @@ kernel' shared_requests constant shared-requests
 export show-cursor capture erase-char transcript transcript-lines
 export transcript-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
 export start-task pause stop-task wait-turn check-stop new-process
-export copy-to-process copy-from-process process-pages free-process-pages
+export copy-to-process copy-from-process copy-rows process-pages free-process-pages
 export call-handler first-process code-area code-area-size code-origin
 export free-code-blocks available pages-free program-length program-finished acpi-table
 forth-list move-words page text>n

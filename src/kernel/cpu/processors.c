@@ -58,29 +58,9 @@ struct start_data {
     uint32_t gdt_address;
 } __attribute__((packed));
 
-/* Offsets are repeated in kernel/drivers/processors.fs. The first processor sets work to start, and
- * the other one sets it to NULL when it is done. */
-struct processor {
-    void *stack_top;            /* processors.asm expects it here. */
-    volatile bool running;
-    struct cpu_tables *tables;
-    struct word *volatile work; /* The word that it runs now */
-    void *volatile sp;          /* of the data stack, before and after the work */
-    const char *volatile error; /* What went wrong, or NULL */
-    volatile uint64_t address;  /* For page faults, and a word that it cannot run */
-    struct word *word;          /* Only for processors.fs: the last work, or 0 */
-    void *data_top;             /* Where the data stack is empty */
-    void *return_top;
-    void *rp;                   /* While it runs machine code of the user (interpreter.asm) */
-    volatile int64_t error_length;
-    volatile int64_t thrown;    /* If the error is a number for THROW */
-};
 _Static_assert(offsetof(struct processor, running) == 8, "layout");
 _Static_assert(offsetof(struct processor, rp) == 80, "layout");
 _Static_assert(offsetof(struct processor, thrown) == 96, "layout");
-
-/* interpreter.asm */
-void *execute_elsewhere(struct word *word, void *sp, void *rp);
 
 /* processors.asm */
 #define START_CODE extern __attribute__((visibility("hidden"))) const uint8_t
@@ -134,25 +114,53 @@ void processors_finish(void)
     set_executable(low_page(), 1, false);
 }
 
-struct processor *processor_new(void)
+uint64_t helper_stack_top(const struct processor *helper)
 {
-    uint8_t *pages = pages_alloc(PROCESSOR_PAGES);
+    return (uint64_t)helper + STACK_END * PAGE_SIZE;
+}
+
+static struct processor *prepare(uint8_t *pages, struct cpu_tables *tables)
+{
     struct processor *new = (void *)pages;
 
-    if (!new)
-        return NULL;
     *new = (struct processor){
         .stack_top = pages + (STACK + STACK_PAGES) * PAGE_SIZE,
         .data_top = pages + DATA_END * PAGE_SIZE,
         .return_top = pages + RETURN_END * PAGE_SIZE,
-        .tables = cpu_tables_new(),
+        .tables = tables, .self = new,
     };
-    if (!new->tables) {
-        pages_free(pages, PROCESSOR_PAGES);
+    return new;
+}
+
+struct processor *processor_new(void)
+{
+    uint8_t *pages = pages_alloc(PROCESSOR_PAGES);
+    struct cpu_tables *tables = pages ? cpu_tables_new() : NULL;
+
+    if (!tables) {
+        if (pages)
+            pages_free(pages, PROCESSOR_PAGES);
         return NULL;
     }
     for (int i = 0; i < GUARDS; i++)
         unmap_page(pages + guards[i].page * PAGE_SIZE);
+    return prepare(pages, tables);
+}
+
+/* Its address is the same in the space, which frees it at the end. */
+struct processor *helper_new(uint64_t *space)
+{
+    uint8_t *pages = space_pages(space, PROCESSOR_PAGES, SPACE_OWN);
+    struct processor *new;
+
+    if (!pages)
+        return NULL;
+    for (int i = 0; i < GUARDS; i++) {
+        uint8_t *guard = pages + guards[i].page * PAGE_SIZE;
+        space_map(space, guard, guard, 1, SPACE_GUARD);
+    }
+    new = prepare(pages, NULL);
+    new->running = true;
     return new;
 }
 
@@ -212,10 +220,8 @@ static const char *error_for(const struct processor *p, uint64_t vector, uint64_
 
 /* The work caused an exception, or cannot go on. With VECTOR_CALL, the address is the word that
  * cannot run here, unless processor_fail() has said what is wrong. */
-static void recover(void *argument, uint64_t vector, uint64_t address)
+void processor_note_error(struct processor *p, uint64_t vector, uint64_t address)
 {
-    struct processor *p = argument;
-
     if (!p->error) {
         p->address = vector == VECTOR_CALL || vector == VECTOR_PAGE_FAULT ? address : 0;
         p->error_length = 0;
@@ -230,19 +236,29 @@ static void recover(void *argument, uint64_t vector, uint64_t address)
             p->error = "";
         }
     }
+}
+
+static void recover(void *argument, uint64_t vector, uint64_t address)
+{
+    struct processor *p = argument;
+
+    processor_note_error(p, vector, address);
     finish(p);
     work(p);
 }
 
 _Noreturn void processor_fail(const char *message, int64_t length, int64_t code)
 {
-    struct processor *p = (void *)read_msr(MSR_GS_BASE);
+    struct processor *p;
 
+    /* This also works in user mode. */
+    __asm__("mov %%gs:%c1, %0" : "=r"(p) : "i"(offsetof(struct processor, self)));
     p->address = 0;
     p->thrown = code;
     p->error_length = length;
     p->error = message;
-    __asm__ volatile("int %0" : : "i"(VECTOR_CALL));    /* goes to recover() */
+    /* Goes to recover(), or in a process to attend_helper(). */
+    __asm__ volatile("int %0" : : "i"(VECTOR_CALL));
     __builtin_unreachable();
 }
 

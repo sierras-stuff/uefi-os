@@ -152,5 +152,13 @@ cr ." loop 2" cr ' endless-code run-in-one
 \ until: stopped
 T{ 1 1 1 ' add one-now in-process -> 103 }T
 
+\ A shared loop works there with any number of processors (helpers.fs). It uses only the memory of the process.
+variable loops-done
+: one-loop ( n -- n ) dup 0= if 1 loops-done +! then 2* ;
+: use-loop ( -- sum n ) 100 0 ['] one-loop shared-sum loops-done @ ;
+process constant looping
+T{ 0 2 ' use-loop looping in-process loops-done @ 0 1 ' processor-count looping in-process processor-count = -> 9900 1 0 true }T
+looping end-process
+
 \ Forgetting words does not disturb a process that has a copy of them.
 one-now end-process  two end-process  three end-process

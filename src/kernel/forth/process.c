@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "cpu/cpu.h"
+#include "cpu/processors.h"
 #include "forth/internal.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
@@ -47,6 +48,8 @@ struct process {
     cell started, not_yet, server;
     cell number;                /* Never used again, unlike the address */
     cell rights;                /* Only for Forth: what the process may ask for */
+    struct process *owner;      /* The process that this helps, whose space it uses, or NULL */
+    struct processor *helper;   /* Then the memory of the helper, which the owner can change */
     struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
@@ -67,6 +70,8 @@ _Static_assert(offsetof(struct process, processor) == 232, "layout");
 _Static_assert(offsetof(struct process, server) == 256, "layout");
 _Static_assert(offsetof(struct process, number) == 264, "layout");
 _Static_assert(offsetof(struct process, rights) == 272, "layout");
+_Static_assert(offsetof(struct process, owner) == 280, "layout");
+_Static_assert(offsetof(struct process, helper) == 288, "layout");
 
 bool user_mode;
 
@@ -213,15 +218,16 @@ static bool fill_process(struct process *p)
 
 static void free_process(struct process *p)
 {
-    if (p->space)
+    if (p->space && !p->owner)
         space_free(p->space);
     pages_free(p, 1);
 }
 
+static cell last_number;
+
 /* NEW-PROCESS ( -- process ) */
 WORD(w_new_process)
 {
-    static cell last_number;
     struct process *p = pages_alloc(1);
 
     if (p && !fill_process(p)) {
@@ -236,13 +242,37 @@ WORD(w_new_process)
     push((cell)p);
 }
 
-/* END-PROCESS ( process -- ) */
+/* NEW-HELPER ( process -- helper ) makes one that uses the memory of the process, and runs its words at the
+ * same time. */
+WORD(w_new_helper)
+{
+    struct process *owner = checked(pop()), *p;
+
+    if (owner->owner)
+        fail("a helper cannot have helpers");
+    p = pages_alloc(1);
+    if (!p)
+        fail("there is not enough memory for a helper");
+    *p = (struct process){ .space = owner->space, .owner = owner, .number = ++last_number,
+                           .helper = helper_new(owner->space) };
+    if (!p->helper) {
+        free_process(p);
+        fail("there is not enough memory for a helper");
+    }
+    *link_to(NULL) = p;
+    push((cell)p);
+}
+
+/* (END-PROCESS) ( process -- ) */
 WORD(w_end_process)
 {
     struct process *p = checked(pop());
 
     if (p->state != PROCESS_FREE)
         fail("the process is running");
+    for (const struct process *h = first_process; h; h = h->next)
+        if (h->owner == p)
+            fail("the process has helpers");
     *link_to(p) = p->next;
     free_process(p);
 }
@@ -270,6 +300,45 @@ static void report_exception(struct process *p, const struct user_exit *exit)
         .rip = (uint64_t)on_fault, .rdi = (uint64_t)recovery_stack,
         .rsp = (uint64_t)(recovery_stack + RECOVERY_STACK_SIZE) - 8,
     };
+}
+
+/* ---- Helpers. They run words as other processors do in the kernel (processors.c), so they cannot use services,
+ * tasks or CATCH. */
+
+/* In user mode */
+static _Noreturn void run_as_helper(struct processor *h)
+{
+    h->sp = execute_elsewhere(h->work, h->sp, h->return_top);
+    h->work = NULL;
+    leave_process(0);
+}
+
+/* START-HELPER ( helper -- ) makes it ready. The process has put the word and the stack in the memory of the
+ * helper. */
+WORD(w_start_helper)
+{
+    struct process *p = checked(pop());
+
+    if (!p->helper || p->state != PROCESS_FREE)
+        fail("that helper cannot start");
+    p->frame = (struct interrupt_frame){
+        .rip = (uint64_t)run_as_helper, .rdi = (uint64_t)p->helper,
+        .rsp = helper_stack_top(p->helper) - 8,
+    };
+    p->started = true;
+    p->state = PROCESS_READY;
+}
+
+/* Its work is done, or cannot go on. The kernel can use the memory of a helper directly, as that belongs to the
+ * space until the end. Whatever the process has written there is only written and compared here. */
+static void attend_helper(struct process *p, const struct user_exit *exit)
+{
+    bool called = exit->vector == VECTOR_CALL;
+
+    if (called && p->frame.rdi == (uint64_t)&word_leave_process)
+        return;
+    processor_note_error(p->helper, exit->vector, called ? p->frame.rdi : exit->address);
+    p->helper->work = NULL;
 }
 
 /* Does what the process has asked for. An error there is one of the process. */
@@ -322,7 +391,7 @@ static cell run(struct process *p)
     cell code;
 
     do {
-        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, false);
+        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, NULL, false);
     } while (!attend_process(p, &exit, &code));
     return code;
 }
@@ -342,6 +411,8 @@ static struct process *prepare_run(ucell *returned)
 
     if (in > MOST_ARGUMENTS || out > MOST_ARGUMENTS)
         fail("that is too much for a process");
+    if (p->owner)
+        fail("a helper only works for its process");
     if (p->state != PROCESS_FREE)
         fail("the process is running");
     for (ucell i = 0; i < in; i++)
@@ -432,6 +503,11 @@ WORD(w_attend_process)
         return;
     }
     p->code = 0;
+    if (p->helper) {
+        attend_helper(p, &p->exit);
+        push(-true);
+        return;
+    }
     ended = attend_process(p, &p->exit, &p->code);
 
     if (ended && !p->code)
@@ -473,7 +549,7 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
 /* Any processor can call this. It returns when something interrupts the process. */
 void process_run_slice(struct process *p)
 {
-    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, true);
+    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->helper, true);
     /* From then on, the first processor uses the rest, so the compiler must not move this up. */
     __asm__ volatile("" : : : "memory");
     p->state = PROCESS_STOPPED;
@@ -498,6 +574,21 @@ WORD(w_copy_from_process)
     void *to = (void *)pop();
 
     copy_in(p, (const void *)pop(), to, length);
+}
+
+/* COPY-ROWS ( from from-row to to-row bytes rows process -- flag ) copies a rectangle of a picture. The numbers
+ * with ROW are the bytes from one row to the next. It returns false if the process has no such memory. */
+WORD(w_copy_rows)
+{
+    struct process *p = checked(pop());
+    cell rows = pop(), bytes = pop(), to_row = pop();
+    uint8_t *to = (uint8_t *)pop();
+    cell from_row = pop(), from = pop();
+    bool copied = true;
+
+    for (cell i = 0; i < rows && copied; i++)
+        copied = space_copy(p->space, (uint64_t)from + (uint64_t)i * (uint64_t)from_row, to + i * to_row, bytes, false);
+    push(-copied);
 }
 
 /* PROCESS-PAGES ( n process -- address | 0 ) */

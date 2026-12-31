@@ -107,6 +107,47 @@ T{ 32 8 40 try-size  -8 8 32 try-size  32 -1 32 try-size  pad 0 valid-picture? -
 ' wrong-app frame-of
 \ expect: error: a window has made no valid picture
 ' wrong-app end-own
+\ Images: the kernel copies the pixels from the memory of the process while it draws the window. What would be
+\ outside of the screen is left out. If the memory is gone, the window stays as it is without the image.
+true canvas                              \ An error turns it off.
+: on-canvas ( x y -- pixel ) canvas-place l@ ;
+0 value image-memory  0 value image-x-place
+: count-pixels ( -- ) 1200 0 do i 1+ image-memory i 4 * + l! loop ;
+300 100 200 200 window: image-frame
+: image-app s" Image" image-frame window
+  image-memory 0= if 2 pages to image-memory count-pixels then
+  image-memory 40 image-x-place 300 40 30 draw-image  $00ff00 300 310 1 1 box ;
+: free-image ( -- ) image-memory 2 free-pages ;
+' image-app new-app
+: image-host ( -- host ) ['] image-app find-host ;
+: image-value ( n xt -- ) >body image-host host-process @ send-value ;
+: image-frame-now ( -- ) $123456 0 0 screen-width screen-height box  ['] image-app frame-of  paint-list ;
+$123456 colour>pixel constant background
+300 ' image-x-place image-value  image-frame-now
+T{ 300 300 on-canvas 339 300 on-canvas 300 301 on-canvas 339 329 on-canvas 300 330 on-canvas -> 1 40 41 1200 background }T
+\ What is drawn after it is above it.
+T{ 300 310 on-canvas 301 310 on-canvas -> $00ff00 402 }T
+-10 ' image-x-place image-value  image-frame-now
+T{ 0 300 on-canvas 29 300 on-canvas 30 300 on-canvas 0 329 on-canvas -> 11 40 background 1171 }T
+screen-width 10 - ' image-x-place image-value  image-frame-now
+T{ screen-width 1- 300 on-canvas 0 301 on-canvas -> 10 background }T
+0 0 ' free-image image-host host-process @ in-process
+300 ' image-x-place image-value
+$123456 0 0 screen-width screen-height box ' image-app frame-of paint-list
+T{ 300 300 on-canvas image-host host-error @ closed -> background 0 false }T
+' image-app end-own
+\ The same word draws on the canvas without a process.
+create two-rows 24 allot  : fill-rows 6 0 do i 1+ two-rows i 4 * + l! loop ;  fill-rows
+T{ two-rows 3 -1 -1 3 2 draw-image  0 0 on-canvas 1 0 on-canvas -> 5 6 }T
+T{ two-rows 3 5000 0 3 2 draw-image  two-rows 3 0 0 0 2 draw-image  0 0 on-canvas -> 5 }T
+\ A picture cannot have an image that is too large, or a part of a command.
+create image-pad image-bytes allot
+: try-image ( x y width height size -- flag )
+  image-pad command-size l!  image-pad command-height l!  image-pad command-width l!  image-pad command-y l!  image-pad command-x l!
+  image-length image-pad command-length l!  image-pad image-bytes valid-picture? ;
+T{ 0 0 screen-width screen-height image-bytes try-image  1 0 screen-width 1 image-bytes try-image -> true false }T
+T{ 0 0 1 1 32 try-image  0 0 1 1 40 try-image  image-bytes image-pad command-size l! image-pad 32 valid-picture? -> false false false }T
+
 T{ ' first-app end-own ' slow-app end-own ' sets-focus end-own first-process @ before = -> true }T
 \ An application that wants signals can refuse to be closed.
 variable agrees

@@ -122,8 +122,10 @@ $4000000 constant max-borrow
 \ Making and using a process
 
 create service-code runs-in-kernel ,
+create no-processors 0 ,
 : process ( -- process )
   alone new-process
+  no-processors ['] processor-total >body  8  3 pick copy-to-process
   service-count 0 ?do
     service-code  i nth-service service-word @ >code  8  3 pick copy-to-process
   loop ;
@@ -157,7 +159,7 @@ create service-code runs-in-kernel ,
 0 0 service cr
 : caller-pages ( n -- address | 0 ) caller process-pages ;
 1 1 ' caller-pages service-by pages
-: free-caller-pages ( address n -- ) caller free-process-pages ;
+: free-caller-pages ( address n -- ) caller interrupt-helpers  caller free-process-pages ;
 2 0 ' free-caller-pages service-by free-pages
 : report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
 4 0 ' report-borrowed service-by (report)
@@ -208,6 +210,7 @@ false value asked-name
     ." $" dup base @ swap hex 0 u.r base !
     dup process-state @ state-running = if ."  runs on processor " dup process-processor @ 0 .r then
     dup process-server @ ?dup if ."  is a server: " @ .word then
+    dup process-owner @ ?dup if ."  helps $" base @ swap hex 0 u.r base ! then
     dup process-signal @ ?dup if ." : " .word then cr
     process-next @
   repeat drop ;

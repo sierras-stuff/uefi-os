@@ -151,6 +151,24 @@ not mapped in the process. This is reported as an error and has no effect on the
 
 <p>A process can also provide services to others and use devices. See <a href="servers.html">Servers and drivers</a>.</p>
 
+<h2 id="helpers">Helpers</h2>
+<p>A process can use several processors at once. <a href="words.html#shared-loop"><code>shared-loop</code></a>, <a href="words.html#shared-sum"><code>shared-sum</code></a>, <a href="words.html#run-on"><code>run-on</code></a> and <a href="words.html#processor-results"><code>processor-results</code></a> work in
+a process as they do <a href="cpu.html#processors">in the kernel</a>, but the work goes to <em>helpers</em> of the process instead of processors of the kernel.
+A process gets its helpers when it first uses one of these words, one for each other processor. They end together with the process.</p>
+<pre>
+: square ( n -- n ) dup * ;
+: sum-squares ( n -- sum ) 0 ['] square shared-sum ;
+process constant worker
+1000 1 1 ' sum-squares worker in-process .     prints 332833500
+</pre>
+<p>A helper uses the page tables of its process, so both see the same variables and the same memory from <code>pages</code>. For
+<a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a>, a helper is a process with an owner. <a href="source/src/kernel/cpu/processors.c.html#helper_new"><code>helper_new</code></a> gives it its own stacks and a
+<code>struct processor</code>, which the process can access. Therefore, most of <a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a> runs in the process without changes.
+<a href="source/src/kernel/system/helpers.fs.html"><code>src/kernel/system/helpers.fs</code></a> contains the services that are still needed: they create helpers, start and stop them, and wait for them.</p>
+<p>A helper has no task, so it is restricted in the same way as another processor in the kernel, and it cannot use services. An error
+in a helper is reported to the process by <code>processor-results</code>, or by the shared loop. Before the kernel takes memory away from a process, it interrupts the
+helpers (<a href="source/src/kernel/system/schedule.fs.html#interrupt-helpers"><code>interrupt-helpers</code></a>), because a processor can continue to use the old address of a page until it loads the page tables again.</p>
+
 <h2 id="signals">Signals</h2>
 <p>A process may have unsaved work, such as a text, and only the process itself knows how to save it. Before the computer is
 turned off, <a href="words.html#shutdown"><code>shutdown</code></a> and <a href="words.html#reboot"><code>reboot</code></a> therefore send every process a signal, and the process decides what to do:</p>

@@ -1,6 +1,8 @@
 \ Loops that all processors run together. Each takes a few of the numbers, runs the word with every one of them,
 \ and comes back for more. So nobody has to know before how long each number takes, and a processor that is
 \ slower, or has other work, takes fewer.
+\
+\ In a process, its helpers take part instead (kernel/system/helpers.fs).
 
 256 buffer: loop-space
 \ Nothing else is near this number, as all of them write to it (learn/processors.html explains why).
@@ -50,7 +52,7 @@ max-processors buffer: loop-helpers      \ 1 for each processor that takes part
   processor-total 1 ?do
     i helps? if
       0 i loop-helpers + c!
-      begin i processor-working? uptime end < and while wait-turn repeat
+      begin i processor-working? uptime end < and while i end wait-for-work repeat
       i processor-working? if i stop-processor else 0 i processor processor-memory @ memory-word ! then
     then
   loop ;
@@ -64,7 +66,7 @@ max-processors buffer: loop-helpers      \ 1 for each processor that takes part
   pieces xt sums? ask-helpers
   xt sums? loop-part collect-sums ;
 : run-loop { stop start xt sums? -- sum }
-  xt check-support
+  use-table  xt check-support
   stop start > 0= if 0 exit then
   claim-loop 0= if stop start xt sums? loop-alone exit then
   stop start xt sums? ['] loop-together catch

@@ -20,7 +20,7 @@ max-shared shared-size table: nth-shared
   dup shared-maker @ over shared-server @ or if drop exit then
   dup shared-address @ over shared-pages @ free-pages  0 swap shared-address ! ;
 : take-from { block process -- }
-  process for-kernel <> if block shared-address @ block shared-pages @ process unshare-pages then ;
+  process for-kernel <> if process interrupt-helpers  block shared-address @ block shared-pages @ process unshare-pages then ;
 
 \ Its maker decides how long it is needed. The server may be using it at that moment, so it only loses
 \ it when it waits for the next message.

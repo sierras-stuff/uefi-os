@@ -1,11 +1,11 @@
-\ The Mandelbrot set on the whole screen. It shows how much faster a loop is that all processors share.
+\ The Mandelbrot set in a window. It shows how much faster a loop is that several processors share.
 \
 \ For each pixel, z starts at 0 and becomes z*z + c again and again, where c is the place of the pixel. The set
 \ consists of the places for which z stays small forever, and is black. The colour of the others says how many
 \ steps it takes until z is more than 2 away from 0. All rows can be calculated on their own, so SHARED-LOOP can
-\ divide them. That only works in the kernel, so this has no process.
+\ divide them between the process of the window and its helpers.
 
-default-words system-words internals driver-words internals ui-words internals gui-words internals
+default-words ui-words internals gui-words internals
 part mandelbrot-words
 
 \ Numbers with a fraction are whole numbers of 2^-55. They have to hold z*z, which can be about 100.
@@ -20,10 +20,8 @@ create colour-stops  $000764 , $206bcb , $edffff , $ffaa00 , $400020 , $000764 ,
 : colour ( n -- colour )
   5 * 64 /mod cells colour-stops + dup @ swap cell+ @ { n from to }
   from to n 0 mix  from to n 8 mix or  from to n 16 mix or ;
-: screen-order ( colour -- pixel )
-  red-first if dup 16 rshift  over $ff00 and or  swap 255 and 16 lshift or then ;
 create palette  colour-count 4 * allot
-: fill-palette ( -- ) colour-count 0 do i colour screen-order  i 4 * palette + l! loop ;
+: fill-palette ( -- ) colour-count 0 do i colour colour>pixel  i 4 * palette + l! loop ;
 fill-palette
 
 \ One row of pixels, from left to right. X and y are those of the first pixel. The part of z that belongs to x
@@ -88,14 +86,14 @@ code calculate-row ( address pixels x y step limit -- )
   ret
 end-code
 
-\ The picture is calculated in memory of its own, because each frame draws the canvas again.
+\ The picture is calculated in memory of its own and stays there, as each frame only continues it.
 0 value image                            \ its address
 0 value image-width  0 value image-height
 0 value image-left  0 value image-top    \ the place of the first pixel
 0 value image-zoom                       \ how often the picture has become twice as large
 0 value rows-ready                       \ how many rows are done, from the top
 0 value time-taken                       \ for these, in milliseconds
-true value all-help                      \ whether all processors work on it
+true value all-help                      \ whether the helpers work on it, too
 
 \ The first picture has all of the set. Its step can be halved without a remainder until a step is too small.
 40 constant max-zoom
@@ -116,14 +114,21 @@ true value all-help                      \ whether all processors work on it
   image-step  steps-limit  calculate-row ;
 : draw-rows ( end start -- )
   all-help if ['] draw-row shared-loop else ?do i draw-row loop then ;
-\ A frame calculates only for a while, so that the mouse keeps moving.
-32 constant rows-at-once  25 constant frame-time
+\ A frame calculates only for a while, so that the window can react to the mouse and the keys.
+16 constant rows-at-once  8 constant frame-time
 : continue-image ( -- )
   uptime { start }
   begin rows-ready image-height <  uptime start - frame-time < and while
     rows-ready rows-at-once + image-height min  dup rows-ready draw-rows  to rows-ready
   repeat
   uptime start - +to time-taken ;
+
+0 90 100 100 window: mandelbrot-frame     \ BEGIN-MANDELBROT decides about the rest.
+44 constant state-height                 \ for the text below the picture
+: image-x ( -- n ) mouse-x origin-x 1+ - ;  \ the pixel under the mouse
+: image-y ( -- n ) mouse-y origin-y - ;
+: on-image? ( -- flag )
+  image-x 0 image-width within  image-y 0 image-height within and ;
 
 \ Changing the size. The place under the mouse stays where it is, if the first picture has all of the new one.
 : keep-inside { place first pixels -- place }
@@ -132,18 +137,22 @@ true value all-help                      \ whether all processors work on it
   image-step to before
   image-zoom n + 0 max max-zoom min to image-zoom
   image-step before = if exit then
-  image-left  before image-step - mouse-x * +  first-left image-width keep-inside to image-left
-  image-top   before image-step - mouse-y * +  first-top image-height keep-inside to image-top
+  image-left  before image-step - image-x * +  first-left image-width keep-inside to image-left
+  image-top   before image-step - image-y * +  first-top image-height keep-inside to image-top
   start-image ;
 : change-help ( -- ) all-help 0= to all-help  start-image ;
 : read-changes ( -- )
-  mouse-pressed if 1 change-zoom then
-  wheel if wheel 0< if 1 else -1 then change-zoom then
+  mouse-pressed press-window mandelbrot-frame = and if
+    mandelbrot-frame to focus  on-image? if 1 change-zoom then
+  then
+  wheel-here if wheel-here 0< if 1 else -1 then change-zoom then
+  focus mandelbrot-frame <> if exit then
   ui-key case
     [char] + of 1 change-zoom endof
     [char] - of -1 change-zoom endof
     [char] p of change-help endof
-  endcase ;
+    key-switch of show-forth endof
+  endcase  0 to ui-key ;
 
 \ What it shows
 
@@ -154,26 +163,20 @@ create state-text 100 allot
   all-help if processor-count else 1 then
   dup n>text add-state  1 = if s"  processor" else s"  processors" then add-state
   s" , 2^" add-state  image-zoom n>text add-state  s"  times larger" add-state  state-text count ;
-: draw-state ( -- )
-  window-colour 0 screen-height 48 - screen-width 48 box
-  describe text-colour 8 screen-height 44 - draw-text
-  s" + - or mouse: size   p: processors   Esc: end" text-colour 8 screen-height 20 - draw-text ;
-: show-image ( -- ) \ on the canvas, over the background
-  paint-list  image area canvas-pixels @  image-width image-height * 4 * move ;
 : draw-mandelbrot ( -- )
-  read-changes
+  s" Mandelbrot" mandelbrot-frame window  read-changes
   rows-ready image-height < if continue-image frame-soon then
-  show-image draw-state ;
+  image image-width  origin-x 1+ origin-y  image-width image-height draw-image
+  describe 8 image-height 4 + label
+  s" + - or mouse: size   p: processors" 8 image-height 24 + label ;
 
-: image-pages ( -- n ) image-width image-height canvas-pages ;
-: make-image ( width height -- )
-  measure-image  image-pages pages to image  image 0= abort" there is not enough memory for the picture"
-  image image-pages 4096 * erase ;
-: free-image ( -- ) image ?dup if image-pages free-pages  0 to image then ;
-: mandelbrot ( -- )
-  check-screen  screen 0= abort" there is no screen"
-  screen-width screen-height make-image  true to all-help
-  ['] draw-mandelbrot ['] run-ui catch  dup if nip then  free-image throw ;
-' mandelbrot ' start-command s" Mandelbrot" register
+\ Runs first in the process. The window has five eighths of the width and the height of the screen.
+: begin-mandelbrot ( -- )
+  screen-width 5 * 8 / -8 and  screen-height 5 * 8 / 2dup measure-image
+  2dup state-height + title-height + mandelbrot-frame window-height !
+  2 + dup mandelbrot-frame window-width !  screen-width swap - 2/ mandelbrot-frame window-x !
+  * 4 * 4095 + 4096 / pages to image  image 0= abort" there is not enough memory for the picture" ;
+: mandelbrot ( -- ) ['] begin-mandelbrot ['] draw-mandelbrot open-prepared  mandelbrot-frame to focus ;
+' mandelbrot ' execute s" Mandelbrot" register
 
 export mandelbrot

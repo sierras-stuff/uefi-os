@@ -129,14 +129,15 @@ and the window and its menus with a simulated mouse, in the kernel and in its pr
 <tr><td><a href="source/tests/processors.fs.html"><code>processors</code></a></td><td>Words in machine code and in Forth on other processors, words that are refused, errors, loops that all processors share, and the work
 of the first processor at the same time. Skipped if there is only one processor</td></tr>
 <tr><td><a href="source/tests/processes.fs.html"><code>processes</code></a></td><td>Words in user mode, and actions that must not be possible there</td></tr>
+<tr><td><a href="source/tests/helpers.fs.html"><code>helpers</code></a></td><td>Helpers of a process: shared loops, errors, stopping them, and what they may not do. Needs several processors</td></tr>
 <tr><td><a href="source/tests/schedule.fs.html"><code>schedule</code></a></td><td>Processes that run at the same time, including more processes than processors</td></tr>
 <tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that handle requests: messages, errors, servers that end or hang, shared memory, and a driver
 with ports and interrupts</td></tr>
-<tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, and the limits on what they can draw</td></tr>
+<tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, images, and the limits on what they can draw</td></tr>
 <tr><td><a href="source/tests/app-services.fs.html"><code>app-services</code></a></td><td>What applications can ask of the desktop: commands and who may run them, questions, other applications, notes</td></tr>
 <tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, and the clock application: its angles, its window and its process</td></tr>
 <tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, and the settings application with its file</td></tr>
-<tr><td><a href="source/tests/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, and enlarging it</td></tr>
+<tr><td><a href="source/tests/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, enlarging it, and its window</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files and a query</td></tr>
 <tr><th>The whole system</th><th></th></tr>
 <tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the

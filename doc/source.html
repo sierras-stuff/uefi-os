@@ -89,7 +89,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/main.fs.html"><code>src/kernel/drivers/main.fs</code></a></td><td>The drivers: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/kernel/drivers/interrupts.fs.html"><code>src/kernel/drivers/interrupts.fs</code></a></td><td>Words that run when a device interrupts</td></tr>
 <tr><td><a href="source/src/kernel/drivers/processors.fs.html"><code>src/kernel/drivers/processors.fs</code></a></td><td>Finding and starting the other processors, and giving them work</td></tr>
-<tr><td><a href="source/src/kernel/drivers/shared-loops.fs.html"><code>src/kernel/drivers/shared-loops.fs</code></a></td><td>Loops that are divided between all processors</td></tr>
+<tr><td><a href="source/src/kernel/drivers/shared-loops.fs.html"><code>src/kernel/drivers/shared-loops.fs</code></a></td><td>Loops that are divided between all processors, or the helpers of a process</td></tr>
 <tr><td><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port: fetching the characters, Ctrl-C, and the whole work while its server is not running</td></tr>
 <tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
@@ -140,6 +140,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Assigning processors to processes</td></tr>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
+<tr><td><a href="source/src/kernel/system/helpers.fs.html"><code>src/kernel/system/helpers.fs</code></a></td><td>Helpers, with which a process uses several processors</td></tr>
 <tr><td><a href="source/src/kernel/system/servers.fs.html"><code>src/kernel/system/servers.fs</code></a></td><td>Servers: starting them, and their permissions</td></tr>
 <tr><td><a href="source/src/kernel/system/sharing.fs.html"><code>src/kernel/system/sharing.fs</code></a></td><td>Memory that a server shares with others</td></tr>
 <tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
@@ -267,7 +268,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
 <tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application</td></tr>
 <tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application</td></tr>
-<tr><td><a href="source/src/kernel/apps/mandelbrot.fs.html"><code>src/kernel/apps/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by all processors</td></tr>
+<tr><td><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors</td></tr>
 <tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>The page viewer: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a></td><td>Page viewer: addresses and links</td></tr>
 <tr><td><a href="source/src/user/web/fetch.fs.html"><code>src/user/web/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>

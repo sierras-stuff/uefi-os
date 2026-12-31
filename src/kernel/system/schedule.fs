@@ -20,6 +20,8 @@
 256 offset: process-server               \ for servers.fs
 264 offset: process-number               \ not used again for another one, unlike the address
 272 offset: process-rights               \ bits, such as MAY-COMMAND
+280 offset: process-owner                \ the process that this helps, or 0
+288 offset: process-helper               \ then its memory, like that of a processor
   1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
@@ -30,9 +32,11 @@
   first-process @ begin dup while 2dup = if 2drop true exit then process-next @ repeat nip ;
 
 \ While the kernel waits for a server, it may be in the middle of something, such as writing a file. A
-\ service that another process calls could disturb that, so then only servers go on.
+\ service that another process calls could disturb that, so then only servers go on, and helpers, as they cannot
+\ call any.
 false value only-servers
-: may-go-on? ( process -- flag ) only-servers if process-server @ 0<> else drop true then ;
+: may-go-on? ( process -- flag )
+  only-servers if dup process-server @ swap process-owner @ or 0<> else drop true then ;
 
 \ The first process in a state. Of those that could go on, it is the one that has waited longest.
 : find-state { state | process found -- process | 0 }
@@ -83,13 +87,12 @@ false value only-servers
   uptime process process-since @ - slice-ms < if exit then
   process process-processor @ ?dup if interrupt-processor then ;
 
+: use-free-processors ( -- process | 0 ) \ returns one that could go on, too
+  begin state-ready find-state dup if dup free-processor else 0 then ?dup while run-on-other repeat ;
 : schedule ( -- )
   alone
   begin state-stopped find-state ?dup while attend repeat  attend-waiting
-  begin
-    state-ready find-state dup if dup free-processor else 0 then
-  ?dup while run-on-other repeat
-  if interrupt-longest then ;
+  use-free-processors if interrupt-longest then ;
 \ The same, for when nothing else has to be done here
 : schedule-here ( -- )
   alone schedule  state-ready find-state ?dup if run-here then ;
@@ -111,12 +114,10 @@ false value only-servers
     help-processes
   repeat drop ;
 
+: interrupt-process { process -- } \ until it does not run
+  begin process process-state @ state-running = while process process-processor @ interrupt-processor repeat ;
 : stop-run { process -- } \ if something runs there
-  process process-state @ state-running = if
-    begin process process-state @ state-running = while
-      process process-processor @ interrupt-processor
-    repeat
-  then
+  process interrupt-process
   process process-state @ case
     state-free of endof  state-held of endof  -1 process end-run
   endcase ;
@@ -124,12 +125,21 @@ false value only-servers
 8 cells buffer: when-ended  0 value when-ended-count
 : when-process-ends ( xt -- ) \ process --
   when-ended-count cells when-ended + !  1 +to when-ended-count ;
+: helper { n process | this -- helper | 0 } \ the nth, from 1
+  first-process @ to this
+  begin this while
+    this process-owner @ process = if -1 +to n then  n 0= if this exit then  this process-next @ to this
+  repeat 0 ;
+\ Before memory of a process is taken away. A processor may remember where memory is until it stops.
+: interrupt-helpers { process | n -- }
+  begin 1 +to n  n process helper ?dup while interrupt-process repeat ;
+: end-helpers { process -- } begin 1 process helper ?dup while dup stop-run (end-process) repeat ;
 : end-process ( process -- )
   alone dup process-exists? if
-    dup stop-run  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
+    dup stop-run  dup end-helpers  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-rights may-command process-server process-number process-exists? process-next process-ready process-state
+export process-rights may-command process-owner process-helper helper interrupt-helpers interrupt-process stop-run use-free-processors process-server process-number process-exists? process-next process-ready process-state
 export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

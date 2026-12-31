@@ -75,7 +75,7 @@ the stack are removed.
 <a href="source/src/kernel/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
-windows of the editor, the file explorer, the page viewer and the clock all work in this way. The Forth window needs the
+windows of all applications of the system work in this way. The Forth window needs the
 dictionary, so the task of the desktop draws it directly.</p>
 <p>The kernel keeps its information about such a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
 <ol>
@@ -289,15 +289,14 @@ writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settin
 <p>The window shows values that change in the kernel. <a href="words.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p><a href="source/src/kernel/apps/mandelbrot.fs.html"><code>src/kernel/apps/mandelbrot.fs</code></a> is an example of a command that uses the whole screen. For each pixel, it repeats the calculation
+<p><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a> is an example of a window that shows pixels calculated by the application. For each pixel, it repeats the calculation
 z&nbsp;=&nbsp;z&nbsp;&times;&nbsp;z&nbsp;+&nbsp;c, where c is the place of the pixel, and counts the steps until z is more than 2 away from 0. The number of steps decides the colour. The
 pixel is black if this has not happened after 200 steps, or more in an enlarged picture.</p>
 <p>The kernel is compiled without floating-point instructions, so the numbers are whole numbers of 2<sup>-55</sup>. This is enough to enlarge the picture 2<sup>40</sup> times.
-<a href="source/src/kernel/apps/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
-<p>The rows are independent of each other, so a <a href="cpu.html#processors">shared loop</a> divides them between all processors (<a href="source/src/kernel/apps/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). As shared
-loops only work in the kernel, this application has no process. <a href="source/src/kernel/apps/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 25
-milliseconds in each frame, so that the mouse and the keys still work during a long calculation. The result is stored in separate memory, because each frame draws the canvas
-again. <a href="source/src/kernel/apps/mandelbrot.fs.html#show-image"><code>show-image</code></a> copies it to the canvas.</p>
+<a href="source/src/user/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
+<p>The rows are independent of each other, so a <a href="processes.html#helpers">shared loop</a> divides them between the process of the window and its helpers
+(<a href="source/src/user/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). <a href="source/src/user/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 8 milliseconds in each frame, so that the window still reacts to the mouse and the keys
+during a long calculation. The result stays in memory of the process, and <a href="words.html#draw-image"><code>draw-image</code></a> adds it to the window.</p>
 </main>
 </body>
 </html>

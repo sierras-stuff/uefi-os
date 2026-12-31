@@ -164,6 +164,6 @@ max-hosts host-size table: nth-host
   then
   host host-error @ ?dup if 0 host host-error !  throw then
   host host-window @ to current-window
-  host host-picture @ host host-length @ add-picture
+  host host-picture @ host host-length @ host host-process @ add-picture
   late if host draw-late else host host-top @ ?dup if to top-so-far then then
   host host-closed @ if false host host-closed !  true to closed then ;

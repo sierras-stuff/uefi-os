@@ -113,6 +113,9 @@ and removes it again (<a href="source/src/kernel/drivers/graphics.fs.html#uncove
 the canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
 any data there, <a href="source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. <a href="source/src/kernel/drivers/graphics.fs.html#add-picture"><code>add-picture</code></a> then adds
 the commands to the list of the canvas, and they are drawn like everything else.</p>
+<p><a href="words.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
+<code>add-picture</code> reaches such a command, it first draws what is in the list so far, and then copies the pixels from the memory of the process to the canvas
+(<a href="source/src/kernel/drivers/graphics.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the process may read each page. If the process has freed the memory in the meantime, the image is left out.</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>

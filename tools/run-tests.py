@@ -22,12 +22,12 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining errors system assembler machine-code graphics drivers
     widgets desktop menu files fat fat-write file-server data attributes programs editor explorer see wordlists
-    forget tasks switching task-words processors processes schedule servers apps
+    forget tasks switching task-words processors processes helpers schedule servers apps
     app-services clock settings mandelbrot stop network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
         "escape": "\33", "backspace": "\b"}
 
-SEVERAL = {"processors"}      # needs more than one, as with PROCESSORS=1 in the Makefile
+SEVERAL = {"processors", "helpers"}      # needs more than one, as with PROCESSORS=1 in the Makefile
 
 SILENCE = 30            # seconds without any output, after which the script gives up
 FLOOD = 1_000_000       # bytes of output; more means that an error repeats itself

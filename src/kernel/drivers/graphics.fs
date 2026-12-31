@@ -185,6 +185,15 @@ structure
   l: command-height
 end-structure command-bytes
 
+\ In the picture of a window, a command can also be an image: pixels that the process has in its memory. ADD-PICTURE
+\ copies them, so there are none in the list of the canvas.
+$ffffffff constant image-length          \ marks one
+structure
+  command-bytes bytes: image-command     \ like a box
+  cell: image-source
+  cell: image-row                        \ bytes from one row to the next
+end-structure image-bytes
+
 $80000 constant list-bytes
 
 code (paint-rows)
@@ -732,6 +741,9 @@ $10000 constant picture-bytes            \ at most
   left command-bytes < if false exit then
   command command-size l@ to size  command command-length l@ to length
   size command-bytes <  size left > or  size 7 and or if false exit then
+  length image-length = if
+    size image-bytes <> if false exit then  0 to length  \ The rest is as for a box.
+  then
   length if length command-width size > 0= exit then     \ the text and what is before it
   command command-x l@ command command-width l@ + screen-width > 0=
   command command-y l@ command command-height l@ + screen-height > 0= and ;
@@ -758,10 +770,51 @@ code paint-list ( -- ) \ draws what is in the list now
   mov [rdx + list-end], rax
   ret
 end-code first-only
-: add-picture ( address length -- ) \ one that is valid
-  alone { address length }
+: add-commands { address length -- }
   area list-end @ length + area list-limit @ > if paint-list then
   address area list-end @ length move  length area list-end +! ;
+
+\ ---- Images. Everything before one has to be on the canvas already, so the first processor draws that alone.
+
+: canvas-place ( x y -- address ) screen-width * + 4 * area canvas-pixels @ + ;
+\ If the process does not have the memory any more, the image is left out. That can happen to a window that is late,
+\ as its last picture stays.
+: copy-image { command process -- }
+  paint-list
+  command image-source @  command image-row @
+  command command-x l@ command command-y l@ canvas-place  area canvas-row @
+  command command-width l@ 4 *  command command-height l@  process copy-rows drop ;
+: add-picture ( address length process -- ) \ one that is valid
+  alone { address length process | at from }
+  begin at length < while
+    address at +  dup command-length l@ image-length = if
+      address from + at from - add-commands  dup process copy-image
+      command-size l@ +to at  at to from
+    else command-size l@ +to at then
+  repeat
+  address from + at from - add-commands ;
+
+: colour>pixel ( colour -- pixel ) \ as images have them
+  red-first if dup 16 rshift  over $ff00 and or  swap 255 and 16 lshift or then ;
+: copy-to-canvas { source row x y width height -- }
+  paint-list
+  height 0 ?do  source i row * +  x y i + canvas-place  width 4 * move  loop ;
+: add-image { source row x y width height | new -- }
+  area list-end @ to new
+  new area list-limit @ u< 0= if exit then
+  image-bytes new command-size l!  0 new command-pixel l!  image-length new command-length l!
+  x new command-x l!  y new command-y l!  width new command-width l!  height new command-height l!
+  source new image-source !  row new image-row !  image-bytes area list-end +! ;
+\ ROW is the number of pixels from the beginning of one row to that of the next.
+: draw-image { source row x y width height -- }
+  canvas? 0= abort" an image needs a window"
+  row 4 * to row
+  x 0< if x 4 * negate +to source  x +to width  0 to x then
+  y 0< if y negate row * +to source  y +to height  0 to y then
+  screen-width x - width min to width  screen-height y - height min to height
+  width 0> height 0> and 0= if exit then
+  source row x y width height
+  area canvas-pixels @ if copy-to-canvas else add-image then ;    \ In a process, there is only the picture.
 
 \ ---- The mouse pointer. It is on the canvas only while that is copied to the screen.
 
@@ -825,5 +878,5 @@ pointer-pixels 4 * buffer: under-pointer         \ what the pointer covers
   false area show-all ! ;
 
 run-directly
-export box draw-text pixel canvas? canvas show scale-fits?
+export box draw-text pixel draw-image colour>pixel canvas? canvas show scale-fits?
 export picture-bytes begin-picture clear-picture picture-ends picture-rect valid-picture? add-picture
