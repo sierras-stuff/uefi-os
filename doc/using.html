@@ -234,7 +234,7 @@ after <code>only forth</code>:</p>
 ping example.com
 default-words                        everything again</pre>
 <p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>, <code>see-words</code>,
-<code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop), <code>editor-words</code>, <code>explorer-words</code>, <code>web-words</code>, <code>clock-words</code> and <code>settings-words</code>. All are in
+<code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop), <code>editor-words</code>, <code>explorer-words</code>, <code>web-words</code>, <code>clock-words</code>, <code>settings-words</code> and <code>mandelbrot-words</code>. All are in
 <code>forth</code>, and all are available after the start. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
 <p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. After an error, the available lists are the same as
@@ -294,6 +294,18 @@ another name. A new text gets its name when it is saved. If something else chang
 
 <h2 id="clock">The clock</h2>
 <p>Choose Clock in the menu, or type <code>show-clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
+
+<h2 id="mandelbrot">The Mandelbrot set</h2>
+<p>Choose Mandelbrot in the menu, or type <a href="words.html#mandelbrot"><code>mandelbrot</code></a>. It draws the Mandelbrot set on the whole screen, with all processors. The line at the bottom
+shows how many milliseconds the calculation has taken.</p>
+<table>
+<tr><th>Input</th><th></th></tr>
+<tr><td>Click, <code>+</code>, wheel up</td><td>Show the part around the mouse pointer twice as large</td></tr>
+<tr><td><code>-</code>, wheel down</td><td>Half as large again, until the whole set is visible</td></tr>
+<tr><td><code>p</code></td><td>Calculate the picture again with only one processor, or with all of them</td></tr>
+<tr><td>Esc</td><td>Return to the desktop</td></tr>
+</table>
+<p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
 <p>Choose Settings in the menu Applications, or type <a href="words.html#show-settings"><code>show-settings</code></a>. The window has three menus, in which a star marks the current choice:</p>

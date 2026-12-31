@@ -263,6 +263,17 @@ of the hour hand. <a href="source/src/user/clock.fs.html#across"><code>across</c
 <p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process, and <a href="source/src/kernel/apps/settings.fs.html"><code>src/kernel/apps/settings.fs</code></a> contains the services that make
 changes. Saving has to wait for the server for files, which a service must not do, so <a href="source/src/kernel/apps/settings.fs.html#keep-settings"><code>keep-settings</code></a> passes this work to the
 first task. The system disk is protected against writing, except while <a href="source/src/kernel/apps/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
+
+<h2 id="mandelbrot">The Mandelbrot set</h2>
+<p><a href="source/src/kernel/apps/mandelbrot.fs.html"><code>src/kernel/apps/mandelbrot.fs</code></a> is an example of a command that uses the whole screen. For each pixel, it repeats the calculation
+z&nbsp;=&nbsp;z&nbsp;&times;&nbsp;z&nbsp;+&nbsp;c, where c is the place of the pixel, and counts the steps until z is more than 2 away from 0. The number of steps decides the colour. The
+pixel is black if this has not happened after 200 steps, or more in an enlarged picture.</p>
+<p>The kernel is compiled without floating-point instructions, so the numbers are whole numbers of 2<sup>-55</sup>. This is enough to enlarge the picture 2<sup>40</sup> times.
+<a href="source/src/kernel/apps/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
+<p>The rows are independent of each other, so a <a href="cpu.html#processors">shared loop</a> divides them between all processors (<a href="source/src/kernel/apps/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). As shared
+loops only work in the kernel, this application has no process. <a href="source/src/kernel/apps/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 25
+milliseconds in each frame, so that the mouse and the keys still work during a long calculation. The result is stored in separate memory, because each frame draws the canvas
+again. <a href="source/src/kernel/apps/mandelbrot.fs.html#show-image"><code>show-image</code></a> copies it to the canvas.</p>
 </main>
 </body>
 </html>
