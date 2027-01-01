@@ -4,16 +4,16 @@ look-inside
 \ Here its words run in the kernel, so that the tests can use its variables. What the commands DISCARD and EDIT-AS do
 \ in a window is done by ED-RELOAD and ED-RENAME.
 ed-init
-: name-it ( "name" -- ) file-name ed-rename ;
+: name-it ( "name" -- ) file-name doc-rename ;
 \ What the first task would run
 : run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
 : keys over + swap ?do i c@ ed-key loop ;
 
 \ Typing and deleting. The text is what was typed, without the gap that the editor
 \ keeps at the cursor.
-s" notes" ed-open
+s" notes" doc-open
 s" : two" keys key-enter ed-key s" 2 ;" keys
-T{ ed-lines ed-cursor ed-changed -> 2 9 true }T
+T{ ed-lines ed-cursor doc-changed -> 2 9 true }T
 key-up ed-key key-home ed-key char X ed-key key-delete ed-key
 T{ ed-text ed-length s" X two" text= ed-text 5 s" X two" text= -> false true }T
 key-backspace ed-key char : ed-key
@@ -79,13 +79,13 @@ key-undo ed-key
 T{ s" abcd|2 ;" lines text? -> true }T
 \ After a new change, there is nothing to redo.
 s" y" keys key-redo ed-key
-T{ ed-status count s" there is nothing to redo" text= changes-done changes-made = -> true true }T
+T{ doc-status count s" there is nothing to redo" text= changes-done changes-made = -> true true }T
 \ Back to the beginning
 : undo-all begin changes-done while key-undo ed-key repeat ;
 undo-all
 T{ ed-length ed-cursor -> 0 0 }T
 key-undo ed-key
-T{ ed-status count s" there is nothing to undo" text= -> true }T
+T{ doc-status count s" there is nothing to undo" text= -> true }T
 \ And forward to the end: all changes are still there.
 : redo-all begin changes-done changes-made < while key-redo ed-key repeat ;
 redo-all
@@ -133,31 +133,31 @@ T{ line field-text s" one two" text= -> true }T
 s" : two|2 ;" lines ed-text swap move 9 to ed-length forget-changes to-end
 
 \ Another file cannot replace unsaved text. After saving, the text can be run.
-s" other" ed-open
-\ expect: error: the editor has unsaved changes; save or discard them
-ed-store
-T{ ed-changed s" notes" read-file 2dup + 1- c@ -rot free-file -> false 10 }T
+s" other" doc-open
+\ expect: error: there are unsaved changes; save or discard them
+doc-store
+T{ doc-changed s" notes" read-file 2dup + 1- c@ -rot free-file -> false 10 }T
 ed-run run-job
 T{ two -> 2 }T
-char x ed-key ed-store s" notes" ed-open
+char x ed-key doc-store s" notes" doc-open
 T{ changes-done 0> -> true }T
-key-undo ed-key ed-store
+key-undo ed-key doc-store
 
 \ Neither the editor nor SAVE may overwrite what the other wrote.
 new
 load notes
 look-inside
-key-end ed-key char ! ed-key ed-store
+key-end ed-key char ! ed-key doc-store
 : three 3 ;
 save
 \ expect: error: that file was changed elsewhere; use another name
 save notes2
 char ! ed-key
 s" from elsewhere" s" notes" write-file
-ed-store
-\ expect: error: the file was changed elsewhere; try edit-as
-ed-reload
-T{ ed-text ed-length s" from elsewhere" text= ed-changed -> true false }T
+doc-store
+\ expect: error: the file was changed elsewhere; save it under another name
+doc-reload
+T{ ed-text ed-length s" from elsewhere" text= doc-changed -> true false }T
 
 \ An error moves the cursor to its place in the text.
 key-end ed-key key-enter ed-key s" 1 drop missing 2" keys
@@ -171,16 +171,16 @@ ed-run run-job
 T{ cursor-line cursor-column -> 1 8 }T
 
 \ When the system stops, only a text that has changed matters, and not an empty new one.
-T{ ed-unsaved? ed-reload ed-unsaved? -> true false }T
+T{ doc-unsaved? doc-reload doc-unsaved? -> true false }T
 
 \ Without a file, the text can be typed first. ED-RENAME gives it a name.
-0 ed-name c!
-ed-reload
-T{ ed-length ed-changed -> 0 false }T
-s" text" keys ed-store
-\ expect: error: it has no name yet; use edit-as
+0 doc-name c!
+doc-reload
+T{ ed-length doc-changed -> 0 false }T
+s" text" keys doc-store
+\ expect: error: it has no name yet
 name-it notes3
-ed-store
+doc-store
 T{ s" notes3" read-file dup -rot free-file -> 5 }T
 delete notes3
 delete notes
@@ -193,11 +193,11 @@ s" Pear apple|pear PEAR|a pea" lines dup to ed-length ed-text swap move  forget-
 : at-start 0 to ed-cursor select-none ;
 at-start s" pear" find:
 T{ find-next selection find-next selection find-next selection -> 0 4 11 15 16 20 }T
-T{ find-next selection ed-status count s" went on from the start" text= -> 0 4 true }T
-T{ find-previous selection ed-status count s" went on from the end" text= -> 16 20 true }T
-T{ find-previous selection ed-status c@ -> 11 15 0 }T
+T{ find-next selection doc-status count s" went on from the start" text= -> 0 4 true }T
+T{ find-previous selection doc-status count s" went on from the end" text= -> 16 20 true }T
+T{ find-previous selection doc-status c@ -> 11 15 0 }T
 s" plum" find:
-T{ find-next selection ed-status count s" not found" text= -> 11 15 true }T
+T{ find-next selection doc-status count s" not found" text= -> 11 15 true }T
 T{ find-previous selection -> 11 15 }T
 s" " find:
 T{ find-next find-previous selection -> 11 15 }T
@@ -236,7 +236,7 @@ T{ sought s" r" text= selection -> true 7 8 }T
 \ It does not take several lines.
 s" one|two" lines dup to ed-length ed-text swap move  0 to ed-mark ed-length to ed-cursor  key-find ed-key
 T{ sought s" r" text= -> true }T
-editor-frame to focus  0 to ed-length at-start  forget-changes  false to ed-changed
+editor-frame to focus  0 to ed-length at-start  forget-changes  false to doc-changed
 
 \ Replacing the match that is selected, and going to the next one. Without one, it only goes there.
 : text: ( text length -- ) lines dup to ed-length ed-text swap move  at-start  forget-changes ;
@@ -248,7 +248,7 @@ T{ find-next replace-next s" a fig, a Pear|fig" lines text? -> true }T
 
 \ Replacing all of them is one step for undo. The new text can have the old one in it, be
 \ longer, or be empty.
-: status? ( text length -- flag ) ed-status count text= ;
+: status? ( text length -- flag ) doc-status count text= ;
 s" a pear, a Pear|pear." text:
 replace-all
 T{ s" a fig, a fig|fig." lines text? s" replaced 3" status? cursor-line cursor-column -> true true 1 3 }T
@@ -295,7 +295,7 @@ T{ ed-dialog focus line-field = -> line-dialog true }T
 : line: ( text length -- line ) start-line line-field set-field go-to-line cursor-line 1+ ;
 T{ s" 2" line: s" 99" line: s" " line: s" x3" line: s" 99999999999999999999999" line: -> 2 3 1 3 3 }T
 T{ ed-dialog text-focus? -> no-dialog true }T
-0 to ed-length at-start  forget-changes  false to ed-changed  s" " find:
+0 to ed-length at-start  forget-changes  false to doc-changed  s" " find:
 
 \ From here on, the editor is an application in processes, as it is for users. Each has loaded the program itself, so its
 \ words have other addresses than those above. AT-EDITOR runs a text in the window that was used last.
@@ -305,7 +305,7 @@ s" Editor" check-application entry-word @ constant editor
 : current-process ( -- process ) current window-process ;
 create order 200 allot
 : at-editor { text length out -- j*x }
-  s" editor-words internals " order place-text  text length order append-text
+  s" editor-words internals document-words internals " order place-text  text length order append-text
   order count current-process mail  2 out ['] evaluate current-process in-process ;
 : open ( name length -- ) s" Editor" open-with ;
 : close-all ( -- ) place-room 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
@@ -316,7 +316,7 @@ create key-order 40 allot
 : keys-there ( text length -- ) over + swap ?do i c@ key-there loop ;
 : there? ( text length -- flag ) s" ed-contents" 2 at-editor ed-fetch 2dup >r >r text= r> r> free-file ;
 : cursor-there ( -- line column ) s" cursor-line cursor-column" 2 at-editor ;
-: unsaved-there? ( -- flag ) s" ed-unsaved?" 1 at-editor ;
+: unsaved-there? ( -- flag ) s" doc-unsaved?" 1 at-editor ;
 s" : six 6 ;" s" notes" write-file
 s" notes" open
 T{ s" : six 6 ;" there? ed-length unsaved-there? -> true 0 false }T
@@ -372,8 +372,8 @@ delete large
 \ If its process is destroyed, everything else goes on, and the window can be closed.
 create garbage 512 allot  garbage 512 $ff fill
 : break-it ( -- )
-  garbage s" ' ed-reload >body" 1 at-editor 64 current-process copy-to-process
-  garbage s" ' ed-signal >body" 1 at-editor 64 current-process copy-to-process
+  garbage s" ' doc-reload >body" 1 at-editor 64 current-process copy-to-process
+  garbage s" ' doc-signal >body" 1 at-editor 64 current-process copy-to-process
   garbage first-task 512 current-process copy-to-process ;
 key-end key-there s" x" keys-there
 current constant broken
@@ -400,8 +400,8 @@ cr processes-ready? .
 1
 1taken
 1taken2
-\ expect: Save the new text? Then it needs a name.
-\ expect: error: it has no name yet; use edit-as
+\ expect: Save the new file? Then it needs a name.
+\ expect: error: it has no name yet
 \ expect: Try again?
 \ expect: error: that file exists already
 T{ s" taken2" read-file 2dup s" mine|" lines text= -rot free-file unsaved-there? -> true false }T
@@ -499,11 +499,11 @@ cr save-as-job
 T{ s" kept2" name-there? unsaved-there? -> true false }T
 T{ s" kept2" read-file 2dup s" pears|" lines text= -rot free-file -> true }T
 \ Saving a new text asks for a name as well.
-s" Editor" start-application loaded  s" new" keys-there  s" ed-save" 0 at-editor
+s" Editor" start-application loaded  s" new" keys-there  s" doc-save" 0 at-editor
 T{ job @ ' question-job = question-process current-process = -> true true }T
 0 job !
 \ Not while a command runs
-' other-job job !  s" ed-save" 0 at-editor
+' other-job job !  s" doc-save" 0 at-editor
 T{ job @ ' other-job = unsaved-there? -> true true }T
 0 job !
 close-all

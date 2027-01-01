@@ -117,6 +117,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-noted-words`). Tests that look inside an application or a driver `include` it into the kernel first, after its libraries. The process of a driver then still has its own copy of these words, unless the test sets `server-main` to a word of the kernel. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
 - The Forth window is an application, too (`applications/forth`). The system finds it by the line `job: prompt` (`show-forth`, `kernel/gui/commands.fs`), and keeps the output, the lines and the completers.
   Keys reach a window with each frame, and wait while the window with the focus is late (`keys-wait?`), or while nothing has the focus and a command runs (`must-wait?`). Whoever sets `focus` for a window of a process calls `gives-focus`.
+- The library `documents` has what applications with a file have in common: its name, unsaved changes, saving, and the questions about them. The editor and the hex editor (`applications/hex`) say with
+  `document-kind` how it gets their contents. Its words begin with `doc-`. `tests/tester.fs` includes it into the kernel, together with the editor.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.

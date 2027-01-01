@@ -9,8 +9,6 @@
 \ start in CHANGED-TEXT, and whether it belongs to the same step as the one before.
 \ Undo takes back a whole step, such as a line that was typed.
 
-false value ed-changed                   \ differs from the file
-
 structure
   cell: change-place
   cell: change-length
@@ -67,18 +65,16 @@ false value same-step
   position length + ed-at  position ed-at  ed-length position - length - move
   length negate +to ed-length ;
 
-: ed-touch ( -- ) true to ed-changed  0 ed-status c! ;
-
 : ed-insert ( address length -- ) \ at the cursor
   dup 0 room-for? 0= if 2drop exit then
   2dup ed-cursor add-change
-  tuck ed-cursor put-text  +to ed-cursor  ed-touch ;
+  tuck ed-cursor put-text  +to ed-cursor  doc-touch ;
 : ed-remove { start end | length -- }
   end start - to length  length 0= if exit then
   0 length room-for? 0= if exit then
   start to ed-cursor
   start ed-at length negate start add-change
-  length start take-text ed-touch ;
+  length start take-text doc-touch ;
 : remove-selection ( -- ) selection ed-remove select-none ;
 
 \ Puts text in the place of the selection.
@@ -103,7 +99,7 @@ create typed-char 1 allot
     -1 +to changes-done
     changes-done change  dup true repeat-change
     change-joined @ 0=  changes-done 0= or
-  until ed-touch ;
+  until doc-touch ;
 
 : next-joined? ( -- flag ) \ whether redo has to go on
   changes-done changes-made < if changes-done change change-joined @ else false then ;
@@ -112,7 +108,7 @@ create typed-char 1 allot
   changes-done changes-made = if s" there is nothing to redo" say exit then
   begin
     changes-done change false repeat-change  1 +to changes-done
-  next-joined? 0= until ed-touch ;
+  next-joined? 0= until doc-touch ;
 
 \ The clipboard
 

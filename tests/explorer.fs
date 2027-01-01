@@ -228,7 +228,7 @@ T{ s" " found? fx-count 3 > -> true true }T
 fx-path to focus
 \ The dialog for attributes. It begins with two empty fields, for a new attribute. Enter leads to the second
 \ one, and then sets it. The first four attributes are there for every file.
-s" pear" choose  in-file 3 choose-item
+s" pear" choose  in-file 4 choose-item
 T{ at-file count s" pear" text= at-count at-selected focus at-name = -> true 6 -1 true }T
 : pear-has ( attribute length value length -- flag )
   2swap s" pear" attribute if text= else 2drop false then ;
@@ -293,12 +293,12 @@ T{ at-count at-selected -> 6 5 }T
 key-escape type-in
 T{ fx-dialog focus fx-path = -> 0 true }T
 \ Files on other disks have attributes that cannot be changed. The message needs two lines. Folders have none.
-s" 2:" go-to s" kind.txt" choose  in-file 3 choose-item
+s" 2:" go-to s" kind.txt" choose  in-file 4 choose-item
 T{ at-count fx-dialog 0<> -> 4 true }T
 s" colour" s" red" try-to-set
 \ expect: error: only files on the data disk can have attributes of their own
 key-escape type-in
-s" docs" choose  in-file 3 choose-item
+s" docs" choose  in-file 4 choose-item
 \ expect: error: that is a folder
 T{ fx-dialog -> 0 }T
 \ The window makes a new list when a file has come.
@@ -307,11 +307,11 @@ s" x" s" quince" write-file
 T{ s" quince" shows false false draw-with s" quince" shows 0< -> -1 false }T
 \ That must not wipe away what the button Copy has to say.
 s" 2:" go-to s" lower.txt" choose
-in-file 2 choose-item false false draw-with
+in-file 3 choose-item false false draw-with
 T{ s" copied to data:" status? s" lower.txt" file-exists? -> true true }T
 delete lower.txt
 \ Close, which the desktop does after the frame
-T{ in-file 5 choose-item closed false to closed -> true }T
+T{ in-file 6 choose-item closed false to closed -> true }T
 false canvas page
 
 \ An error is shown in the window as well. That comes from the output of the desktop.
@@ -358,15 +358,15 @@ key-home type-key
 : item-in ( x n -- ) \ chooses it from a menu
   over 14 at 0 true false frame-with 0 false true frame-with
   item-place at 0 false true explorer-frame 1+ frame-on ;
-in-file 2 item-in
+in-file 3 item-in
 \ expect: error: that is a folder
 \ Copying, and then deleting the copy
 : choose-in ( name length -- )
   host host-process @ mail 2 0 ['] choose host host-process @ in-process ;
-s" kind.txt" choose-in  in-file 2 item-in
+s" kind.txt" choose-in  in-file 3 item-in
 T{ s" kind.txt" file-exists? -> true }T
 s" " host host-process @ mail 2 0 ' go-to host host-process @ in-process
-s" kind.txt" choose-in  in-file 4 item-in
+s" kind.txt" choose-in  in-file 5 item-in
 T{ s" kind.txt" file-exists? ' fx-sure value-of -> true true }T
 \ Holding the key down only repeats the question. Other keys take it back.
 key-delete type-key key-delete type-key
@@ -384,7 +384,7 @@ T{ ' fx-count value-of fx-query text-of s" colour=green" text= focus fx-path = '
 key-backspace type-key
 T{ fx-query text-of nip ' fx-count value-of 3 > -> 0 true }T
 \ Attributes there
-s" pear" choose-in  in-file 3 item-in
+s" pear" choose-in  in-file 4 item-in
 : type-there bounds ?do i c@ false false frame-with loop ;
 s" weight" type-there key-enter false false frame-with s" 200" type-there key-enter false false frame-with
 T{ s" weight" s" 200" pear-has ' at-count value-of -> true 7 }T
@@ -393,7 +393,7 @@ T{ ' fx-dialog value-of focus fx-path = -> 0 true }T
 \ A file that comes from elsewhere appears in the next frame.
 T{ ' fx-count value-of  s" x" s" zebra" write-file  0 false false frame-with  ' fx-count value-of swap - -> 1 }T
 \ Run leaves a command for the Forth window, which gets the keys.
-s" zebra" choose-in  in-file 1 item-in
+s" zebra" choose-in  in-file 2 item-in
 T{ job @ ' run-command = newest-app prompt-program window-of? history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
 0 job !
 \ Open starts an editor, which needs a process as well.

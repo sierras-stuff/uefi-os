@@ -5,6 +5,7 @@
 : chosen-file ( -- path length )
   chosen dup fx-folder? abort" that is a folder"  path-of ;
 
+: (open-bytes) ( -- ) chosen-file s" Hex editor" open-with ;
 : (open) ( -- )
   chosen dup fx-folder? if enter-folder exit then
   path-of s" Editor" open-with ;

@@ -60,6 +60,7 @@
 <li><a href="#edit"><code>edit</code></a></li>
 <li><a href="#edit-as"><code>edit-as</code></a></li>
 <li><a href="#discard"><code>discard</code></a></li>
+<li><a href="#hex-edit"><code>hex-edit</code></a></li>
 <li><a href="#read-file"><code>read-file</code></a></li>
 <li><a href="#free-file"><code>free-file</code></a></li>
 <li><a href="#write-file"><code>write-file</code></a></li>
@@ -233,16 +234,21 @@ error: there is no file of that name
 <pre>edit letter
 edit "shared:my notes.txt"
 edit                             goes to the text that was used last</pre>
-<h2 id="edit-as"><a href="../source/applications/editor/signals.fs.html#ed-rename"><code>edit-as</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="edit-as"><a href="../source/libraries/documents/files.fs.html#doc-rename"><code>edit-as</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Continue the text that was used last under another name.</p>
 <pre>edit letter
 edit-as second-letter            the next save writes the new file</pre>
-<h2 id="discard"><a href="../source/applications/editor/signals.fs.html#ed-reload"><code>discard</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="discard"><a href="../source/libraries/documents/files.fs.html#doc-reload"><code>discard</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Discard the changes in the text that was used last.</p>
 <pre>edit letter
 discard                          shows again what is in the file</pre>
 <pre class="session"><kbd>discard</kbd>
 error: no window of this application is open</pre>
+<h2 id="hex-edit"><a href="../source/applications/hex/hex.app.html"><code>hex-edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show the bytes of a file in the <a href="../using.html#hex">hex editor</a>, or go to its window if it is already open. Without a name, go to the file that was used last. The file has to exist.</p>
+<pre>hex-edit letter
+hex-edit "1:efi/boot/bootx64.efi"
+hex-edit                         goes to the file that was used last</pre>
 <h2 id="read-file"><a href="../source/src/common/files/files.fs.html#read-file"><code>read-file</code></a> <span class="effect"><code>name length -- text length</code></span></h2>
 <p>Read a file into new memory.</p>
 <pre class="session"><kbd>s" The quick brown fox" s" fox" write-file</kbd>  ok

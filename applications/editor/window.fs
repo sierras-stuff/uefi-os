@@ -16,8 +16,8 @@
 
 create ed-title 60 allot
 : title-text ( -- text length )
-  ed-name c@ if ed-name count 47 min else s" new file" then ed-title place-text
-  ed-changed if s"  (changed)" ed-title append-text then  ed-title count ;
+  doc-name c@ if doc-name count 47 min else s" new file" then ed-title place-text
+  doc-changed if s"  (changed)" ed-title append-text then  ed-title count ;
 
 \ The columns that are selected, with one more for the end of the line
 0 value first-shown                      \ position of column 0
@@ -61,14 +61,13 @@ create ed-title 60 allot
 : select-all ( -- ) end-step  0 to ed-mark  ed-length to ed-cursor  set-goal ;
 : start-line ( -- ) line-dialog open-ed-dialog  line-field clear-field  line-field to focus ;
 
-: save-as ( -- ) ask-name execute ;
 : ed-close ( -- ) true to closed ;
 
 items: file-items
   ' ed-new      runs: New
   key-open      presses: Open...|Ctrl-O
   key-save      presses: Save|Ctrl-S
-  ' save-as     runs: Save as...
+  ' name-dialog-here runs: Save as...
   key-run       presses: Run|Ctrl-R
   ' ed-close    runs: Close
 items: edit-items
@@ -93,7 +92,7 @@ items: search-items
 : draw-bottom ( -- ) \ the line, and a message
   s" Line" 12 text-y ed-height + 14 + label
   cursor-line 1+ n>text 92 text-y ed-height + 14 + label
-  ed-status count 220 text-y ed-height + 14 + label ;
+  doc-status count 220 text-y ed-height + 14 + label ;
 
 : draw-editor ( -- )
   title-text editor-frame window
@@ -110,3 +109,12 @@ items: search-items
   \ The desktop raises the window that was pressed. An editor can have two.
   press-window dialog-place = if dialog-place else editor-frame then to current-window
   ed-run-next if false to ed-run-next ed-run then ;
+
+\ ---- What the application file names
+
+: show-editor ( -- )
+  ed-init  editor-frame begin-document
+  editor-frame copies-at  ['] draw-editor draw-with  editor-frame to focus ;
+: open-text ( name length -- ) doc-open  editor-frame to focus ;
+
+export show-editor open-text

@@ -171,10 +171,10 @@ new
 delete 2:docs/program.fs
 look-inside
 ed-init           \ see tests/editor.fs
-s" 2:My Copy" ed-open
-s" , changed" ed-length to ed-cursor ed-insert ed-store
+s" 2:My Copy" doc-open
+s" , changed" ed-length to ed-cursor ed-insert doc-store
 \ Saving completes the last line.
-T{ s" from our disk, changed" nip 1+ ed-length = ed-changed -> true false }T
+T{ s" from our disk, changed" nip 1+ ed-length = doc-changed -> true false }T
 T{ s" 2:my copy" sum-of nip ed-length = -> true }T
 new
 

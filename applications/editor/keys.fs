@@ -2,8 +2,7 @@
 
 false value ed-run-next                  \ run the text after drawing
 
-19 constant key-save  18 constant key-run     \ Ctrl-S and Ctrl-R
-15 constant key-open  11 constant key-replace   \ Ctrl-O and Ctrl-K
+18 constant key-run  11 constant key-replace    \ Ctrl-R and Ctrl-K
  7 constant key-find-next                 \ Ctrl-G
 
 : ed-vertical ( lines -- )
@@ -59,15 +58,13 @@ false value ed-run-next                  \ run the text after drawing
   endcase
   set-goal ;
 
-0 value ask-file                         \ a word that asks which file to open (signals.fs)
-
 : ed-key ( key -- )
   case
-    key-save   of ed-save endof
+    key-save   of doc-save endof
     key-run    of true to ed-run-next endof
     key-switch of next-window endof
     key-copy   of ed-copy endof
-    key-open   of ask-file execute endof
+    key-open   of open-dialog-here endof
     key-find   of start-finding endof
     key-replace of replace-dialog start-search endof
     key-find-next of find-next endof

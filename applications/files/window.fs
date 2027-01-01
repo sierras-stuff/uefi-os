@@ -25,6 +25,7 @@
 \ The menus
 
 : fx-press ( key -- ) fx-quiet fx-path to focus fx-key ;    \ as if it had been typed
+: show-bytes  ( -- ) fx-quiet ['] (open-bytes) try ;
 : copy-chosen ( -- ) fx-quiet ['] (copy) try ;
 : edit-chosen ( -- ) fx-quiet ['] open-attributes try ;
 : fx-close    ( -- ) true to closed ;
@@ -36,6 +37,7 @@
 
 items: fx-file-items
   key-enter      presses: Open|Enter
+  ' show-bytes   runs: Open as bytes
   key-run        presses: Run|Ctrl-R
   ' copy-chosen  runs: Copy
   ' edit-chosen  runs: Attributes...

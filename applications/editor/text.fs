@@ -5,8 +5,6 @@
 
 memory: ed-memory
 : ed-text ( -- address ) ed-memory memory-at @ ;
-create ed-name max-path 1+ allot  0 ed-name c!
-create ed-status 65 allot  0 ed-status c!   \ a message, until the next change
 
 0 value ed-length
 0 value ed-cursor                        \ as an offset in the text
@@ -24,10 +22,6 @@ find-size field: find-field
 find-size field: replace-field
 find-size field: line-field
 : text-focus? ( -- flag ) focus editor-frame = ;
-
-: say ( text length -- )
-  64 min ed-status place-text ;
-: say-error ( -- ) last-error say ;
 
 \ Positions in the text
 

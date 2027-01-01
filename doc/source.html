@@ -286,12 +286,11 @@ similar widgets</td></tr>
 <tr><td><a href="source/applications/editor/main.fs.html"><code>applications/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/applications/editor/text.fs.html"><code>applications/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/applications/editor/changes.fs.html"><code>applications/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>
-<tr><td><a href="source/applications/editor/files.fs.html"><code>applications/editor/files.fs</code></a></td><td>Loading, saving, running</td></tr>
+<tr><td><a href="source/applications/editor/files.fs.html"><code>applications/editor/files.fs</code></a></td><td>Editor: the contents for its file, and running them</td></tr>
 <tr><td><a href="source/applications/editor/search.fs.html"><code>applications/editor/search.fs</code></a></td><td>Editor: finding and replacing</td></tr>
 <tr><td><a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a></td><td>Editor: keys</td></tr>
 <tr><td><a href="source/applications/editor/dialogs.fs.html"><code>applications/editor/dialogs.fs</code></a></td><td>Editor: the dialogs for finding, replacing and going to a line</td></tr>
 <tr><td><a href="source/applications/editor/window.fs.html"><code>applications/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
-<tr><td><a href="source/applications/editor/signals.fs.html"><code>applications/editor/signals.fs</code></a></td><td>Editor: closing a text, and its answer when the system stops</td></tr>
 <tr><td><a href="source/applications/download/download.app.html"><code>applications/download/download.app</code></a></td><td>The command <code>download</code>: its application file, which shows how a command without a window is declared</td></tr>
 <tr><td><a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a></td><td>Saving files from web servers</td></tr>
 <tr><td><a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a></td><td>Editor: its application file, with several windows and commands</td></tr>
@@ -301,6 +300,10 @@ similar widgets</td></tr>
 <tr><td><a href="source/applications/files/attributes.fs.html"><code>applications/files/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
 <tr><td><a href="source/applications/files/window.fs.html"><code>applications/files/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
 <tr><td><a href="source/applications/forth/forth.fs.html"><code>applications/forth/forth.fs</code></a></td><td>The Forth window, with its file <a href="source/applications/forth/forth.app.html"><code>forth.app</code></a></td></tr>
+<tr><td><a href="source/applications/hex/main.fs.html"><code>applications/hex/main.fs</code></a></td><td>Hex editor: its wordlist and its files. Its application file is <a href="source/applications/hex/hex.app.html"><code>hex.app</code></a></td></tr>
+<tr><td><a href="source/applications/hex/bytes.fs.html"><code>applications/hex/bytes.fs</code></a></td><td>Hex editor: the bytes, the cursor, changes and undo</td></tr>
+<tr><td><a href="source/applications/hex/find.fs.html"><code>applications/hex/find.fs</code></a></td><td>Hex editor: finding bytes, and going to an offset</td></tr>
+<tr><td><a href="source/applications/hex/window.fs.html"><code>applications/hex/window.fs</code></a></td><td>Hex editor: keys, mouse, menus, dialogs and the window</td></tr>
 <tr><td><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
 <tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
 <tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
@@ -330,6 +333,9 @@ similar widgets</td></tr>
 <h3 id="files-libraries">Libraries</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/libraries/documents/main.fs.html"><code>libraries/documents/main.fs</code></a>, <a href="source/libraries/documents/documents.lib.html"><code>documents.lib</code></a></td><td>What applications have in common that open and save a file: the wordlist and its files</td></tr>
+<tr><td><a href="source/libraries/documents/files.fs.html"><code>libraries/documents/files.fs</code></a></td><td>Opening, saving and renaming the file of a window, and what the desktop knows about it</td></tr>
+<tr><td><a href="source/libraries/documents/questions.fs.html"><code>libraries/documents/questions.fs</code></a></td><td>Questions about unsaved changes and names of files</td></tr>
 <tr><td><a href="source/libraries/http/main.fs.html"><code>libraries/http/main.fs</code></a></td><td>Getting pages and files from web servers: the wordlist and its files. The file of the library is <a href="source/libraries/http/http.lib.html"><code>libraries/http/http.lib</code></a></td></tr>
 <tr><td><a href="source/libraries/http/addresses.fs.html"><code>libraries/http/addresses.fs</code></a></td><td>Addresses and links</td></tr>
 <tr><td><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>

@@ -30,7 +30,7 @@ true canvas
 : works? { title length -- flag } \ draws something, and ends with its window
   title length start-application  title length host-of-app frame-of  title length host-of-app frame-of
   title length host-of-app host-length @ 300 >  title length window-of close-window ;
-T{ s" Clock" works? s" Mandelbrot" works? s" Settings" works? s" Files" works? s" Web" works? s" Editor" works? -> true true true true true true }T
+T{ s" Clock" works? s" Mandelbrot" works? s" Settings" works? s" Files" works? s" Web" works? s" Editor" works? s" Hex editor" works? -> true true true true true true true }T
 T{ first-process @ before = s" clock-words" known? -> true false }T
 \ Only those whose files say so may run commands.
 : rights-of { title length -- n } title length start-application title length host-of-app host-process @ process-rights @ title length window-of close-window ;

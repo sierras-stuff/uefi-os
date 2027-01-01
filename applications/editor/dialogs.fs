@@ -24,8 +24,8 @@
     key-find-next of find-next endof
     key-undo      of ed-undo show-cursor endof
     key-redo      of ed-redo show-cursor endof
-    key-open      of ask-file execute endof
-    key-save      of ed-save endof
+    key-open      of open-dialog-here endof
+    key-save      of doc-save endof
     key-run       of true to ed-run-next endof
     key-switch    of next-window endof
     nip false swap
@@ -52,7 +52,7 @@
   >r >r >r focus find-field r> r> r> dialog-field drop
   find-field <> focus find-field = and if       \ it was clicked
     selection drop to find-from  false to find-fresh then ;
-: draw-status ( y -- ) >r ed-status count 36 min 16 r> label ;
+: draw-status ( y -- ) >r doc-status count 36 min 16 r> label ;
 
 : draw-find-dialog ( -- )
   16 16 592 draw-find-field

@@ -1,9 +1,10 @@
 title: Editor
+uses: documents
 load: applications/editor/main.fs
 start: show-editor
 opens: open-text
 windows: any
 may: run commands
 command: edit file
-command: edit-as file ed-rename
-command: discard nothing ed-reload
+command: edit-as file doc-rename
+command: discard nothing doc-reload

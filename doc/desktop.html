@@ -38,7 +38,7 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, the file explorer, the page viewer, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
+window, the editor, the hex editor, the file explorer, the page viewer, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
 the layers below. Some words named on this page are not in the <a href="words.html">reference</a>. They become available after entering the name of their
 list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
@@ -207,8 +207,9 @@ size. There is no list of lines that would have to be updated. Lines are found b
 <h3 id="editor-process">One process for each text</h3>
 <p>Every open text has a window with a <a href="processes.html">process</a> of its own, as the application file <a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a> permits any number of <a href="#app-files">windows</a>. The process contains the
 text and all variables, so the words of the editor only have to handle a single text. An error in one process cannot damage anything else.</p>
-<p><a href="source/applications/editor/files.fs.html#tell-state"><code>tell-state</code></a> tells the desktop which file the window has, and whether it is empty. It also asks for a <a href="processes.html#signals">signal</a> as long as there are changes that
-are not saved. To open another file, the editor calls <a href="words/desktop.html#open-with"><code>open-with</code></a> with its own name, as the file explorer does.</p>
+<p>What concerns the file of a text is in the library <a href="#documents"><code>documents</code></a>, which the <a href="#hex">hex editor</a> uses, too.
+<a href="source/libraries/documents/files.fs.html#tell-state"><code>tell-state</code></a> tells the desktop which file the window has, and whether it is empty. It also asks for a <a href="processes.html#signals">signal</a> as long as there are changes that
+are not saved.</p>
 <p>Most <a href="tests.html">tests</a> of the editor load its words into the kernel, where their variables can be inspected.</p>
 <h3>Undo</h3>
 <p>All changes go through two words in <a href="source/applications/editor/changes.fs.html"><code>applications/editor/changes.fs</code></a>: <a href="source/applications/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/applications/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They record the place of the
@@ -217,7 +218,7 @@ vice versa, so <a href="source/applications/editor/changes.fs.html#repeat-change
 <p>Undoing single characters would be tedious, so several consecutive changes form one step (<a href="source/applications/editor/changes.fs.html#new-step"><code>new-step</code></a>). A step is, for example,
 the text typed in one line, or the deletion of a selection together with the text that replaced it. The list
 grows as long as there is memory. <a href="source/applications/editor/changes.fs.html#take-room"><code>take-room</code></a> takes the memory for a change before anything is changed, so if there is too little, the
-text stays as it was. Only <a href="source/applications/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without recording this, and it clears the list.</p>
+text stays as it was. Only <a href="source/applications/editor/files.fs.html#ed-take"><code>ed-take</code></a> replaces the text without recording this, and it clears the list.</p>
 <h3>Keys and copying</h3>
 <p>In <a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a>, <a href="source/applications/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
 <a href="devices.html">Devices</a>), and <a href="source/applications/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
@@ -237,19 +238,32 @@ step.</p>
 <p>The dialogs in <a href="source/applications/editor/dialogs.fs.html"><code>applications/editor/dialogs.fs</code></a> are windows that the process draws after the window of the editor
 (<a href="source/applications/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). The desktop treats both as one window, so <a href="source/applications/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> reports at the end which of the two was clicked.
 Unlike the dialogs for questions, they do not block other work.</p>
-<h3>Files</h3>
+<h3>Running the text</h3>
 <p><a href="source/applications/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words/desktop.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
 the text runs, it receives the typed keys. Afterwards, the kernel runs <a href="source/applications/editor/files.fs.html#ed-ran"><code>ed-ran</code></a> in the process. After an error, that word moves the
 cursor to the place where the error occurred.</p>
-<p><a href="source/applications/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
-<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words/processes.html#ask-user"><code>ask-user</code></a>. <a href="source/applications/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
-<a href="source/applications/editor/signals.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a text,
-<a href="words/desktop.html#open-with"><code>open-with</code></a> opens the file in another window.</p>
-<p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. If the text is not saved, <a href="source/applications/editor/signals.fs.html#ed-signal"><code>ed-signal</code></a> asks
-what to do with it, and <a href="source/applications/editor/signals.fs.html#ed-answered"><code>ed-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
+
+<h2 id="documents">Applications with a file</h2>
+<p>The editor and the hex editor both open a file, change it and save it. The library <a href="source/libraries/documents/main.fs.html"><code>libraries/documents</code></a> contains the part of this that does not depend on the contents.
+An application calls <a href="source/libraries/documents/files.fs.html#document-kind"><code>document-kind</code></a> with its name and three words: one that gets the contents of a file, one that returns them for saving, and one that tells whether a document without a name is still
+empty. It calls <a href="source/libraries/documents/files.fs.html#doc-touch"><code>doc-touch</code></a> after each change, and <a href="source/libraries/documents/files.fs.html#tell-state"><code>tell-state</code></a> in each frame.</p>
+<p><a href="source/libraries/documents/files.fs.html#doc-open"><code>doc-open</code></a> reads a file, unless the window already shows the same contents. <a href="source/libraries/documents/files.fs.html#doc-store"><code>doc-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
+<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words/processes.html#ask-user"><code>ask-user</code></a>. <a href="source/libraries/documents/questions.fs.html#open-answered"><code>open-answered</code></a> and
+<a href="source/libraries/documents/questions.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a file, <a href="source/libraries/documents/questions.fs.html#open-other"><code>open-other</code></a>
+calls <a href="words/desktop.html#open-with"><code>open-with</code></a> with the name of its own application, which opens the file in another window.</p>
+<p>When its window is closed or the computer is turned off, the process gets a <a href="processes.html#signals">signal</a>. If there are unsaved changes, <a href="source/libraries/documents/questions.fs.html#doc-signal"><code>doc-signal</code></a> asks
+what to do with them, and <a href="source/libraries/documents/questions.fs.html#doc-answered"><code>doc-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
 for another name.</p>
 <p>A window without unsaved changes closes at once, as it has not asked for a signal. Otherwise the question is a job for the first task (<a href="source/src/kernel/gui/stop.fs.html#close-app-job"><code>close-app-job</code></a>),
 because the task of the desktop has to draw the dialog and therefore cannot wait for the answer.</p>
+
+<h2 id="hex">The hex editor</h2>
+<p><a href="source/applications/hex/bytes.fs.html"><code>applications/hex/bytes.fs</code></a> keeps the whole file in memory, as the editor does. A change only replaces a byte, so the file keeps its size and the offsets of everything
+in it stay the same. The list for undo therefore only needs the place of each change, with the byte before and after it (<a href="source/applications/hex/bytes.fs.html#add-edit"><code>add-edit</code></a>). The two digits of a byte
+are typed one after the other, but are one change (<a href="source/applications/hex/bytes.fs.html#type-digit"><code>type-digit</code></a>).</p>
+<p><a href="source/applications/hex/find.fs.html#match-after"><code>match-after</code></a> looks for the first byte of the pattern with <code>scan</code>, which is machine code, and compares the rest only where that byte is. This matters because binary files can be large.</p>
+<p>In <a href="source/applications/hex/window.fs.html"><code>applications/hex/window.fs</code></a>, <a href="source/applications/hex/window.fs.html#draw-byte"><code>draw-byte</code></a> draws each byte as a text of its own, because the distance between two bytes is less than a whole character. One frame has about 400 of
+these texts, which take about 11 KiB of the 64 KiB that the <a href="#hosts">picture of a window</a> can have.</p>
 
 <h2 id="services">Services for applications</h2>
 <p>The window of an application has a <a href="processes.html">process</a>, which cannot reach other windows, the dictionary of the kernel or the user's
@@ -293,7 +307,7 @@ folder ends the query.</p>
 change on a disk. It changes them with the same words as <a href="words/files.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
 <a href="source/applications/files/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
 <p>The window has a <a href="processes.html">process</a>, in which <a href="source/applications/files/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
-Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words/desktop.html#open-with"><code>open-with</code></a>, and Run uses
+Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words/desktop.html#open-with"><code>open-with</code></a> for the editor, as Open as bytes does for the hex editor, and Run uses
 <a href="words/desktop.html#enter-line"><code>enter-line</code></a>. Copying and deleting are the same words as at the prompt.</p>
 <p>The process ends when the window closes. <a href="source/applications/files/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words/desktop.html#keep-note">note</a> whenever another folder is shown, and
 <a href="source/applications/files/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>

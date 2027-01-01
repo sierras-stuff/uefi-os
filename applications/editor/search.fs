@@ -23,13 +23,13 @@
 \ At the end of the text, these go on from the other end, and say so. A match that is
 \ selected is not found again.
 : find-next ( -- )
-  sought nip 0= if exit then  0 ed-status c!
+  sought nip 0= if exit then  0 doc-status c!
   selection over <> 1 and +
   match-after dup 0< if drop
     0 match-after dup 0< 0= if s" went on from the start" say then
   then show-match  selection drop to find-from ;
 : find-previous ( -- )
-  sought nip 0= if exit then  0 ed-status c!
+  sought nip 0= if exit then  0 doc-status c!
   selection drop match-before dup 0< if drop
     match-end match-before dup 0< 0= if s" went on from the end" say then
   then show-match  selection drop to find-from ;
@@ -37,7 +37,7 @@
 \ While the text to find is typed, each character searches again from the same place, so a
 \ longer text can still match where the shorter one did.
 : find-again ( -- )
-  0 ed-status c!  sought nip 0= if
+  0 doc-status c!  sought nip 0= if
     find-from ed-length min to ed-cursor  select-none show-cursor exit then
   find-from match-after dup 0< if drop 0 match-after then show-match ;
 
@@ -102,7 +102,7 @@ memory: built-memory  0 value built-length
   start to ed-mark  end to ed-cursor
   other-step new-step  built-memory memory-at @ built-length ed-replace  end-step
   select-none set-goal show-cursor
-  s" replaced " ed-status place-text  replaced-count n>text ed-status append-text ;
+  s" replaced " doc-status place-text  replaced-count n>text doc-status append-text ;
 : replace-all ( -- ) ['] (replace-all) catch if say-error then ;
 
 \ Going to a line

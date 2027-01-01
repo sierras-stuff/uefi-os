@@ -127,12 +127,12 @@ new
 \ The editor opens files from there, and can save them elsewhere.
 look-inside
 ed-init           \ see tests/editor.fs
-s" 2:forth.fs" ed-open
+s" 2:forth.fs" doc-open
 char \ ed-key
-s" fat-copy" ed-rename
-ed-store
-T{ s" fat-copy" file-exists? ed-changed -> true false }T
+s" fat-copy" doc-rename
+doc-store
+T{ s" fat-copy" file-exists? doc-changed -> true false }T
 delete fat-copy
-s" 2:big.bin" ed-open
+s" 2:big.bin" doc-open
 \ expect: error: that is not a text file
 new

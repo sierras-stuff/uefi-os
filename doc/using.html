@@ -207,6 +207,7 @@ files of the data disk, regardless of which folder was shown before. They are so
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open in the menu File</td></tr>
+<tr><td>See the bytes of a file that is not a text</td><td>Open as bytes in the menu File, which starts the <a href="#hex">hex editor</a></td></tr>
 <tr><td>Go to the folder above</td><td>Backspace, or Up in the menu Go</td></tr>
 <tr><td>Find files</td><td>Ctrl-F, then a query and Enter. If no files match, the dialog stays open. Esc closes it</td></tr>
 <tr><td>Show all files again</td><td>Backspace, or Show all files in the menu Search</td></tr>
@@ -314,6 +315,26 @@ the menu Applications starts a new text. Closing a window, or turning the comput
 saved.</p>
 <p>Two commands apply to the text that was used last. <a href="words/files.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words/files.html#edit-as"><code>edit-as</code></a> continues under
 another name. A new text gets its name when it is saved. If something else changes a file while it is open, the editor does not overwrite it.</p>
+
+<h2 id="hex">Looking at the bytes of a file</h2>
+<p>The editor only opens texts. <a href="words/files.html#hex-edit"><code>hex-edit</code></a> shows the bytes of any file, and so does Open as bytes in the file explorer:</p>
+<pre>hex-edit "1:efi/boot/bootx64.efi"</pre>
+<p><img src="images/hex.png" width="1140" height="590" alt="The hex editor with the program of the OS, and the dialog that has found the text PE in it"></p>
+<p>Each row has the offset of its first byte, 16 bytes as hexadecimal numbers, and the same bytes as characters. Bytes that are not characters of ASCII appear as dots. The lines at the bottom show the
+offset of the cursor in hexadecimal and decimal, and the numbers of 8, 16, 32 and 64 bits that begin there, with the lowest byte first.</p>
+<table>
+<tr><th>To</th><th>Press</th></tr>
+<tr><td>Move</td><td>The arrows, Page Up, Page Down, Home and End for the row, or click a byte. Start and End in the menu Go lead to the ends of the file</td></tr>
+<tr><td>Change a byte</td><td>Two hexadecimal digits</td></tr>
+<tr><td>Change characters</td><td>Tab, then type. Tab again returns to the numbers</td></tr>
+<tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
+<tr><td>Open, save</td><td>Ctrl-O, Ctrl-S. Save as is in the menu File</td></tr>
+<tr><td>Find bytes</td><td>Ctrl-F, then type them as in <code>4d 5a</code>, and press Enter. With a mark at Text, the field contains characters, and capital and small letters are different</td></tr>
+<tr><td>Go to the next match</td><td>Enter in the dialog, or Ctrl-G anywhere</td></tr>
+<tr><td>Go to an offset</td><td>Ctrl-K, then a hexadecimal number, or a decimal one with <code>#</code> in front</td></tr>
+</table>
+<p>Typing replaces bytes. It never inserts or removes any, so the size of the file stays the same. The whole file is read into memory, which limits the size of files that can be opened.
+As in the editor, every file has its own window, and closing it asks what to do with changes that are not saved.</p>
 
 <h2 id="clock">The clock</h2>
 <p>Choose Clock in the menu, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
@@ -425,19 +446,20 @@ and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An
 <p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
 all of these:</p>
 <pre>title: Editor
+uses: documents
 load: applications/editor/main.fs
 start: show-editor
 opens: open-text
 windows: any
 may: run commands
 command: edit file
-command: edit-as file ed-rename
-command: discard nothing ed-reload</pre>
+command: edit-as file doc-rename
+command: discard nothing doc-reload</pre>
 <h4 id="libraries">Libraries</h4>
 <p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains only lines with <code>load:</code> and <code>uses:</code>. An
 application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
-<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. At the moment there is one,
-<code>http</code>, which gets pages and files from web servers.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use two
+of them: <code>http</code> gets pages and files from web servers, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
