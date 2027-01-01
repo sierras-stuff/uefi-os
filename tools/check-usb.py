@@ -24,6 +24,8 @@ make_stick = run_path(str(Path(__file__).with_name("make-stick.py")))["make_stic
 PATIENCE = 60
 # After these, nothing more will come. The second is what the firmware shows if it finds no disk.
 HOPELESS = ["System halted", "Shell>", "error: "]
+# A driver in user mode has not worked. Only the computers in KEPT may print this.
+IN_KERNEL = "stays in the kernel"
 AT_ONCE = 4
 MEGABYTES = 512                 # the memory of each computer
 
@@ -80,16 +82,51 @@ REMOVED = [("type", "console\n"), ("await", "Type gui"), ("unplug", "stick"), ("
            ("plug", {"driver": "usb-storage", "id": "other", "drive": "other"}), ("pause", 1.5),
            ("type", 's" abc" s" letter" write-file\n'), ("await", "error: "),
            ("type", "drives .\n"), ("await", "2  ok"), ("type", "usb\n"), ("await", "disk")]
+# While a word of machine code runs, no driver gets time. Many reports come, more than fit in any queue, and Ctrl-C has to work after that.
+ENDLESS = [*WRITING, ("type", "code endless .again: jmp .again end-code\nendless\n"), ("pause", 0.3),
+           *([("move", 1, 0), ("move", -1, 0)] * 600), ("type", "abcdefgh" * 20), ("press", "ctrl", "c"), ("await", "stopped"),
+           ("pause", 0.3), ("type", "\n6 7 * .\n"), ("await", "42  ok")]
+# The driver ends, and the next one finds the keyboard and the mouse again.
+AGAIN = [*WRITING, ("type", "system-words internals driver-words internals\n: end usb-driver server-process @ end-process 2500 ms ;\nend\n"), ("pause", 3),
+         ("type", "default-words\n"), *INPUT[len(WRITING):]]
+# The driver does not work, so the kernel has to do it all.
+KEEP = "system-words internals driver-words internals\n: nothing ;\n' nothing usb-driver server-main ! usb-driver stop-server 0 serve-usb 0 check-usb\n"
+KEPT = [*WRITING, ("serial", KEEP + "default-words\n"), ("await", IN_KERNEL), ("pause", 1), *INPUT[len(WRITING):]]
+# The server for files has a copy of the list of disks.
+KEPT_FILES = "file-words internals file-server stop-server\n" + KEEP + "usb-driver server-process @ .\n" + FILES
+
+# IN-DRIVER runs a word in the driver of the USB controller, which only knows those that were defined before it started.
 # The device refuses a request, a disk a command, and each channel begins again. After each, all has to work as before.
 ERRORS = """system-words internals driver-words internals
-0 usb-device constant stick
-$55 8 stick read-description .
-1 18 stick read-description . usb-memory c@ .
+: tried ( text length code -- text length status )
+dup 100 = if drop begin-request 0 number execute here 0 rot else usb-reply then ;
+: run-tried begin-usb-driver ['] tried attend-usb ;
+: stick 0 usb-device ;
+: refused $55 8 stick read-description ;
+: described 1 18 stick read-description drop usb-memory c@ ;
+: again for-disk-in stick find-purpose recover for-disk-out stick find-purpose recover 5 ;
+: resets stick reset-disk 6 ;
+' run-tried usb-driver server-main ! usb-driver stop-server
+: in-driver ( xt -- n ) 1 here 0 100 usb-driver ask-with nip nip ;
+create sector 512 allot  : mark sector 512 0 0 drive-read sector 510 + w@ u. ;
+mark
+' refused in-driver .
+' described in-driver .
 disk-read 99999999 1 0 run-command .
-create sector 512 allot  : mark sector 512 0 0 drive-read sector 510 + w@ u. ;  mark
-: again undisturbed for-disk-in stick find-purpose recover for-disk-out stick find-purpose recover ;  again mark
-stick reset-disk mark
+' again in-driver . mark
+' resets in-driver . mark
 .( the end) cr
+"""
+# The driver ends at many moments while it starts, or during a command. Each time, the next one has to read the right data.
+CUTS = """system-words internals driver-words internals
+s" letter" read-file type cr
+create sector 512 allot  : good? sector 512 erase sector 512 0 0 drive-read sector 510 + w@ $aa55 = ;
+: cut ( time -- ) alone uptime + begin schedule-servers drop dup uptime < until drop usb-driver stop-server ;
+: start usb-driver stop-server disk-read 0 1 0 0 5 here 0 0 usb-driver post-with forget-message ;
+: cuts 0 24 0 do start i 25 * cut good? if 1+ then loop ;
+cuts .
+: short-cuts 0 200 0 do usb-driver start-server here drop disk-read 0 1 0 0 5 here 0 0 usb-driver post-with forget-message i 50 mod 0= if usb-driver stop-server then good? if 1+ then loop ;
+short-cuts .
 """
 
 # A disk refuses what lies after its end. The kernel only sends such a command if it has a wrong size for the disk.
@@ -144,9 +181,13 @@ CASES = {
     "busy-mouse": (SATA, BUSY_MOUSE, [READY]),
     "plugging": ([*XHCI, *START], PLUGGING, ["disks: 1", READY]),
     "removed": ([*XHCI, *SATA, *usb("data", "id=stick"), *KEYBOARD], REMOVED, ["disks: 2", READY]),
-    "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "$55 8 stick read-description . 0  ok", "usb-memory c@ . -1 18  ok",
-                                         "run-command . 0  ok", "mark 43605  ok", "again mark 43605  ok",
-                                         "reset-disk mark 43605  ok"]),
+    "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "mark 43605  ok", "' refused in-driver . 0  ok", "' described in-driver . 18  ok",
+                                         "run-command . 0  ok", "in-driver . mark 5 43605  ok", "in-driver . mark 6 43605  ok"]),
+    "endless": ([*XHCI, *START, *KEYBOARD, *MOUSE], ENDLESS, ["disks: 1", READY]),
+    "again": ([*XHCI, *START, *KEYBOARD, *MOUSE], AGAIN, ["disks: 1", READY]),
+    "kept": ([*XHCI, *START, *KEYBOARD, *MOUSE], KEPT, ["disks: 1", READY]),
+    "kept-files": ([*XHCI, *START, *usb("data")], KEPT_FILES, ["disks: 2", READY, IN_KERNEL, "server-process @ . 0  ok", *FILES_WORK]),
+    "cuts": ([*XHCI, *START, *usb("data")], FILES + CUTS, ["disks: 2", READY, *FILES_WORK, "from a stick", "cuts . 24  ok", "short-cuts . 200  ok"]),
     "settings": (SATA, SETTINGS, [READY, *SETTINGS_WORK]),
     # The 2 answers the question whether to save the new words.
     "stick-settings": ([*XHCI, *usb("both")], FILES + SETTINGS + "2", [READY, *FILES_WORK, *SETTINGS_WORK]),
@@ -283,7 +324,7 @@ def flags_for(name, here, build, command):
 class Remote:
     """Controls QEMU, for what a person does with the computer"""
     KEYS = {" ": "spc", '"': "shift apostrophe", "\n": "ret", ";": "semicolon", "-": "minus", ".": "dot", "+": "shift equal", ":": "shift semicolon",
-            "*": "shift 8", "=": "equal"}
+            "*": "shift 8", "=": "equal", "'": "apostrophe", "@": "shift 2"}
 
     def __init__(self, path):
         self.socket = socket.socket(socket.AF_UNIX)
@@ -394,6 +435,10 @@ def run(name, build, variables, command):
             at = len(read(path))
             time.sleep(.5)
             for kind, *what in steps:
+                if kind == "serial":
+                    process.stdin.write(what[0].encode())
+                    process.stdin.flush()
+                    continue
                 if kind != "await":
                     remote.do(kind, *what)
                     continue
@@ -421,12 +466,13 @@ def connect(path):
 def wait(process, path, wanted, text, meanwhile):
     """Waits for the lines, and types the text when the OS is ready. Returns the line that did not come, or None."""
     end, typed = time.time() + PATIENCE, False
+    hopeless = HOPELESS[:2] if IN_KERNEL in wanted else [*HOPELESS, IN_KERNEL]
     while True:
         output = read(path)
         line = missing(output, wanted)
         if line is None:
             return None
-        if time.time() > end or process.poll() is not None or any(h in output for h in HOPELESS):
+        if time.time() > end or process.poll() is not None or any(h in output for h in hopeless):
             return line
         if text and not typed and READY in output:
             typed = True

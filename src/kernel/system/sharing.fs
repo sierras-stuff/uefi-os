@@ -11,7 +11,7 @@ structure
   cell: shared-maker                     \ a process, FOR-KERNEL, or 0 when it does not need it any more
   cell: shared-server                    \ the process of the server, or 0
 end-structure shared-size
-32 constant max-shared
+128 constant max-shared
 max-shared shared-size table: nth-shared
 65536 constant most-shared-pages         \ 256 MiB, also the limit for a file that is written
 

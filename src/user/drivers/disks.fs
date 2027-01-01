@@ -1,5 +1,5 @@
-\ What the drivers of SATA and NVMe disks have in common, once the system has started. Each controller then has a server of
-\ its own, which runs the same words as the kernel did before that (kernel/system/sata.fs, nvme.fs).
+\ What the drivers of disks have in common, once the system has started. Each controller then has a server of
+\ its own, which runs the same words as the kernel did before that (kernel/system/sata.fs, nvme.fs, usb-disk.fs).
 \
 \ A message has five numbers: the command, its sector, how many sectors, the disk, and the address of a buffer that the
 \ sender shares with the driver. The data goes directly from the disk to that buffer. The kernel checks each command

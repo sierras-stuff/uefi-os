@@ -159,24 +159,26 @@ find them in this case. The firmware may have a setting named AHCI or NVMe that 
 systems on the same disk from starting.</p>
 
 <h3 id="disk-servers">Drivers of disks in user mode</h3>
-<p>The kernel needs its drivers for SATA and NVMe to load the other Forth files. After that, each controller has a <a href="servers.html#pci">server in user mode</a>, which runs the
+<p>The kernel needs its drivers for disks to load the other Forth files. After that, each controller has a <a href="servers.html#pci">server in user mode</a>, which runs the
 same words. <a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a> contains what these servers have in common, and
-<a href="source/src/user/drivers/sata.fs.html"><code>sata.fs</code></a> and <a href="source/src/user/drivers/nvme.fs.html"><code>nvme.fs</code></a> start the controllers. There is one server for SATA, and one for each of up to
-four NVMe controllers. An <a href="servers.html#iommu">IOMMU</a> restricts a controller to the memory of its server and the buffers that others share with it. The driver for USB disks stays in the kernel.</p>
+<a href="source/src/user/drivers/sata.fs.html"><code>sata.fs</code></a>, <a href="source/src/user/drivers/nvme.fs.html"><code>nvme.fs</code></a> and <a href="#usb-servers"><code>usb.fs</code></a> start the controllers. There is one server for SATA, and one for each of up to
+four NVMe and eight USB controllers. An <a href="servers.html#iommu">IOMMU</a> restricts a controller to the memory of its server and the buffers that others share with it.</p>
 <p>A message contains a command, its sector, the number of sectors, the disk and the address of a buffer. <a href="source/src/user/drivers/disks.fs.html#run-served"><code>run-served</code></a> sends it, in the
 server for files and also in the kernel. The controller writes directly to the buffer. Before the driver runs the command, the kernel checks it
 (<a href="source/src/kernel/system/disks.fs.html#begin-command-for"><code>begin-command-for</code></a>): who has sent it, whether the disk belongs to this driver, whether the sectors exist, and whether this disk can be written to.</p>
 <p>If the driver ends with an error, the sender starts it again and repeats the command once. Writing the same sectors twice does no harm, so the change
 of a file continues.</p>
 <p><a href="source/src/user/drivers/sata.fs.html#serve-sata"><code>serve-sata</code></a> and <a href="source/src/user/drivers/nvme.fs.html#serve-nvme"><code>serve-nvme</code></a> hand over a controller and read a sector of each disk. If this fails, the kernel takes the controller back and
-continues to drive the disks itself (<a href="source/src/user/drivers/disks.fs.html#take-disks"><code>take-disks</code></a>). This is also the case for a SATA controller that can only access the first 4 GiB.</p>
+continues to drive the disks itself (<a href="source/src/user/drivers/disks.fs.html#take-disks"><code>take-disks</code></a>). This is also the case for a SATA or USB controller that can only access the first 4 GiB.</p>
 <p>The messages make each request slower. In QEMU, a request of the kernel to an NVMe disk takes about 0.09 milliseconds in this way, compared to 0.02 without a server.
-Reading a file of 64 KiB takes 0.2 milliseconds in both cases, as the server for files shares its buffer with the driver.</p>
+Reading a file of 64 KiB takes 0.2 milliseconds in both cases, as the server for files shares its buffer with the driver.
+A USB disk needs three transfers for each command, and the driver waits for each of them. In QEMU, a request takes about 0.22 milliseconds, compared to 0.09
+without a server.</p>
 
 <h2 id="usb">USB</h2>
 <p><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all
 speeds. Older types of controllers are not supported.</p>
-<p>The kernel and the controller share <strong>rings</strong> in memory. <a href="source/src/kernel/system/usb.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to a
+<p>The driver and the controller share <strong>rings</strong> in memory. <a href="source/src/kernel/system/usb.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to a
 register of the controller, called doorbell, announces it. There is a ring for commands to the controller, and one for each
 endpoint of
 a device, which is a channel for data. The controller answers with events in another ring, and
@@ -215,13 +217,33 @@ keyboards, and from this point on, both types of keyboards are handled in the sa
 <p>The controller causes an interrupt after a report. It may be connected to the I/O APIC, but the information about this is in
 AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/usb-input.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
 which all PCI Express devices support. A controller without this feature is checked every ten milliseconds.</p>
-<p>A task (<a href="source/src/kernel/drivers/usb-input.fs.html#run-usb"><code>run-usb</code></a>) does the work that is not possible in an interrupt. It restores devices after errors, and looks
-for new devices. It checks the ports of the controllers four times a second, and those of hubs once a
+<p>The server of the controller (<a href="source/src/user/drivers/usb.fs.html#attend-usb"><code>attend-usb</code></a>) does the work that is not possible in an interrupt. It restores devices after errors, and looks
+for new devices (<a href="source/src/kernel/drivers/usb-input.fs.html#tend-usb"><code>tend-usb</code></a>). It checks the ports of the controllers four times a second, and those of hubs once a
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but
 touchpads, tablets and gamepads may not. The lights of a keyboard, such as the one for Caps Lock, stay off. <a href="words/computer.html#usb"><code>usb</code></a> lists what is
 connected.</p>
+
+<h3 id="usb-servers">Drivers of USB controllers in user mode</h3>
+<p>When the system has started, each controller has a server, which runs the same words as the kernel did before
+(<a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a>). The server resets the controller and sets up all devices again, which adds a fraction of a second to
+the start. The system only waits for controllers that have disks. Hubs, disks, keyboards and mice of one controller belong to the same server.</p>
+<p><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a> contains the part of the kernel. Ctrl-C has to
+work while a word runs that lets no server continue, such as an endless loop in machine code. The kernel therefore keeps three things in its own
+memory:</p>
+<ul>
+<li><strong>The ring of events.</strong> The kernel reads it during the interrupt, and keeps the events for the server
+(<a href="source/src/kernel/system/usb-servers.fs.html#keep-event"><code>keep-event</code></a>), which gets them from the service
+<a href="source/src/kernel/system/usb-servers.fs.html#next-usb-event-for"><code>next-usb-event</code></a>.</li>
+<li><strong>The rings and reports of keyboards and mice.</strong> The server only tells the controller where they are. Reports do not pass through it, so
+a keyboard continues to work while the server is busy, and Ctrl-C while it hangs.</li>
+<li><strong>The list of disks.</strong> If a disk was removed, the server reports this (<a href="source/src/kernel/system/usb-servers.fs.html#lose-usb-disk-for"><code>lose-usb-disk</code></a>), and the disk is
+not used again, even by the next server.</li>
+</ul>
+<p>After an error, the server is started again, and its disks, keyboards and mice work again after about half a second. If the server does not work on a
+computer, the kernel takes the controller back (<a href="source/src/user/drivers/usb.fs.html#keep-usb"><code>keep-usb</code></a>) and shows a message. The task
+<a href="source/src/kernel/drivers/usb-input.fs.html#run-usb"><code>run-usb</code></a> then does the work of the server.</p>
 
 <h2>Turning off and restarting</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code

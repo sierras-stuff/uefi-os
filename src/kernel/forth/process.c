@@ -50,7 +50,7 @@ struct process {
     cell rights;                /* Only for Forth: what the process may ask for */
     struct process *owner;      /* The process that this helps, whose space it uses, or NULL */
     struct processor *helper;   /* Then the memory of the helper, which the owner can change */
-    cell quiet;                 /* Only for Forth: whether it waits for nothing but a message */
+    cell quiet;                 /* Only for Forth: whether it waits for nothing but a message or a time */
     struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];

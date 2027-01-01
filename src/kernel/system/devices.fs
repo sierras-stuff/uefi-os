@@ -2,7 +2,7 @@
 \ that both got for this (device-memory.fs). If there is an IOMMU, the kernel makes sure of the latter. Without one, the
 \ driver has to be right about the addresses that it gives to the device.
 
-8 constant max-devices-used
+24 constant max-devices-used
 structure
   cell: used-device                      \ as in pci.fs
   cell: used-by                          \ a process, or 0

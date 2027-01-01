@@ -6,7 +6,7 @@ include kernel/system/tasks.fs
 
 include kernel/drivers/main.fs
 
-default-words system-words internals
+default-words driver-words internals system-words internals
 include kernel/system/keys.fs
 include kernel/system/program.fs
 include kernel/system/power.fs
@@ -23,6 +23,7 @@ include kernel/system/device-memory.fs
 include common/system/servers.fs
 include common/system/requests.fs
 include kernel/system/disks.fs
+include kernel/system/usb-servers.fs
 include kernel/system/forget.fs
 
 default-words driver-words internals system-words internals

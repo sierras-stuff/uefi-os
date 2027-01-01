@@ -94,7 +94,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port: fetching the characters, Ctrl-C, and the whole work while its server is not running</td></tr>
 <tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
 <tr><td><a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a></td><td>Keyboard and mouse: fetching the bytes, Ctrl-C</td></tr>
-<tr><td><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a></td><td>USB keyboards and mice: fetching their reports, and the word <code>usb</code></td></tr>
+<tr><td><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a></td><td>USB keyboards and mice: fetching their reports during the interrupt, and the driver of USB controllers that the kernel drives itself</td></tr>
 <tr><td><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a></td><td>Drawing, canvas, mouse pointer</td></tr>
 <tr><td><a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>, <a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a></td><td>Text output, <code>kprintf</code>, <code>panic</code></td></tr>
 <tr><td><a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>, <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a></td><td>Recent text output</td></tr>
@@ -135,7 +135,9 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>The parts that all disks have in common</td></tr>
 <tr><td><a href="source/src/kernel/system/partitions.fs.html"><code>src/kernel/system/partitions.fs</code></a></td><td>Partitions, and which disks can be written</td></tr>
 <tr><td><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a></td><td>SATA disks</td></tr>
-<tr><td><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a></td><td>USB controllers, hubs, and finding devices</td></tr>
+<tr><td><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a></td><td>USB controllers: rings, events and requests</td></tr>
+<tr><td><a href="source/src/kernel/system/usb-devices.fs.html"><code>src/kernel/system/usb-devices.fs</code></a></td><td>Finding and setting up USB devices, and hubs</td></tr>
+<tr><td><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a></td><td>What the kernel does for USB drivers in user mode, and the word <code>usb</code></td></tr>
 <tr><td><a href="source/src/kernel/system/usb-disk.fs.html"><code>src/kernel/system/usb-disk.fs</code></a></td><td>USB disks</td></tr>
 <tr><td><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a></td><td>NVMe disks</td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
@@ -262,6 +264,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a></td><td>What the servers for disks have in common</td></tr>
 <tr><td><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a></td><td>SATA disks after the start of the system</td></tr>
 <tr><td><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a></td><td>NVMe disks after the start of the system</td></tr>
+<tr><td><a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a></td><td>USB controllers after the start of the system</td></tr>
 <tr><td><a href="source/src/user/editor/main.fs.html"><code>src/user/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/editor/text.fs.html"><code>src/user/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/src/user/editor/changes.fs.html"><code>src/user/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>

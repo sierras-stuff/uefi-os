@@ -54,9 +54,10 @@ windows of processes</a>, and help to <a href="display.html#strips">draw the scr
 A process can also divide its work between several processors with <a href="processes.html#helpers">helpers</a>.
 Running whole tasks on them would require locks for the dictionary, memory and drivers.</p>
 
-<h2>3. More drivers in user mode</h2>
+<h2>3. Drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode, and so does the <a href="network.html#card">network card</a>, which the <a href="servers.html#iommu">IOMMU</a> keeps away from all other memory.
-The drivers of <a href="devices.html#disk-servers">SATA and NVMe disks</a> move to user mode when the system has started. Those of USB could do the same.</p>
+The drivers of <a href="devices.html#disk-servers">disks</a> and <a href="devices.html#usb-servers">USB controllers</a> move to user mode when the system has started.
+An IOMMU can also check the interrupts that devices send, which the OS does not use yet.</p>
 <p>The IOMMU of AMD computers works on a real computer. The kind of Intel has only been tested in QEMU.</p>
 
 <h2>4. Real computers</h2>

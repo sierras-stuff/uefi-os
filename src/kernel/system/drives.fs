@@ -1,6 +1,6 @@
 \ Disks. Each has a driver, for SATA (sata.fs), USB (usb-disk.fs) or NVMe (nvme.fs), which moves sectors between the disk and
 \ one buffer. This file has the rest, which is the same for all. partitions.fs looks at what is on a disk. Once the system has
-\ started, servers run the drivers for SATA and NVMe (user/drivers/disks.fs). All that touches a controller in the kernel is
+\ started, servers run these drivers (user/drivers/disks.fs). All that touches a controller in the kernel is
 \ UNDISTURBED, because it would go on with a command that nothing waits for any more.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only

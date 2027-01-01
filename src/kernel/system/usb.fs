@@ -73,6 +73,9 @@ structure
   cell: usb-listens                      \ whether anybody looks at that ring
   cell: usb-messages                     \ whether it can interrupt
   cell: usb-heard                        \ whether it has
+  cell: usb-server                       \ the server that drives it (kernel/system/usb-servers.fs), or 0 for the kernel
+  cell: usb-kept                         \ a page with events for that server
+  cell: usb-kept-in  cell: usb-kept-out  \ how many have come and gone
   cell: usb-asked                        \ the last command
   cell: usb-answer                       \ its result, or -1
   cell: usb-answer-slot

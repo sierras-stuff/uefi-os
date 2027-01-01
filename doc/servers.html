@@ -84,7 +84,7 @@ an error of the server.</p>
 <p>A service runs on the first processor, and nothing else happens there until it is done. It must therefore not wait. If it
 cannot do its work yet, it calls <a href="words/processes.html#not-yet"><code>not-yet</code></a>. <a href="source/src/kernel/system/processes.fs.html#handle-call"><code>handle-call</code></a> then leaves the numbers on the stack of the process, and its state
 becomes <code>state-waiting</code>. Each time
-<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again. It leaves out a server that only waits for a message until there is one.</p>
+<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again. It leaves out a server that only waits for a message until there is one. The servers for <a href="devices.html#usb-servers">USB</a> also say until when they can be left out.</p>
 <p>This is an example:</p>
 <pre>
 : sleep-for-caller ( time -- ) uptime > if not-yet then ;
@@ -110,8 +110,8 @@ server: ticker run-ticker
 of a process just before it runs, and they are closed again afterwards. <code>port-c@</code> and the other words for ports then work as in
 the kernel, without a system call.</p>
 <p><strong>Registers in memory.</strong> <a href="source/src/kernel/forth/process.c.html#w_allow_device"><code>w_allow_device</code></a> adds the pages to the page tables of the process, uncached and at the same address.</p>
-<p><strong>Disks.</strong> <a href="words/servers.html#uses-disks"><code>uses-disks</code></a> allows the server for <a href="files.html#server">files</a> to read and write sectors. SATA and NVMe disks have <a href="devices.html#disk-servers">drivers in user mode</a>, and
-the driver of USB disks is in the kernel. In both cases, the kernel decides which disks can be written to.</p>
+<p><strong>Disks.</strong> <a href="words/servers.html#uses-disks"><code>uses-disks</code></a> allows the server for <a href="files.html#server">files</a> to read and write sectors. The <a href="devices.html#disk-servers">drivers of the disks</a> are servers, too,
+and the kernel decides which disks can be written to.</p>
 <p><strong>Interrupts.</strong> A process cannot run inside an interrupt handler. The kernel therefore only counts the interrupts
 (<a href="source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and <a href="words/servers.html#wait-interrupt"><code>wait-interrupt</code></a> waits for at least one and returns the number since the last call. Some devices keep
 requesting an interrupt until their driver has responded, which would block the computer before the process can run. The kernel
@@ -160,7 +160,7 @@ kinds of IOMMU, called VT-d and AMD-Vi. <a href="source/src/kernel/system/intel-
 (<code>unit-for</code>). A unit has an entry for each device, which says either
 that the device can use all memory, or where its page tables are. <code>start-unit</code> turns a unit on, with entries of the first kind for all
 devices, so the drivers in the kernel work as before. <code>restrict-device</code> then changes the entry of a single device, and
-<a href="source/src/kernel/system/iommu.fs.html#allow-page"><code>allow-page</code></a> adds the memory from <code>device-pages</code>. A unit stays off until the first driver in user mode gets a device, which is when the system starts if there are SATA or NVMe disks. If a unit does not start, a message says so, and the system continues without it. The unit remembers what it
+<a href="source/src/kernel/system/iommu.fs.html#allow-page"><code>allow-page</code></a> adds the memory from <code>device-pages</code>. A unit stays off until the first driver in user mode gets a device, which is when the system starts if there are disks or USB controllers. If a unit does not start, a message says so, and the system continues without it. The unit remembers what it
 has read from the tables, so the kernel tells it to forget that after each change.</p>
 <p>The kernel gives commands to an Intel unit by writing to its registers, and reads from them what the unit has blocked. An AMD unit uses two rings in memory for
 this: it reads commands from one (<a href="source/src/kernel/system/amd-iommu.fs.html#amd-command"><code>amd-command</code></a>), and writes what it has blocked to
@@ -228,8 +228,10 @@ memory that belongs to the server itself or to another process.</p>
 
 <h2>Limits</h2>
 <p>Without an IOMMU that the OS supports, a PCI device can access all memory, and follows the instructions of its driver. A mistake in
-such a driver can then still damage the kernel. This is the case on computers where the firmware has turned the IOMMU off. Drivers
-in the kernel, such as those of USB, are never restricted.</p>
+such a driver can then still damage the kernel. This is the case on computers where the firmware has turned the IOMMU off. A controller
+that the kernel drives itself, because its server did not work, is never restricted.</p>
+<p>A server that sleeps with <code>ms</code> only continues if something else calls <code>schedule</code>, for example because another word waits for its
+answer. A server that has to continue on its own needs a service with a time, such as <code>wait-interrupt-until</code>.</p>
 <p>A device requests an interrupt by writing to a certain address, and the IOMMU does not check such writes. A wrong driver could cause
 interrupts that belong to others. The kernel does not use the ability of an IOMMU to prevent this.</p>
 <p>Servers receive no <a href="processes.html#signals">signals</a>, so they are not

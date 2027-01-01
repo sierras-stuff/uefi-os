@@ -22,7 +22,7 @@
 272 offset: process-rights               \ bits, such as MAY-COMMAND
 280 offset: process-owner                \ the process that this helps, or 0
 288 offset: process-helper               \ then its memory, like that of a processor
-296 offset: process-quiet                \ whether that one waits for a message, so that POST has to come first
+296 offset: process-quiet                \ -1 if it waits for a message, so that POST has to come first, or a time until then, or 0
   1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
@@ -61,10 +61,11 @@ false value only-servers
   if 0 process end-run exit then
   process process-not-yet @ if state-waiting process process-state ! exit then
   uptime process process-since !  state-ready process process-state ! ;
-\ Most servers wait for a message nearly all of the time, so they are left out until there is one.
+\ Most servers wait for a message nearly all of the time, so they are left out until there is one, or until their time.
+: quiet? ( process -- flag ) process-quiet @ dup 0> if uptime > else 0<> then ;
 : attend-waiting ( -- )
   first-process @ begin dup while
-    dup process-state @ state-waiting =  over process-quiet @ 0= and if dup may-go-on? if dup attend then then
+    dup process-state @ state-waiting =  over quiet? 0= and if dup may-go-on? if dup attend then then
   process-next @ repeat drop ;
 
 \ ---- Giving processors to those that could go on
@@ -124,7 +125,7 @@ false value only-servers
     state-free of endof  state-held of endof  -1 process end-run
   endcase ;
 \ What the kernel has kept for a process has to go with it: servers.fs, sharing.fs.
-8 cells buffer: when-ended  0 value when-ended-count
+16 cells buffer: when-ended  0 value when-ended-count
 : when-process-ends ( xt -- ) \ process --
   when-ended-count cells when-ended + !  1 +to when-ended-count ;
 : helper { n process | this -- helper | 0 } \ the nth, from 1

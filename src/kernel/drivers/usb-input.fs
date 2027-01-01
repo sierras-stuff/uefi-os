@@ -106,8 +106,10 @@ create no-keys report-size allot  no-keys report-size erase
   event trb-status l@ 24 rshift dup succeeded <> swap was-short <> and if false exit then
   event trb-address @ input input-page @ - 16 / to n
   n input report-place  input input-packet @ event trb-status l@ $ffffff and -  input keep-input  true ;
+' 2drop value event-keeper              \ for a controller with a server
 : sort-event { event controller -- }
-  event controller take-report 0= if event controller use-event then ;
+  event controller take-report if exit then
+  event controller  controller usb-server @ if event-keeper else ['] use-event then execute ;
 
 \ ---- What their driver does
 
@@ -206,33 +208,10 @@ create no-keys report-size allot  no-keys report-size erase
 \ Starts a controller again in the kernel. Its disks keep their numbers. The task must not find them in between, as it
 \ does not look for disks.
 : restart-controller ( controller -- )
-  undisturbed dup reset-controller dup forget-controller run-controller
+  undisturbed 0 over usb-server !  dup reset-controller dup forget-controller run-controller
   false to adds-disks  true to accepts-disks  settle-usb  false to accepts-disks ;
 : drive-usb ( controller -- )
   restart-controller  usb-task 0= if ['] run-usb start-task to usb-task then ;
-: start-usb-input ( -- )
-  usb-controllers if connect-messages then
-  usb-controllers 0 ?do i usb-controller drive-usb loop ;
-start-usb-input
-
-\ ---- What is connected
-
-: .place { device -- } device dev-parent @ ?dup if recurse ." ." then  device dev-port @ 0 .r ;
-: .speed ( n -- )
-  case full-speed of ." full" endof low-speed of ." low" endof high-speed of ." high" endof ." super" endcase
-  ."  speed" ;
-: .purpose ( n -- )
-  case for-disk-in of ."  disk" endof for-keyboard of ."  keyboard" endof for-mouse of ."  mouse" endof endcase ;
-: 4-digits ( n -- ) \ in base 16
-  16 0 do dup 12 i - rshift 15 and  dup 9 > if 39 + then  [char] 0 + emit 4 +loop drop ;
-: .device { device -- }
-  ." port " device .place ." : " device dev-name @ dup 4-digits ." :" 16 rshift 4-digits
-  ."  " device dev-speed @ .speed
-  device dev-slot @ 0= if ."  does not work" then
-  device dev-hub-ports @ if ."  hub" then
-  device dev-endpoints @ 0 ?do i device >endpoint ep-purpose @ .purpose loop  cr ;
-: usb ( -- )
-  usb-controllers 0= if ." There is no USB controller." cr exit then
-  max-devices 0 do i usb-device dup dev-used @ if .device else drop then loop ;
-
-forth-list move-words usb
+\ The servers start later (user/drivers/usb.fs). Until then, the kernel only needs the disks.
+: start-messages ( -- ) usb-controllers if connect-messages then ;
+start-messages

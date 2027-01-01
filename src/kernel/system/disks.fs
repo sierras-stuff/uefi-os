@@ -1,5 +1,5 @@
 \ Disks for the server that reads and writes files (user/files/server.fs). It runs DRIVE-READ and the like itself, and
-\ only their commands go to the drivers: for SATA and NVMe to servers (user/drivers/disks.fs), and for USB to the kernel.
+\ only their commands go to the drivers. These are servers, too (user/drivers/disks.fs), or the kernel if a server does not work.
 \ In both cases, the kernel decides here whether the server may do that, as it has the list of disks that can be written.
 \
 \ The server remembers a part of what it has read. When somebody else has written something, that may be
