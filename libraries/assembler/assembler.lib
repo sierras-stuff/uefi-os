@@ -1,0 +1,2 @@
+words: asm-words
+load: libraries/assembler/main.fs

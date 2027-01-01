@@ -281,7 +281,7 @@ ping example.com
 default-words                        everything again</pre>
 <p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>,
 <code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop) and <code>app-commands</code> (the commands of applications). All are in
-<code>forth</code>, and all are available after the start. The lists of applications and libraries, such as <code>editor-words</code>, and those of drivers only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
+<code>forth</code>, and all are available after the start. The lists of applications and of libraries other than the assembler, such as <code>editor-words</code>, and those of drivers only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
 <p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. After an error, the available lists are the same as
 before the line that caused it. <a href="words/files.html#new"><code>new</code></a> also restores the default lists, so a program that needs other lists must name them.</p>
@@ -486,10 +486,10 @@ command: edit file
 command: edit-as file doc-rename
 command: discard nothing doc-reload</pre>
 <h4 id="libraries">Libraries</h4>
-<p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains only lines with <code>load:</code> and <code>uses:</code>. An
+<p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains lines with <code>load:</code> and <code>uses:</code>. It can also name its wordlist with <code>words:</code>, and is then not loaded if the process already has this list. An
 application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
-<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use three
-of them: <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use four
+of them: <a href="assembler.html"><code>assembler</code></a> has <code>code</code>, <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions
@@ -505,7 +505,7 @@ with the syntax of NASM.</p>
   ret
 end-code
 100 sum-to .            prints 5050</pre>
-<p>The rules are in <a href="assembler.html">Assembler and see</a>.</p>
+<p>The rules are in <a href="assembler.html">Assembler and see</a>. An <a href="#app-files">application</a> with such words should have the line <code>uses: assembler</code> in its file.</p>
 <h2 id="processors">Using several processors</h2>
 <p>A word can run on another processor while the prompt and all tasks continue. <a href="words/computer.html#processor-count"><code>processor-count</code></a> returns the number of
 processors. Number 0 runs the rest of the system, so the numbers of the others start at 1:</p>

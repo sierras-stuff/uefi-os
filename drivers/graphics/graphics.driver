@@ -1,4 +1,5 @@
 for: screen
+uses: assembler
 load: drivers/graphics/graphics.fs
 start: run-graphics
 does: screen

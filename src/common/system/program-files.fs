@@ -4,7 +4,11 @@
 \   uses:     a library that the program needs
 \   load:     a file with the program
 \
-\ There can be several of both. The file of the library http is libraries/http/http.lib, and has no other lines.
+\ There can be several of both. The file of the library http is libraries/http/http.lib. A library can also have this line:
+\
+\   words:    its wordlist. The library is not loaded if the process has this list already
+\
+\ The assembler needs that, because the system has loaded it for itself.
 \
 \ The program is loaded in the process that runs it (user/system/programs.fs), and nowhere else. The files of the system are in its folder
 \ forth, and the names after LOAD: are then those in that folder. Others are on the main disk, where the names of

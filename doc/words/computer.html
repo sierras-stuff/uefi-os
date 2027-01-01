@@ -42,6 +42,7 @@
 <p class="lead">Time, processors, devices and disks. Words such as <a href="#port-c%21"><code>port-c!</code></a> and <a href="#drive-write"><code>drive-write</code></a> control the hardware directly, so an error there can have effects outside of the program.</p>
 <ul class="columns">
 <li><a href="#uptime"><code>uptime</code></a></li>
+<li><a href="#date"><code>date</code></a></li>
 <li><a href="#time%26date"><code>time&amp;date</code></a></li>
 <li><a href="#ms"><code>ms</code></a></li>
 <li><a href="#cycles"><code>cycles</code></a></li>
@@ -83,8 +84,15 @@
 <kbd>: timed ( xt -- ) uptime swap execute uptime swap - . ." ms" ;</kbd>  ok
 <kbd>: wait-a-bit ( -- ) 50 ms ;</kbd>  ok
 <kbd>' wait-a-bit timed</kbd> <var>50</var> ms ok</pre>
-<h2 id="time&amp;date"><a href="../source/src/common/drivers/clock.fs.html#time%26date"><code>time&amp;date</code></a> <span class="effect"><code>-- seconds minutes hours day month year</code></span></h2>
-<p>Read the clock of the computer.</p>
+<h2 id="date"><a href="../source/applications/date/date.app.html"><code>date</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Print the date and the time.</p>
+<pre class="session"><kbd>date</kbd> <var>2026-12-31 17:09:58</var>
+ ok
+<kbd>: note-time ( -- ) ." Done at " date ;</kbd>  ok
+<kbd>note-time</kbd> <var>Done at 2026-12-31 17:10:04</var>
+ ok</pre>
+<h2 id="time&amp;date"><a href="../source/src/common/files/changes.fs.html#time%26date"><code>time&amp;date</code></a> <span class="effect"><code>-- seconds minutes hours day month year</code></span></h2>
+<p>Read the clock of the computer. <a href="#date"><code>date</code></a> prints the same values.</p>
 <pre class="session"><kbd>time&amp;date . . . . . .</kbd> <var>2026</var> <var>12</var> <var>31</var> <var>17</var> <var>9</var> <var>58</var>  ok
 <kbd>: .date ( -- ) time&amp;date 0 .r ." -" 0 .r ." -" 0 .r 2drop drop ;</kbd>  ok
 <kbd>.date</kbd> <var>2026</var>-<var>12</var>-<var>31</var> ok

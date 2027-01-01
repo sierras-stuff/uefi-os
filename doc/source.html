@@ -200,12 +200,10 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
-<tr><td><a href="source/src/common/drivers/main.fs.html"><code>src/common/drivers/main.fs</code></a></td><td>What drivers share with those who use them: loads these files</td></tr>
 <tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>What drivers need, and share with other servers: loads the files</td></tr>
 <tr><td><a href="source/src/user/drivers/registers.fs.html"><code>src/user/drivers/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
 <tr><td><a href="source/src/user/drivers/partitions.fs.html"><code>src/user/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
 <tr><td><a href="source/src/user/drivers/network-cards.fs.html"><code>src/user/drivers/network-cards.fs</code></a></td><td>The memory that the driver of a network card shares with the server for the protocols</td></tr>
-<tr><td><a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a></td><td><code>time&amp;date</code>, which asks the driver of the clock</td></tr>
 <tr><td><a href="source/src/common/graphics/main.fs.html"><code>src/common/graphics/main.fs</code></a></td><td>Drawing: loads the next files</td></tr>
 <tr><td><a href="source/src/common/graphics/drawing.fs.html"><code>src/common/graphics/drawing.fs</code></a></td><td>Boxes and texts, the list of them, and painting it</td></tr>
 <tr><td><a href="source/src/common/graphics/pictures.fs.html"><code>src/common/graphics/pictures.fs</code></a></td><td>Pictures of windows, and images</td></tr>
@@ -215,11 +213,6 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
 <tr><td><a href="source/src/common/net/addresses.fs.html"><code>src/common/net/addresses.fs</code></a></td><td>Addresses as text</td></tr>
 <tr><td><a href="source/src/common/net/network.fs.html"><code>src/common/net/network.fs</code></a></td><td>Requests, sockets and connections</td></tr>
-<tr><td><a href="source/src/common/assembler/main.fs.html"><code>src/common/assembler/main.fs</code></a></td><td>The assembler: its wordlist and its files</td></tr>
-<tr><td><a href="source/src/common/assembler/code.fs.html"><code>src/common/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
-<tr><td><a href="source/src/common/assembler/operands.fs.html"><code>src/common/assembler/operands.fs</code></a></td><td>Operands of instructions</td></tr>
-<tr><td><a href="source/src/common/assembler/instructions.fs.html"><code>src/common/assembler/instructions.fs</code></a></td><td>All instructions</td></tr>
-<tr><td><a href="source/src/common/assembler/assemble.fs.html"><code>src/common/assembler/assemble.fs</code></a></td><td>Processes the source text; contains <code>code</code></td></tr>
 <tr><td><a href="source/src/common/files/main.fs.html"><code>src/common/files/main.fs</code></a></td><td>Words for using files: loads the next files</td></tr>
 <tr><td><a href="source/src/common/files/memory.fs.html"><code>src/common/files/memory.fs</code></a></td><td>Memory for the contents of files</td></tr>
 <tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>The list of requests to the server for files</td></tr>
@@ -302,6 +295,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/applications/see/machine-code.fs.html"><code>applications/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
 <tr><td><a href="source/applications/see/see.fs.html"><code>applications/see/see.fs</code></a></td><td>Chooses between the two above</td></tr>
 <tr><td><a href="source/applications/file-commands/file-commands.fs.html"><code>applications/file-commands/file-commands.fs</code></a></td><td>The commands for files, such as <code>files</code> and <code>copy</code>. Their application file is <a href="source/applications/file-commands/file-commands.app.html"><code>file-commands.app</code></a></td></tr>
+<tr><td><a href="source/applications/date/date.fs.html"><code>applications/date/date.fs</code></a></td><td>The command <code>date</code>. Its application file is <a href="source/applications/date/date.app.html"><code>date.app</code></a></td></tr>
 <tr><td><a href="source/applications/reference/reference.fs.html"><code>applications/reference/reference.fs</code></a></td><td><code>help</code>, which prints entries of the word reference, and <code>help-about</code>, which searches it. Their application file is <a href="source/applications/reference/reference.app.html"><code>reference.app</code></a></td></tr>
 <tr><td><a href="source/libraries/reference/reference.fs.html"><code>libraries/reference/reference.fs</code></a></td><td>Finds and reads the entries of the word reference, for <code>help</code> and the help window. Its library file is <a href="source/libraries/reference/reference.lib.html"><code>reference.lib</code></a></td></tr>
 <tr><td><a href="source/applications/network/main.fs.html"><code>applications/network/main.fs</code></a></td><td>The commands for the network: which files they consist of. Their application file is <a href="source/applications/network/network.app.html"><code>network.app</code></a></td></tr>
@@ -355,6 +349,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/libraries/documents/main.fs.html"><code>libraries/documents/main.fs</code></a>, <a href="source/libraries/documents/documents.lib.html"><code>documents.lib</code></a></td><td>What applications have in common that open and save a file: the wordlist and its files</td></tr>
 <tr><td><a href="source/libraries/documents/files.fs.html"><code>libraries/documents/files.fs</code></a></td><td>Opening, saving and renaming the file of a window, and what the desktop knows about it</td></tr>
 <tr><td><a href="source/libraries/documents/questions.fs.html"><code>libraries/documents/questions.fs</code></a></td><td>Questions about unsaved changes and names of files</td></tr>
+<tr><td><a href="source/libraries/assembler/main.fs.html"><code>libraries/assembler/main.fs</code></a>, <a href="source/libraries/assembler/assembler.lib.html"><code>assembler.lib</code></a></td><td>The assembler: its wordlist and its files</td></tr>
+<tr><td><a href="source/libraries/assembler/code.fs.html"><code>libraries/assembler/code.fs</code></a></td><td>Assembler: the code so far, labels</td></tr>
+<tr><td><a href="source/libraries/assembler/operands.fs.html"><code>libraries/assembler/operands.fs</code></a></td><td>Operands of instructions</td></tr>
+<tr><td><a href="source/libraries/assembler/instructions.fs.html"><code>libraries/assembler/instructions.fs</code></a></td><td>All instructions</td></tr>
+<tr><td><a href="source/libraries/assembler/assemble.fs.html"><code>libraries/assembler/assemble.fs</code></a></td><td>Processes the source text; contains <code>code</code></td></tr>
 <tr><td><a href="source/libraries/http/main.fs.html"><code>libraries/http/main.fs</code></a></td><td>Getting pages and files from web servers: the wordlist and its files. The file of the library is <a href="source/libraries/http/http.lib.html"><code>libraries/http/http.lib</code></a></td></tr>
 <tr><td><a href="source/libraries/http/addresses.fs.html"><code>libraries/http/addresses.fs</code></a></td><td>Addresses and links</td></tr>
 <tr><td><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>

@@ -62,25 +62,26 @@ stop it.</li>
 </ul>
 
 <h2>How the assembler works</h2>
-<p>The assembler is in the folder <code>src/common/assembler/</code>. <a href="source/src/common/assembler/operands.fs.html"><code>operands.fs</code></a> reads the operands of an instruction, <a href="source/src/common/assembler/instructions.fs.html"><code>instructions.fs</code></a>
-contains the instructions, <a href="source/src/common/assembler/code.fs.html"><code>code.fs</code></a> stores the code and its labels, and <a href="source/src/common/assembler/assemble.fs.html"><code>assemble.fs</code></a> combines these.</p>
-<p><a href="source/src/common/assembler/assemble.fs.html#code"><code>code</code></a> starts a definition and gives the outer interpreter a word to use in
-its place. Until <code>end-code</code>, all text is passed to <a href="source/src/common/assembler/assemble.fs.html#assemble"><code>assemble</code></a>. <code>and</code> can therefore be an instruction here and a Forth word elsewhere.</p>
+<p>The assembler is a <a href="using.html#libraries">library</a> in the folder <code>libraries/assembler/</code>. Parts of the system are written in assembly, so the system loads this library itself when it starts, and <code>code</code> works at the prompt. An application or a driver with machine code has the line <code>uses: assembler</code>. Its process normally has a copy of the words that the system loaded. Only after <code>forget asm-words</code> does it load the library itself.</p>
+<p><a href="source/libraries/assembler/operands.fs.html"><code>operands.fs</code></a> reads the operands of an instruction, <a href="source/libraries/assembler/instructions.fs.html"><code>instructions.fs</code></a>
+contains the instructions, <a href="source/libraries/assembler/code.fs.html"><code>code.fs</code></a> stores the code and its labels, and <a href="source/libraries/assembler/assemble.fs.html"><code>assemble.fs</code></a> combines these.</p>
+<p><a href="source/libraries/assembler/assemble.fs.html#code"><code>code</code></a> starts a definition and gives the outer interpreter a word to use in
+its place. Until <code>end-code</code>, all text is passed to <a href="source/libraries/assembler/assemble.fs.html#assemble"><code>assemble</code></a>. <code>and</code> can therefore be an instruction here and a Forth word elsewhere.</p>
 <ol>
-<li><a href="source/src/common/assembler/assemble.fs.html#write-instruction"><code>write-instruction</code></a> looks up the instruction. For each instruction, the list contains a word that writes it and a parameter
-such as the opcode, so that <code>add</code> and <code>sub</code> can share the same word. <a href="source/src/common/assembler/assemble.fs.html#find-instruction"><code>find-instruction</code></a> separates conditions from the name, as in
+<li><a href="source/libraries/assembler/assemble.fs.html#write-instruction"><code>write-instruction</code></a> looks up the instruction. For each instruction, the list contains a word that writes it and a parameter
+such as the opcode, so that <code>add</code> and <code>sub</code> can share the same word. <a href="source/libraries/assembler/assemble.fs.html#find-instruction"><code>find-instruction</code></a> separates conditions from the name, as in
 <code>jne</code>. Instructions and registers are in separate lists of names (<a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a>), so they do not hide words.</li>
-<li><a href="source/src/common/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the
+<li><a href="source/libraries/assembler/operands.fs.html#read-term"><code>read-term</code></a> reads the parts of the
 operands. Names in Forth may contain operators, so it tries the longest text first. If there is a word called <code>a-b</code>, then <code>a-b</code>
 refers to this word.</li>
-<li>The bytes are written to <a href="source/src/common/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. For a jump to a label that comes later, the distance is left empty and recorded in <a href="source/src/common/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
-<li><code>end-code</code> chooses the place for the code, whose length is known now (<a href="source/src/common/language/functions.fs.html#code-room"><code>code-room</code></a>). It then fills in the distances with <a href="source/src/common/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/kernel/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
+<li>The bytes are written to <a href="source/libraries/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. For a jump to a label that comes later, the distance is left empty and recorded in <a href="source/libraries/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
+<li><code>end-code</code> chooses the place for the code, whose length is known now (<a href="source/src/common/language/functions.fs.html#code-room"><code>code-room</code></a>). It then fills in the distances with <a href="source/libraries/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/kernel/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
 executable memory. During this step, the memory is writable, and nothing in it can run.</li> </ol>
 <p>Distances to the kernel depend on the final address as well. They are also recorded in <code>fixup</code> and filled in at the end. The code can have any length for which the
 <a href="forth.html#wordlists">area for machine code</a> has room.</p>
 
 <h2>Calling Forth from assembly</h2>
-<p>Words in Forth have no machine code that could be called. For each such word that is used, <a href="source/src/common/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions
+<p>Words in Forth have no machine code that could be called. For each such word that is used, <a href="source/libraries/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions
 after the code. They load the xt and jump to <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>, which runs the word with
 <a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> and returns.</p>
 

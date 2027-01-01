@@ -52,11 +52,14 @@ create library-file max-library-file 1+ allot
     user-file? dup if library-file count rot execute then
     0= if name length s" is not a library" error-about then
   then ;
-: need-library { name length | before -- }
+: already-there? ( text length -- flag ) \ whether the system has loaded this library itself
+  s" words:" value-of-key  dup if default-words find-word 0<> else nip then ;
+: need-library { name length | before text size -- }
   name length loaded-libraries find-name if drop exit then
   0 name length loaded-libraries add-name  \ before it is loaded, in case two libraries need each other
   from-system to before
-  name length find-library  library-file count program-part load-parts
+  name length find-library  library-file count program-part to size to text
+  text size already-there? 0= if text size load-parts then
   before to from-system ;
 ' need-library to load-library
 

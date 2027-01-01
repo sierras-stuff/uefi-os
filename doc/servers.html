@@ -223,7 +223,7 @@ firmware reserves for a device is not taken into account when that device gets a
 <h2 id="clock">The clock</h2>
 <p><a href="source/drivers/clock/clock.fs.html"><code>drivers/clock/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
 two ports, which only this server uses. It starts when the time is first needed, and answers each message with the time as one number.
-<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> (<a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a>) sends a request and splits this number into its parts. It is used for the dates of <a href="files.html">files</a>, and by the clock on
+<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> (<a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a>) sends a request and splits this number into its parts. It is used for the dates of <a href="files.html">files</a>, by the command <a href="words/computer.html#date"><code>date</code></a>, and by the clock on
 the desktop, which is also a process. A request takes about 13 microseconds.</p>
 <p>If the driver fails, there is an error message, and a file that is being written gets the date 1980-01-01, the first that a FAT disk can store.</p>
 

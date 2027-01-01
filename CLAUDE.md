@@ -48,18 +48,18 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
-- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (the clock), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need: widgets, drawing windows, menus and the list of files), `system` (loading programs) and `drivers` (registers, partitions, and what drivers share with other servers).
+- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need: widgets, drawing windows, menus and the list of files), `system` (loading programs) and `drivers` (registers, partitions, and what drivers share with other servers).
   What only processes use goes in `user/`, and `common/` is for what the kernel or the prompt needs as well.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig`, `see`, `help` and `files`. Each of these runs in a new process, which takes about 5 milliseconds.
   A command that only prints something is such an application, and not a word of `src/`.
   `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
-  Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library:
+  Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library, except for the assembler:
   what the system needs itself is generic and stays in `src/`.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
-  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of `kernel/drivers` and `user/system/programs.fs`, between their own files.
+  except that `common/language/main.fs` includes that of the library `assembler` and `kernel/system/main.fs` that of `kernel/drivers` and `user/system/programs.fs`, between their own files.
 - Only the `.fs` files in `core.asm` are in the kernel. The loader reads the others into memory with the firmware (`boot/files.c`), from the folder `forth` of
   the disk it started from, `build/boot.img`, where `make` puts them. `kernel/files/boot.fs` loads them. Its files cannot use words that come later, such as `ms` and `key`.
 - Includes start from `src/kernel/`: `"memory/paging.h"`.
@@ -84,6 +84,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   for C that works with the stacks itself. Assembly goes in `common/language/code-words.fs`, with `inner` if it uses `rbx`, `r12`
   or `r15`, and in `words/` only what is needed before the assembler.
 - The registers of Forth are not saved in the task during a function called with `procedure:` or `function:`, so such a function must not `push`, `pop` or run a word. That needs `c-word:`.
+- The assembler is the library `libraries/assembler`, which the system loads for its own machine code. Programs with `code` say `uses: assembler`. Its line `words: asm-words` keeps a process that has
+  this list from loading it again, so it is loaded only after `forget asm-words`. Any other library that the system would load itself needs such a line, too.
 - The assembler only knows the final address of the code in `end-code` (`code-room`), so distances to fixed addresses are `fixup` entries, like labels.
 - `first.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
 - Words do not check the stack: unmapped pages around it cause a fault that is

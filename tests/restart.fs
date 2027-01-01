@@ -69,6 +69,18 @@ code four mov eax, 4 dpush rax ret end-code
 T{ pages-free forget asm-words pages-free swap - 400 > four -> true 4 }T
 code
 \ expect: error: code is not defined
+\ Programs that name it as a library then load their own copy, such as SEE, and the driver of the screen after a restart.
+see four
+\ expect:   mov eax, 4                      ; b804000000
+system-words internals driver-words internals
+T{ graphics-driver stop-server  true canvas show false canvas  graphics-driver server-process @ alive? page -> true }T
+default-words
+\ It can also come back to the prompt.
+include libraries/assembler/main.fs
+default-words
+code five mov eax, 5 dpush rax ret end-code
+T{ five four -> 5 4 }T
+forget asm-words
 
 \ A program that loads itself fills the kernel stack, and that is reported.
 load self

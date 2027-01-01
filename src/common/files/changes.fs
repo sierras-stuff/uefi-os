@@ -1,7 +1,13 @@
 \ Changing files, in the kernel and in processes. The server does all of it in one request, so nobody sees
 \ a file that is only half written.
 
-\ The date and time, as a disk stores them
+\ The driver of the clock answers each message with one number, which has six bits for each part except the year
+\ at the top. Files are what the system needs the time for, so this word is here.
+: time&date ( -- seconds minutes hours day month year )
+  clock-driver 0= abort" this computer has no clock"
+  0 0 0 clock-driver ask-server nip nip
+  5 0 do dup 63 and swap 6 rshift loop  2000 + ;
+\ The same as a disk stores it
 : fat-time ( -- time date )
   time&date { seconds minutes hours day month year }
   hours 11 lshift  minutes 5 lshift or  seconds 2/ or
@@ -37,4 +43,4 @@
 : finish-files ( -- )
   file-server server-process @ alive? if 0 s" " files-wait ask-files 2drop drop then ;
 
-export write-file delete-file copy-file
+export time&date write-file delete-file copy-file

@@ -11,13 +11,12 @@
 \ begins their own with PART. A file can only use words of the ones before it. For an application, the
 \ files of both sides have one list.
 \
-\ Applications, drivers and libraries are not here. Each is loaded by the process that runs it
-\ (common/system/program-files.fs).
+\ Applications, drivers and libraries are not here, except for the assembler, as the system has words in machine code.
+\ All others are loaded by the process that runs them (common/system/program-files.fs).
 
 include common/language/main.fs          \ also the assembler
 include kernel/system/main.fs            \ also the drivers
 include common/graphics/main.fs
-include common/drivers/main.fs
 include user/drivers/main.fs
 include kernel/graphics/main.fs
 include kernel/drivers/start.fs

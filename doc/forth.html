@@ -69,15 +69,15 @@ prompt. <a href="source/src/kernel/forth/dictionary.c.html#find_anywhere"><code>
   forth                     kernel/forth/words/, and basic words of common/language/
     system-words            common/language/, common/system/, kernel/system/, user/system/
       internals
-    asm-words               common/assembler/
+    asm-words               libraries/assembler/
       internals
-    driver-words            kernel/drivers/, common/graphics/, common/drivers/, user/drivers/
+    driver-words            kernel/drivers/, common/graphics/, user/drivers/
     net-words               user/net/, common/net/
     file-words              kernel/files/, user/files/, common/files/
     ui-words                common/ui/, user/ui/, kernel/ui/
     app-commands            commands that application files declare
     gui-words               kernel/gui/</pre>
-<p>An application with an <a href="desktop.html#app-files">application file</a> has its list only in its process, and so do <a href="servers.html#driver-files">drivers</a> and libraries.</p>
+<p>An application with an <a href="desktop.html#app-files">application file</a> has its list only in its process, and so do <a href="servers.html#driver-files">drivers</a> and libraries, except for the assembler.</p>
 <p>Each list whose name ends in <code>-words</code> is a part of the system. The file <code>main.fs</code> of its folder starts it with <a href="words/wordlists.html#part"><code>part</code></a>. This
 creates a list for the words that others use, and inside it a list called <code>internals</code>, in which the files define all their words.
 At the end of a file, <a href="words/wordlists.html#export"><code>export</code></a> moves the words for others to the outer list. <code>main.fs</code> also selects the lists that the folder
@@ -104,7 +104,7 @@ zeros would often cause this, so <a href="source/src/kernel/forth/dictionary.c.h
 that lose their last user later are freed at the next <code>forget</code> or <code>wordlist</code>. <a href="words/wordlists.html#wordlists"><code>wordlists</code></a> shows
 which ones are kept. Memory from <a href="words/memory.html#pages"><code>pages</code></a> is not searched. If the address of a forgotten word is only stored there, it must no longer be used.</p>
 <p>The lists of the system can be forgotten as well. <code>forget asm-words</code>, for example, removes the assembler
-until the next start. <code>see</code> needs the assembler, and causes an error after that. Some lists cannot be forgotten: <code>system-words</code>, which contains the
+until the next start. <code>include libraries/assembler/main.fs</code> loads it again. Programs that need it, such as <code>see</code>, continue to work, because their processes load it as a <a href="using.html#libraries">library</a>. Some lists cannot be forgotten: <code>system-words</code>, which contains the
 prompt and <code>forget</code> itself, <code>driver-words</code>, whose words run in interrupts, and the lists that contain these two
 (<a href="source/src/kernel/system/forget.fs.html#needed%3F"><code>needed?</code></a>).</p>
 <p>A list that is available can be forgotten, unless it or a list inside it is the current one of a task.

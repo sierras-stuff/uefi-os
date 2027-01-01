@@ -15,7 +15,7 @@
 default-words
 part asm-words
 
-include common/assembler/code.fs
-include common/assembler/operands.fs
-include common/assembler/instructions.fs
-include common/assembler/assemble.fs
+include libraries/assembler/code.fs
+include libraries/assembler/operands.fs
+include libraries/assembler/instructions.fs
+include libraries/assembler/assemble.fs

@@ -1,4 +1,4 @@
-/* Words in machine code. The assembler, in assembler/, makes the code, and this
+/* Words in machine code. The assembler, in libraries/assembler/, makes the code, and this
  * puts it in memory.
  *
  * The code goes in an area of its own, because memory is never both writable and

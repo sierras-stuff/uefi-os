@@ -12,6 +12,11 @@ first-process @ value before
 T{ time&date good-time? -> true }T
 : seconds-of ( -- n ) time&date 2drop 2drop 60 * + ;
 T{ seconds-of 1100 ms seconds-of swap - 3600 mod 1 3 within -> true }T
+\ DATE prints the same, with two digits for each part except the year. An error of the command would be noticed here.
+date
+include applications/date/date.fs
+9 two-digits 10 two-digits 0 two-digits cr
+\ expect: 9 two-digits 10 two-digits 0 two-digits cr 091000
 \ Its driver is a server in user mode, which a process can ask as well.
 0 6 ' time&date process dup constant other in-process good-time? .
 \ expect: 0 6 ' time&date process dup constant other in-process good-time? . -1  ok
