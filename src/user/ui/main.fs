@@ -13,6 +13,7 @@ include user/ui/menus.fs
 
 default-words driver-words internals ui-words internals
 include user/ui/canvas.fs
+include user/ui/frames.fs
 
 default-words file-words internals ui-words internals
 include user/ui/folders.fs

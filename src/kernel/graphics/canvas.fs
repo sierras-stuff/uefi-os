@@ -55,7 +55,9 @@ in-time value picture-state
 : leave-picture ( address length process -- ) to left-process to left-length to left-picture  in-time to picture-state ;
 : no-picture ( -- ) 0 to left-length  in-time to picture-state ;
 : picture-length ( -- n ) left-length ;
-: copy-picture ( address -- ) left-picture swap left-length move ;
+\ A command can close the window before the desktop has copied its picture. Then there is nothing to copy.
+: copy-picture ( address length -- copied? )
+  dup left-length <> if 2drop false exit then  left-picture -rot move  true ;
 
 \ The pixels of an image are in the memory of the window, which the desktop cannot read. So the kernel copies them, but only
 \ for a command that is in the picture.
@@ -80,11 +82,15 @@ in-time value picture-state
 : picture-length-for ( -- n ) check-drawing picture-length ;
 : picture-state-for ( -- n ) check-drawing picture-state ;
 0 1 ' picture-state-for service-by picture-state
-: copy-picture-for ( address -- ) check-drawing  left-picture swap left-length to-caller ;
+: copy-picture-for ( address length -- copied? )
+  check-drawing  dup left-length <> if 2drop false exit then  left-picture -rot to-caller  true ;
+\ The same goes for its images.
 : copy-image-for ( offset pixels -- )
-  check-drawing  dup area canvas-row @ screen-height * caller has-shared? 0= abort" that is no canvas"  copy-image ;
+  check-drawing
+  left-length 0= if 2drop exit then
+  dup area canvas-row @ screen-height * caller has-shared? 0= abort" that is no canvas"  copy-image ;
 0 1 ' picture-length-for service-by picture-length
-1 0 ' copy-picture-for service-by copy-picture
+2 1 ' copy-picture-for service-by copy-picture
 2 0 ' copy-image-for service-by copy-image
 
 \ ---- The driver. If there is none, the computer has no screen, and nothing uses the words above.

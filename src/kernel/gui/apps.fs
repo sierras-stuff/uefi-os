@@ -54,11 +54,12 @@ end-structure app-size
   process to new  xt may-command? if may-command new process-rights ! then
   xt xt new add-window ;
 
-\ For the first task. The desktop never stops in the middle of a frame.
-: close-window ( xt -- )
+\ During a frame, only the desktop may do this.
+: drop-window ( xt -- )
   alone app-count 0 ?do
     dup i app app-word @ = if i remove-app  0 to focus  leave then
   loop end-own ;
+: close-window ( xt -- ) ['] drop-window between-frames ;      \ for the first task
 
 \ Jobs. The desktop leaves a word here for the first task to run.
 
@@ -94,10 +95,10 @@ false value copies
 : check-newest { | xt host -- }
   newest-app to xt  xt if xt own-host to host then
   host 0= if exit then  host unresponsive? 0= if exit then
-  true to copies  ui-key 3 = if  0 to ui-key  xt close-window  then ;
+  true to copies  ui-key 3 = if  0 to ui-key  xt drop-window  then ;
 : draw-app ( xt -- ) own-host dup 0= abort" this window has no process"  show-host ;
 
-\ ---- What the desktop uses. It calls BEGIN-WINDOWS, DRAW-OPEN-WINDOW for each of them, and END-WINDOWS.
+\ ---- What the desktop uses. It calls BEGIN-WINDOWS, then AWAIT-WINDOW and DRAW-OPEN-WINDOW for each of them, and END-WINDOWS.
 
 structure                                \ what it gets to know about a window
   cell: state-window                     \ its number
@@ -115,23 +116,33 @@ state-size buffer: one-state
   app-count 0 ?do dup i app app-number @ = if drop i app unloop exit then loop drop 0 ;
 : window-used ( window -- ) numbered-app ?dup if app-now swap app-used ! then ;
 
-: begin-windows ( -- ) false to copies  check-newest begin-hosts ;
+\ BEGIN-HOSTS only starts those that the last frame had.
+: begin-new ( -- )
+  app-count 0 ?do
+    i app app-word @ own-host ?dup if
+      dup host-started @ over host-error @ or 0= if dup host-alive? if dup start-host then then drop
+    then
+  loop schedule ;
+: begin-windows ( -- ) alone  false to copies  check-newest  begin-hosts begin-new ;
+: window-pending? ( window -- flag ) \ whether its process still draws, and the frame has time for that
+  numbered-app dup if app-word @ own-host dup if host-pending? then then ;
+: await-window ( window -- ) begin dup window-pending? while schedule-here repeat drop ;
 \ A window that causes an error is closed. Anything it leaves on the stack is removed, or the stack would soon be full.
 0 value depth-before  0 value drawn-app
 : draw-open-window ( window -- open? ) \ and leaves its picture
-  no-picture  0 to current-window  numbered-app dup 0= if exit then  app-word @ dup to drawn-app
+  alone no-picture  0 to current-window  numbered-app dup 0= if exit then  app-word @ dup to drawn-app
   depth 1- to depth-before
   ['] draw-app catch
   begin depth 1- depth-before > while nip repeat
-  dup if ." That window has been closed." cr then
+  dup if  0 transcript nip if cr then  ." That window has been closed." cr  then
   dup 0= closed and if drawn-app may-close? to closed then
-  closed or dup if drawn-app close-window  false to closed  no-picture then  0= ;
+  closed or dup if drawn-app drop-window  false to closed  no-picture then  0= ;
 
 \ For the x that the desktop draws over a window that does not respond
-: close-numbered ( window -- ) numbered-app ?dup if app-word @ close-window then ;
+: close-numbered ( window -- ) numbered-app ?dup if app-word @ drop-window then ;
 
 \ Shows the Forth window, which is defined later.
 0 value show-forth-word
 
 export open-app allow-commands
-export state-window state-asked state-used state-size window-states window-used begin-windows draw-open-window close-numbered
+export state-window state-asked state-used state-size window-states window-used begin-windows await-window draw-open-window close-numbered

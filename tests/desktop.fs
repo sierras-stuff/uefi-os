@@ -67,6 +67,21 @@ this-task first-task = ui-task @ desktop-task = . .
 last-frame 300 ms last-frame <> .
 \ expect: last-frame 300 ms last-frame <> . -1  ok
 
+\ They also go on during a frame, here one that takes long in the process of the desktop.
+gui-words internals desktop-words internals
+variable pauses  0 pauses !
+: spend ( ms -- ) uptime + begin uptime over > until drop ;
+: slow-desktop ( -- ) pauses @ 1 = if 400 spend then  1 pauses +!  desktop-frame ;
+: longest-gap ( ms -- n ) uptime dup rot + 0 { last end gap } begin uptime last - gap max to gap  uptime dup to last  end > until gap ;
+frame-word constant usual-frame  ' slow-desktop to frame-word
+' end-desktop-process between-frames
+T{ 300 ms 0 pauses desktop-process send-value 600 longest-gap 100 < pauses desktop-process get-value 1 > -> true true }T
+\ A command that closes a window waits for the end of the frame.
+: closes-late ( -- flag ) 1 pauses desktop-process send-value  150 ms  frame-process 0<>  uptime ['] counter close-window uptime swap - 100 > and ;
+T{ closes-late ' counter opened? frames-stopped -> true false false }T
+' counter open-window  usual-frame to frame-word
+' end-desktop-process between-frames
+
 \ A command gets the keys, and what it does not read is the next line.
 key emit cr
 Q6 8 * .

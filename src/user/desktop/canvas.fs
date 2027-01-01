@@ -22,4 +22,5 @@
 memory: window-picture
 : add-window-picture ( -- ) \ the one that the kernel has drawn last, which can have changed the scale
   fit-canvas  picture-length { length }
-  length if length window-picture need-memory  dup copy-picture  length add-picture then ;
+  length 0= if exit then
+  length window-picture need-memory  dup length copy-picture if length add-picture else drop then ;

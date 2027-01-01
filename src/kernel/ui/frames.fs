@@ -1,91 +1,102 @@
-\ Frames: reading the keys and the mouse, and drawing when something has changed. The word that draws one frame is that of the
-\ desktop most of the time. RUN-UI lends the screen to the interface of a command.
+\ Frames. A process draws them in a loop of its own (user/ui/frames.fs): that of the desktop most of the time, and that of RUN-UI
+\ while a command has the screen. What is left for the kernel is to pass on the keys and the mouse, to say when it is time for a
+\ frame, and to keep the values the same that both sides use.
 
-: read-mouse ( -- changed? )
-  mouse-wheel to wheel
-  mouse 1 and 0<>
-  dup mouse-down 0= and to mouse-pressed
-  dup 0= mouse-down and to mouse-released
-  to mouse-down
-  2dup mouse-y <> swap mouse-x <> or >r
-  to mouse-y to mouse-x
-  mouse-pressed if
-    mouse-x to press-x  mouse-y to press-y  top-window to press-window
-  then
-  r> mouse-pressed or mouse-released or wheel or ;
-
-0 value ui-word                          \ draws a frame
-0 value desktop-word                     \ the one of the desktop
-0 value last-frame
-: draw-ui ( -- ) \ Other tasks get no turn in the middle of a frame.
-  alone
-  0 to origin-x 0 to origin-y
-  0 to current-window  top-so-far to top-window  0 to top-so-far
-  0 to top-edge                          \ only the desktop has a menu bar
-  ui-word execute ;
-
-\ Draws after every input, once more to show what the input changed, and ten
-\ times a second for interfaces that change by themselves. Esc closes it, except
-\ for the desktop.
-false value hold-keys                    \ The desktop has a window that is not ready for them.
-: read-input ( -- )
-  alone
-  key? hold-keys ui-word desktop-word = and 0= and if key else 0 then to ui-key
-  read-mouse ui-key or if 2 to frames-due then
-  uptime last-frame - 100 >= if frame-soon then
-  ui-key key-escape = ui-word desktop-word <> and if close-ui then ;
-\ Does nothing while another task has the screen.
-: ui-step ( xt -- drawn? )
-  alone
-  ui-task @ this-task <> if drop false exit then
-  to ui-word  read-input
-  frames-due 0= if false exit then
-  -1 +to frames-due uptime to last-frame draw-ui true ;
-: ui-frame ( xt -- ) ui-step 0= if 1 ms then ;
-
-\ ---- Values that the process of a frame and the kernel both change, in turns. As for windows, a value only comes back from the
-\ process if that has changed it.
+\ ---- Values that the process and the kernel both change. As for windows, a value only comes back if the process has changed it
+\ and the kernel has not, as commands go on during a frame.
 
 structure
   cell: value-place
   cell: value-given
 end-structure returned-size
-16 returned-size table: returned-value  stays-in-kernel
+20 returned-size table: returned-value  stays-in-kernel
 0 value returned-count
 : comes-back ( "name" -- ) ' >body  returned-count ['] returned-value need-entry value-place !  1 +to returned-count ;
   comes-back focus  comes-back dragged  comes-back drag-x  comes-back drag-y  comes-back press-x  comes-back press-y
   comes-back ui-key  comes-back top-so-far  comes-back closed  comes-back current-window  comes-back top-window
-  comes-back top-edge  comes-back redraw  comes-back ui-running
+  comes-back top-edge  comes-back press-window  comes-back wheel  comes-back mouse-x  comes-back mouse-y
+  comes-back mouse-down  comes-back mouse-pressed  comes-back mouse-released
 : give-values { process | place -- }
   returned-count 0 do
     i returned-value value-place @ to place
     place @ i returned-value value-given !  place @ place process send-value
   loop ;
-: take-values-back { process | place after -- }
+: take-values-back { process | place given after -- }
   returned-count 0 do
-    i returned-value value-place @ to place  place process get-value to after
-    after i returned-value value-given @ <> if after place ! then
+    i returned-value value-place @ to place  i returned-value value-given @ to given  place process get-value to after
+    after given <>  place @ given = and if after place ! then
   loop ;
 
-\ ---- An interface on the whole screen, for a command. Its word runs in a process with a canvas of its own. The keys, the mouse
-\ and the loop stay here.
+\ ---- The process of a command's interface
 
-0 value whole-process  0 value whole-word  0 value whole-copies
-: whole-ended ( process -- ) whole-process = if 0 to whole-process then ;
-' whole-ended when-process-ends
-: draw-whole ( xt -- ) \ in the process
-  begin-frame execute  closed if close-ui false to closed then  end-frame ;
-: whole-frame ( -- )
-  whole-process 0= abort" the process of this interface has ended"
-  whole-process share-values  whole-process give-values  whole-copies whole-process give-shared
-  whole-word 1 0 ['] draw-whole whole-process start-in-process
-  whole-process wait-for-process
+0 value whole-process  0 value whole-copies
+: shared-copies ( process -- copies | 0 ) whole-process = if whole-copies else 0 then ;
+
+\ ---- One frame. There is one set of these values, so only one process can have a frame at a time.
+
+0 value frames-from                      \ the process that may begin one, or 0
+0 value frame-process                    \ the one that draws one now, or 0
+0 value last-frame                       \ when the last one began
+false value frames-stopped               \ A command needs a moment without a frame.
+false value frames-work                  \ whether one has been completed since this was set to false
+: give-frame { process -- }
+  process share-values  process give-values
+  redraw if true ['] redraw >body process send-value  false to redraw then
+  process shared-copies process give-shared  process to frame-process ;
+: take-frame { process -- }
+  process shared-copies process take-shared  process take-values-back  0 to frame-process  true to frames-work ;
+: frames-ended ( process -- )
+  dup frames-from = if 0 to frames-from then  dup frame-process = if 0 to frame-process then
+  whole-process = if 0 to whole-process then ;
+' frames-ended when-process-ends
+
+\ ---- When it is time for one: after every input, once more to show what the input changed, and ten times a second for
+\ interfaces that change by themselves.
+
+0 value keys-held-word                   \ whether the desktop has a window that is not ready for them (kernel/gui/desktop.fs)
+: keys-held? ( -- flag ) whole-process if false else keys-held-word dup if execute then then ;
+\ Keys that cannot be passed on have to wait, or they would be lost. After Ctrl-C, they belong to the next reader.
+: key-ready? ( -- flag )
+  typed? passed-room 0<> and  interrupted c@ 0= and  dup if drop keys-held? 0= then ;
+: mouse-changed? ( -- flag )
+  mouse 1 and 0<> mouse-down <>  swap mouse-y <> or  swap mouse-x <> or  wheel-turned @ 0<> or ;
+: frame-wanted? ( process -- flag )
+  frames-from <> frames-stopped or if false exit then
+  key-ready? mouse-changed? or if redraw-soon then
+  uptime last-frame - 100 >= if frame-soon then  frames-due 0<> ;
+: next-input-for ( -- key x y buttons turned )
+  caller frame-process = if caller take-frame then
+  caller frame-wanted? 0= if uptime 100 + caller process-quiet !  not-yet then
+  -1 +to frames-due  uptime to last-frame
+  key-ready? if take-typed else 0 then  mouse  mouse-wheel  caller give-frame ;
+0 5 ' next-input-for service-by next-input
+\ The process is left out until then, so whoever keeps it going has to call this often.
+: wake-frames ( -- )
+  alone  frames-from 0=  frame-process or if exit then
+  frames-from frame-wanted? if false frames-from process-quiet ! then ;
+
+\ Commands go on during a frame. One that takes away what the frame uses, such as a window that has just got a key, has to wait
+\ until the frame is complete, and keeps the next one from beginning. After Ctrl-C, RETURN-SCREEN (kernel/gui/desktop.fs) ends this. Without a
+\ task that has the screen, no frame goes on.
+: between-frames ( i*x xt -- j*x )
+  true to frames-stopped  begin frame-process 0<> ui-task @ 0<> and while 1 ms repeat
+  catch  false to frames-stopped  throw ;
+
+\ ---- An interface on the whole screen, for a command. Its word runs in a process with a canvas of its own.
+
+: begin-whole ( -- )
+  process to whole-process  new-copies to whole-copies
+  whole-process process-number @ to drawing-process  whole-process draws-itself  whole-process to frames-from ;
+: run-whole-frames ( xt -- )
+  begin-whole  1 0 ['] run-whole whole-process start-in-process
+  begin
+    whole-process 0= abort" the process of this interface has ended"
+  whole-process process-finished @ 0= while
+    wake-frames schedule-here
+    frame-process if nothing-runs? if wait-turn then else 1 ms then
+  repeat
   whole-copies whole-process take-shared                   \ also after an error
   whole-process finish-process  whole-process take-values-back ;
-: begin-whole ( xt -- )
-  to whole-word  process to whole-process  new-copies to whole-copies
-  whole-process process-number @ to drawing-process  whole-process draws-itself
-  0 0 ['] begin-canvas whole-process in-process ;
 : end-whole ( -- ) whole-process ?dup if end-process then  whole-copies free-copies  0 to whole-copies ;
 
 \ There is only one screen, and one set of these variables. The task of the
@@ -95,18 +106,17 @@ end-structure returned-size
   this-task first-task <> this-task ui-task @ <> and
   abort" only the first task can do this; use open-window" ;
 : take-screen ( -- )
-  alone  this-task ui-task !
+  alone  this-task ui-task !  0 to frames-from
   process-has-screen true to ui-running false to mouse-down 1 to frames-due ;
-: run-frames ( xt -- ) begin-whole  begin ui-running while ['] whole-frame ui-frame repeat ;
 : run-ui ( xt -- )
   user-mode c@ abort" only a command can do this; use open-window"
   check-screen
-  definition-changes @  canvas?  ui-running  ui-word  ui-task @  drawing-process
-  { word changes old-canvas? old-running old-word old-task old-process | thrown }
-  take-screen
-  word ['] run-frames catch dup to thrown if drop then
+  definition-changes @  canvas?  ui-running  ui-task @  drawing-process
+  { word changes old-canvas? old-running old-task old-process | thrown }
+  ['] take-screen between-frames
+  word ['] run-whole-frames catch dup to thrown if drop then
   end-whole  old-process to drawing-process
-  old-task ui-task !  old-word to ui-word  old-running to ui-running  2 to frames-due  true to redraw
+  old-task ui-task !  old-running to ui-running  2 to frames-due  true to redraw
   old-canvas? 0= if false capture false canvas page then
   \ The line that started the interface defined nothing itself.
   changes definition-changes !  thrown throw ;

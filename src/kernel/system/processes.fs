@@ -135,6 +135,13 @@ create no-processors 0 ,
 \ This does not wait. FINISH-PROCESS gets the results, once PROCESS-FINISHED is true.
 : start-in-process ( i*x in out xt process -- ) alone dup wait-for-process (start-in-process) ;
 
+\ One value of the process, by the address that it has in both
+variable passing
+: send-value ( n address process -- )
+  alone { address process }  passing !  passing address 8 process copy-to-process ;
+: get-value ( address process -- n )
+  alone { address process }  address passing 8 process copy-from-process  passing @ ;
+
 \ Copies a text that the process has, into memory that FREE-FILE gives back
 : from-process ( address length process -- text length )
   alone caller >r to caller
@@ -228,7 +235,7 @@ false value asked-name
     process-next @
   repeat drop ;
 
-\ Runs a word in a process of its own. It can take long, or wait. Other tasks go on, such as the one that draws the desktop,
+\ Runs a word in a process of its own. It can take long, or wait. Other tasks go on, such as the one of the desktop,
 \ and the drivers, so Ctrl-C can stop it.
 : run-and-wait { xt helper -- }
   0 0 xt helper start-in-process  helper wait-for-process  helper finish-process ;
@@ -241,7 +248,7 @@ false value asked-name
 export process in-process start-in-process safely run-apart service service-by not-yet no-service
 export borrow lend answer mail check-mail mail-size
 export service-memory
-export from-process keep-text to-caller caller process-signal
+export send-value get-value from-process keep-text to-caller caller process-signal
 export key-reader
 export processes stop-signal close-signal on-signal ask-user send-signal
 export check-question start-question asking asked asked-name asked-question asked-choices

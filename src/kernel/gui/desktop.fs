@@ -1,4 +1,5 @@
-\ The task of the desktop, and the commands that start and end it. DESKTOP-WORD draws a frame (desktop-process.fs).
+\ The task of the desktop, and the commands that start and end it. The desktop draws itself in a process
+\ (desktop-process.fs). The task starts that, and goes on with what only the kernel can do for it.
 
 \ Without a focus, a key would get lost. A command may be about to open a window, and the Forth window takes the
 \ focus in its next frame.
@@ -7,43 +8,49 @@
   host if host host-started @  host unresponsive? 0= and else false then ;
 : must-wait? ( -- flag ) focus if keys-wait? else keys-wait? busy? or prompt-draws? or then ;
 
-false value desktop-works                \ whether it was drawn since it started
+' must-wait? to keys-held-word
 
-\ The task that draws the desktop. It ends after CONSOLE, or if it fails.
+\ It ends after CONSOLE, or if it fails.
 0 value desktop-task
-0 value end-desktop-word                 \ ends its process (desktop-process.fs)
+0 value desktop-word                     \ one turn of its work (desktop-process.fs)
+0 value end-desktop-word                 \ ends the process
 : desktop-alive? ( -- flag ) desktop-task dup if task-exists? then ;
 \ Only while it has the screen, or it would undo the CLOSE-UI of a command.
 : keep-running ( -- )
   alone ui-task @ this-task = if true to ui-running then ;
-\ A command can close a window at any time between two frames, so this looks again before a key is read.
-: desktop-step ( -- drawn? ) alone  must-wait? to hold-keys  desktop-word ui-step ;
 : desktop-loop ( -- )
   forth                                  \ so that any other list can be forgotten
   finish-frames                          \ of the last time
-  begin in-desktop @ while
-    keep-running run-processes  desktop-step if true to desktop-works else 1 ms then
-  repeat ;
+  begin in-desktop @ while keep-running desktop-word execute repeat
+  0 to frames-from  begin frame-process while desktop-word execute repeat ;
 : desktop-main ( -- ) ['] desktop-loop catch drop  ['] finish-frames catch drop
-  false to hold-keys  end-desktop-word ?dup if catch drop then  0 to desktop-task ;
+  end-desktop-word ?dup if catch drop then  0 to desktop-task ;
+
+\ After Ctrl-C. If the process has been busy with one frame for a while, it hangs, and the task starts another one.
+500 constant hung-ms
+: drop-hung-desktop ( -- )
+  alone  frame-process 0<>  desktop-alive? and  ui-task @ desktop-task = and  uptime last-frame - hung-ms > and
+  if end-desktop-word execute then ;
 
 \ Starts it if it is not there. If it could not draw even once, only the text prompt
 \ is left.
 : keep-desktop ( -- )
   alone desktop-alive? if exit then
-  desktop-works if
-    false to desktop-works  ['] desktop-main start-task to desktop-task
+  frames-work if
+    false to frames-work  ['] desktop-main start-task to desktop-task
   else
     false in-desktop !  ." The desktop does not work." cr
   then ;
 
 \ A command may have had the screen, and may have ended with an error, or after CLOSE-UI.
 : return-screen ( -- )
-  alone desktop-alive? if desktop-task ui-task !  in-desktop @ to ui-running  2 to frames-due then ;
+  alone  false to frames-stopped
+  desktop-alive? if desktop-task ui-task !  in-desktop @ to ui-running  2 to frames-due then ;
 
 : run-job ( -- )
   job @ catch dup if
     \ Errors of the system have been reported when they happened.
+    dup -28 = if drop-hung-desktop then
     dup -1 = over -28 = or 0= if cr ." error: nothing caught " dup 0 .r cr then
     clear-stack 0
   then drop
@@ -55,7 +62,7 @@ false value desktop-works                \ whether it was drawn since it started
 \ that nothing caught, or Ctrl-C while nothing runs, forth.c calls this again.
 : run-desktop ( -- )
   definition-changes @ >r
-  process-has-screen true capture  0 job !
+  process-has-screen true capture  0 job !  drop-hung-desktop
   begin keep-desktop in-desktop @ while
     return-screen
     begin job @ 0= desktop-alive? and in-desktop @ and while 1 ms repeat
@@ -75,7 +82,7 @@ true value starting
   check-screen
   graphics-driver 0= abort" there is no screen with a driver"
   prompt-program 0= abort" no application has a window for commands"
-  true in-desktop !  true to desktop-works  run-desktop ;
+  true in-desktop !  true to frames-work  run-desktop ;
 
 : gui ( -- )
   in-desktop @ if ." The GUI is already running." cr exit then

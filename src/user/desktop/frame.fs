@@ -7,7 +7,7 @@
   begin-windows follow-windows draw-windows end-windows
   draw-dialog draw-menu-bar ;
 
-\ What the process does for a frame
+\ What the process does for each frame, in the loop of RUN-FRAMES (user/ui/frames.fs)
 : desktop-frame ( -- ) begin-frame draw-desktop end-frame ;
 
 \ When the process starts. It has copies of the variables of the kernel, which tests may have changed.

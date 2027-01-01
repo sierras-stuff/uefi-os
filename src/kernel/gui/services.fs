@@ -26,6 +26,9 @@
 : entered-line ( n -- text length ) dup 0 history-count within 0= abort" there is no such line"  history-line ;
 : entered-line-for ( n -- text length ) check-commands entered-line answer ;
 1 2 ' entered-line-for service-by entered-line
+\ The numbers of the lines that there are. Both come together, as a command can print between two questions.
+: transcript-range ( -- oldest newest ) transcript-newest dup transcript-lines - 1+ swap ;
+0 2 service transcript-range
 0 1 service transcript-lines
 \ Several lines at once, from the one with this number on. Each has a line end, unless it continues in the next one. One
 \ that is gone is empty.
@@ -188,5 +191,5 @@ end-structure note-size
 : start ( "title" -- ) rest-of-line start-application ;
 
 export next-window
-export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-part set-output-width
+export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-range transcript-part set-output-width
 export start enter-line run-text runs-text-of? start-application open-with keep-note note

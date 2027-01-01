@@ -81,7 +81,7 @@ code, and has converted it to a letter with the help of a table.</p>
 <tr><td>4</td><td><a href="../doc/source/libraries/input/keyboard.fs.html#decode-key"><code>decode-key</code></a> looks up the letter, and keeps track of the Shift key</td><td><a href="driver.html">A driver</a></td></tr>
 <tr><td>5</td><td><a href="../doc/words/text.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a queue</td><td><a
 href="user-mode.html">User mode</a></td></tr>
-<tr><td>6</td><td>The task of the desktop finds the letter there, and begins a new picture</td><td><a href="tasks.html">Taking turns</a></td></tr>
+<tr><td>6</td><td>The process of the desktop waits for input. The kernel gives it the letter, and it begins a new picture</td><td><a href="processes.html">Processes</a></td></tr>
 </table>
 <p>The time that these steps take can be measured. <a href="../doc/words/desktop.html#run-ui"><code>run-ui</code></a> runs a program that uses the whole screen, and <a href="../doc/words/widgets.html#ui-key"><code>ui-key</code></a> returns
 the letter that has been typed since the last picture. The program runs in a process, so the two times that it writes down are <a href="../doc/words/desktop.html#shared"><code>shared</code></a>. A second task presses the key a moment later and records the time:</p>

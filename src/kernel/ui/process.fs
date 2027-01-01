@@ -29,13 +29,6 @@ shared-count constant system-values
   new >body add-shared ;
 : shared-value ( n -- address ) shared-place @ ;
 
-\ One value of the process, by the address that it has in both
-variable passing
-: send-value ( n address process -- )
-  { address process }  passing !  passing address 8 process copy-to-process ;
-: get-value ( address process -- n )
-  { address process }  address passing 8 process copy-from-process  passing @ ;
-
 \ A process only has the values that had been published when it began, and its own list says which.
 : has-shared? { n process -- flag }
   n system-values < if true exit then

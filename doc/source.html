@@ -160,7 +160,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
 <tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>Values that both sides of a window share</td></tr>
 <tr><td><a href="source/src/kernel/ui/shared.fs.html"><code>src/kernel/ui/shared.fs</code></a></td><td>Data of programs that windows share with the commands</td></tr>
-<tr><td><a href="source/src/kernel/ui/frames.fs.html"><code>src/kernel/ui/frames.fs</code></a></td><td>Keys, the mouse and the beginning of frames, and <code>run-ui</code></td></tr>
+<tr><td><a href="source/src/kernel/ui/frames.fs.html"><code>src/kernel/ui/frames.fs</code></a></td><td>When it is time for a frame, the input and the values for it, and <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
 <tr><td><a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a></td><td>Changing how much everything is enlarged</td></tr>
 <tr><td><a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a></td><td>Commands that change the settings and save them</td></tr>
@@ -176,7 +176,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/gui/desktop.fs.html"><code>src/kernel/gui/desktop.fs</code></a></td><td>The task of the desktop, and the commands that start and end it</td></tr>
 <tr><td><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a></td><td><code>shutdown</code> and <code>reboot</code>, which ask first</td></tr>
 <tr><td><a href="source/src/kernel/gui/services.fs.html"><code>src/kernel/gui/services.fs</code></a></td><td>What applications can ask of the desktop: commands, questions, other applications, notes</td></tr>
-<tr><td><a href="source/src/kernel/gui/desktop-process.fs.html"><code>src/kernel/gui/desktop-process.fs</code></a></td><td>The process of the desktop: its frames, and the services for it</td></tr>
+<tr><td><a href="source/src/kernel/gui/desktop-process.fs.html"><code>src/kernel/gui/desktop-process.fs</code></a></td><td>The process of the desktop: what its task does, and the services for it</td></tr>
 </table>
 
 <h3 id="files-common">Both sides</h3>
@@ -241,6 +241,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/user/ui/windows.fs.html"><code>src/user/ui/windows.fs</code></a></td><td>Drawing, dragging and resizing windows</td></tr>
 <tr><td><a href="source/src/user/ui/menus.fs.html"><code>src/user/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
 <tr><td><a href="source/src/user/ui/canvas.fs.html"><code>src/user/ui/canvas.fs</code></a></td><td>The canvas of a process that draws whole frames</td></tr>
+<tr><td><a href="source/src/user/ui/frames.fs.html"><code>src/user/ui/frames.fs</code></a></td><td>The loop of such a process</td></tr>
 <tr><td><a href="source/src/user/ui/folders.fs.html"><code>src/user/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
 <tr><td><a href="source/src/user/ui/file-list.fs.html"><code>src/user/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
 </table>

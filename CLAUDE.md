@@ -133,10 +133,12 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.
-  `kernel/gui/desktop-process.fs` starts `draw-desktop` there for each frame and makes the exported words services, which begin with `check-desktop`. One that waits or runs words of the user
-  goes through `in-frame`, so that the task of the desktop does the work. A value that both sides change during a frame has to be named with `comes-back` (`kernel/ui/frames.fs`).
+  It repeats `run-frames` (`user/ui/frames.fs`), as that of `run-ui` does, and waits for input with the service `next-input` (`kernel/ui/frames.fs`).
+  `kernel/gui/desktop-process.fs` makes the exported words services, which begin with `check-desktop`. One that starts processes or calls `schedule`
+  goes through `in-frame`, so that the task of the desktop does the work (`desktop-turn`). That task is not `alone` during a frame, so commands go on. What the desktop or a window learns with two services can
+  change between them, so it has to come in one answer. A command that removes what a frame uses, such as a window, goes through `between-frames`. A value that both sides change during a frame has to be named with `comes-back` (`kernel/ui/frames.fs`).
   The kernel leaves numbered requests and questions that the desktop looks at in each frame (`show-window`, `open-question`). It knows windows by numbers. A new process gets everything that it needs from the kernel.
-  Tests can run `draw-desktop` in the kernel (`tests/order.fs`), or `frame-in-process` (`tests/desktop-process.fs`). `console` ends the process.
+  Tests can run `draw-desktop` in the kernel (`tests/order.fs`), or one frame in the process by hand (`frame-in-process`, `tests/desktop-process.fs`). `console` ends the process.
 - The list of files (`user/ui/file-list.fs`) is used by the dialogs in the process of the desktop and by the explorer in its own. In tests that run both in the kernel, they
   share the variables, so words of the explorer change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks

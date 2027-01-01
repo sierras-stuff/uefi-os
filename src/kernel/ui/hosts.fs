@@ -184,18 +184,20 @@ end-structure host-size
     then drop
   loop ;
 
-: await-host { host -- }
-  begin
-    host host-done? 0=  uptime host host-since @ - frame-patience-ms < and
-  while schedule-here repeat ;
+\ Whether a frame still waits for it
+: host-pending? { host -- flag }
+  host host-started @ 0=  host host-late @ or if false exit then
+  host host-alive? 0= if false exit then
+  host host-done? 0=  uptime host host-since @ - frame-patience-ms < and ;
+: await-host ( host -- ) begin dup host-pending? while schedule-here repeat drop ;
 : show-host { host | late -- }
   host host-alive? 0= abort" the process of this window has ended"
   true host host-shown !
-  \ BEGIN-HOSTS does not know about a window that is new.
+  \ It can be new, if it was opened after the beginning of this frame.
   host host-started @ host host-error @ or 0= if host start-host then
   host host-started @ if
     host host-late @ to late
-    late 0= if host await-host then
+    host await-host
     host host-done? if
       host collect-host  late if frame-soon then    \ for what it has missed
     else true to late then

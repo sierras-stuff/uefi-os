@@ -30,7 +30,7 @@ memory: pieces
 \ The last piece may have changed since the last frame, so it is always asked for.
 : update-pieces { | newest oldest number count length -- changed? } \ whether the rows have to be made again
   kept-pieces piece-size * pieces need-memory drop
-  transcript-newest to newest  newest transcript-lines - 1+ to oldest
+  transcript-range to newest to oldest
   last-piece first-piece < 0= if last-piece piece piece-length @ else -1 then to length
   last-piece oldest max to number
   begin number newest > 0= while

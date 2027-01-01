@@ -21,6 +21,7 @@ transcript-newest constant old-newest
 T{ transcript-newest old-newest - -> 1 }T
 ' first-lines printed
 T{ transcript-newest old-newest - transcript-lines -> 6 5 }T
+T{ transcript-range transcript-newest = swap transcript-newest 4 - = -> true true }T
 \ A line that is too long goes on in the next one. One that just fits does not.
 : long-lines ( -- ) 150 digits cr 64 digits cr ." end" ;
 ' long-lines printed

@@ -1,5 +1,5 @@
 \ The process of the desktop (src/kernel/gui/desktop-process.fs): what it may ask for, and what happens when it ends or fails.
-\ Most frames are drawn by hand, without the task of the desktop.
+\ Most frames are drawn by hand, without the task of the desktop and without the loop.
 new
 look-inside
 system-words internals ui-words internals gui-words internals desktop-words internals
@@ -14,6 +14,10 @@ variable mark  0 mark !
 : layered ( n -- window ) layer layer-window @ ;
 : fails ( -- ) 1 0 / drop ;
 : there-count ( -- n ) 0 1 ['] count-layers desktop-process in-process ;
+: by-hand ( -- )
+  0 0 frame-word desktop-process start-in-process  begin desktop-process process-finished @ 0= while do-work schedule-here repeat
+  desktop-process finish-process ;
+: frame-in-process ( -- ) need-desktop-process  desktop-process give-frame  by-hand  desktop-process take-frame ;
 : still ( -- ) false to mouse-pressed false to mouse-released 0 to ui-key ;
 : frame-now ( -- ) 0 to top-so-far  frame-in-process  still ;
 : digit ( window -- n )
@@ -100,7 +104,7 @@ end-desktop-process  true canvas
 : answers ( -- ) s" " 0 1 answer-question ;
 ' answers in-another
 \ expect: error: only the desktop can do this
-: takes-picture ( -- ) here copy-picture ;
+: takes-picture ( -- ) here 1 copy-picture ;
 ' takes-picture in-another
 \ expect: error: this process cannot use the screen
 

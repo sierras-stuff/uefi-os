@@ -1,5 +1,5 @@
-\ The process of the desktop (user/desktop), as the kernel sees it. The kernel starts a word in it
-\ for each frame. The process draws on a canvas that it shares with the driver of the screen (user/desktop/canvas.fs). Only this
+\ The process of the desktop (user/desktop), as the kernel sees it. It draws one frame after the other, and waits for input in
+\ between (kernel/ui/frames.fs). The process draws on a canvas that it shares with the driver of the screen (user/desktop/canvas.fs). Only this
 \ process may use the services below, as they control all windows and applications.
 
 0 value desktop-process
@@ -7,8 +7,8 @@
 
 comes-back open-bar                      \ with the values of kernel/ui/frames.fs
 
-\ ---- Work for the task that waits for the frame. Windows cannot be drawn in a service, as this can run the words of a program,
-\ and SCHEDULE again. So these services leave a note, and wait until that task has done it.
+\ ---- Work for the task of the desktop. It starts processes, and calls SCHEDULE again, which is too much for a service. So these
+\ services leave a note, and wait until that task has done it.
 
 0 enum: nothing-wanted work-wanted work-done
 nothing-wanted value work-state
@@ -18,7 +18,9 @@ nothing-wanted value work-state
   work-state work-done = if nothing-wanted to work-state  work-result exit then
   work-state nothing-wanted = if a to work-a  b to work-b  word to work-word  work-wanted to work-state then
   not-yet ;
-: do-work ( -- )
+: work-wanted? ( -- flag ) work-state work-wanted = ;
+: do-work ( -- ) \ if there is some
+  alone  work-wanted? 0= if exit then
   desktop-process take-values-back
   work-a work-b work-word execute to work-result
   desktop-process give-values  work-done to work-state ;
@@ -32,6 +34,9 @@ nothing-wanted value work-state
 0 0 ' begin-windows-for service-by begin-windows
 0 0 ' end-windows-for service-by end-windows
 1 1 ' draw-open-window-for service-by draw-open-window
+\ Other tasks go on during this, as it is a service that waits.
+: await-window-for ( window -- ) check-desktop window-pending? if not-yet then ;
+1 0 ' await-window-for service-by await-window
 : close-now ( window b -- n ) drop close-numbered 0 ;
 : close-numbered-for ( window -- ) 0 ['] close-now in-frame drop ;
 1 0 ' close-numbered-for service-by close-numbered
@@ -45,12 +50,13 @@ nothing-wanted value work-state
 : window-used-for ( window -- ) check-desktop window-used ;
 1 0 ' window-used-for service-by window-used
 
-: check-menu ( n menu -- n menu ) check-desktop  2dup menu-size 0 swap within 0= abort" there is no such entry" ;
+\ A command can remove an application while the menu is being drawn.
+: entry? ( n menu -- flag ) menu-size 0 swap within ;
 : menu-size-for ( menu -- n ) check-desktop menu-size ;
 1 1 ' menu-size-for service-by menu-size
-: entry-name-for ( n menu -- text length ) check-menu entry-name answer ;
+: entry-name-for ( n menu -- text length ) check-desktop  2dup entry? if entry-name else 2drop s" " then answer ;
 2 2 ' entry-name-for service-by entry-name
-: start-entry-for ( n menu -- ) check-menu start-entry ;
+: start-entry-for ( n menu -- ) check-desktop  2dup entry? if start-entry else 2drop then ;
 2 0 ' start-entry-for service-by start-entry
 
 0 1 service open-question
@@ -64,31 +70,36 @@ nothing-wanted value work-state
 : passed-key-for ( -- char | 0 ) check-desktop passed-key ;
 0 1 ' passed-key-for service-by passed-key
 
-\ ---- A frame
+\ ---- The process, and what its task does
 
 0 value frame-word  0 value prepare-word
-: desktop-ended ( process -- ) desktop-process = if 0 to desktop-process  0 to drawing-process then ;
+: desktop-ended ( process -- )
+  dup desktop-process <> if drop exit then
+  process-number @ drawing-process = if 0 to drawing-process then  0 to desktop-process ;
 ' desktop-ended when-process-ends
 : end-desktop-process ( -- ) desktop-process ?dup if end-process then ;
 : need-desktop-process ( -- )
   desktop-process if exit then
   process to desktop-process  desktop-process process-number @ to drawing-process
-  desktop-process draws-itself  0 0 prepare-word desktop-process in-process ;
-: frame-done? ( -- flag )
-  desktop-process 0= abort" the process of the desktop has ended"  desktop-process process-finished @ ;
-: wait-for-frame ( -- ) \ The process can get done in SCHEDULE-HERE. WAIT-TURN would then wait for nothing.
-  begin frame-done? 0= while
-    schedule-here
-    work-state work-wanted = if do-work else  nothing-runs? frame-done? 0= and if wait-turn then  then  check-stop
-  repeat ;
-: frame-in-process ( -- )
-  alone need-desktop-process
-  nothing-wanted to work-state  desktop-process share-values  desktop-process give-values
-  0 0 frame-word desktop-process start-in-process
-  wait-for-frame  desktop-process finish-process  desktop-process take-values-back ;
-' end-desktop-process to end-desktop-word
+  desktop-process draws-itself  0 0 prepare-word desktop-process in-process  nothing-wanted to work-state ;
+\ Only while the task has the screen, as RUN-UI has frames of its own.
+: keep-drawing ( -- )
+  alone  in-desktop @ 0=  ui-task @ this-task <> or if exit then
+  need-desktop-process
+  desktop-process process-state @ 0= if frame-word 1 0 ['] run-frames desktop-process start-in-process then
+  desktop-process to frames-from ;
+: check-desktop-process ( -- ) \ It only comes to an end after an error, which this throws.
+  desktop-process dup if process-finished @ then if desktop-process finish-process then ;
+\ During a frame, the process soon needs something again, so this does not wait if anything else can go on. Commands
+\ still get their turns, as this task is not ALONE.
+: desktop-turn ( -- )
+  check-desktop-process keep-drawing wake-frames do-work
+  frame-process if
+    schedule-here  nothing-runs? work-wanted? 0= and if wait-turn then
+  else run-processes  frame-process 0= if 1 ms then then ;
+' desktop-turn to desktop-word  ' end-desktop-process to end-desktop-word
 
 \ The first word draws a frame, and the second one runs when the process begins.
-: desktop-runs ( xt xt -- ) to prepare-word to frame-word  ['] frame-in-process to desktop-word ;
+: desktop-runs ( xt xt -- ) to prepare-word to frame-word ;
 
 export desktop-runs

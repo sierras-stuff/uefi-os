@@ -51,6 +51,9 @@ false value ui-running
 0 value ui-key
 27 constant key-escape
 0 value frames-due
+\ For a process that draws whole frames (user/ui/frames.fs). It waits here until there is a reason for one, and gets a key or 0,
+\ the mouse, and how far its wheel has turned. The kernel gives it the other values that it needs, too (kernel/ui/frames.fs).
+: next-input ( -- key x y buttons turned ) true abort" only a process with the screen can wait for input" ;
 : frame-soon ( -- ) frames-due 1 max to frames-due ;       \ In a process, this is a service.
 : redraw-soon ( -- ) 2 to frames-due ;                    \ when the frame after the next one is needed, too
 : close-ui ( -- ) false to ui-running ;
