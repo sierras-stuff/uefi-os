@@ -1,5 +1,8 @@
 \ SATA disks, through an AHCI controller. The driver sends one command at a time and waits for
 \ it. drives.fs has what the disks have in common.
+\
+\ The kernel only uses this until it has loaded the files of Forth. Then a server in user mode has the controller
+\ and runs the same words (user/drivers/sata.fs).
 
 \ ---- Registers, which have 32 bits
 
@@ -101,6 +104,14 @@ $ec constant ata-identify                \ the others are in drives.fs
 : disk-connected? ( port -- flag )
   dup port-link l@ 15 and 3 =  swap port-kind l@ $101 = and ;
 
+-1 value sata-device   0 value sata-controller
+\ The firmware may have left ports running. Each bit of the result is a port that has stopped.
+: stop-ports ( -- usable )
+  0  32 0 do
+    sata-controller ahci-ports l@ i rshift 1 and if
+      i sata-controller ahci-port stop-port if 1 i lshift or then
+    then
+  loop ;
 : find-drives ( -- )
   $010601 find-device { device | controller usable }
   device 0< if exit then
@@ -109,12 +120,8 @@ $ec constant ata-identify                \ the others are in drives.fs
   need-buffer
   drive-buffer beyond-32-bits?  controller ahci-abilities l@ $80000000 and 0= and if exit then
   $80000000 controller ahci-control bits-on
-  \ The firmware may have left ports running. Stop all of them before using one.
-  32 0 do
-    controller ahci-ports l@ i rshift 1 and if
-      i controller ahci-port stop-port if 1 i lshift +to usable then
-    then
-  loop
+  device to sata-device  controller to sata-controller
+  stop-ports to usable                   \ all of them, before using one
   32 0 do
     usable i rshift 1 and  drives max-drives < and if
       i controller ahci-port dup disk-connected? if add-sata else drop then

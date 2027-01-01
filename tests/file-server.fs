@@ -142,7 +142,7 @@ T{ s" bad" file-exists? -> false }T
   code 1000 = if here 512 0 0 drive-write then
   code 1001 = if 300 work-long 0 no-text exit then
   text length code file-reply ;
-: run-tested ['] tested-reply serve-messages ;
+: run-tested ['] tested-reply serve-files ;
 file-server stop-server  ' run-tested file-server server-main !
 disk-changes constant changes-before
 0 s" " 1000 ask-files

@@ -46,6 +46,7 @@ sector-bytes buffer: place-sector
   place place-first @ if ." a partition on " then
   place place-drive @ drive drive-runner @ case
     ['] run-sata     of ." a SATA disk" endof
+    ['] run-served   of ." a SATA disk" endof
     ['] run-usb-disk of ." a USB disk" endof
     ['] run-nvme     of ." an NVMe disk" endof
     ." a disk"

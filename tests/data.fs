@@ -224,7 +224,7 @@ delete data:two
 false value full-area?
 : tested-reply ( text length code -- text length n )
   full-area? if dup files-write = if open-data area-bytes to log-end then then  file-reply ;
-: run-tested ['] tested-reply serve-messages ;
+: run-tested ['] tested-reply serve-files ;
 file-server stop-server  ' run-tested file-server server-main !
 100000 constant cut-size
 : write-cut ( char limit -- ) \ and ends the server after so many cycles

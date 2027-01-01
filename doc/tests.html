@@ -118,6 +118,7 @@ fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
 <tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
 server that ends while it writes</td></tr>
+<tr><td><a href="source/tests/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes, and a controller that is told to use forbidden memory</td></tr>
 <tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
 <tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
@@ -166,6 +167,7 @@ of a line:</p>
 <tr><th>Comment</th><th>Meaning</th></tr>
 <tr><td><code>\ expect: </code>text</td><td>This line has to be in the output of the file</td></tr>
 <tr><td><code>\ expect some error</code></td><td>There is an error, but its text is not always the same</td></tr>
+<tr><td><code>\ allow: </code>text</td><td>This error can appear any number of times, also never</td></tr>
 <tr><td><code>\ until: </code>text</td><td>Types nothing more before this line has appeared</td></tr>
 <tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
 <tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code> or another letter with Ctrl, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>

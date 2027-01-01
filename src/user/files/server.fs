@@ -180,10 +180,11 @@ create file-words-for
     code ['] do-file-request catch dup 0= if drop exit then
     dup changed-code <> if throw then  2drop
   again ;
-: run-file-server ( -- )
+: serve-files { xt -- } \ with the word for messages
   decimal                                \ for the numbers in texts
-  0 to folder-text  forget-disks         \ They are copies of what the kernel had.
-  ['] file-reply serve-messages ;
+  begin-disks  0 to folder-text  forget-disks            \ They are copies of what the kernel had.
+  xt serve-messages ;
+: run-file-server ( -- ) ['] file-reply serve-files ;
 
 server: file-server run-file-server
   uses-disks

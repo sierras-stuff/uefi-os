@@ -28,6 +28,11 @@ $44213e8eec6d0a7c constant data-kind-start  $94d6c56b8d20a59e constant data-kind
 
 : run-partition { command sector count n -- ok? }
   command  sector n drive drive-memory @ +  count  n drive drive-port @  run-command ;
+\ The same place on the whole disk
+: on-whole-disk ( sector n -- sector n )
+  begin dup drive drive-runner @ ['] run-partition = while
+    drive dup drive-memory @ swap drive-port @ >r + r>
+  repeat ;
 : exactly? ( address text length -- flag ) drop @ swap @ = ;     \ for eight characters
 : marked-data? { n -- flag }
   disk-read 0 1 n run-command if drive-buffer 3 + s" UEFIOSDB" exactly? else false then ;

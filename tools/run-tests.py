@@ -21,7 +21,7 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 # From the basic words to those that need them, so that the first failure is the
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining errors system assembler machine-code graphics drivers
-    widgets desktop completion menu files fat fat-write file-server data attributes programs editor explorer see help wordlists
+    widgets desktop completion menu files fat fat-write file-server sata data attributes programs editor explorer see help wordlists
     forget tasks switching task-words processors processes helpers schedule servers apps
     app-services clock settings mandelbrot stop devices network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},
@@ -161,7 +161,7 @@ def check(name, output, tests):
     lines = (TESTS / f"{name}.fs").read_text().split("\n")
     printed = Counter(output.split("\n"))
     problems, wrong_results = [], []
-    expected, any_error = Counter(), 0
+    expected, any_error, allowed = Counter(), 0, set()
 
     # The tests of a file are counted across a restart, but the OS starts again.
     before = 0
@@ -182,6 +182,8 @@ def check(name, output, tests):
     for number, line in enumerate(lines, 1):
         if line.startswith("\\ expect some error"):
             any_error += 1
+        elif line.startswith("\\ allow: "):
+            allowed.add(line.removeprefix("\\ allow: "))
         elif line.startswith("\\ expect: "):
             wanted = line.removeprefix("\\ expect: ")
             expected[wanted] += 1
@@ -190,7 +192,7 @@ def check(name, output, tests):
 
     # An unexpected error may have skipped the rest of a line of tests.
     errors = Counter({line: count for line, count in printed.items()
-                      if line.startswith("error: ")}) - expected
+                      if line.startswith("error: ") and line not in allowed}) - expected
     if errors.total() != any_error:
         problems += [(1, f"unexpected {line}") for line in errors.elements()] or \
                     [(1, "an error that some line expects did not happen")]

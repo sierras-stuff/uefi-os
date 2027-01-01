@@ -1,4 +1,4 @@
-\ Disks. Each has a driver, for SATA (sata.fs), USB (usb-disk.fs) or NVMe (nvme.fs), which moves sectors
+\ Disks. Each has a driver, for SATA (sata.fs, later user/drivers/sata.fs), USB (usb-disk.fs) or NVMe (nvme.fs), which moves sectors
 \ between the disk and one buffer. This file has the rest, which is the same for both. partitions.fs looks at what is on a disk. All that touches a controller is
 \ UNDISTURBED, because it would go on with a command that nothing waits for any more.
 \
@@ -36,9 +36,11 @@ max-drives drive-bytes table: drive
 
 \ What a driver can be asked to do. The numbers are the commands of SATA disks.
 $25 constant disk-read   $35 constant disk-write   $ea constant disk-flush
+0 value commands-by                      \ In the server for files, this word runs all commands (user/drivers/sata.fs).
+0 value served-runner                    \ the DRIVE-RUNNER of disks whose driver is a server, or 0
 \ Copies sectors to or from the buffer. Only DISK-WRITE changes the disk.
 : run-command { command sector count n -- ok? }
-  command sector count n  n drive drive-runner @ execute ;
+  command sector count n  commands-by ?dup 0= if n drive drive-runner @ then execute ;
 
 \ ---- Reading and writing
 

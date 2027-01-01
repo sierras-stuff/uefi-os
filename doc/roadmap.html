@@ -56,8 +56,9 @@ Running whole tasks on them would require locks for the dictionary, memory and d
 
 <h2>3. More drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode, and so does the <a href="network.html#card">network card</a>, which the <a href="servers.html#iommu">IOMMU</a> keeps away from all other memory.
-The <a href="files.html#server">files</a> are also handled by a server, but the drivers of the disks are in the kernel, which needs them before any process
-can run. They could move to a server once the system has started. The IOMMU of AMD computers is not supported yet.</p>
+The driver of <a href="devices.html#sata">SATA disks</a> moves to user mode when the system has started, and that of NVMe disks could do the same.</p>
+<p>AMD computers have another kind of IOMMU, which is listed in the ACPI table IVRS. Until the OS supports it, drivers of PCI devices have to be trusted on
+these computers.</p>
 
 <h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

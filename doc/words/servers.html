@@ -130,7 +130,7 @@ error: this server is no driver for input
 <p>Permit the server to read disks, and to write to those that are writable.</p>
 <pre>server: file-server run-files
   uses-disks</pre>
-<p>Without it, a server cannot read a disk directly. The words for files still work, as they ask the server for files.</p>
+<p>The server for files is the only one. It remembers what it has read, so it also has to be told when somebody else changes a disk. Without this permission, a server cannot read a disk directly. The words for files still work, as they ask the server for files.</p>
 <pre class="session"><kbd>: look ( -- ) here 512 0 0 drive-read ;</kbd>  ok
 <kbd>safely look</kbd>
 error: this process is not a server</pre>
@@ -342,7 +342,7 @@ server: waiter run-waiter
 <p>Show the units of the IOMMU, which devices belong to drivers in user mode, and which accesses to memory have been blocked since the last time.</p>
 <pre class="session"><kbd>iommu</kbd>
 <var class="lines">unit 0: on
-00:02.0 belongs to run-card, and only reaches its memory</var></pre>
+00:1f.2 belongs to run-sata-driver, and only reaches its memory</var></pre>
 <p>A unit is off until the first driver in user mode gets a device. If a device has tried to access other memory, there is a line such as this:</p>
 <pre>  blocked: 00:02.0 writing  address $0000000000210000</pre>
 </main>

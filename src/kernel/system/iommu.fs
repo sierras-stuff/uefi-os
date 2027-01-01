@@ -147,6 +147,10 @@ $80000000 constant unit-on   $40000000 constant unit-new-root
   device unit device-entry to entry
   number unit device-rights entry cell+ set-entry  table 1 or entry set-entry  unit forget-all ;
 
+: free-device { device unit | entry -- } \ It reaches everything again.
+  device unit device-entry to entry
+  0 entry set-entry  1 unit device-rights entry cell+ set-entry  9 entry set-entry  unit forget-all ;
+
 \ The tables have an entry for each page, as those of the processor.
 : entry-for { address table level -- entry } \ makes the tables on the way to it
   begin

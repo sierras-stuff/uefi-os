@@ -126,11 +126,12 @@ T{ use-shared -> 8192 7 }T
 T{ 0 2 ' use-shared in-user -> 8192 7 }T
 \ It is gone when the process that made it has ended and the server has looked for its next message.
 : shared-count ( -- n ) 0 max-shared 0 do i nth-shared shared-address @ if 1+ then loop ;
+shared-count constant shared-before      \ for the driver of the disks
 : only-share 2 adder share-pages drop ;
 \ ALONE keeps out the task that lets servers go on, as this server would look too early.
-: count-after-end ( -- n ) alone 0 0 ['] only-share in-user shared-count ;
+: count-after-end ( -- n ) alone 0 0 ['] only-share in-user shared-count shared-before - ;
 T{ count-after-end -> 1 }T
-T{ here 0 here adder ask-server 2drop drop  here 0 here adder ask-server 2drop drop  shared-count -> 0 }T
+T{ here 0 here adder ask-server 2drop drop  here 0 here adder ask-server 2drop drop  shared-count shared-before - -> 0 }T
 here unshare-memory
 \ expect: error: that memory is not shared
 70000 adder share-pages
@@ -179,4 +180,4 @@ here 0 confused confused ask-server
 \ expect: error: a server cannot ask itself
 
 echo stop-server  adder stop-server  confused stop-server  short-lived stop-server  one end-process  two end-process
-T{ first-process @ before = messages-left shared-count -> true 0 0 }T
+T{ first-process @ before = messages-left shared-count shared-before - -> true 0 0 }T

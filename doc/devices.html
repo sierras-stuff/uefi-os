@@ -135,11 +135,21 @@ calls the driver of the whole disk. All other code can therefore treat it like a
 outside of the partition.</p>
 <p>Only disks with sectors of 512 bytes are supported. The <a href="files.html">files</a> are a layer above that.</p>
 
-<h3>SATA</h3>
+<h3 id="sata">SATA</h3>
 <p><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a> drives SATA disks through an AHCI controller. <a href="source/src/kernel/system/sata.fs.html#find-drives"><code>find-drives</code></a> finds the disks at all
 ports, and <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works. <a href="source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to fetch it, and
 waits until it is done. A controller that can only access the first 4 GiB of memory is not used if the buffer is above this
 limit.</p>
+<p>The kernel needs this code to load the other Forth files. After that, a <a href="servers.html#pci">server in user mode</a> has the controller, and runs the same words
+(<a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a>). An <a href="servers.html#iommu">IOMMU</a> restricts the controller to the memory of this server and the buffers that others share with it.</p>
+<p>A message contains a command, its sector, the number of sectors, the disk and the address of a buffer. <a href="source/src/user/drivers/sata.fs.html#run-served"><code>run-served</code></a> sends it, in the
+server for files and also in the kernel. The controller writes directly to the buffer. Before the driver runs the command, the kernel checks it
+(<a href="source/src/kernel/system/disks.fs.html#begin-command-for"><code>begin-command-for</code></a>): who has sent it, whether the sectors exist, and whether this disk can be written to.</p>
+<p>If the driver ends with an error, the sender starts it again and repeats the command once. Writing the same sectors twice does no harm, so the change
+of a file continues.</p>
+<p><a href="source/src/user/drivers/sata.fs.html#serve-sata"><code>serve-sata</code></a> hands over the controller and reads a sector of each disk. If this fails, the kernel takes the controller back and continues to drive the disks itself
+(<a href="source/src/user/drivers/sata.fs.html#keep-sata"><code>keep-sata</code></a>). This is also the case for a controller that can only access the first 4 GiB. The messages make each request slower. In QEMU, reading a small
+file takes 0.3 instead of 0.2 milliseconds.</p>
 
 <h3 id="nvme">NVMe</h3>
 <p><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a> drives the disks of most newer computers. Such a disk is a PCI device and has its own controller,
