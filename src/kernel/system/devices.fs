@@ -83,12 +83,6 @@ max-devices-used used-size table: nth-used
   0 used used-by ! ;
 ' take-device when-process-ends
 
-\ For a device that the kernel drives itself after all
-: take-back-device { device | unit -- }
-  device find-unit to unit
-  unit if unit unit-table @ if device unit release-device then then
-  device enable-device ;
-
 \ The memory that the device of a process reaches. Without an IOMMU, there is nothing to do.
 : for-pages { address n process xt | used -- }
   process device-of to used

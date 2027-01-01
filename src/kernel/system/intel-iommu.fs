@@ -114,10 +114,6 @@ $80000000 constant unit-on   $40000000 constant unit-new-root
   device unit device-entry to entry
   number unit device-rights entry cell+ set-entry  table 1 or entry set-entry  unit forget-all ;
 
-: intel-release { device unit | entry -- } \ It reaches everything again.
-  device unit device-entry to entry
-  0 entry set-entry  1 unit device-rights entry cell+ set-entry  9 entry set-entry  unit forget-all ;
-
 \ ---- What devices have tried to reach. A unit has room for some of these, which the list makes free again.
 
 : intel-faults { unit xt | registers first place -- }
@@ -133,7 +129,7 @@ $80000000 constant unit-on   $40000000 constant unit-new-root
   1 registers iommu-fault-state l! ;
 
 create intel-words
-  ' intel-unit-for ,  ' intel-works? ,  ' intel-levels ,  ' start-intel ,  ' stop-intel ,  ' intel-block ,  ' intel-restrict ,  ' intel-release ,
+  ' intel-unit-for ,  ' intel-works? ,  ' intel-levels ,  ' start-intel ,  ' stop-intel ,  ' intel-block ,  ' intel-restrict  ,
   ' intel-forget-pages ,  ' intel-page ,  ' intel-table ,  ' intel-faults ,
 : use-intel ( -- ) find-units  unit-count if intel-words to unit-kind then ;
 use-intel

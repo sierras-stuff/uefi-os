@@ -126,7 +126,7 @@ first-sector 510 + constant first-end-mark
 
 : try-partition ( entry drive -- ) swap part-first @ try-volume drop ;
 \ The older partition table is at the end of the first sector of a disk. Newer computers have a GPT
-\ (kernel/system/partitions.fs).
+\ (common/system/partitions.fs).
 create partitions 4 cells allot
 : find-volumes-on { drive | entry -- }
   drive 0 try-volume if exit then
@@ -138,11 +138,12 @@ create partitions 4 cells allot
   loop
   4 0 do partitions i cells + @ ?dup if drive swap try-volume drop then loop ;
 
-\ Disks cannot be exchanged while the system runs, so this happens once, when a FAT disk is first
-\ needed. A disk that does not work must not hide the others.
+\ This happens once, when a FAT disk is first needed. A disk that does not work must not hide the others.
 : find-volumes ( -- )
   volumes-known if exit then  true to volumes-known
   drives 0 ?do i ['] find-volumes-on catch if drop then loop ;
+
+: forget-volumes ( -- ) false to volumes-known  0 to volume-count ;
 
 \ The file allocation table. A part of it stays in memory, where FAT-WRITE.FS changes it.
 \ SAVE-WINDOW writes that to all copies of the table.

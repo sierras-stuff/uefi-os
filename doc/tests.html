@@ -77,7 +77,7 @@ or start without these parts. On one disk, the OS itself changes <code>load.fs</
 connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
 Some computers have no <a href="data.html#create">data disk</a> at first, and the OS creates one without changing the other disks.
 On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. On one computer, a
-PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some, the <a href="devices.html#usb-servers">USB driver</a> ends at many moments or does not work at all, or Ctrl-C
+PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some, the <a href="devices.html#usb-servers">USB driver</a> ends at many moments, or Ctrl-C
 has to stop an endless loop after more reports than any queue can hold. Others restart in each of the possible ways, or have settings that the loader has to
 read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are
 slow to start, that need a hub to translate for them, or that send wrong answers, so these cases are not tested.</li>
@@ -119,8 +119,8 @@ fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
 <tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
 server that ends while it writes</td></tr>
-<tr><td><a href="source/tests/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes, and a controller that is told to use forbidden memory</td></tr>
-<tr><td><a href="source/tests/nvme.fs.html"><code>nvme</code></a></td><td>The servers for NVMe disks: requests of several sizes, a driver that ends at any moment or does not work, resting before the power goes off, and forbidden memory</td></tr>
+<tr><td><a href="source/tests/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes or does not work, a controller that is told to use forbidden memory, and wrong information about disks</td></tr>
+<tr><td><a href="source/tests/nvme.fs.html"><code>nvme</code></a></td><td>The servers for NVMe disks: requests of several sizes, a driver that ends at any moment, resting before the power goes off, and forbidden memory</td></tr>
 <tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
 <tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>

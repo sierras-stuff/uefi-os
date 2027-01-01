@@ -2,15 +2,16 @@
 \ connected like this. It is not used for files, and its first sector begins with a mark.
 new
 look-inside system-words internals driver-words internals file-words internals
-: first-nvme ( -- n | -1 ) -1 drives 0 ?do i drive drive-runner @ ['] run-nvme = if drop i leave then loop ;
+: first-nvme ( -- n | -1 ) -1 drives 0 ?do i drive drive-kind @ nvme-disk = if drop i leave then loop ;
 first-nvme constant disk
 create sector 512 allot
+$010802 find-device constant nvme-device
 : driver-runs? ( -- flag ) nvme-driver server-process @ alive? ;
 : marked? ( -- flag ) sector 512 erase  sector 512 0 disk drive-read  sector 12 s" an NVMe disk" text= ;
 
 \ The driver has the controller, and runs again when somebody needs it.
 T{ disk server-of nvme-driver = driver-runs? marked? -> true true true }T
-T{ nvme-driver server-process @ device-of used-device @ 0 nvme-controller nvme-device @ = -> true }T
+T{ nvme-driver server-process @ device-of used-device @ nvme-device = -> true }T
 T{ nvme-driver stop-server driver-runs? marked? driver-runs? -> false true true }T
 \ Nobody has allowed writing to the disk.
 sector 512 0 disk drive-write
@@ -57,31 +58,34 @@ T{ marked? -> true }T
 T{ cut-all -> 40 }T
 \ allow: error: the server has ended
 
+\ A driver that also runs a word of the tests, and returns its number. It only knows words from before its start.
+: with-driver ( xt -- ) nvme-driver stop-server nvme-driver server-main ! ;
+: other-reply ( text length code -- text length status )
+  dup 100 = if drop begin-request 0 number execute no-text else disk-reply then ;
+: run-other ( -- ) begin-nvme ['] other-reply serve-messages ;
+: in-driver ( xt -- n ) 1 here 0 100 nvme-driver ask-with nip nip ;
+' run-other with-driver
 \ Before the power goes off, the disk rests. If the power stays on, it starts again, also if the driver has ended.
-: rest ( -- at-rest? ) undisturbed rest-nvme nvme-resting nvme-at-rest 0 nvme-controller nvme-wait ;
-T{ rest marked? -> true true }T
-T{ nvme-driver stop-server rest marked? -> true true }T
+: turn-off ( -- n ) 1 nvme-registers nvme-control bits-off 0 ;
+: rests? ( -- flag ) nvme-state? nvme-resting and nvme-at-rest = ;
+: rest ( -- ) undisturbed rest-disks ;
+T{ rest ' rests? in-driver marked? ' rests? in-driver -> true true false }T
+T{ nvme-driver stop-server rest ' rests? in-driver marked? -> true true }T
 \ It also works after the controller has been turned off. The command that notices this fails.
-: turn-off ( -- ) 1 0 nvme-controller nvme-registers @ nvme-control bits-off ;
-turn-off sector 512 0 disk drive-read
+T{ ' turn-off in-driver -> 0 }T
+sector 512 0 disk drive-read
 \ expect: error: cannot read from that disk
 T{ marked? -> true }T
+' run-nvme-driver with-driver
 
 \ A driver that gives the controller an address in the kernel. Without an IOMMU, that would work, so it is not tried.
 create victim 8192 allot  victim 4095 + -4096 and constant page  page 4096 char v fill
 : still-right? ( -- flag ) 0 4096 0 do page i + c@ [char] v = if 1+ then loop 4096 = ;
-: wild-reply ( text length code -- text length status )
-  drop begin-request  0 number 1 number 2 number 3 number 4 number begin-command { sector n status }
-  status if status no-text exit then
-  page to drive-buffer  0 number sector 2 number n run-nvme end-command if 0 else failed-code then no-text ;
-: run-wild { | controller -- }
-  own-controller to controller  controller stop-nvme  start-access
-  nvme-pages device-pages controller nvme-memory !  controller start-nvme
-  ['] wild-reply serve-messages ;
+: run-wild-nvme ( command sector count place -- ok? ) page to drive-buffer run-nvme ;
+: run-wild ( -- ) begin-nvme ['] run-wild-nvme to disk-runner  ['] disk-reply serve-messages ;
 0 value faults
-: count-fault ( address device access -- ) drop nip 0 nvme-controller nvme-device @ = if 1 +to faults then ;
+: count-fault ( address device access -- ) drop nip nvme-device = if 1 +to faults then ;
 : look-for-faults ( -- n ) 0 to faults  unit-count 0 ?do i nth-unit ['] count-fault each-fault loop  faults ;
-: with-driver ( xt -- ) nvme-driver stop-server nvme-driver server-main ! ;
 : go-wild ( -- seen? )
   unit-count 0= if true exit then
   look-for-faults drop  ['] run-wild with-driver
@@ -89,15 +93,6 @@ create victim 8192 allot  victim 4095 + -4096 and constant page  page 4096 char 
   ['] run-nvme-driver with-driver  look-for-faults 0> ;
 T{ go-wild still-right? marked? look-for-faults -> true true true 0 }T
 
-\ If the driver does not work, the kernel keeps the disk. Later it can be tried again.
-file-server stop-server
-: fails true abort" this driver does not work" ;
-' fails with-driver cr 0 serve-nvme
-\ allow: error: this driver does not work
-\ expect: The driver for NVMe disks stays in the kernel.
-T{ disk server-of marked? driver-runs? 65536 same-after? -> 0 true false true }T
-' run-nvme-driver with-driver
-T{ 0 serve-nvme driver-runs? marked? 65536 same-after? -> true true true }T
 false disk drive drive-allowed !
 written much free-file  read-again much free-file
 default-words

@@ -1,6 +1,8 @@
-\ Disks for the server that reads and writes files (user/files/server.fs). It runs DRIVE-READ and the like itself, and
-\ only their commands go to the drivers. These are servers, too (user/drivers/disks.fs), or the kernel if a server does not work.
-\ In both cases, the kernel decides here whether the server may do that, as it has the list of disks that can be written.
+\ What the kernel does for disks: it checks who may use them for what, and adds those that the drivers have found.
+\
+\ The server that reads and writes files (user/files/server.fs) runs DRIVE-READ and the like itself, and only their commands
+\ go to the drivers, which are servers, too. For each one, the kernel decides here whether the server may do that, as it has
+\ the list of disks that can be written.
 \
 \ The server remembers a part of what it has read. When somebody else has written something, that may be
 \ wrong, and what it reads next would not fit the rest. So it asks before each request, and if a disk is
@@ -35,7 +37,6 @@
   command disk-read =  command disk-write = or  count 1 buffer-bytes sector-bytes / 1+ within and if
     count sector-bytes * sector n drive on-drive?
   else false then ;
-: server-of ( n -- server | 0 ) 0 swap on-whole-disk nip drive drive-server @ ;
 \ Notes a change, too, so that the server does not take its own for that of somebody else.
 : allow-command { command n server -- status }
   server server-disks @ 0= abort" this server may not use the disks"
@@ -45,34 +46,20 @@
     1 +to disk-changes  disk-changes to seen-changes
   then 0 ;
 
-\ ---- A command for a disk that the kernel drives. ADDRESS is the buffer of the server.
-
-: run-at-once ( command sector count n -- ok? ) undisturbed run-command ;
-: drive-command ( command sector count n address -- status ) refuse-disk ;
-: drive-command-for { command sector count n address | bytes ok -- status }
-  check-disks
-  command sector count n sane-command? 0= if failed-code exit then
-  n server-of if failed-code exit then     \ The kernel must not wait for another server here.
-  command n caller-server allow-command ?dup if exit then
-  count sector-bytes * to bytes
-  command disk-write = if address drive-buffer bytes caller copy-from-process then
-  command sector count n run-at-once to ok
-  ok command disk-read = and if drive-buffer address bytes to-caller then
-  uptime caller-server server-worked !   \ A server with much to do does not count as one that hangs.
-  ok if 0 else failed-code then ;
-5 1 ' drive-command-for service-by drive-command
-
-patience-ms nvme-patience max constant disk-patience
-\ ---- A command for a driver in user mode. It has got a message with these numbers, and asks the kernel whether that is
+\ ---- A command for a driver. It has got a message with these numbers, and asks the kernel whether that is
 \ right. ADDRESS is a buffer that the sender shares with it, and which the controller can reach after this. The result
-\ is the place on the whole disk.
+\ has the place on the whole disk, and the number by which the driver knows that.
 
-: note-worked ( time -- ) \ for the driver and for whoever waits for it
-  dup caller-server server-worked !
-  current-message message-from @ dup process-exists? if process-server @ else drop 0 then
-  ?dup if server-worked ! else drop then ;
-: begin-command ( command sector count n address -- sector n status ) refuse-disk ;
-: begin-command-for { command sector count n address | sender -- sector n status }
+\ A server counts as working until this time, and so does one that waits for it. Otherwise it would seem to hang.
+: note-busy { time server | message sender -- }
+  time server server-worked !
+  server server-process @ message-taken oldest-to to message
+  message 0= if server server-process @ message-sent oldest-to to message then
+  message 0= if exit then
+  message message-from @ to sender
+  sender process-exists? if sender process-server @ ?dup if time swap server-worked ! then then ;
+: begin-command ( command sector count n address -- sector place status ) refuse-disk ;
+: begin-command-for { command sector count n address | sender -- sector place status }
   caller-device drop  current-message message-from @ to sender
   sender 0=  command sector count n sane-command? 0= or if 0 0 failed-code exit then
   n server-of caller-server <> if 0 0 failed-code exit then       \ It is for the disks of another one.
@@ -81,11 +68,74 @@ patience-ms nvme-patience max constant disk-patience
     sender process-server @ dup 0= abort" this process is not a server"
     command n rot allow-command ?dup if 0 0 rot exit then
   then
+  sector n on-whole-disk drive drive-place @  dup 0= if failed-code exit then      \ It was removed.
   address caller device-reaches? 0= if address buffer-bytes 4096 / caller device-may-use then
-  \ A disk has this much time before the command fails, and the driver must not count as one that hangs until then.
-  uptime disk-patience + note-worked
-  sector n on-whole-disk 0 ;
+  uptime disk-patience + caller-server note-busy  0 ;
 5 3 ' begin-command-for service-by begin-command
 : end-command ( -- ) refuse-disk ;
-: end-command-for ( -- ) caller-device drop  uptime note-worked ;
+: end-command-for ( -- ) caller-device drop  uptime caller-server note-busy ;
 0 0 ' end-command-for service-by end-command
+
+\ For a driver that is busy with something else, such as starting a controller
+: takes-time ( ms -- ) refuse-disk ;
+: takes-time-for ( ms -- ) caller-device drop  0 max 30000 min uptime +  caller-server note-busy ;
+1 0 ' takes-time-for service-by takes-time
+
+\ ---- The drivers, in the order in which their disks get numbers
+
+structure  cell: disk-server  cell: server-kind  end-structure disk-driver-bytes
+16 constant max-disk-drivers
+max-disk-drivers disk-driver-bytes table: disk-driver
+0 value disk-drivers
+: add-disk-driver ( kind device server -- )
+  disk-drivers max-disk-drivers = abort" there are too many drivers for disks"
+  tuck server-pci !
+  disk-drivers disk-driver tuck disk-server ! server-kind !  1 +to disk-drivers ;
+
+: has-disk? { place server -- flag }
+  drives 0 ?do
+    i drive drive-place @ place =  i drive drive-server @ server = and  i partition? 0= and if true unloop exit then
+  loop false ;
+: add-disk-part { first sectors whole | new -- } \ of a disk
+  first 34 <  sectors 1 < or  first whole drive-size >= or  sectors whole drive-size first - > or
+  drives max-drives = or abort" that partition cannot be used"
+  drives drive to new  new drive-bytes erase
+  whole 1+ new drive-whole !  first new drive-first !  sectors new drive-sectors !  true new drive-allowed !
+  1 +to drives ;
+: add-disk { item driver | new -- }
+  drives max-drives =  item found-place @ 0= or  item found-place @ driver disk-server @ has-disk? or if exit then
+  item found-sectors @ 1 < if
+    driver server-kind @ nvme-disk = if ." An NVMe disk does not have sectors of 512 bytes, so it is not used." cr then exit
+  then
+  drives drive to new  new drive-bytes erase
+  driver disk-server @ new drive-server !  driver server-kind @ new drive-kind !
+  item found-place @ new drive-place !  item found-sectors @ new drive-sectors !
+  item found-marks @ 3 and 0<> new drive-allowed !
+  item found-marks @ shared-mark and  shared-drive 0< and if drives to shared-drive then
+  item found-marks @ data-mark and  data-drive 0< and if drives to data-drive then
+  1 +to drives
+  item found-first @  data-drive 0< and if
+    drives  item found-first @ item found-length @ drives 1- add-disk-part  to data-drive
+  then ;
+: add-disks-of { driver -- }
+  here 0 disk-list driver disk-server @ ask-server drop
+  found-bytes / 0 ?do dup driver add-disk found-bytes + loop drop ;
+: .kind ( n -- ) case sata-disk of ." SATA" endof  usb-disk of ." USB" endof  ." NVMe" endcase ;
+\ A driver that does not work is not replaced by anything.
+: try-disks-of { driver -- }
+  driver ['] add-disks-of catch if drop ." The driver for " driver server-kind @ .kind ."  disks does not work." cr then ;
+\ Adds those that are not in the list yet. All drivers start at the same time.
+: find-disks ( -- )
+  alone disk-drivers 0 ?do i disk-driver disk-server @ start-server loop
+  disk-drivers 0 ?do i disk-driver try-disks-of loop ;
+: show-drives ( -- )
+  ." disks: " 0 drives 0 ?do i partition? 0= if 1+ then loop .
+  data-drive 0< 0= if data-drive partition? if ." and a data partition" then then  cr ;
+
+\ Before the power goes off, an NVMe disk stores what it has in its memory.
+: rest-disks ( -- )
+  disk-drivers 0 ?do
+    i disk-driver server-kind @ nvme-disk = if
+      here 0 disk-rest i disk-driver disk-server @ ['] ask-server catch if 2drop 2drop else 2drop drop then
+    then
+  loop ;

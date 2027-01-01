@@ -53,7 +53,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
-  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of the drivers, between their own files.
+  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of `kernel/drivers`, between their own files.
 - Only the `.fs` files in `core.asm` are in the kernel. The loader reads the others into memory with the firmware (`boot/files.c`), from the folder `forth` of
   the disk it started from, `build/boot.img`, where `make` puts them. `kernel/files/boot.fs` loads them. Its files cannot use words that come later, such as `ms` and `key`.
 - Includes start from `src/kernel/`: `"memory/paging.h"`.
@@ -128,14 +128,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives it words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
-- USB (`kernel/system/usb.fs`, `usb-devices.fs`, `usb-disk.fs`) is in the kernel's own group, as the OS starts from it. All that waits for a device is `undisturbed` and
-  polls with `usb-poller`. Keyboards and mice have a ring of requests that never ends (`kernel/drivers/usb-input.fs`). The interrupt takes their reports, and
-  `tend-usb` repairs what failed. When a controller starts again, its disks are recognised by `disk-place`.
-- Once the system has started, each USB controller has a server (`user/drivers/usb.fs`) that runs the same words, with others for memory and waiting (`use-own-words`).
-  The kernel (`kernel/system/usb-servers.fs`) keeps the ring of events and the reports, for Ctrl-C. If the server does not work, `keep-usb` gives the controller back to the kernel.
-  New words in `usb.fs`, `usb-devices.fs` and `usb-disk.fs` have to work on both sides: memory comes from `new-pages`, and waiting is `pause-ms` or `usb-poller`.
+- USB: each controller has a server (`user/drivers/usb.fs`, `usb-controller.fs`, `usb-devices.fs`, `usb-disk.fs`). It waits for its device with `pause-ms` or
+  `use-next-event`. The kernel (`kernel/drivers/usb.fs`, `usb-input.fs`, `kernel/system/usb-servers.fs`) keeps the ring of events, and the rings and reports of keyboards and mice, for Ctrl-C.
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
-- NVMe (`kernel/system/nvme.fs`) is in the same group, and found after USB, so that the disk names of a stick stay the same. It is tested by `check-usb.py` and `tests/nvme.fs`.
+- The controller may look at memory as soon as a register has its address, so `device-may-use` comes first. Errors are printed even if they are caught, so a word that only looks for something returns a number.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.
@@ -143,7 +139,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
   these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
-- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`kernel/system/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`common/system/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.
@@ -152,8 +148,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The driver of the network card is a server, too (`user/net/card.fs`). It shares the memory of the frames with the protocols, and both check what the other one writes there.
 - PCI devices of servers (`uses-pci`, `kernel/system/devices.fs`) only reach memory from `device-pages`, if there is an IOMMU. `iommu.fs` has what Intel and AMD have in common,
   and `intel-iommu.fs` and `amd-iommu.fs` fill in the words of `unit-kind`. Test changes to it with `IOMMU=amd`, too.
-- Disks are driven by the kernel (`kernel/system/sata.fs`, `nvme.fs`, `usb-disk.fs`) until servers run the same words (`user/drivers/disks.fs`), one for each controller
-  (`drive-server`). The server for files sends its commands there, and the kernel checks each one (`kernel/system/disks.fs`).
+- Disks are driven by servers (`user/drivers/sata.fs`, `nvme.fs`, `usb-disk.fs`, with `disks.fs` in common), one for each controller. Each finds its disks, and the kernel adds
+  them to its list (`find-disks`), in the order of `start-disks.fs`, so that the numbers stay the same. The kernel knows a disk by `drive-place`, which the driver chooses, and which has to be the same after it starts again.
+  In a driver, the words for disks use a list with only its own disks. `common/system/disks.fs` sends commands to them, and the kernel checks each one (`kernel/system/disks.fs`).
+  A driver that is busy for seconds says so with `takes-time`. `tests/sata.fs`, `tests/nvme.fs` and `check-usb.py` test the drivers.
 - A process that waits tries its service again in each `schedule`, which costs time. A server that waits only for a message is `process-quiet` and left out until `post`,
   or until a time. An idle server that uses `ms` is not woken, as nothing calls `schedule` for it. It needs a service that sets `server-wake`.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are

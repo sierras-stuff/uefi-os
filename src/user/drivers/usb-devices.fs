@@ -1,5 +1,5 @@
-\ USB devices: setting them up, hubs, and noticing what was connected or removed. usb.fs has the words that talk
-\ to them.
+\ USB devices: setting them up, hubs, and noticing what was connected or removed. usb-controller.fs has the words that
+\ talk to them.
 
 \ ---- Setting up a device. Its configuration is a list of descriptions, each with its length and type. One for an
 \ interface says what the next endpoints are good for.
@@ -18,11 +18,13 @@
 : exponent ( n -- n ) 0 begin over 1 > while 1+ swap 2/ swap repeat nip ;
 : interval { n device -- n } \ as a power of 2, in eighths of a millisecond
   device dev-speed @ high-speed < if n 8 * exponent 3 max 10 min else n 1- 0 max 15 min then ;
-\ Keyboards and mice have a special ring (kernel/drivers/usb-input.fs). Until that file is loaded, they are not used.
-: make-ring ( endpoint -- ) ep-ring new-ring ;
-' make-ring value input-ring
-: free-ring ( endpoint -- ) ep-ring ring-memory @ ?dup if 1 old-pages then ;
-' free-ring value drop-input-ring
+\ The ring of a keyboard or a mouse belongs to the kernel (kernel/drivers/usb-input.fs).
+: take-input-ring { endpoint -- }
+  endpoint ep-packet @ endpoint ep-purpose @ new-usb-input endpoint ep-ring ring-memory !
+  0 endpoint ep-ring ring-index !  1 endpoint ep-ring ring-cycle ! ;
+: drop-ring { endpoint | memory -- }
+  endpoint ep-ring ring-memory @ to memory  memory 0= if exit then
+  memory  endpoint input? if drop-usb-input else keep-page then ;
 : note-endpoint { text device | in kind endpoint purpose -- }
   text 2 + c@ $80 and to in  text 3 + c@ 3 and to kind  purpose-here to purpose
   purpose 0= if exit then
@@ -36,7 +38,7 @@
   kind in if 4 + then endpoint ep-type !
   text 4 + w@ $7ff and endpoint ep-packet !
   kind 3 = if text 6 + c@ device interval endpoint ep-interval ! then
-  endpoint dup input? if input-ring execute else ep-ring new-ring then  1 device dev-endpoints +! ;
+  endpoint dup input? if take-input-ring else ep-ring new-ring then  1 device dev-endpoints +! ;
 : note-burst { text device -- } \ a device with USB 3 has this after an endpoint
   purpose-here 0<>  device dev-endpoints @ 1 > and if
     text 2 + c@  device dev-endpoints @ 1- device >endpoint ep-burst !
@@ -66,12 +68,11 @@
   0 9 number 0 0 device control 0= abort" a USB device cannot be turned on" ;
 
 : first-packet ( speed -- n ) case low-speed of 8 endof full-speed of 8 endof high-speed of 64 endof 512 swap endcase ;
-: start-device { device | endpoint controller packet -- }
-  device dev-controller @ to controller
-  0 enable-slot controller usb-command succeeded <> abort" the USB controller accepts no more devices"
-  controller usb-answer-slot @ device dev-slot !
-  1 new-pages device dev-memory !
-  device dev-memory @  device dev-slot @ cells controller usb-contexts @ +  !
+: start-device { device | endpoint packet -- }
+  0 enable-slot usb-command succeeded <> abort" the USB controller accepts no more devices"
+  command-slot device dev-slot !
+  take-page device dev-memory !
+  device dev-memory @  device dev-slot @ cells contexts +  !
   0 device >endpoint to endpoint  endpoint endpoint-bytes erase
   device endpoint ep-device !  1 endpoint ep-number !  4 endpoint ep-type !
   device dev-speed @ first-packet endpoint ep-packet !
@@ -142,32 +143,38 @@
 
 \ ---- Adding and removing devices
 
-: do-nothing ( device -- ) drop ;
-' do-nothing value use-device            \ usb-disk.fs and usb-input.fs change these, which get each device
-' do-nothing value forget-device
+\ The words for disks are in usb-disk.fs.
+' drop value use-disk                    \ device --: looks whether there is one
+' drop value forget-disk                 \ device --: before the device is removed
+: start-reports { endpoint device -- }
+  $21 11 0 endpoint ep-interface @ 0 device control drop           \ the simple kind of report
+  $21 10 0 endpoint ep-interface @ 0 device control drop           \ and only after a change
+  endpoint ring-bell ;
+: use-inputs { device -- }
+  device dev-endpoints @ 0 ?do
+    i device >endpoint input? if i device >endpoint device start-reports then
+  loop ;
 : prepare { device | hub -- } \ all that can go wrong
   device start-device
   usb-memory 4 + c@ hub-class = to hub
   device configure
-  hub if device start-hub else device use-device execute then ;
+  hub if device start-hub else device use-disk execute  device use-inputs then ;
 : disable { device | slot -- }
   device dev-slot @ to slot
   slot if
     0 disable-slot device device-command drop
-    0 device dev-controller @ usb-contexts @ slot cells + !
+    0 contexts slot cells + !
   then  0 device dev-slot ! ;
 : free-device { device -- } \ its memory and its place
   false device dev-used !
-  device dev-memory @ ?dup if 1 old-pages then
-  device dev-endpoints @ 0 ?do
-    i device >endpoint  dup input? if drop-input-ring execute else free-ring then
-  loop ;
+  device dev-memory @ ?dup if keep-page then
+  device dev-endpoints @ 0 ?do i device >endpoint drop-ring loop ;
 
-: known-device { port parent controller | device -- device | 0 }
+: known-device { port parent | device -- device | 0 }
   max-devices 0 do
     i usb-device to device
     device dev-used @  device dev-port @ port = and  device dev-parent @ parent = and
-    device dev-controller @ controller = and if device exit then
+    if device exit then
   loop 0 ;
 : unused-device ( -- device | 0 )
   max-devices 0 do i usb-device dev-used @ 0= if i usb-device unloop exit then loop 0 ;
@@ -179,10 +186,10 @@
   parent 0= if 0 exit then
   port 15 min  parent dev-depth @ 4 * lshift  parent dev-route @ or ;
 \ One that does not work stays in the table, so that it is not tried again before it is connected anew.
-: add-device { speed port parent controller | device -- }
+: add-device { speed port parent | device -- }
   unused-device to device  device 0= if exit then
   device device-bytes erase
-  controller device dev-controller !  parent device dev-parent !  port device dev-port !
+  parent device dev-parent !  port device dev-port !
   speed device dev-speed !
   parent if parent dev-root @ parent dev-depth @ 1+ else port 0 then  device dev-depth !  device dev-root !
   port parent hub-route device dev-route !
@@ -193,58 +200,42 @@
   max-devices 0 do                       \ first what is connected to it
     i usb-device dev-used @  i usb-device dev-parent @ device = and if i usb-device recurse then
   loop
-  device forget-device execute  device disable  device free-device ;
+  device forget-disk execute  device disable  device free-device ;
 
 \ These look for what has changed. After a hub was added, it is looked at in the same round if it is further
 \ behind in the table, and otherwise in the next one.
 0 value usb-changes                      \ counts, so that a word can wait until all is quiet
-: look-at { status changed? port parent controller | device -- status needs-reset? }
-  port parent controller known-device to device
+: look-at { status changed? port parent | device -- status needs-reset? }
+  port parent known-device to device
   status port-connected and 0= changed? or  device 0<> and if
     device remove-device  1 +to usb-changes  0 to device
   then
   status  status port-connected and 0<> device 0= and  dup if 1 +to usb-changes then ;
-: look-at-root { port controller | address changed? -- }
-  port controller root-port to address  address l@ port-changed and 0<> to changed?
+: look-at-root { port | address changed? -- }
+  port root-port to address  address l@ port-changed and 0<> to changed?
   changed? if port-changed address port-write then
-  address l@ changed? port 0 controller look-at nip if
-    address reset-root-port port 0 controller add-device
+  address l@ changed? port 0 look-at nip if
+    address reset-root-port port 0 add-device
   then ;
-: look-at-hub ( device -- )
-  undisturbed { device | status changed? -- }
+: look-at-hub { device | status changed? -- }
   device dev-hub-ports @ 1+ 1 ?do
     i device hub-port to status  status 1 feature-changed lshift and 0<> to changed?
     changed? if feature-changed i device clear-feature then
-    status changed? i device device dev-controller @ look-at nip if
-      i device reset-hub-port i device device dev-controller @ add-device
+    status changed? i device look-at nip if
+      i device reset-hub-port i device add-device
     then
   loop ;
-: look-at-controller ( controller -- )
-  undisturbed { controller -- }
-  controller usb-ports @ 1+ 1 ?do i controller look-at-root loop ;
-: look-at-controllers ( -- )
-  usb-controllers 0 ?do i usb-controller  dup usb-listens @ if look-at-controller else drop then loop ;
+: look-at-controller ( -- ) root-ports 1+ 1 ?do i look-at-root loop ;
 : look-at-hubs ( -- )
   max-devices 0 do
     i usb-device dev-used @  i usb-device dev-hub-ports @ 0<> and if i usb-device look-at-hub then
   loop ;
-: look-at-usb ( -- ) look-at-controllers look-at-hubs ;
-
-\ All that a controller had from here. It must have been reset.
-: forget-controller { controller -- }
-  false controller usb-listens !
-  max-devices 0 do
-    i usb-device  dup dev-used @ over dev-controller @ controller = and if free-device else drop then
-  loop
-  controller usb-commands ring-memory @ ?dup if 1 old-pages  0 controller usb-commands ring-memory ! then
-  controller usb-contexts @ ?dup if 1 old-pages  0 controller usb-contexts ! then
-  controller usb-spare @ ?dup if controller usb-spare-pages @ old-pages  0 controller usb-spare ! then ;
+: look-at-usb ( -- ) look-at-controller look-at-hubs ;
 
 \ Devices take a while to appear, and those behind a hub even longer. This waits until nothing has changed for
 \ some time.
 300 constant quiet-time
 : settle-usb { | seen start -- }
-  usb-controllers 0= if exit then
   uptime to start
   begin
     usb-changes to seen  look-at-usb

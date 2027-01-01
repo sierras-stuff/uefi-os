@@ -30,7 +30,6 @@ structure
   kind-word: stop-unit                   \ unit --: It checks nothing.
   kind-word: block-device                \ device unit --: It reaches nothing.
   kind-word: restrict-device             \ table number device unit --: It reaches what is in this table of pages.
-  kind-word: release-device              \ device unit --: It reaches everything again.
   kind-word: forget-pages                \ number unit --: after a change in the table of pages with this number
   kind-word: page-entry                  \ address -- entry: the entry for a page that the device can read and write
   kind-word: table-entry                 \ table level -- entry: the one for a table, and the level of that

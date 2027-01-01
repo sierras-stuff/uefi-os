@@ -44,11 +44,10 @@ sector-bytes buffer: place-sector
 
 : .place { place -- }
   place place-first @ if ." a partition on " then
-  place place-drive @ drive drive-runner @ case
-    ['] run-sata     of ." a SATA disk" endof
-    ['] run-usb-disk of ." a USB disk" endof
-    ['] run-nvme     of ." an NVMe disk" endof
-    ." a disk"
+  place place-drive @ drive drive-kind @ case
+    sata-disk of ." a SATA disk" endof
+    usb-disk  of ." a USB disk" endof
+    ." an NVMe disk"
   endcase ;
 : show-places ( -- )
   cr place-count 0= if
@@ -78,7 +77,7 @@ sector-bytes buffer: place-sector
   drives to before  place place-drive @ to n
   place place-first @ if
     drives max-drives = abort" there are too many disks"
-    place place-first @ place place-sectors @ n fill-part  drives to n  1 +to drives
+    place place-first @ place place-sectors @ n  drives to n  add-disk-part
   then
   finish-files
   n to data-drive  true n drive drive-allowed !

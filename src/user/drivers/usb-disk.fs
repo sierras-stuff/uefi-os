@@ -1,4 +1,4 @@
-\ USB disks and sticks. Commands are those of SCSI, which describe a request in up to 16 bytes. Each is sent in
+\ USB disks and sticks. usb.fs runs them like the other disks (disks.fs). Commands are those of SCSI, which describe a request in up to 16 bytes. Each is sent in
 \ three steps: a message with the command, the data in one of the directions, and a message from the device
 \ that tells how it went.
 
@@ -8,7 +8,6 @@
 : scsi-report  ( -- address ) usb-memory 2112 + ;
 0 value scsi-count
 
-10000 constant disk-patience             \ milliseconds
 \ Starts a request on one of the two channels for data
 : bulk { address length purpose device patience | endpoint -- result }
   purpose device find-purpose to endpoint  -1 endpoint ep-code !
@@ -61,16 +60,19 @@
   usb-memory 2 + c@ 15 and  usb-memory 12 + c@ ;
 5 constant unknown-command  $3a constant no-medium
 
-\ A disk is known by its controller, its place there and its model. This stays the same when a controller starts again,
-\ also with another driver, while the device gets another place in the table.
-: disk-place ( device -- n ) dup dev-name @ 32 lshift  over dev-root @ 20 lshift or  swap dev-route @ or ;
-: disk-device { n -- device | 0 }
+\ The kernel knows a disk by a number that follows from its place, its model and its size. This stays the same when the
+\ driver starts again, while the device can get another place in the table.
+3 cells buffer: disk-facts
+: disk-place { device sectors -- n }
+  device dev-name @ disk-facts !  device dev-root @ 20 lshift device dev-route @ or disk-facts cell+ !
+  sectors disk-facts 2 cells + !  disk-facts 3 cells checksum 1 or ;
+: disk-device { place -- device | 0 }
   max-devices 0 do
-    i usb-device  dup dev-used @  over dev-disk @ n 1+ = and if unloop exit then  drop
+    i usb-device  dup dev-used @  over dev-disk @ place = and if unloop exit then  drop
   loop 0 ;
 
-: run-usb-disk { command sector count n | device -- ok? } \ to or from the buffer
-  n disk-device to device
+: run-usb-disk { command sector count place | device -- ok? } \ to or from the buffer
+  place disk-device to device
   device 0= if false exit then
   3 0 do
     command case
@@ -86,8 +88,6 @@
     then
   loop false ;
 
-: usb-disk? ( n controller -- flag )
-  over drive drive-runner @ ['] run-usb-disk =  rot drive drive-port @ rot = and ;
 \ A device needs some time before it is ready, and one for memory cards may have none.
 : ready? { device | start -- flag }
   uptime to start
@@ -96,14 +96,7 @@
     device scsi-problem nip no-medium = if false exit then
     100 pause-ms  uptime start - 5000 >
   until false ;
-true value accepts-disks                 \ while a controller starts
-true value adds-disks                    \ Only when the system starts can there be new ones. The others would get other numbers.
-: known-disk { device size -- n | -1 }
-  drives 0 ?do
-    i device dev-controller @ usb-disk?  i drive drive-memory @ device disk-place = and
-    i drive drive-sectors @ size = and if i unloop exit then
-  loop -1 ;
-: add-usb-disk { device | n size -- }
+: add-usb-disk { device | size -- }
   $12 6 new-command  36 scsi-command 4 + c!
   usb-memory 36 for-disk-in device scsi 0= if device scsi-problem 2drop then
   usb-memory c@ 31 and if exit then      \ something else, such as a DVD drive
@@ -112,25 +105,10 @@ true value adds-disks                    \ Only when the system starts can there
   usb-memory 8 for-disk-in device scsi 0= if exit then
   usb-memory 4 from-big 1+ to size
   usb-memory 4 + 4 from-big sector-bytes <> if exit then
-  device size known-disk to n
-  n 0< 0= if n 1+ device dev-disk !  exit then
-  adds-disks 0=  drives max-drives = or if exit then
-  need-buffer  drives to n
-  ['] run-usb-disk n drive drive-runner !  device dev-controller @ n drive drive-port !
-  device disk-place n drive drive-memory !  size n drive drive-sectors !
-  n 1+ device dev-disk !  add-drive 0= if 0 device dev-disk ! then ;
+  device size disk-place device dev-disk !  device dev-disk @ size add-own-disk ;
 
 : use-disk-device ( device -- )
-  for-disk-in over find-purpose 0<>  for-disk-out 2 pick find-purpose 0<> and  accepts-disks and
-  if add-usb-disk else drop then ;
-\ If a disk is connected again, or another one at its place, it must not get the commands for the first.
-: lose-disk ( n -- ) 0 swap drive drive-memory ! ;
-' lose-disk value disk-lost
-: forget-disk ( device -- )
-  dev-disk @ dup 0<>  accepts-disks 0= and if 1- disk-lost execute else drop then ;
-' use-disk-device to use-device
-' forget-disk to forget-device
-
-' start-usb catch drop
-' settle-usb catch drop
-export usb-controllers settle-usb accepts-disks
+  for-disk-in over find-purpose 0<>  for-disk-out 2 pick find-purpose 0<> and  if add-usb-disk else drop then ;
+: forget-disk-device ( device -- ) dev-disk @ ?dup if dup drop-own-disk lose-disk then ;
+' use-disk-device to use-disk
+' forget-disk-device to forget-disk

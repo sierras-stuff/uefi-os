@@ -135,7 +135,6 @@ $f0 constant names-text                  \ a device that is not on PCI
   number entry cell+ set-entry  first entry set-entry
   device unit forget-device  before unit forget-number  number unit forget-number  unit finish-commands ;
 : amd-block { device unit -- } amd-blocks 0 device unit change-device ;
-: amd-release { device unit -- } 0 0 device unit change-device ;
 : amd-restrict { table number device unit -- }
   table amd-blocks or  unit amd-levels 9 lshift or  amd-allows or  number device unit change-device ;
 
@@ -167,7 +166,7 @@ $f0 constant names-text                  \ a device that is not on PCI
   repeat  head registers amd-event-head !  registers restart-events ;
 
 create amd-words
-  ' amd-unit-for ,  ' amd-works? ,  ' amd-levels ,  ' start-amd ,  ' stop-amd ,  ' amd-block ,  ' amd-restrict ,  ' amd-release ,
+  ' amd-unit-for ,  ' amd-works? ,  ' amd-levels ,  ' start-amd ,  ' stop-amd ,  ' amd-block ,  ' amd-restrict  ,
   ' amd-forget-pages ,  ' amd-page ,  ' amd-table ,  ' amd-faults ,
 : use-amd ( -- ) unit-count if exit then  find-amd  unit-count if amd-words to unit-kind then ;
 use-amd

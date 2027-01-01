@@ -1,6 +1,6 @@
 \ USB keyboards and mice. They send reports: a keyboard which keys are held, and a mouse how far it has moved.
-\ system/usb-devices.fs finds them. The controller asks each for its next report, and causes an interrupt when there
-\ is one.
+\ Their driver (user/drivers/usb-devices.fs) finds them. The controller asks each for its next report, and causes an interrupt
+\ when there is one.
 \
 \ As for older keyboards (ps2.fs), the interrupt only looks for Ctrl-C and keeps the report. The driver in user
 \ mode (user/drivers/usb-input.fs) turns it into keys and movements.
@@ -48,6 +48,7 @@ create movement-report movement-size allot
 \ the reports belongs to the kernel, and is never freed. An interrupt could still look at it.
 
 16 constant max-inputs
+0 enum: for-control for-disk-in for-disk-out for-keyboard for-mouse    \ what a channel of a device is good for
 structure
   cell: input-page                       \ a ring, and after it the reports
   cell: input-controller                 \ or 0 if it is not used
@@ -65,7 +66,7 @@ max-inputs input-bytes table: usb-input
 : new-input { packet purpose controller | input place -- input }
   unused-input to input
   packet 1 max 1024 min input input-packet !  purpose input input-purpose !  c-released input input-c !
-  input input-page @ 0= if 1 kernel-pages input input-page ! then
+  input input-page @ 0= if 1 pages dup 0= abort" there is no memory for USB" input input-page ! then
   input input-page @ 4096 erase
   input report-count 0 do
     i input input-page @ trb to place
@@ -101,41 +102,23 @@ create no-keys report-size allot  no-keys report-size erase
   loop 0 ;
 \ This is for each event, in the interrupt. What failed is left for the driver, which can wait.
 : take-report { event controller | input n -- taken? }
-  event trb-control l@ 10 rshift 63 and 32 <> if false exit then
+  event trb-type request-ended <> if false exit then
   event trb-address @ controller input-with to input  input 0= if false exit then
-  event trb-status l@ 24 rshift dup succeeded <> swap was-short <> and if false exit then
+  event trb-result dup succeeded <> swap was-short <> and if false exit then
   event trb-address @ input input-page @ - 16 / to n
   n input report-place  input input-packet @ event trb-status l@ $ffffff and -  input keep-input  true ;
-' 2drop value event-keeper              \ for a controller with a server
-: sort-event { event controller -- }
-  event controller take-report if exit then
-  event controller  controller usb-server @ if event-keeper else ['] use-event then execute ;
-
-\ ---- What their driver does
-
-: kernel-input-ring { endpoint -- }
-  endpoint ep-packet @ endpoint ep-purpose @ endpoint ep-device @ dev-controller @ new-input input-page @
-  endpoint ep-ring ring-memory !  0 endpoint ep-ring ring-index !  1 endpoint ep-ring ring-cycle ! ;
-: drop-kernel-ring { endpoint | input -- }
-  max-inputs 0 do
-    i usb-input to input
-    input input-controller @ 0<>  input input-page @ endpoint ep-ring ring-memory @ = and if input drop-input then
-  loop ;
-: start-reports { endpoint device -- }
-  $21 11 0 endpoint ep-interface @ 0 device control drop           \ the simple kind of report
-  $21 10 0 endpoint ep-interface @ 0 device control drop           \ and only after a change
-  endpoint ring-bell ;
-: use-input-device { device -- }
-  device dev-endpoints @ 0 ?do
-    i device >endpoint input? if i device >endpoint device start-reports then
-  loop ;
-: repair-input ( device -- )
-  undisturbed { device -- }
-  device dev-endpoints @ 0 ?do
-    i device >endpoint  dup input? if dup ep-failures @ else 0 then
-    if dup recover  0 over ep-failures !  dup ring-bell then drop
-  loop ;
-: use-any-device ( device -- ) dup use-disk-device use-input-device ;
+\ All other events are for the driver.
+' 2drop value event-keeper              \ event controller --: kernel/system/usb-servers.fs changes this
+: use-events { controller | events any -- }
+  controller usb-events to events
+  begin controller new-event? while
+    events ring-place controller take-report 0= if events ring-place controller event-keeper execute then
+    true to any  1 events ring-index +!
+    events ring-index @ ring-length = if
+      0 events ring-index !  events ring-cycle @ 1 xor events ring-cycle !
+    then
+  repeat
+  any if controller events-seen then ;
 
 \ ---- The interrupt. PCI cards send it as a message: they write to an address of the interrupt controller. What to write is
 \ in their settings, or for the newer variant in a table in their memory.
@@ -180,38 +163,12 @@ create no-keys report-size allot  no-keys report-size erase
       dup use-events  events-seen
     else drop then
   loop ;
-: poll-safely ( -- ) interrupts-off poll-usb interrupts-on ;
 : connect-messages ( -- )
   ['] usb-interrupt usb-irq cells irq-words + !  usb-irq (connect-interrupt) { vector }
   usb-controllers 0 ?do
     vector i usb-controller usb-pci @ connect-message i usb-controller usb-messages !
   loop ;
 
-\ ---- A task looks for new devices, and does what an interrupt cannot do.
-
-10 constant usb-pause  250 constant port-interval  1000 constant hub-interval
-0 value ports-seen  0 value hubs-seen
-: repair-inputs ( -- )
-  max-devices 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
-: tend-usb ( -- )
-  uptime ports-seen - port-interval > if look-at-controllers repair-inputs  uptime to ports-seen then
-  uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then ;
-0 value usb-task
-: run-usb ( -- ) begin poll-safely  ['] tend-usb catch drop  usb-pause ms again ;
-
-' sort-event to event-user
-' poll-safely to usb-poller
-' kernel-input-ring to input-ring
-' drop-kernel-ring to drop-input-ring
-' use-any-device to use-device
-
-\ Starts a controller again in the kernel. Its disks keep their numbers. The task must not find them in between, as it
-\ does not look for disks.
-: restart-controller ( controller -- )
-  undisturbed 0 over usb-server !  dup reset-controller dup forget-controller run-controller
-  false to adds-disks  true to accepts-disks  settle-usb  false to accepts-disks ;
-: drive-usb ( controller -- )
-  restart-controller  usb-task 0= if ['] run-usb start-task to usb-task then ;
-\ The servers start later (user/drivers/usb.fs). Until then, the kernel only needs the disks.
+\ The servers start them later. Until then, they do nothing.
 : start-messages ( -- ) usb-controllers if connect-messages then ;
 start-messages

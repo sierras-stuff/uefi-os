@@ -54,7 +54,7 @@ One of them is <a href="words/files.html#read-file"><code>read-file</code></a>, 
 has a copy of the first file, with its own variables, and uses it only to list the volumes. The Forth files that the system needs to <a href="boot.html#files">start</a> are read by the firmware.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> examines all disks when a FAT disk is needed for the first time. A disk consists of a
 single volume, or has a partition table. This can be an MBR with up to four partitions, or a GPT, which is the format of UEFI
-(<a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
+(<a href="source/src/common/system/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
 <p><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, stores
 for each cluster the number of the next cluster of the same file. <a href="source/src/common/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows this chain, and reads adjacent clusters in
 a single step. <a href="source/src/common/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>
@@ -69,7 +69,7 @@ checked before they are used.</p>
 <h2 id="server">The server for files</h2>
 <p>The data on a disk can be damaged, or crafted to cause harm. For this reason, a <a href="servers.html">server</a> does all of this work
 (<a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a>). An error there ends a request, or in the worst case the server, which starts again with the next
-request. It runs the code in <a href="source/src/kernel/system/drives.fs.html"><code>drives.fs</code></a> itself (<a href="source/src/user/drivers/disks.fs.html#begin-disks"><code>begin-disks</code></a>), and only sends the commands to the <a href="devices.html#disks">drivers</a>. The kernel checks each command
+request. It runs the code in <a href="source/src/kernel/system/drives.fs.html"><code>drives.fs</code></a> itself (<a href="source/src/common/system/disks.fs.html#begin-disks"><code>begin-disks</code></a>), and only sends the commands to the <a href="devices.html#disks">drivers</a>. The kernel checks each command
 (<a href="source/src/kernel/system/disks.fs.html#allow-command"><code>allow-command</code></a>), and refuses to write to a disk unless this has been permitted. The server gets the list of volumes from the kernel,
 which finds them when the system starts.</p>
 <p>For each request, there is a word for FAT disks and one for the data disk (<a href="source/src/user/files/server.fs.html#do-file-request"><code>do-file-request</code></a>). Messages and checks are the same for both.</p>

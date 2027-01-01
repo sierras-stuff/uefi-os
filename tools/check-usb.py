@@ -24,8 +24,8 @@ make_stick = run_path(str(Path(__file__).with_name("make-stick.py")))["make_stic
 PATIENCE = 60
 # After these, nothing more will come. The second is what the firmware shows if it finds no disk.
 HOPELESS = ["System halted", "Shell>", "error: "]
-# A driver in user mode has not worked. Only the computers in KEPT may print this.
-IN_KERNEL = "stays in the kernel"
+# What the kernel prints if a driver has not found out about its disks
+NO_DRIVER = "disks does not work"
 AT_ONCE = 4
 MEGABYTES = 512                 # the memory of each computer
 
@@ -89,18 +89,12 @@ ENDLESS = [*WRITING, ("type", "code endless .again: jmp .again end-code\nendless
 # The driver ends, and the next one finds the keyboard and the mouse again.
 AGAIN = [*WRITING, ("type", "system-words internals driver-words internals\n: end usb-driver server-process @ end-process 2500 ms ;\nend\n"), ("pause", 3),
          ("type", "default-words\n"), *INPUT[len(WRITING):]]
-# The driver does not work, so the kernel has to do it all.
-KEEP = "system-words internals driver-words internals\n: nothing ;\n' nothing usb-driver server-main ! usb-driver stop-server 0 serve-usb 0 check-usb\n"
-KEPT = [*WRITING, ("serial", KEEP + "default-words\n"), ("await", IN_KERNEL), ("pause", 1), *INPUT[len(WRITING):]]
-# The server for files has a copy of the list of disks.
-KEPT_FILES = "file-words internals file-server stop-server\n" + KEEP + "usb-driver server-process @ .\n" + FILES
-
 # IN-DRIVER runs a word in the driver of the USB controller, which only knows those that were defined before it started.
 # The device refuses a request, a disk a command, and each channel begins again. After each, all has to work as before.
 ERRORS = """system-words internals driver-words internals
 : tried ( text length code -- text length status )
 dup 100 = if drop begin-request 0 number execute here 0 rot else usb-reply then ;
-: run-tried begin-usb-driver ['] tried attend-usb ;
+: run-tried begin-usb ['] tried attend-usb ;
 : stick 0 usb-device ;
 : refused $55 8 stick read-description ;
 : described 1 18 stick read-description drop usb-memory c@ ;
@@ -131,12 +125,16 @@ short-cuts .
 
 # A disk refuses what lies after its end. The kernel only sends such a command if it has a wrong size for the disk.
 # The controller can be started again, also after it has stopped without a reason.
-NVME_ERRORS = """system-words internals
+NVME_ERRORS = """system-words internals driver-words internals
 1 drive drive-sectors @ 99999999999 1 drive drive-sectors !
 disk-read 99999999 1 1 run-command .  1 drive drive-sectors !
 create sector 512 allot  : mark sector 512 0 1 drive-read sector 3 + 8 type ;  mark
-: again undisturbed rest-nvme ;  again mark
-: stop-it 1 0 nvme-controller nvme-registers @ nvme-control bits-off ;  stop-it mark
+: again undisturbed rest-disks ;  again mark
+: stop-it 1 nvme-registers nvme-control bits-off ;
+: tried ( text length code -- text length status ) dup 100 = if drop 2drop stop-it here 0 0 else disk-reply then ;
+: run-tried begin-nvme ['] tried serve-messages ;
+' run-tried nvme-driver server-main ! nvme-driver stop-server
+here 0 100 nvme-driver ask-server 2drop drop mark
 mark
 s" letter" read-file type cr
 """
@@ -185,8 +183,6 @@ CASES = {
                                          "run-command . 0  ok", "in-driver . mark 5 43605  ok", "in-driver . mark 6 43605  ok"]),
     "endless": ([*XHCI, *START, *KEYBOARD, *MOUSE], ENDLESS, ["disks: 1", READY]),
     "again": ([*XHCI, *START, *KEYBOARD, *MOUSE], AGAIN, ["disks: 1", READY]),
-    "kept": ([*XHCI, *START, *KEYBOARD, *MOUSE], KEPT, ["disks: 1", READY]),
-    "kept-files": ([*XHCI, *START, *usb("data")], KEPT_FILES, ["disks: 2", READY, IN_KERNEL, "server-process @ . 0  ok", *FILES_WORK]),
     "cuts": ([*XHCI, *START, *usb("data")], FILES + CUTS, ["disks: 2", READY, *FILES_WORK, "from a stick", "cuts . 24  ok", "short-cuts . 200  ok"]),
     "settings": (SATA, SETTINGS, [READY, *SETTINGS_WORK]),
     # The 2 answers the question whether to save the new words.
@@ -466,7 +462,7 @@ def connect(path):
 def wait(process, path, wanted, text, meanwhile):
     """Waits for the lines, and types the text when the OS is ready. Returns the line that did not come, or None."""
     end, typed = time.time() + PATIENCE, False
-    hopeless = HOPELESS[:2] if IN_KERNEL in wanted else [*HOPELESS, IN_KERNEL]
+    hopeless = [*HOPELESS, NO_DRIVER]
     while True:
         output = read(path)
         line = missing(output, wanted)

@@ -8,7 +8,8 @@ create sector 512 allot
   name length read-file to bytes to found  found bytes text size text=  found bytes free-file ;
 : driver-runs? ( -- flag ) sata-driver server-process @ alive? ;
 
-\ The driver has the controller, and the kernel uses it as well.
+\ The driver has the controller, and the kernel asks it, too.
+$010601 find-device constant sata-device
 T{ driver-runs? sata-driver server-process @ device-of used-device @ sata-device = -> true true }T
 T{ sector 512 0 0 drive-read sector 510 + w@ -> $aa55 }T
 sector 512 0 drive-size 0 drive-read
@@ -44,14 +45,12 @@ here 0 0 other ask-server
 other stop-server
 \ Not even the server for files can write to a disk that nobody has allowed.
 : raw-write ( -- status ) disk-write 0 1 0 sata-driver served-buffer @ ask-raw ;
-: direct-write ( -- status ) disk-write 0 1 0 drive-buffer drive-command ;
 : tested-reply { text length code -- text length n }
   code 1000 = if text length begin-request disks-changed? drop sector 512 0 0 drive-read raw-write here 0 rot exit then
-  code 1001 = if disks-changed? drop direct-write here 0 rot exit then
   text length code file-reply ;
 : run-tested ['] tested-reply serve-files ;
 file-server stop-server  ' run-tested file-server server-main !
-T{ here 0 1000 file-server ask-server nip nip here 0 1001 file-server ask-server nip nip -> failed-code failed-code }T
+T{ here 0 1000 file-server ask-server nip nip -> failed-code }T
 file-server stop-server  ' run-file-server file-server server-main !
 T{ s" here" s" two" reads? -> true }T
 
@@ -87,14 +86,8 @@ cut-text cut-size free-file
 \ A driver that gives the controller an address in the kernel. Without an IOMMU, that would work, so it is not tried.
 create victim 4096 allot  victim 4096 char v fill
 : still-right? ( -- flag ) victim 4096 [char] v count-char 4096 = ;
-: wild-reply ( text length code -- text length status )
-  drop begin-request  0 number 1 number 2 number 3 number 4 number begin-command { sector n status }
-  status if status no-text exit then
-  victim to drive-buffer  0 number sector 2 number n run-sata end-command if 0 else failed-code then no-text ;
-: run-wild ( -- )
-  stop-ports drop start-access
-  drives 0 ?do i sata-disk? if 1 device-pages i drive drive-memory ! i drive start-port then loop
-  ['] wild-reply serve-messages ;
+: run-wild-sata ( command sector count place -- ok? ) victim to drive-buffer run-sata ;
+: run-wild ( -- ) begin-sata ['] run-wild-sata to disk-runner  ['] disk-reply serve-messages ;
 0 value faults
 : count-fault ( address device access -- ) drop nip sata-device = if 1 +to faults then ;
 : look-for-faults ( -- n ) 0 to faults  unit-count 0 ?do i nth-unit ['] count-fault each-fault loop  faults ;
@@ -106,11 +99,35 @@ create victim 4096 allot  victim 4096 char v fill
 T{ go-wild still-right? -> true true }T
 T{ sector 512 0 0 drive-read sector 510 + w@ look-for-faults -> $aa55 0 }T
 
-\ If the driver does not work, the kernel keeps the disks. Later it can be tried again.
-file-server stop-server cr keep-sata
-T{ driver-runs? sector 512 0 0 drive-read sector 510 + w@ -> false $aa55 }T
-\ expect: The driver for SATA disks stays in the kernel.
-T{ s" text" s" kept" write-file s" kept" s" text" reads? driver-runs? -> true false }T
-T{ file-server stop-server serve-sata driver-runs? s" kept" s" text" reads? -> true true }T
-delete kept
+\ What the driver tells about its disks. The ones that the kernel knows already are not added again.
+0 value known  drives to known
+T{ find-disks drives known = -> true }T
+T{ here 0 disk-list sata-driver ask-server rot drop swap found-bytes mod -> 0 0 }T
+\ The kernel does not believe all of it. A partition has to be on its disk, and a disk needs a number and a size.
+found-bytes buffer: told
+: tell { place sectors marks first length -- added }
+  place told found-place !  sectors told found-sectors !  marks told found-marks !  first told found-first !  length told found-length !
+  drives  told 0 disk-driver add-disk  drives swap - ;
+: forget-told ( -- ) known to drives ;
+T{ 0 100 0 0 0 tell 77 0 0 0 0 tell 77 -1 0 0 0 tell -> 0 0 0 }T
+T{ 77 100 0 0 0 tell drives 1- drive-writable? 77 100 0 0 0 tell forget-told -> 1 false 0 }T
+T{ 77 100 shared-mark 0 0 tell drives 1- drive-writable? forget-told -> 1 true }T
+data-drive constant old-data
+: tell-part ( first length -- data-drive-set? ) { first length } -1 to data-drive
+  77 1000 0 first length ['] tell catch if 2drop 2drop drop else drop then  data-drive 0< 0=  old-data to data-drive ;
+T{ 100 900 tell-part drives known - forget-told -> true 2 }T
+T{ 100 901 tell-part forget-told 33 10 tell-part forget-told 1000 1 tell-part forget-told 100 0 tell-part forget-told -> false false false false }T
+\ allow: error: that partition cannot be used
+
+\ If a driver does not work, its disks are gone until it does.
+: fails true abort" this driver does not work" ;
+file-server stop-server  sata-driver stop-server  ' fails sata-driver server-main !
+: can-read? ( -- flag ) sector 512 0 0 ['] drive-read catch if 2drop 2drop false else true then ;
+T{ can-read? -> false }T
+T{ cr 0 disk-driver try-disks-of -> }T
+\ allow: error: the server has ended
+\ allow: error: this driver does not work
+\ expect: The driver for SATA disks does not work.
+' run-sata-driver sata-driver server-main !
+T{ can-read? sector 510 + w@ -> true $aa55 }T
 default-words

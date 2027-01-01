@@ -88,7 +88,7 @@ prepares a request:</p>
 <li>The controller fetches the command from memory, sends it to the disk, and puts the data in memory when it arrives.</li>
 <li>The controller clears the bit, which tells the driver that the work is done.</li>
 </ol>
-<p><a href="../doc/source/src/kernel/system/sata.fs.html#write-command"><code>write-command</code></a> performs the first step, and <a href="../doc/source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> the others.</p>
+<p><a href="../doc/source/src/user/drivers/sata.fs.html#write-command"><code>write-command</code></a> performs the first step, and <a href="../doc/source/src/user/drivers/sata.fs.html#run-sata"><code>run-sata</code></a> the others.</p>
 <p>A controller with DMA does not use the page tables of the processor. It works with physical addresses and writes to any address
 that it is given. If a driver puts a wrong address in a command, the controller overwrites memory without causing an exception.
 Many computers can prevent this with an <a href="../doc/servers.html#iommu">IOMMU</a>, which restricts the addresses that a device can reach. In this OS, the drivers of disks
@@ -139,7 +139,7 @@ OS check this: they stop the program that writes at many different points, and e
 <pre class="session">
 <kbd>sector 512 0 data-drive drive-read sector 3 + 8 type</kbd> UEFIOSDB ok
 </pre>
-<p>The driver checks for these letters in <a href="../doc/source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a>, and allows writing only for disks with such a mark.</p></details></li>
+<p>The driver checks for these letters in <a href="../doc/source/src/user/drivers/disks.fs.html#describe-disk"><code>describe-disk</code></a>, and the kernel allows writing only for disks with such a mark.</p></details></li>
 <li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try it with <code>BOOTX64</code>, the name of the file with the kernel.
 <details><summary>Answer</summary>
 <pre class="code">

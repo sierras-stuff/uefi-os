@@ -55,7 +55,7 @@
   fixed-table to table
   table if table control-port-a l@ if table off-codes if
     to b to a  table take-control
-    rest-nvme
+    rest-disks
     a table control-port-a l@ sleep  b table control-port-b l@ sleep
     1000 ms                              \ it may take a moment
   then then then
@@ -75,9 +75,9 @@
     0 of table restart-value c@  table restart-register @ 1 map-device c! endof
     1 of table restart-value c@  table restart-register @ port-c! endof
   endcase
-  restart-patience pause-ms ;
+  restart-patience busy-ms ;
 \ In older ones, the keyboard controller does it.
-: restart-by-keyboard ( -- ) $fe $64 port-c!  restart-patience pause-ms ;
+: restart-by-keyboard ( -- ) $fe $64 port-c!  restart-patience busy-ms ;
 \ Without a table of interrupts, an exception makes the processor restart.
 create no-table 0 , 0 ,
 code restart-by-exception ( -- )
@@ -87,6 +87,6 @@ code restart-by-exception ( -- )
   int3
   ret
 end-code compile-only
-: (reboot) ( -- ) undisturbed rest-nvme restart-by-acpi restart-by-keyboard restart-by-exception ;
+: (reboot) ( -- ) undisturbed rest-disks restart-by-acpi restart-by-keyboard restart-by-exception ;
 
 export (shutdown) (reboot)

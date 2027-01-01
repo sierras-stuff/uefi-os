@@ -95,7 +95,8 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port: fetching the characters, Ctrl-C, and the whole work while its server is not running</td></tr>
 <tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
 <tr><td><a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a></td><td>Keyboard and mouse: fetching the bytes, Ctrl-C</td></tr>
-<tr><td><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a></td><td>USB keyboards and mice: fetching their reports during the interrupt, and the driver of USB controllers that the kernel drives itself</td></tr>
+<tr><td><a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a></td><td>USB controllers: taking them over from the firmware, and the ring of events</td></tr>
+<tr><td><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a></td><td>USB keyboards and mice: fetching their reports during the interrupt</td></tr>
 <tr><td><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a></td><td>Drawing, canvas, mouse pointer</td></tr>
 <tr><td><a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>, <a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a></td><td>Text output, <code>kprintf</code>, <code>panic</code></td></tr>
 <tr><td><a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>, <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a></td><td>Recent text output</td></tr>
@@ -134,14 +135,8 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/keys.fs.html"><code>src/kernel/system/keys.fs</code></a></td><td>Typed keys, and which task gets them</td></tr>
 <tr><td><a href="source/src/kernel/system/program.fs.html"><code>src/kernel/system/program.fs</code></a></td><td>The program, and the text prompt</td></tr>
 <tr><td><a href="source/src/kernel/system/pci.fs.html"><code>src/kernel/system/pci.fs</code></a></td><td>Finding devices</td></tr>
-<tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>The parts that all disks have in common</td></tr>
-<tr><td><a href="source/src/kernel/system/partitions.fs.html"><code>src/kernel/system/partitions.fs</code></a></td><td>Partitions, and which disks can be written</td></tr>
-<tr><td><a href="source/src/kernel/system/sata.fs.html"><code>src/kernel/system/sata.fs</code></a></td><td>SATA disks</td></tr>
-<tr><td><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a></td><td>USB controllers: rings, events and requests</td></tr>
-<tr><td><a href="source/src/kernel/system/usb-devices.fs.html"><code>src/kernel/system/usb-devices.fs</code></a></td><td>Finding and setting up USB devices, and hubs</td></tr>
-<tr><td><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a></td><td>What the kernel does for USB drivers in user mode, and the word <code>usb</code></td></tr>
-<tr><td><a href="source/src/kernel/system/usb-disk.fs.html"><code>src/kernel/system/usb-disk.fs</code></a></td><td>USB disks</td></tr>
-<tr><td><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a></td><td>NVMe disks</td></tr>
+<tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>The list of disks, and words for reading and writing them</td></tr>
+<tr><td><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a></td><td>Services for the drivers of USB controllers, and the word <code>usb</code></td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Assigning processors to processes</td></tr>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
@@ -154,7 +149,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/sharing.fs.html"><code>src/kernel/system/sharing.fs</code></a></td><td>Memory that a server shares with others</td></tr>
 <tr><td><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a></td><td>Messages to servers, and starting servers again after errors</td></tr>
 <tr><td><a href="source/src/kernel/system/device-memory.fs.html"><code>src/kernel/system/device-memory.fs</code></a></td><td>Memory for the devices of such drivers, and waiting for changes there</td></tr>
-<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Checks the commands that servers send to disks</td></tr>
+<tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Adds the disks that the drivers have found, and checks the commands for them</td></tr>
 <tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>Services of the kernel for the driver of the keyboard and the mouse</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
@@ -193,8 +188,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
+<tr><td><a href="source/src/common/system/registers.fs.html"><code>src/common/system/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
+<tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
+<tr><td><a href="source/src/common/system/partitions.fs.html"><code>src/common/system/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
 <tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
 <tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
@@ -263,10 +261,14 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a></td><td>Server for the keyboard and the mouse, and their controller</td></tr>
 <tr><td><a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a></td><td>Reports of USB keyboards and mice</td></tr>
 <tr><td><a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a></td><td>Server for input from the serial port</td></tr>
-<tr><td><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a></td><td>What the servers for disks have in common</td></tr>
-<tr><td><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a></td><td>SATA disks after the start of the system</td></tr>
-<tr><td><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a></td><td>NVMe disks after the start of the system</td></tr>
-<tr><td><a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a></td><td>USB controllers after the start of the system</td></tr>
+<tr><td><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a></td><td>What the drivers for disks have in common</td></tr>
+<tr><td><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a></td><td>The driver for SATA disks</td></tr>
+<tr><td><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a></td><td>The driver for NVMe disks</td></tr>
+<tr><td><a href="source/src/user/drivers/usb-controller.fs.html"><code>src/user/drivers/usb-controller.fs</code></a></td><td>USB controllers: rings, commands and requests</td></tr>
+<tr><td><a href="source/src/user/drivers/usb-devices.fs.html"><code>src/user/drivers/usb-devices.fs</code></a></td><td>Finding and setting up USB devices, and hubs</td></tr>
+<tr><td><a href="source/src/user/drivers/usb-disk.fs.html"><code>src/user/drivers/usb-disk.fs</code></a></td><td>USB disks</td></tr>
+<tr><td><a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a></td><td>The servers for USB controllers</td></tr>
+<tr><td><a href="source/src/user/drivers/start-disks.fs.html"><code>src/user/drivers/start-disks.fs</code></a></td><td>Starts the drivers for disks and USB, and adds their disks</td></tr>
 <tr><td><a href="source/src/user/editor/main.fs.html"><code>src/user/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/editor/text.fs.html"><code>src/user/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
 <tr><td><a href="source/src/user/editor/changes.fs.html"><code>src/user/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>

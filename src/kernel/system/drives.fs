@@ -1,7 +1,6 @@
-\ Disks. Each has a driver, for SATA (sata.fs), USB (usb-disk.fs) or NVMe (nvme.fs), which moves sectors between the disk and
-\ one buffer. This file has the rest, which is the same for all. partitions.fs looks at what is on a disk. Once the system has
-\ started, servers run these drivers (user/drivers/disks.fs). All that touches a controller in the kernel is
-\ UNDISTURBED, because it would go on with a command that nothing waits for any more.
+\ Disks. The kernel has a list of them and decides which ones can be written. All else is the work of drivers in user mode,
+\ a server for each controller (user/drivers/disks.fs). They find the disks and tell the kernel. A process has a copy of
+\ this list, as of all variables, from the time when it started.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
 \ be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
@@ -12,11 +11,13 @@
 \ ---- What is known about each disk
 
 9 constant max-drives                    \ a name of a file has one digit for it
+0 enum: sata-disk usb-disk nvme-disk
 structure
-  cell: drive-runner                     \ the word of its driver, see RUN-COMMAND
-  cell: drive-server                     \ the server that runs this word, or 0 for the kernel
-  cell: drive-port                       \ address of its registers, the USB device, the NVMe controller, or the disk it is a part of
-  cell: drive-memory                     \ a page for its commands, a number for the controller, or the first sector of a part
+  cell: drive-server                     \ its driver
+  cell: drive-place                      \ a number by which the driver knows it, or 0 if it was removed
+  cell: drive-kind
+  cell: drive-whole                      \ for a part of a disk: the number of that disk, + 1, and otherwise 0
+  cell: drive-first                      \ and the sector where it begins
   cell: drive-sectors
   cell: drive-allowed                    \ whether it can be written
 end-structure drive-bytes
@@ -25,23 +26,34 @@ max-drives drive-bytes table: drive
 -1 value data-drive                      \ the number of the one that user/files/data.fs uses
 -1 value shared-drive                    \ the number of the one with the shared folder
 : drive? ( n -- flag ) drives u< ;
+: partition? ( n -- flag ) drive drive-whole @ 0<> ;
+\ The same place on the whole disk
+: on-whole-disk ( sector n -- sector n )
+  begin dup partition? while drive dup drive-first @ swap drive-whole @ 1- >r + r> repeat ;
+: server-of ( n -- server ) 0 swap on-whole-disk nip drive drive-server @ ;
 
 16 4096 * constant buffer-bytes
-0 value drive-buffer                     \ all data passes through here
-\ It begins at a multiple of 64 KiB, as a USB controller cannot go over one with a single request. It is
-\ allocated when the first disk is found. Some controllers can only reach the first 4 GiB.
-: need-buffer ( -- )
-  drive-buffer if exit then
-  buffer-bytes 4096 / 2* pages dup 0= abort" there is no memory for the disks"
-  buffer-bytes 1- + buffer-bytes negate and to drive-buffer ;
-: beyond-32-bits? ( address -- flag ) $ffffffff u> ;
+buffer-bytes 4096 / pages value drive-buffer             \ All data passes through here.
 
-\ What a driver can be asked to do. The numbers are the commands of SATA disks.
+\ What a driver can be asked to do. The numbers of the first ones are the commands of SATA disks.
 $25 constant disk-read   $35 constant disk-write   $ea constant disk-flush
-0 value commands-by                      \ Once there are servers for disks, this word runs all commands (user/drivers/disks.fs).
+1 enum: usb-show disk-list disk-rest
+10000 constant disk-patience             \ A disk has this many milliseconds for a command.
+0 value commands-by                      \ command sector count n -- ok?
 \ Copies sectors to or from the buffer. Only DISK-WRITE changes the disk.
-: run-command { command sector count n -- ok? }
-  command sector count n  commands-by ?dup 0= if n drive drive-runner @ then execute ;
+: run-command ( command sector count n -- ok? ) commands-by execute ;
+
+\ ---- What a driver tells about its disks, with one of these for each. The first sector of a disk can begin with a mark,
+\ for which all formats have room. Only marked disks can be written.
+
+structure
+  cell: found-place                      \ see DRIVE-PLACE
+  cell: found-sectors                    \ 0 if it cannot be used, as they do not have SECTOR-BYTES
+  cell: found-marks
+  cell: found-first                      \ where the partition for a data disk begins, or 0
+  cell: found-length
+end-structure found-bytes
+1 constant shared-mark   2 constant data-mark
 
 \ ---- Reading and writing
 

@@ -11,4 +11,8 @@ include user/drivers/serial.fs
 include user/drivers/disks.fs
 include user/drivers/sata.fs
 include user/drivers/nvme.fs
+include user/drivers/usb-controller.fs
+include user/drivers/usb-devices.fs
+include user/drivers/usb-disk.fs
 include user/drivers/usb.fs
+include user/drivers/start-disks.fs
