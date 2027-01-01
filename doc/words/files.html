@@ -249,7 +249,7 @@ error: no text is open</pre>
 <kbd>s" fox" read-file 2dup type free-file</kbd> The quick brown fox ok
 <kbd>: file-size ( name length -- n ) read-file tuck free-file ;</kbd>  ok
 <kbd>s" fox" file-size .</kbd> 19  ok</pre>
-<h2 id="free-file"><a href="../source/src/common/files/fat.fs.html#free-file"><code>free-file</code></a> <span class="effect"><code>text length --</code></span></h2>
+<h2 id="free-file"><a href="../source/src/common/files/memory.fs.html#free-file"><code>free-file</code></a> <span class="effect"><code>text length --</code></span></h2>
 <p>Free the memory of a text from <code>read-file</code>.</p>
 <pre class="session"><kbd>s" fox" read-file free-file</kbd>  ok
 <kbd>: .first ( name length -- ) read-file 2dup 9 min type free-file ;</kbd>  ok

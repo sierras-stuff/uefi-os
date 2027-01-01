@@ -1,6 +1,6 @@
 \ The server for files. DRIVE-READ and DRIVE-WRITE are services here that can reach the disks. The kernel
-\ refuses to write to those that nobody has allowed. FAT disks are the work of common/files/fat.fs, with the
-\ volumes that the kernel has found when the system started, and the data disk is that of data.fs.
+\ refuses to write to those that nobody has allowed. FAT disks are the work of fat.fs, and the data
+\ disk is that of data.fs. The kernel only knows the disks, and asks for what is on them.
 \
 \ It works on one request at a time, so nobody can see a change that is only half done. If it ends in the
 \ middle of one, that is the same for the disk as if the power had failed (fat-write.fs, data.fs).
@@ -96,7 +96,7 @@ mail-size buffer: reply
 \ Changes begin with nothing in memory. So after an error, there is no folder with entries that are not
 \ on the disk.
 : path-to-change ( n -- path length ) \ what follows after N numbers, on its volume
-  forget-disks  data-after check-writable fat-path ;
+  forget-disks  data-after fat-path  volume-drive @ fat-copies @ 0<> check-changeable ;
 : check-expected ( now -- ) \ the stamp of what is there; see WRITE-OVER
   0 number { now expected }
   expected any-file =  now expected = or if exit then
@@ -155,6 +155,22 @@ mail-size buffer: reply
   text size data-name? 0= abort" only files on the data disk can have attributes of their own"
   text size without-disk  text length size /string  data-set  0 no-text ;
 
+\ Volumes, as they are for others
+: put-volume { place -- } \ the current one
+  place listed-volume-size erase
+  volume-drive @ place listed-drive !  volume-sectors @ place listed-sectors !
+  fat-copies @ 0<> place listed-changeable? !  on-shared? place listed-shared? !
+  volume-name count place listed-label place-text ;
+: for-volumes ( -- text length n )
+  find-volumes
+  volume-count 0 ?do i volume!  i listed-volume-size * reply + put-volume loop
+  reply volume-count listed-volume-size *  volume-count ;
+: for-volume ( -- text length n ) 0 data-after fat-path 2drop  reply put-volume  reply listed-volume-size 0 ;
+
+\ Creating a data disk (new-data.fs)
+: for-places ( -- text length n ) find-new-places  0 nth-place place-count place-size *  place-count ;
+: for-format ( -- text length n ) make-empty  false to data-ready  0 no-text ;
+
 \ In the order of common/files/requests.fs: how many numbers come before the name, the word for FAT
 \ disks, and that for the data disk
 create file-words-for
@@ -167,6 +183,10 @@ create file-words-for
   0 , ' for-attributes , ' data-for-attributes ,
   1 , ' for-set ,    ' for-set ,
   1 , ' for-query ,  ' for-query ,
+  0 , ' for-volumes , ' for-volumes ,
+  0 , ' for-volume , ' for-volume ,
+  0 , ' for-places , ' for-places ,
+  0 , ' for-format , ' for-format ,
 : do-file-request ( code -- text length n )
   dup 0 file-requests within 0= abort" the server for files knows no such request"
   3 cells * file-words-for +
@@ -182,7 +202,7 @@ create file-words-for
   again ;
 : serve-files { xt -- } \ with the word for messages
   decimal                                \ for the numbers in texts
-  begin-disks  0 to folder-text  forget-disks            \ They are copies of what the kernel had.
+  begin-disks  forget-disks
   xt serve-messages ;
 : run-file-server ( -- ) ['] file-reply serve-files ;
 

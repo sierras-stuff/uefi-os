@@ -100,6 +100,24 @@ elsewhere unshare-memory
 0 s" 2:" 99 ask-files
 \ expect: error: the server for files knows no such request
 
+\ Only the server knows the volumes. A process gets the same list as the kernel, and can find the disk of a name.
+: count-volumes ( -- n ) volumes nip ;
+: drive-of ( name length -- drive changeable? shared? ) volume-of dup listed-drive @ over listed-changeable? @ rot listed-shared? @ ;
+: shared-there s" shared:some/file" drive-of ;
+T{ 0 1 ' count-volumes in-user -> count-volumes }T
+T{ 0 3 ' shared-there in-user -> shared-drive true true }T
+T{ s" 1:" drive-of nip -> 0 false }T
+T{ volumes drop listed-sectors @ s" 1:" volume-of listed-sectors @ = -> true }T
+s" none:" volume-of
+\ expect: error: there is no disk of that name
+\ Nobody can make the server erase a data disk that is in use.
+s" still here" s" kept" write-file
+: format-again 0 s" " files-format ask-files 2drop drop ;
+0 0 ' format-again in-user
+\ expect: error: there is a data disk already
+T{ s" kept" s" still here" reads? -> true }T
+delete kept
+
 \ Processes write, copy and delete files with the same words.
 : change-there ( -- flag flag )
   s" from there" s" there" write-file  s" there" s" copied" copy-file  s" there" delete-file
@@ -160,7 +178,7 @@ allow-writing 4:
 100000 constant cut-size
 : write-cut ( char limit -- ) \ and ends the server after so many cycles
   { char limit | shared message }
-  0 s" " files-wait ask-files 2drop drop               \ It has started.
+  volumes 2drop                          \ It has started, and knows the volumes.
   cut-size file-pages file-server share-pages to shared  shared cut-size char fill
   any-file 0 $21 cut-size shared 5 s" 4:cut" files-write file-server post-with to message
   cycles limit + to limit  begin schedule-servers drop  cycles limit > until
@@ -172,7 +190,7 @@ allow-writing 4:
   cut-size file-memory { text | whole-time }
   text cut-size 0 fill  text cut-size s" 4:cut" write-file
   \ Measured with a server that has just started, as that is what each of the others will be.
-  file-server stop-server  0 s" " files-wait ask-files 2drop drop
+  file-server stop-server  volumes 2drop
   cycles text cut-size s" 4:cut" write-file cycles swap - to whole-time
   80 1 do
     cut-char  i  whole-time i i * * 1600 / write-cut  cut-char

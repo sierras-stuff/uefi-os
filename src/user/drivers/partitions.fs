@@ -6,15 +6,16 @@ sector-bytes buffer: gpt-sector
 32 offset: part-first                    \ sectors
 40 offset: part-last
 : gpt? ( first-sector -- flag ) dup 510 + w@ $aa55 =  swap 450 + c@ $ee = and ;
-: each-partition { n xt | entry start size -- } \ of disk N. xt: entry n --
+: each-partition { n xt | entry start size known -- } \ of disk N. xt: entry n --
   gpt-sector sector-bytes 1 n drive-read
   gpt-sector 8 s" EFI PART" text= 0= if exit then
   gpt-sector 72 + @ to start  gpt-sector 84 + l@ to size
   \ An entry must not go over the end of a sector.
   size 128 = size 256 = or size 512 = or 0= if exit then
   gpt-sector 80 + l@ 128 min 0 ?do
-    i size * sector-bytes /mod swap gpt-sector + to entry
-    gpt-sector sector-bytes rot start + n drive-read
+    i size * sector-bytes /mod start +  swap gpt-sector + to entry
+    \ Several entries share a sector, which is read only once. KNOWN is the one in memory, at first none.
+    dup known = if drop else dup to known  gpt-sector sector-bytes rot n drive-read then
     entry part-kind @  entry part-kind 8 + @  or if entry n xt execute then
   loop ;
 

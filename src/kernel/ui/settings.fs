@@ -39,7 +39,7 @@ create settings-text 256 allot
 : settings-name ( -- text length ) system-volume s" settings.txt" on-volume ;
 : save-settings ( -- )
   { | allowed before }
-  settings-name fat-path 2drop  volume-drive @ drive drive-allowed to allowed  allowed @ to before
+  settings-name volume-of listed-drive @ drive drive-allowed to allowed  allowed @ to before
   true allowed !  settings-name ['] write-settings catch  before allowed !
   dup if nip nip throw then drop
   saved to settings-state ;

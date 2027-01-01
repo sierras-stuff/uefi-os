@@ -1,19 +1,11 @@
 \ Reading disks in the FAT format, which other computers use for USB sticks, for example.
-\ user/files/fat-write.fs changes them.
+\ FAT-WRITE.FS changes them. Both are only used by the server for files (server.fs).
 \
 \ A disk has a volume at its start, or several that its partition table lists. A
 \ volume consists of a sector that describes it, the file allocation table, and the data
 \ in clusters of one or more sectors. A file is a chain of clusters anywhere on the
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
-\
-\ All files are the work of a server, which has a copy of these words in user mode (user/files/server.fs).
-
-\ Memory for a file
-: file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;
-: file-memory ( bytes -- address )
-  file-pages pages dup 0= abort" there is not enough memory" ;
-: free-file ( text length -- ) file-pages free-pages ;
 
 \ The volumes. Each has these cells, and then its name.
 
@@ -126,7 +118,7 @@ first-sector 510 + constant first-end-mark
 
 : try-partition ( entry drive -- ) swap part-first @ try-volume drop ;
 \ The older partition table is at the end of the first sector of a disk. Newer computers have a GPT
-\ (common/system/partitions.fs).
+\ (user/drivers/partitions.fs).
 create partitions 4 cells allot
 : find-volumes-on { drive | entry -- }
   drive 0 try-volume if exit then
@@ -139,11 +131,12 @@ create partitions 4 cells allot
   4 0 do partitions i cells + @ ?dup if drive swap try-volume drop then loop ;
 
 \ This happens once, when a FAT disk is first needed. A disk that does not work must not hide the others.
+\ If somebody else has written to a disk in the meantime, the whole request begins again (server.fs).
 : find-volumes ( -- )
-  volumes-known if exit then  true to volumes-known
-  drives 0 ?do i ['] find-volumes-on catch if drop then loop ;
-
-: forget-volumes ( -- ) false to volumes-known  0 to volume-count ;
+  volumes-known if exit then  0 to volume-count
+  drives 0 ?do
+    i ['] find-volumes-on catch dup changed-code = if throw then  if drop then
+  loop  true to volumes-known ;
 
 \ The file allocation table. A part of it stays in memory, where FAT-WRITE.FS changes it.
 \ SAVE-WINDOW writes that to all copies of the table.

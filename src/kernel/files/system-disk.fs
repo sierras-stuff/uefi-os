@@ -8,17 +8,16 @@ create volume-path 64 allot
 : system-disk? { n -- flag }
   n s" efi/boot/bootx64.efi" on-volume file-exists?  n s" forth/load.fs" on-volume file-exists? and ;
 : find-system ( -- n | -1 )
-  find-volumes
-  volume-count 0 ?do i ['] system-disk? catch if drop else if i unloop exit then then loop -1 ;
+  volumes nip 0 ?do i ['] system-disk? catch if drop else if i unloop exit then then loop -1 ;
 : system-volume ( -- n )
   find-system dup 0< abort" the disk that the system started from was not found" ;
 
 \ Some USB disks take several seconds to start, so they can be missing when their driver has looked for disks. The server for
-\ files has copies of both lists, and gets new ones when it starts.
+\ files has a copy of the list of disks, and gets a new one when it starts.
 10000 constant longest-start
 : await-system ( -- )
   begin find-system 0<  usb-controllers 0<> and  uptime longest-start < and while
-    250 ms  find-disks  file-server stop-server  forget-volumes
+    250 ms  find-disks  file-server stop-server
   repeat ;
 await-system show-drives
 

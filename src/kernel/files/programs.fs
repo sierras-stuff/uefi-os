@@ -59,7 +59,7 @@ false value all-saved                    \ before loading
 
 \ Runs the file called "startup", if there is one, when the system starts.
 : run-startup ( -- )
-  data-drive 0< if shared-volume? 0= if exit then then
+  data-drive 0< shared-drive 0< and if exit then
   \ A disk that is damaged must not keep the system from starting.
   s" startup" ['] file-exists? catch if 2drop false then 0= if exit then
   true loading ! s" startup" ['] load-file catch false loading !

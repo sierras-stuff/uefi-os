@@ -135,11 +135,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.
-- Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. The kernel uses
-  `common/files/fat.fs` only until the system has started. The server has copies of its volumes and of `shared-drive`, so a test that changes
-  these has to stop the server. What the server remembers is right until `disk-changes` is another number.
+- Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. Only the server
+  reads FAT and partition tables. Others ask it with `volumes` and `volume-of` (`common/files/volumes.fs`). The server has copies of the list of disks, `data-drive` and
+  `shared-drive`, so a test that changes these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
-- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`common/system/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`user/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.

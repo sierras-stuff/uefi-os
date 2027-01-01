@@ -14,10 +14,10 @@ create offered-path max-path 1+ allot
   offered-path count folder? if offer-part else offer then ;
 : offer-disk ( name length -- )
   offered-path place-text  [char] : offered-path append-char  offered-path count offer-part ;
+: offer-volume ( volume n -- ) disk-name offer-disk ;
 : offer-disks ( -- )
-  find-volumes
   data-drive 0< 0= if s" data" offer-disk then
-  volume-count 0 ?do i disk-name offer-disk loop ;
+  ['] offer-volume each-volume ;
 : offer-files ( -- )
   argument-folder dup 0= if offer-disks then  ['] offer-entry each-file ;
 

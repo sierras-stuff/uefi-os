@@ -50,7 +50,7 @@ T{ usual set-scale wide-host host-length @ wide-frame wide-host host-picture @ 2
 false canvas page
 
 \ What was chosen is only in the file after it has been saved. The disk is protected before and after that.
-: system-disk ( -- n ) settings-name fat-path 2drop volume-drive @ ;
+: system-disk ( -- n ) settings-name volume-of listed-drive @ ;
 : in-file? ( text length -- flag ) settings-name read-file { wanted size text length } false length size - 1+ 0 max 0 ?do text i + size wanted size text= or loop text length free-file ;
 T{ system-disk drive-writable? settings-state -> false as-before }T
 T{ larger choose-scale screen-scale settings-state -> larger not-saved }T

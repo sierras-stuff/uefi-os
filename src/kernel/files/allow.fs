@@ -3,6 +3,6 @@
 : allow-writing ( "name" -- )
   alone file-name  2dup [char] : scan nip 0= abort" there is no disk of that name"
   2dup data-name? if 2drop exit then     \ It always can be changed.
-  fat-path 2drop  volume-drive @ allow-drive ;
+  volume-of listed-drive @ allow-drive ;
 
 export allow-writing

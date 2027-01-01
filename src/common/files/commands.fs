@@ -6,17 +6,17 @@
 : folder ( "name" -- ) file-name cr ['] .file each-file ;
 : view   ( "name" -- ) file-name read-file cr 2dup type free-file ;
 
+: .volume { volume n -- }
+  volume listed-sectors @ 2/ 8 .r ."  KiB  " n 1+ 0 .r ." :"
+  volume listed-label c@ if ."  or " volume listed-label count type ." :" then
+  volume listed-drive @ drive-writable? if ."  (can be changed)" then cr ;
 : disks ( -- )
-  alone find-volumes cr
+  alone cr
   data-drive 0< 0= if
     data-drive drive-size 2/ 8 .r ."  KiB  data:"
     data-drive drive-writable? if ."  (can be changed)" then cr
   then
-  volume-count 0 ?do
-    i volume!  volume-sectors @ 2/ 8 .r ."  KiB  " i 1+ 0 .r ." :"
-    volume-name c@ if ."  or " volume-name count type ." :" then
-    volume-drive @ drive-writable? if ."  (can be changed)" then cr
-  loop ;
+  ['] .volume each-volume ;
 
 \ Without a second name, or if that is only a folder, the copy has the same as the file.
 : copy ( "from" "to" -- )

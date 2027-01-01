@@ -27,11 +27,8 @@ create name-query 256 allot
   200 min name-query place-text  s"  sort:name" name-query append-text
   name-query count ['] add-entry each-found  entry-count ;
 
-: disk-name ( n -- text length ) \ and makes it the current volume
-  dup volume!  volume-name c@ if drop volume-name count else 1+ n>text then ;
+: add-volume-entry { volume n -- } volume n disk-name  volume listed-sectors @ sector-bytes * true add-entry ;
 : read-disks ( address -- n ) \ the names of the disks, as if they were folders
-  alone to entries  0 to entry-count  find-volumes
+  alone to entries  0 to entry-count
   data-drive 0< 0= if s" data" data-drive drive-size sector-bytes * true add-entry then
-  volume-count 0 ?do
-    i disk-name  volume-sectors @ sector-bytes * true add-entry
-  loop entry-count ;
+  ['] add-volume-entry each-volume  entry-count ;

@@ -126,7 +126,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads the other Forth files, which are in memory</td></tr>
 <tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Loads the next files</td></tr>
 <tr><td><a href="source/src/kernel/files/allow.fs.html"><code>src/kernel/files/allow.fs</code></a></td><td>Which disks can be written</td></tr>
-<tr><td><a href="source/src/kernel/files/new-data.fs.html"><code>src/kernel/files/new-data.fs</code></a></td><td>Creating a data disk</td></tr>
+<tr><td><a href="source/src/kernel/files/new-data.fs.html"><code>src/kernel/files/new-data.fs</code></a></td><td>The command that creates a data disk</td></tr>
 <tr><td><a href="source/src/kernel/files/system-disk.fs.html"><code>src/kernel/files/system-disk.fs</code></a></td><td>Finds the disk that the system started from</td></tr>
 <tr><td><a href="source/src/kernel/files/programs.fs.html"><code>src/kernel/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/kernel/files/help.fs.html"><code>src/kernel/files/help.fs</code></a></td><td>Contains <code>help</code>, which shows entries of the word reference, and <code>help-about</code>, which searches it</td></tr>
@@ -192,7 +192,6 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
-<tr><td><a href="source/src/common/system/partitions.fs.html"><code>src/common/system/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
 <tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
 <tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
@@ -210,10 +209,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/see/machine-code.fs.html"><code>src/common/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
 <tr><td><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a></td><td>Contains <code>see</code>, which chooses between the two above</td></tr>
 <tr><td><a href="source/src/common/files/main.fs.html"><code>src/common/files/main.fs</code></a></td><td>Words for using files: loads the next files</td></tr>
-<tr><td><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a></td><td>Reading FAT disks. This file is in the kernel</td></tr>
+<tr><td><a href="source/src/common/files/memory.fs.html"><code>src/common/files/memory.fs</code></a></td><td>Memory for the contents of files</td></tr>
 <tr><td><a href="source/src/common/files/requests.fs.html"><code>src/common/files/requests.fs</code></a></td><td>The list of requests to the server for files</td></tr>
 <tr><td><a href="source/src/common/files/names.fs.html"><code>src/common/files/names.fs</code></a></td><td>Names of files</td></tr>
 <tr><td><a href="source/src/common/files/files.fs.html"><code>src/common/files/files.fs</code></a></td><td>Reading files and folders</td></tr>
+<tr><td><a href="source/src/common/files/volumes.fs.html"><code>src/common/files/volumes.fs</code></a></td><td>The volumes of FAT disks, and what depends on them</td></tr>
 <tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
 <tr><td><a href="source/src/common/files/attributes.fs.html"><code>src/common/files/attributes.fs</code></a></td><td>Attributes and queries, for programs</td></tr>
 <tr><td><a href="source/src/common/files/commands.fs.html"><code>src/common/files/commands.fs</code></a></td><td>The commands for files</td></tr>
@@ -232,12 +232,14 @@ similar widgets</td></tr>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next files</td></tr>
+<tr><td><a href="source/src/user/files/fat.fs.html"><code>src/user/files/fat.fs</code></a></td><td>Reading FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a></td><td>The data disk: its format, and the records of its catalog</td></tr>
 <tr><td><a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a></td><td>Its free blocks, and moving contents</td></tr>
 <tr><td><a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a></td><td>Finding its files by an attribute</td></tr>
 <tr><td><a href="source/src/user/files/data.fs.html"><code>src/user/files/data.fs</code></a></td><td>Reading its catalog, and changing its files</td></tr>
 <tr><td><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a></td><td>Changing attributes, and queries</td></tr>
+<tr><td><a href="source/src/user/files/new-data.fs.html"><code>src/user/files/new-data.fs</code></a></td><td>Creating a data disk: the possible places, and its first contents</td></tr>
 <tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>The server for files: its data in memory, and its requests</td></tr>
 <tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The network: its wordlist, the driver of the card, and the server for the protocols</td></tr>
 <tr><td><a href="source/src/user/net/card.fs.html"><code>src/user/net/card.fs</code></a></td><td>Network card</td></tr>
@@ -261,6 +263,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a></td><td>Server for the keyboard and the mouse, and their controller</td></tr>
 <tr><td><a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a></td><td>Reports of USB keyboards and mice</td></tr>
 <tr><td><a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a></td><td>Server for input from the serial port</td></tr>
+<tr><td><a href="source/src/user/drivers/partitions.fs.html"><code>src/user/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
 <tr><td><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a></td><td>What the drivers for disks have in common</td></tr>
 <tr><td><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a></td><td>The driver for SATA disks</td></tr>
 <tr><td><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a></td><td>The driver for NVMe disks</td></tr>
