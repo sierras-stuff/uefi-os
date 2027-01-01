@@ -134,6 +134,30 @@ create run-title max-path 1+ allot
 : open-with-for ( text length title length -- ) borrow 2swap borrow 2swap open-with ;
 4 0 ' open-with-for service-by open-with
 
+\ Which application is for a file, from the line "kinds: png jpg" of its application file and the ending of the name
+: name-ending { name length | at -- text length } \ after the last dot, or empty
+  length to at
+  begin at while
+    -1 +to at  name at + c@ [char] . = if name length at 1+ /string exit then
+  repeat name 0 ;
+: same-letters? { text1 length1 text2 length2 -- flag } \ Capitals make no difference.
+  length1 length2 <> if false exit then
+  length1 0 ?do text1 i + c@ capital text2 i + c@ capital <> if false unloop exit then loop true ;
+: has-kind? { ending length program | text left -- flag }
+  program program-kinds count to left to text
+  begin text left next-name dup while ending length same-letters? if 2drop true exit then to left to text repeat
+  2drop 2drop false ;
+: application-for { name length | entry -- title length } \ empty if there is none
+  name length name-ending to length to name
+  application-count 0 ?do
+    i application to entry
+    length 0<> entry entry-starter @ ['] start-program = and if
+      name length entry entry-word @ has-kind? if i application-title unloop exit then
+    then
+  loop s" " ;
+: application-for-service ( name length -- title length ) borrow application-for answer ;
+2 2 ' application-for-service service-by application-for
+
 \ Ctrl-W goes through the windows of all applications that have a file, such as the Forth window.
 : window-after { xt | seen this -- xt | 0 } \ the first one for 0
   xt 0= to seen
@@ -192,4 +216,4 @@ end-structure note-size
 
 export next-window
 export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-range transcript-part set-output-width
-export start enter-line run-text runs-text-of? start-application open-with keep-note note
+export start enter-line run-text runs-text-of? start-application open-with application-for keep-note note

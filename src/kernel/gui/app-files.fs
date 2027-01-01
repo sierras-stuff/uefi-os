@@ -203,6 +203,7 @@ mail-size buffer: for-process
   text length s" may:" value-of-key s" run commands" text= if may-command else 0 then program program-rights !
   text length s" start:" value-of-key nip 0<> program program-windowed !
   text length s" opens:" value-of-key nip 0<> program program-opens !
+  text length s" kinds:" value-of-key max-kinds min program program-kinds place-text
   text length s" job:" value-of-key s" prompt" text=  prompt-program 0= and if program to prompt-program then
   text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text

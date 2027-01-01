@@ -1,0 +1,4 @@
+uses: assembler
+uses: binary
+uses: deflate
+load: libraries/images/main.fs

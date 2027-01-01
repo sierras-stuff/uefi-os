@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Images - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+<li><a href="../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+</ul>
+</nav>
+<main>
+<h1>Images</h1>
+<p class="lead">The library <code>images</code> turns PNG, JPEG, BMP and ICO files into pixels. It is not a part of the system. An application that shows images has the line <code>uses: images</code> in its <a href="using.html#app-files">application file</a>.</p>
+
+<h2 id="use">Showing an image</h2>
+<pre>: get-photo ( -- pixels width height )
+  s" photo.jpg" read-file { text length }
+  text length decode-image  text length free-file ;</pre>
+<p><a href="source/libraries/images/decode.fs.html#decode-image"><code>decode-image</code></a> returns the address of the pixels, the width and the height. The pixels have the form that <a href="words/drawing.html#draw-image"><code>draw-image</code></a> needs, and <a href="source/libraries/images/image.fs.html#free-image"><code>free-image</code></a> takes the same three values when they are no longer needed.
+If there is no image, all three are 0, and <a href="source/libraries/binary/binary.fs.html#problem"><code>problem</code></a> returns a text that says why. Nothing is printed, because an application can often go on without an image.</p>
+<p>The first bytes of a file decide which format it has, as names are often missing or wrong. <a href="source/libraries/images/decode.fs.html#image-kind"><code>image-kind</code></a> returns only the name of the format.</p>
+<p>If a part of the file is missing or damaged, the rest of the image is still shown, and <a href="source/libraries/images/image.fs.html#image-damaged%3F"><code>image-damaged?</code></a> is true. A file that does not even have a usable beginning is an error.
+Parts that one can see through show <a href="source/libraries/images/image.fs.html#image-background"><code>image-background</code></a>, which is a colour such as <code>$ffffff</code> and is mixed in while the file is decoded.</p>
+<p id="scale"><a href="source/libraries/images/scale.fs.html#scale-image"><code>scale-image</code></a> makes an image larger or smaller, or only a part of the result. In a smaller image, each pixel is the average of all the pixels that it stands for. In a larger one, pixels are repeated. <a href="source/libraries/images/scale.fs.html#step-for"><code>step-for</code></a> finds the scale with which
+an image fits into a space. All processors share the work.</p>
+
+<h2 id="formats">The formats</h2>
+<table>
+<tr><th>Format</th><th>Supported</th><th>Missing</th></tr>
+<tr><td>PNG</td><td>All kinds of colours and numbers of bits, transparency, images in several passes</td><td>More than 8 bits for each colour are rounded down. Checksums and information about the exact colours are ignored</td></tr>
+<tr><td>JPEG</td><td>Baseline and progressive, grey, colours and the inks of printers, any size of the colour samples, and the orientation that cameras store</td><td>Arithmetic coding, 12 bits and files without loss, which are all rare</td></tr>
+<tr><td>BMP</td><td>1 to 32 bits, tables of colours, masks, packed rows</td><td>PNG or JPEG inside of a BMP</td></tr>
+<tr><td>ICO</td><td>The largest image in the file, as PNG or BMP, with its transparent parts</td><td></td></tr>
+</table>
+
+<h2 id="binary">Reading files that cannot be trusted</h2>
+<p>An image can come from a web page, and every number in it can be wrong. The library <code>binary</code> (<a href="source/libraries/binary/binary.fs.html"><code>libraries/binary/binary.fs</code></a>) has words for reading numbers that compare each place with the length of the file, such as
+<a href="source/libraries/binary/binary.fs.html#small32"><code>small32</code></a>, whose lowest byte comes first, and <a href="source/libraries/binary/binary.fs.html#large16"><code>large16</code></a>, which begins with the highest one.
+If something is wrong, <a href="source/libraries/binary/binary.fs.html#refuse"><code>refuse</code></a> ends the work with a <a href="words/errors.html#throw"><code>throw</code></a> that prints nothing, and <a href="source/libraries/binary/binary.fs.html#refused%3F"><code>refused?</code></a> tells this case from other errors.</p>
+<p><a href="source/libraries/binary/binary.fs.html#work"><code>work</code></a> returns memory that is only needed until the file has been read, and <a href="source/libraries/binary/binary.fs.html#free-work"><code>free-work</code></a> frees all of it, also after an error.
+Before the image gets its memory, <a href="source/libraries/images/image.fs.html#start-pixels"><code>start-pixels</code></a> compares the size that the file claims with the free memory.</p>
+
+<h2 id="deflate">Unpacking</h2>
+<p>The library <code>deflate</code> (<a href="source/libraries/deflate/deflate.fs.html"><code>libraries/deflate/deflate.fs</code></a>) unpacks data in the format that PNG, ZIP and gzip files use. <a href="source/libraries/deflate/deflate.fs.html#inflate"><code>inflate</code></a> gets the packed bytes, which begin with the two bytes of zlib, and room for the result.
+Frequent bytes have short codes, and repeated texts are references to where they came first. <a href="source/libraries/deflate/deflate.fs.html#make-codes"><code>make-codes</code></a> creates a table with an entry for every number that the next bits can be, so that each code takes one look.
+<a href="source/libraries/deflate/deflate.fs.html#unpack-codes"><code>unpack-codes</code></a> is the loop in machine code that uses these tables.</p>
+
+<h2 id="png">PNG</h2>
+<p><a href="source/libraries/images/png.fs.html"><code>libraries/images/png.fs</code></a> collects the packed rows from the parts of the file and unpacks them. A filter has replaced each byte of a row with the difference to its neighbours, and <a href="source/libraries/images/png.fs.html#undo-filter"><code>undo-filter</code></a> adds them again.
+A file with several passes has the same rows for a coarse image first, and then for finer ones (<a href="source/libraries/images/png.fs.html#png-passes"><code>png-passes</code></a>).</p>
+<p><a href="source/libraries/images/pixels.fs.html"><code>libraries/images/pixels.fs</code></a> turns the numbers into pixels. For up to 8 bits, <a href="source/libraries/images/pixels.fs.html#numbers%3Epixels"><code>numbers&gt;pixels</code></a> looks each number up in a table of 256 pixels, which also takes care of transparency. For separate red, green and blue, <a href="source/libraries/images/pixels.fs.html#parts%3Epixels"><code>parts&gt;pixels</code></a> gets the places of these parts
+in <a href="source/libraries/images/pixels.fs.html#red-at"><code>red-at</code></a> and similar variables, and mixes the pixel with the background. BMP files use the same words.</p>
+
+<h2 id="jpeg">JPEG</h2>
+<p>A JPEG describes brightness and colour separately, in blocks of 8 by 8 samples. Each block is a sum of 64 patterns, and the file says how much of each one is needed. Most of these numbers are 0.</p>
+<ol>
+<li><a href="source/libraries/images/jpeg.fs.html#take-parts"><code>take-parts</code></a> goes through the parts of the file: tables, the size of the image, and one or more scans.</li>
+<li><a href="source/libraries/images/jpeg.fs.html#read-pieces"><code>read-pieces</code></a> reads a scan. In a progressive file, each scan only adds some of the numbers, or one more bit of them, so the numbers of all blocks stay in memory. The words that read a block, such as <a href="source/libraries/images/jpeg-blocks.fs.html#read-whole"><code>read-whole</code></a>, are machine code.</li>
+<li><a href="source/libraries/images/jpeg-blocks.fs.html#block%3Esamples"><code>block&gt;samples</code></a> turns the numbers of a block into samples. It uses whole numbers and rounds in the same way as the library of the Independent JPEG Group, so the result is exactly the same.</li>
+<li><a href="source/libraries/images/jpeg-colours.fs.html#colours%3Epixels"><code>colours&gt;pixels</code></a> converts brightness and colours to red, green and blue. If there are fewer samples for the colours than pixels, they are repeated.</li>
+<li><a href="source/libraries/images/jpeg.fs.html#turn-pixels"><code>turn-pixels</code></a> turns the image if the camera was not held upright.</li>
+</ol>
+<p>The codes of a scan can only be read one after the other. The other steps are divided between <a href="using.html#shared-loops">all processors</a>, with one row of blocks for each turn.</p>
+
+<h2 id="bmp">BMP and ICO</h2>
+<p><a href="source/libraries/images/bmp.fs.html"><code>libraries/images/bmp.fs</code></a> reads both the old and the new header, and the masks that say which bits of a pixel belong to which colour (<a href="source/libraries/images/bmp.fs.html#read-masks"><code>read-masks</code></a>). <a href="source/libraries/images/ico.fs.html"><code>libraries/images/ico.fs</code></a> chooses the largest image of an icon (<a href="source/libraries/images/ico.fs.html#best-icon"><code>best-icon</code></a>).
+An icon without transparent colours has one more bit for each pixel, which says where the background is visible (<a href="source/libraries/images/ico.fs.html#hide-with-bits"><code>hide-with-bits</code></a>).</p>
+</main>
+</body>
+</html>

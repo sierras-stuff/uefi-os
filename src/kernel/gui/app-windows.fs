@@ -1,12 +1,14 @@
 \ Programs: the applications that have a file (user/ui/app-files.fs), and their windows. Nothing here knows a
 \ certain application, and the system works without any. app-files.fs finds the files and fills in the table.
 
+100 constant max-kinds
 structure
   cell: program-system                   \ whether the file is in the folder of the system
   cell: program-rights
   cell: program-windowed                 \ whether it has a window
   cell: program-opens                    \ whether it can open something
   cell: program-windows                  \ how many windows it can have at once, or ANY-NUMBER
+  max-kinds 1+ bytes: program-kinds      \ endings of the files that it is for, with blanks between them
   max-path 1+ bytes: program-file        \ empty if this place in the table is free
 end-structure program-entry
 16 program-entry table: nth-program

@@ -21,6 +21,7 @@
 <li><a href="servers.html">Servers and drivers</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
@@ -318,6 +319,10 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/applications/help/entries.fs.html"><code>applications/help/entries.fs</code></a></td><td>Help window: the entries of the word reference, lists of them, searching, and the rows of an entry</td></tr>
 <tr><td><a href="source/applications/help/window.fs.html"><code>applications/help/window.fs</code></a></td><td>Help window: what it shows, going back, keys, mouse and drawing</td></tr>
 <tr><td><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
+<tr><td><a href="source/applications/photos/main.fs.html"><code>applications/photos/main.fs</code></a>, <a href="source/applications/photos/photos.app.html"><code>photos.app</code></a></td><td><a href="using.html#photos">Photos</a>, which shows images: the wordlist and its files</td></tr>
+<tr><td><a href="source/applications/photos/folder.fs.html"><code>applications/photos/folder.fs</code></a></td><td>The next and the previous image in the folder</td></tr>
+<tr><td><a href="source/applications/photos/view.fs.html"><code>applications/photos/view.fs</code></a></td><td>Which part of the image is visible at which size</td></tr>
+<tr><td><a href="source/applications/photos/window.fs.html"><code>applications/photos/window.fs</code></a></td><td>The window of Photos, its keys and menus</td></tr>
 <tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
 <tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
 <tr><td><a href="source/applications/web/main.fs.html"><code>applications/web/main.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
@@ -358,6 +363,20 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/libraries/http/addresses.fs.html"><code>libraries/http/addresses.fs</code></a></td><td>Addresses and links</td></tr>
 <tr><td><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>
 <tr><td><a href="source/libraries/http/names.fs.html"><code>libraries/http/names.fs</code></a></td><td>Names for files that are saved</td></tr>
+<tr><td><a href="source/libraries/binary/binary.fs.html"><code>libraries/binary/binary.fs</code></a>, <a href="source/libraries/binary/binary.lib.html"><code>binary.lib</code></a></td><td>Reading numbers from files that cannot be trusted, and memory that is only needed meanwhile</td></tr>
+<tr><td><a href="source/libraries/deflate/deflate.fs.html"><code>libraries/deflate/deflate.fs</code></a>, <a href="source/libraries/deflate/deflate.lib.html"><code>deflate.lib</code></a></td><td>Unpacking data in PNG, ZIP and gzip files</td></tr>
+<tr><td><a href="source/libraries/images/main.fs.html"><code>libraries/images/main.fs</code></a>, <a href="source/libraries/images/images.lib.html"><code>images.lib</code></a></td><td><a href="images.html">Images</a>: the wordlist and its files</td></tr>
+<tr><td><a href="source/libraries/images/image.fs.html"><code>libraries/images/image.fs</code></a></td><td>The image that is being decoded, its memory and its background</td></tr>
+<tr><td><a href="source/libraries/images/pixels.fs.html"><code>libraries/images/pixels.fs</code></a></td><td>Turning numbers, or red, green and blue, into pixels</td></tr>
+<tr><td><a href="source/libraries/images/scale.fs.html"><code>libraries/images/scale.fs</code></a></td><td>Images in another size</td></tr>
+<tr><td><a href="source/libraries/images/png.fs.html"><code>libraries/images/png.fs</code></a></td><td>PNG files</td></tr>
+<tr><td><a href="source/libraries/images/bmp.fs.html"><code>libraries/images/bmp.fs</code></a></td><td>BMP files</td></tr>
+<tr><td><a href="source/libraries/images/ico.fs.html"><code>libraries/images/ico.fs</code></a></td><td>ICO files</td></tr>
+<tr><td><a href="source/libraries/images/jpeg-codes.fs.html"><code>libraries/images/jpeg-codes.fs</code></a></td><td>The codes in JPEG files</td></tr>
+<tr><td><a href="source/libraries/images/jpeg-blocks.fs.html"><code>libraries/images/jpeg-blocks.fs</code></a></td><td>Reading the blocks of a JPEG, and turning them into samples</td></tr>
+<tr><td><a href="source/libraries/images/jpeg-colours.fs.html"><code>libraries/images/jpeg-colours.fs</code></a></td><td>From samples to pixels</td></tr>
+<tr><td><a href="source/libraries/images/jpeg.fs.html"><code>libraries/images/jpeg.fs</code></a></td><td>The parts of a JPEG file, and the way to the whole image</td></tr>
+<tr><td><a href="source/libraries/images/decode.fs.html"><code>libraries/images/decode.fs</code></a></td><td>Recognising the format; contains <code>decode-image</code></td></tr>
 <tr><td><a href="source/libraries/input/main.fs.html"><code>libraries/input/main.fs</code></a>, <a href="source/libraries/input/input.lib.html"><code>input.lib</code></a></td><td>What the drivers for keyboards and mice have in common: its wordlist and its files</td></tr>
 <tr><td><a href="source/libraries/input/keyboard.fs.html"><code>libraries/input/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
 <tr><td><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
@@ -383,6 +402,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a></td><td>Makes the text for <code>help</code> and the help window from the word reference</td></tr>
 <tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
+<tr><td><a href="source/tools/make-test-images.py.html"><code>tools/make-test-images.py</code></a></td><td>Creates the images for the tests, which are in the repository</td></tr>
 <tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
 <tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Checks the disks after the tests</td></tr>
 <tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>

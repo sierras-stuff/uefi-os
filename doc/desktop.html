@@ -21,6 +21,7 @@
 <li><a href="servers.html">Servers and drivers</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
@@ -38,7 +39,7 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, the hex editor, the file explorer, the page viewer, the help window, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
+window, the editor, the hex editor, the file explorer, the page viewer, Photos, the help window, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
 the layers below. Some words named on this page are not in the <a href="words.html">reference</a>. They become available after entering the name of their
 list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
@@ -395,6 +396,11 @@ of the hour hand. <a href="source/applications/clock/clock.fs.html#across"><code
 everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
 <p>The window shows values that change in the kernel. <a href="words/desktop.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
+
+<h2 id="photos">Photos</h2>
+<p>The application Photos shows an image that the library <a href="images.html"><code>images</code></a> has decoded. <a href="source/applications/photos/view.fs.html#load-photo"><code>load-photo</code></a> reads and decodes the file. During this time, the window keeps its last picture. A file that is no image is not an error here, so that the user can go on to the next one.</p>
+<p><a href="source/applications/photos/folder.fs.html#find-photo"><code>find-photo</code></a> reads the folder again at each step, and looks for the name that comes next. The list can be long, so only the best name so far is stored.</p>
+<p>The scale says how many pixels of the image belong to one of the screen. <a href="source/applications/photos/view.fs.html#change-step"><code>change-step</code></a> changes it, and moves the view so that one place, such as the one under the mouse, stays where it was. <a href="source/applications/photos/view.fs.html#make-view"><code>make-view</code></a> calculates only the visible part of the image, and only after a change.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
 <p><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a> is an example of a window that shows pixels calculated by the application. For each pixel, it repeats the calculation

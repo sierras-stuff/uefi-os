@@ -5,12 +5,13 @@ There is one for each kind: fat12.img, fat16.img, which has an old partition tab
 fat32.img, which has a GPT. All have the same files, and with them what makes the format difficult: chains
 that jump around, long names, deleted files and leftovers of old systems.
 
-It also makes the folder test-shared, which tools/run-shared.py puts on a disk of its own,
+It also makes the folder test-shared, with the images of the tests, which tools/run-shared.py puts on a disk of its own,
 and test-data.img, an empty data disk.
 
 The files "short chain" and "circle" are damaged on purpose. With the option --clean,
 they are left out, so that fsck.fat can check the rest.
 """
+import shutil
 import sys
 from pathlib import Path
 
@@ -92,6 +93,7 @@ def shared_folder(path):
     (path / "change me").write_text("not changed\n")
     (path / "delete me").write_text("not deleted\n")
     (path / "keep me").write_text("kept\n")
+    shutil.copytree(Path(__file__).resolve().parent.parent / "tests/images", path / "images")
 
 
 def main():

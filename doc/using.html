@@ -21,6 +21,7 @@
 <li><a href="servers.html">Servers and drivers</a></li>
 <li><a href="devices.html">Devices</a></li>
 <li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
 <li><a href="forth.html">The Forth interpreter</a></li>
 <li><a href="assembler.html">Assembler and see</a></li>
 <li><a href="files.html">Files and the disk</a></li>
@@ -81,7 +82,7 @@ nothing to add</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Copy output</td><td>Drag the mouse over it, and press Ctrl-C while no command runs. Dragging beyond the edge scrolls. Ctrl-V pastes into the command line, as one line, or into other windows</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
-<tr><td>Change the size of a window</td><td>Drag its right edge, its bottom edge, or the corner between them, which has a mark. This works for the Forth window, the editor, the file explorer, the page viewer and the help window. The hex editor only changes
+<tr><td>Change the size of a window</td><td>Drag its right edge, its bottom edge, or the corner between them, which has a mark. This works for the Forth window, the editor, the file explorer, the page viewer, Photos and the help window. The hex editor only changes
 its height, because a row always has 16 bytes</td></tr>
 <tr><td>Let a window fill the screen, and return it to its place</td><td>Double-click its title. This works for the same windows. The hex editor then has the full height</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
@@ -231,7 +232,7 @@ files of the data disk, regardless of which folder was shown before. They are so
 <code>reverse:</code>. The list is updated when files change.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
-<tr><td>Open a folder, or a file in the editor</td><td>Double click, Enter, or Open in the menu File</td></tr>
+<tr><td>Open a folder or a file</td><td>Double click, Enter, or Open in the menu File. Images are opened in <a href="#photos">Photos</a>, and all other files in the editor</td></tr>
 <tr><td>See the bytes of a file that is not a text</td><td>Open as bytes in the menu File, which starts the <a href="#hex">hex editor</a></td></tr>
 <tr><td>Go to the folder above</td><td>Backspace, or Up in the menu Go</td></tr>
 <tr><td>Find files</td><td>Ctrl-F, then a query and Enter. If no files match, the dialog stays open. Esc closes it</td></tr>
@@ -366,6 +367,21 @@ offset of the cursor in hexadecimal and decimal, and the numbers of 8, 16, 32 an
 No bytes are inserted or removed, so the size of the file stays the same. The whole file is read into memory, which limits the size of files that can be opened.
 As in the editor, every file has its own window, and closing it asks what to do with changes that are not saved.</p>
 
+<h2 id="photos">Looking at images</h2>
+<p>Open an image in the file explorer, or type <a href="words/files.html#photo"><code>photo</code></a> and the name of the file. The application Photos shows <a href="images.html#formats">PNG, JPEG, BMP and ICO files</a>.
+It makes a large image smaller, so that all of it is visible, and shows a small one in its real size.</p>
+<p><img src="images/photos.png" width="960" height="600" alt="The application Photos with mountains at sunset, and below them the size of the image, its format and the scale"></p>
+<table>
+<tr><th>To</th><th>Do this</th></tr>
+<tr><td>Go to the next or previous image in the folder</td><td>Right and Left, or Space and Backspace. Home and End lead to the first and the last one</td></tr>
+<tr><td>Change the size</td><td><code>+</code> and <code>-</code>, or the wheel, which keeps what is under the mouse in its place</td></tr>
+<tr><td>See each pixel of the image as one pixel of the screen</td><td><code>1</code></td></tr>
+<tr><td>See the whole image again</td><td><code>0</code></td></tr>
+<tr><td>See another part of a large image</td><td>Drag it</td></tr>
+<tr><td>Open another file</td><td>Ctrl-O</td></tr>
+</table>
+<p>The line at the bottom shows the size, the format and the scale. It also says so if a part of the file is missing or damaged. Photos does not change any files.</p>
+
 <h2 id="clock">The clock</h2>
 <p>Choose Clock in the menu, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
 
@@ -454,6 +470,7 @@ start: start-counter</pre>
 <tr><td><code>start:</code></td><td>The word that starts the program. It calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a>. Without this line, the application has no window</td></tr>
 <tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters. Only for an application with a window</td></tr>
 <tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
+<tr><td><code>kinds:</code></td><td>The endings of the files that the application is for, such as <code>png jpg</code>. The file explorer then opens these files with it, and <a href="words/desktop.html#application-for"><code>application-for</code></a> finds it. Optional</td></tr>
 <tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>
 <tr><td><code>job: prompt</code></td><td>The window is the one for commands, as the Forth window of the system is. If several applications have this line, the first one is used, which is that of the system. Optional</td></tr>
 <tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
@@ -490,8 +507,7 @@ command: discard nothing doc-reload</pre>
 <h4 id="libraries">Libraries</h4>
 <p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains lines with <code>load:</code> and <code>uses:</code>. It can also name its wordlist with <code>words:</code>, and is then not loaded if the process already has this list. An
 application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
-<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use four
-of them: <a href="assembler.html"><code>assembler</code></a> has <code>code</code>, <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use these: <a href="assembler.html"><code>assembler</code></a> has <code>code</code>, <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window. <a href="images.html"><code>images</code></a> decodes images, with the help of <a href="images.html#deflate"><code>deflate</code></a>, which unpacks data, and <a href="images.html#binary"><code>binary</code></a>, which reads files that cannot be trusted.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions

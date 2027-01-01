@@ -8,7 +8,7 @@
 : (open-bytes) ( -- ) chosen-file s" Hex editor" open-with ;
 : (open) ( -- )
   chosen dup fx-folder? if enter-folder exit then
-  path-of s" Editor" open-with ;
+  path-of 2dup application-for dup 0= if 2drop s" Editor" then  open-with ;
 
 create disk-text 64 allot
 memory: disk-entries

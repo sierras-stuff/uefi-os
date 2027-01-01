@@ -73,6 +73,7 @@
 <li><a href="#offer-words"><code>offer-words</code></a></li>
 <li><a href="#offer-wordlists"><code>offer-wordlists</code></a></li>
 <li><a href="#open-with"><code>open-with</code></a></li>
+<li><a href="#application-for"><code>application-for</code></a></li>
 <li><a href="#start-application"><code>start-application</code></a></li>
 <li><a href="#enter-line"><code>enter-line</code></a></li>
 <li><a href="#run-text"><code>run-text</code></a></li>
@@ -270,6 +271,12 @@ s" example.com" s" Web" open-with
 s" 6 7 * ." s" Forth" open-with</pre>
 <pre class="session"><kbd>s" letter" s" No such application" open-with</kbd>
 error: there is no application of that name</pre>
+<h2 id="application-for"><a href="../source/src/kernel/gui/services.fs.html#application-for"><code>application-for</code></a> <span class="effect"><code>name length -- title length</code></span></h2>
+<p>Find the application for a file by the ending of its name. The line <code>kinds:</code> of an <a href="../using.html#app-files">application file</a> says which endings that are. The title is empty if there is none.</p>
+<pre class="session"><kbd>s" holiday.jpg" application-for type</kbd> Photos ok
+<kbd>s" letter" application-for nip .</kbd> 0  ok</pre>
+<pre>: open-file ( name length -- )
+  2dup application-for  dup if open-with else 2drop 2drop ." nothing opens this" then ;</pre>
 <h2 id="start-application"><a href="../source/src/kernel/gui/services.fs.html#start-application"><code>start-application</code></a> <span class="effect"><code>title length --</code></span></h2>
 <p>Start an application, as from the menu.</p>
 <pre class="session"><kbd>s" Clock" start-application</kbd>  ok</pre>

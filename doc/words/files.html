@@ -61,6 +61,7 @@
 <li><a href="#edit-as"><code>edit-as</code></a></li>
 <li><a href="#discard"><code>discard</code></a></li>
 <li><a href="#hex-edit"><code>hex-edit</code></a></li>
+<li><a href="#photo"><code>photo</code></a></li>
 <li><a href="#read-file"><code>read-file</code></a></li>
 <li><a href="#free-file"><code>free-file</code></a></li>
 <li><a href="#write-file"><code>write-file</code></a></li>
@@ -249,6 +250,11 @@ error: no window of this application is open</pre>
 <pre>hex-edit letter
 hex-edit "1:efi/boot/bootx64.efi"
 hex-edit                         goes to the file that was used last</pre>
+<h2 id="photo"><a href="../source/applications/photos/photos.app.html"><code>photo</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show an image in the window of <a href="../using.html#photos">Photos</a>. The file can be a PNG, JPEG, BMP or ICO. Without a name, go to the image that is already open.</p>
+<pre>photo holiday.jpg
+photo "shared:pictures/the sea.png"
+photo                            goes back to the window</pre>
 <h2 id="read-file"><a href="../source/src/common/files/files.fs.html#read-file"><code>read-file</code></a> <span class="effect"><code>name length -- text length</code></span></h2>
 <p>Read a file into new memory.</p>
 <pre class="session"><kbd>s" The quick brown fox" s" fox" write-file</kbd>  ok

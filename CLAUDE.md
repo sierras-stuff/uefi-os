@@ -132,6 +132,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The clipboard belongs to the kernel. Words that also run in processes use `clip!`, `clip-size` and `clip@`, which are services there, and never `clipboard` or `clip-length`.
 - The library `documents` has what applications with a file have in common: its name, unsaved changes, saving, and the questions about them. The editor and the hex editor (`applications/hex`) say with
   `document-kind` how it gets their contents. Its words begin with `doc-`. `tests/tester.fs` includes it into the kernel, together with the editor.
+- The library `images` decodes PNG, JPEG, BMP and ICO (`doc/images.html`) with the libraries `deflate` and `binary`. The last one is for any file that cannot be trusted: read numbers with `small32`, `large16` and so on, which check the
+  place, get memory with `work`, and give up with `refuse`, which prints nothing. Put other things that are generally useful in libraries of their own, too. `tests/images/` comes from `tools/make-test-images.py`, which needs Pillow. `make test` does not.
+- The line `kinds:` of an application file lists the endings of the files that it is for. The explorer asks with `application-for`, so it does not know Photos (`applications/photos`).
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.
