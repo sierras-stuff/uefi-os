@@ -55,17 +55,9 @@ create offered-setting 256 allot
 \ Addresses of pages also come from earlier lines. What follows one is the name of a file.
 : offer-addresses ( -- ) argument-number if offer-files else offer-earlier then ;
 
-\ ---- The network. A kind of record can follow the name, or the next command.
-
-: offer-kinds ( -- ) kinds-end kinds do i cell+ count offer kind-size +loop ;
-: offer-hosts ( -- )
-  offer-earlier  argument-number 0= if exit then
-  offer-kinds  offered 0= if offer-words then ;
-' offer-hosts 3 completes dig   ' offer-hosts 1 completes host   ' offer-hosts 1 completes ping
-
 \ ---- Words
 
-' offer-words 1 completes see     ' offer-words 1 completes '
+' offer-words 1 completes '
 ' offer-words 1 completes help
 ' offer-words 1 completes [']     ' offer-words 1 completes postpone
 ' offer-wordlists 1 completes forget

@@ -35,7 +35,7 @@
   2dup text>address if nip nip true exit then  0 -rot net-look-up ask-network number? ;
 : find-address ( text length -- address )
   uptime { text length start } begin text length try-address 0= while start wait-more repeat ;
-\ What a name server says, as it came, and how many ms that took. The kind is a number, see dig.fs.
+\ What a name server says, as it came, and how many ms that took. The kind is a number, see applications/network/dig.fs.
 : query-names ( name length kind server -- text length ms )
   uptime { name length kind server start }
   begin server kind 2 name length net-query ask-network later? while start wait-more repeat ;

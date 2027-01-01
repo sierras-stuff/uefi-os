@@ -92,16 +92,15 @@ dig dig.test any
 \ expect: also:
 \ expect:   ns.dig.test.  60 s  A  10.9.0.77
 
-\ An address stands for the name that belongs to it. The server can come first or last, and
-\ what follows is the next command.
+\ An address stands for the name that belongs to it. The server can come first or last.
 dig 10.9.0.1
 \ expect:   1.0.9.10.in-addr.arpa.  60 s  PTR  gate.test.
-dig @10.9.0.1 gate.test 1 2 + cr .
-\ expect: 3  ok
-dig gate.test a @gate.test cr dns-server .address ." !" cr
-\ expect: 10.9.0.1!
-hex dig dig.test mx base @ decimal cr .
-\ expect: 16  ok
+dig @10.9.0.1 gate.test
+\ expect:   gate.test.  60 s  A  10.9.0.1
+dig gate.test a @gate.test
+\ expect:   gate.test.  60 s  A  10.9.0.1
+dig gate.test b
+\ expect: error: b is not a kind of record
 
 \ When there is nothing, and when the answer is wrong
 dig missing.test

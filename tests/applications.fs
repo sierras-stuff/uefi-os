@@ -162,6 +162,7 @@ lines: : ask-line answer-text 20 accept answer-text swap type ;
 lines: : fail-here 1 abort" it did not work" ;
 lines: : hang-here begin again ;
 lines: : say-ten 8 2 + . ;
+lines: : say-rest [char] < emit type [char] > emit ;
 to-file tool-program
 lines: uses: middle
 lines: uses: base
@@ -173,13 +174,24 @@ lines: command: tell-line nothing ask-line
 lines: command: tell-error nothing fail-here
 lines: command: tell-never nothing hang-here
 lines: command: tell-ten nothing say-ten
+lines: command: tell-rest line say-rest
+lines: offers: tell-rest red green
 to-file tool.app
 T{ application-count read-applications application-count = -> true }T
+\ A command can have a name that the user has given to another word, which comes first at the prompt.
+: hex-edit 12 ;
+T{ application-count read-applications application-count = hex-edit -> true 12 }T
+T{ s" hex-edit" system-word? s" dup" system-word? -> false true }T
 cr tell-two one "a b" 5 .
 \ expect: base a b one 7 5  ok
 \ What follows can be for the command.
 cr tell-two one
 \ expect: base  one 7  ok
+\ An argument can be the rest of the line, with all that is in it.
+cr tell-rest one  "a b" 5 .
+\ expect: base <one  "a b" 5 .> ok
+cr tell-rest
+\ expect: base <> ok
 cr ." keys:" tell-key
 x
 \ expect: keys:base x10  ok
@@ -223,6 +235,13 @@ lines: command: tell-error nothing
 to-file tool.app
 read-applications
 \ expect: error: a command without a window needs the name of a word
+\ expect: tool.app is left out of the menu
+lines: load: tool-program
+lines: command: tell-error nothing fail-here
+lines: offers: tell-nothing red
+to-file tool.app
+read-applications
+\ expect: error: the line offers: needs a command of this file
 \ expect: tool.app is left out of the menu
 delete tool.app
 delete tool-program

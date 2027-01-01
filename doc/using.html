@@ -279,7 +279,7 @@ after <code>only forth</code>:</p>
 <pre>only forth net-words                 basic words and the network, nothing else
 ping example.com
 default-words                        everything again</pre>
-<p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>, <code>see-words</code>,
+<p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>,
 <code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop) and <code>app-commands</code> (the commands of applications). All are in
 <code>forth</code>, and all are available after the start. The lists of applications and libraries, such as <code>editor-words</code>, and those of drivers only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
@@ -458,6 +458,7 @@ start: start-counter</pre>
 <tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>
 <tr><td><code>job: prompt</code></td><td>The window is the one for commands, as the Forth window of the system is. If several applications have this line, the first one is used, which is that of the system. Optional</td></tr>
 <tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
+<tr><td><code>offers:</code></td><td>What Tab can add to the line of a <a href="#app-commands">command</a>. Optional</td></tr>
 <tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>
 </table>
 <p>The files are read when the system starts, and by <a href="words/desktop.html#read-applications"><code>read-applications</code></a>.</p>
@@ -469,8 +470,11 @@ command: twice file print-twice</pre>
 <pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
 <p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. It can print,
 and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.</p>
-<p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code> or <code>word</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
-<a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.</p>
+<p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code>, <code>word</code>, <code>defined</code> or <code>line</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
+<a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.
+<code>defined</code> is a word that has to exist, and the command gets its address as a number. <code>line</code> is the whole rest of the line, for a command that reads its arguments itself. Another line says what Tab can add there after the first argument:</p>
+<pre>command: paint line paint-shapes
+offers: paint red green blue</pre>
 <p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
 all of these:</p>
 <pre>title: Editor

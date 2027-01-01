@@ -5,6 +5,7 @@
 \   uses:     a library that the program needs
 \   load:     a file with the program (common/system/program-files.fs)
 \   command:  a word for the prompt, and what it takes (kernel/gui/app-files.fs)
+\   offers:   what Tab can add to the line of a command
 \   may:      "run commands" if the application may run commands in the kernel
 \
 \ An application with a window also has these. One without START: only has commands.

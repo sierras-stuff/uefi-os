@@ -14,6 +14,7 @@ structure
   cell: service-does                     \ the word that the kernel runs for it
   cell: service-in                       \ how many numbers that takes
   cell: service-out                      \ and how many it returns
+  cell: service-before                   \ the machine code of the word in the kernel
 end-structure service-size
 128 service-size table: nth-service
 0 value service-count
@@ -22,7 +23,7 @@ end-structure service-size
   alone { in out xt word | new }
   service-count ['] nth-service need-entry to new
   word new service-word !  xt new service-does !
-  in new service-in !  out new service-out !  1 +to service-count ;
+  in new service-in !  out new service-out !  word >code @ new service-before !  1 +to service-count ;
 \ The kernel runs the word itself. That is only right for one that takes no addresses.
 : service ( in out "name" -- ) ' dup add-service ;
 \ It runs another one, which gets the same numbers.

@@ -65,7 +65,7 @@
 <li><a href="#use-address"><code>use-address</code></a></li>
 <li><a href="#net-words"><code>net-words</code></a></li>
 </ul>
-<h2 id="network"><a href="../source/src/common/net/commands.fs.html#network"><code>network</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="network"><a href="../source/applications/network/network.app.html"><code>network</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Show the address of the OS and other information about the network.</p>
 <pre class="session"><kbd>network</kbd>
 <var class="lines">address       10.0.2.15
@@ -83,7 +83,7 @@ gateway       none
 name server   none
 network card  52:54:00:12:34:56</var>
  ok</pre>
-<h2 id="ping"><a href="../source/src/common/net/commands.fs.html#ping"><code>ping</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<h2 id="ping"><a href="../source/applications/network/network.app.html"><code>ping</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
 <p>Send four echo requests to a computer.</p>
 <pre class="session"><kbd>ping 10.0.2.2</kbd>
 <var class="lines">10.0.2.2: less than 1 ms
@@ -92,13 +92,13 @@ network card  52:54:00:12:34:56</var>
 10.0.2.2: less than 1 ms</var>
  ok</pre>
 <pre>ping example.com</pre>
-<h2 id="host"><a href="../source/src/common/net/commands.fs.html#host"><code>host</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<h2 id="host"><a href="../source/applications/network/network.app.html"><code>host</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
 <p>Show the address of a computer.</p>
 <pre class="session"><kbd>host 10.0.2.2</kbd>
 10.0.2.2
  ok</pre>
 <pre>host example.com</pre>
-<h2 id="dig"><a href="../source/src/common/net/dig.fs.html#dig"><code>dig</code></a> <span class="effect"><code>&quot;name&quot; &quot;kind&quot; &quot;@server&quot; --</code></span></h2>
+<h2 id="dig"><a href="../source/applications/network/network.app.html"><code>dig</code></a> <span class="effect"><code>&quot;name&quot; &quot;kind&quot; &quot;@server&quot; --</code></span></h2>
 <p>Show the records of a name server for a name. The last two arguments can be left out. <a href="../network.html#dig">More</a>.</p>
 <pre>dig example.com                  the address
 dig example.com mx               the mail servers

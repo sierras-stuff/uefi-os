@@ -2,17 +2,20 @@
 \ commands. The process of a window does the rest.
 
 \ ---- Commands. A line "command: name file" in an application file makes a word for the prompt. After the name come
-\ the arguments, each of which is a file, an address or a word, or "nothing", and then the name of a word that gets them.
+\ the arguments, or "nothing", and then the name of a word that gets them as texts. An argument is a file, an address, a
+\ word, a word that has to be defined, whose address the command gets, or the rest of the line. A line "offers: name text text" says what Tab can add to such a line.
 \
 \ If the application has a window, the word runs in the one that was used last. Without a word, the command opens its
 \ argument with the application. An application without a window always needs a word. That runs in a process of its
 \ own, which ends with the command. The name stays when the application is gone, and then causes an error.
 
-0 enum: no-kind file-kind address-kind word-kind nothing-kind
+0 enum: no-kind file-kind address-kind word-kind defined-kind line-kind nothing-kind
 names: argument-kinds
 file-kind s" file" argument-kinds add-name
 address-kind s" address" argument-kinds add-name
 word-kind s" word" argument-kinds add-name
+defined-kind s" defined" argument-kinds add-name
+line-kind s" line" argument-kinds add-name
 nothing-kind s" nothing" argument-kinds add-name
 
 31 constant max-command-name
@@ -22,6 +25,7 @@ structure
   memory-size bytes: command-kinds       \ a number for each
   max-command-name 1+ bytes: command-name
   max-command-name 1+ bytes: command-action        \ the word in the process, or empty
+  256 bytes: command-offers              \ texts for Tab, with the length in front
 end-structure command-size
 32 command-size table: nth-command
 : argument-kind ( n command -- address ) command-kinds memory-at @ swap cells + ;
@@ -32,7 +36,13 @@ mail-size buffer: for-process
 : add-counted { text length -- }
   length 255 >  for-process-length length + 1+ mail-size > or abort" that text is too long"
   text length for-process for-process-length + place-text  length 1+ +to for-process-length ;
-: take-argument ( kind -- text length ) file-kind = if file-name else parse-name then ;
+: take-argument ( kind -- text length )
+  case
+    file-kind of file-name endof
+    line-kind of 10 parse trim endof
+    defined-kind of ' base @ swap decimal n>text rot base ! endof
+    parse-name rot
+  endcase ;
 : take-arguments { command -- }
   0 to for-process-length  command command-action count add-counted
   command command-count @ 0 ?do i command argument-kind @ take-argument add-counted loop ;
@@ -70,12 +80,21 @@ mail-size buffer: for-process
   (source-text) @ to old-text  (source-length) @ to old-length  >in @ to old-in
   text (source-text) !  length (source-length) !  0 >in !
   xt catch  old-text (source-text) !  old-length (source-length) !  old-in >in !  throw ;
+: system-word-in? { name length list -- flag } \ The words of the user do not count, except before the first time.
+  0 words-for-applications noted-list @ if list ['] words-for-applications noted-place to list then
+  list if name length list find-in 0<> else false then ;
 : system-word? { name length -- flag } \ also one in a wordlist that is not available now
-  name length forth-list find-in if true exit then
-  name length root-list find-in if true exit then
+  name length forth-list system-word-in? if true exit then
+  name length root-list system-word-in? if true exit then
   part-count 0 ?do
-    i >part @ command-list <> if name length i >part @ find-in if true exit then then
+    i >part @ command-list <> if name length i >part @ system-word-in? if true exit then then
   loop false ;
+\ A command of an application that gets the rest of the line. Its first argument comes from earlier lines, and the others from
+\ the line OFFERS: of the application file.
+: offer-line ( -- )
+  argument-number 0= if offer-earlier exit then
+  line-completer completed-word @ >body @ nth-command command-offers count { text length }
+  begin text length next-name dup while offer  to length to text repeat  2drop 2drop ;
 \ The dictionary never gets a second word of the same name, as read-applications can run often.
 : define-command { n | command changes word -- } \ This is no part of the program that is typed at the prompt.
   n nth-command to command  definition-changes @ to changes
@@ -86,9 +105,11 @@ mail-size buffer: for-process
   0 command argument-kind @ case
     address-kind of ['] offer-addresses endof
     word-kind of ['] offer-words endof
+    defined-kind of ['] offer-words endof
+    line-kind of ['] offer-line endof
     ['] offer-files swap
   endcase
-  command command-count @ word add-completer
+  0 command argument-kind @ line-kind = if any-number else command command-count @ then  word add-completer
   changes definition-changes ! ;
 
 : command-place { name length | free -- n } \ A name keeps its place, as the word has the number.
@@ -123,11 +144,19 @@ mail-size buffer: for-process
   name size check-command-name 2drop
   name size command-place to n  n ['] nth-command need-entry to command
   command command-program @ dup 0<> swap reading-program <> and abort" another application has that command"
+  0 command command-offers c!
   line length command take-kinds  next-name max-command-name min command command-action place-text
   nip abort" a command has a name, its arguments and the name of a word"
   command check-command
   name size command command-name place-text  reading-program command command-program !
   n define-command ;
+: note-offers { line length | name size n command -- } \ comes after the line of the command
+  line length next-name to size to name  to length to line
+  name size command-place to n
+  n ['] nth-command room-of < if n nth-command else 0 then to command
+  command if command command-program @ reading-program = else false then 0= abort" the line offers: needs a command of this file"
+  line length trim 255 min to length to line
+  line length command command-offers place-text ;
 : has-command? { program -- flag }
   ['] nth-command room-of 0 do i nth-command command-program @ program = if true exit then loop false ;
 : forget-commands ( program | 0 -- ) \ of this one, or all
@@ -172,6 +201,7 @@ mail-size buffer: for-process
   text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text
   text length s" command:" ['] note-command each-value
+  text length s" offers:" ['] note-offers each-value
   program program-system @ 0= if text length free-file then
   app-title count ;
 : register-program { program -- } \ One without a window only has commands.

@@ -22,7 +22,6 @@ include kernel/graphics/main.fs
 include kernel/drivers/start.fs
 include user/net/main.fs
 include common/net/main.fs
-include common/see/main.fs
 include user/files/main.fs
 include common/files/main.fs
 include kernel/files/main.fs

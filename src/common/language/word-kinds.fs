@@ -11,9 +11,9 @@ create kinds                             \ in this order, from 1
   kernel' run_table ,      kernel' run_procedure ,   kernel' run_function ,
   kernel' run_test ,
 here kinds - 8 / constant kind-count
-: word-kind ( xt -- n ) \ 0 if it is built in, and written in assembly
-  >code @ { code-address }
+: code-kind { code-address -- n } \ 0 if it is built in, and written in assembly
   kind-count 0 do kinds i cells + @ code-address = if i 1+ exit then loop 0 ;
+: word-kind ( xt -- n ) >code @ code-kind ;
 
 : machine-code ( xt -- address ) \ of a word that is written in assembly
   dup >code @  dup [kernel'] run_user = if drop >body @ else nip then ;
@@ -57,4 +57,4 @@ kernel' call_forth constant (call-forth)
 export kind-built-in kind-code kind-forth kind-constant kind-created kind-does kind-c
 export kind-wordlist kind-offset kind-part kind-table kind-procedure kind-function kind-test
 export operand-flag first-flag item-size
-export word-kind code-of word-value find-callable (call-forth)
+export word-kind code-kind code-of word-value find-callable (call-forth)

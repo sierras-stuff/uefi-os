@@ -71,15 +71,15 @@ export only
 \ expect: error: this is the outermost wordlist
 forth
 T{ 1 dup -> 1 1 }T
-dig
-\ expect: error: dig is not defined
+find-address
+\ expect: error: find-address is not defined
 net-words
-T{ ' dig 0= -> false }T
+T{ ' find-address 0= -> false }T
 only forth
-dig
-\ expect: error: dig is not defined
+find-address
+\ expect: error: find-address is not defined
 default-words
-T{ ' dig 0= ' edit 0= -> false false }T
+T{ ' find-address 0= ' edit 0= -> false false }T
 end-wordlist
 \ expect: error: this is the outermost wordlist
 

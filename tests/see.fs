@@ -1,5 +1,6 @@
 \ SEE: the text it shows has to define the same word again.
-asm-words internals see-words internals
+include applications/see/main.fs
+only forth default-words asm-words internals see-words internals
 create see-copy 4000 allot
 : again-from-see ( xt -- ) see-word see-text tuck see-copy swap move see-copy swap evaluate ;
 : same-text? ( xt -- flag ) \ also after defining it from that text
@@ -100,3 +101,13 @@ see j
 \ expect:   mov rax, [r12+16]               ; 498b442410
 see not-a-word
 \ expect: error: not-a-word is not defined
+
+\ SEE runs in a process, which shows what the word is in the kernel. That includes services, and words that the user has
+\ defined with the name of one that SEE itself uses.
+: type ." mine" drop drop ;
+see type
+\ expect: : type ." mine" drop drop ;
+see shutdown
+\ expect: : shutdown may-stop? if turn-off then ;
+hex see bl decimal
+\ expect: 32 constant bl

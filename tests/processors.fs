@@ -187,8 +187,8 @@ create some-data  0 ' some-data 1 run-on
 \ A refused word leaves the processor free.
 T{ 1 processor-results some-data = 3 4 2 ' + 1 run-on 1 processor-results -> true 7 }T
 \ Words that call each other in a circle are looked at once.
-variable later  : ping ( n -- ) dup 0> if 1- later @ execute then ;  : pong ping ;  ' pong later !
-T{ 9 1 ' ping 1 run-on 1 processor-results -> 0 }T
+variable later  : count-this ( n -- ) dup 0> if 1- later @ execute then ;  : count-that count-this ;  ' count-that later !
+T{ 9 1 ' count-this 1 run-on 1 processor-results -> 0 }T
 
 \ Errors that words cause themselves, and those of the stacks
 : divide ( a b -- a/b ) dup 0= abort" zero was given" / ;

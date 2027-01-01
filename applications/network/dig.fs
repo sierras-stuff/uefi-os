@@ -179,30 +179,32 @@ create back-name 32 allot
   then
   cr ." from " dns-server .address ."  in " dns-ms 0 .r ."  ms" cr ;
 
-\ Whatever a name server sends is only read in a process. That one gets a copy of the variables here, so
-\ it has the question and the answer without asking for them.
-: keep-answer ( text length ms server -- )
-  alone { text length ms server }
+\ The words that read a message use these variables. In this process, they belong to this command alone.
+: keep-answer { text length ms server -- }
   server to dns-server  ms to dns-ms  length max-message min to length
   text dns-answer length move  dns-answer to dns-start  dns-answer length + to dns-end ;
-: show-answer { name length kind server -- }
+: dig { name length kind server -- }
   name length kind server query-names  server keep-answer
-  name length kind max-message make-question  ['] .answer run-apart ;
+  name length kind max-message make-question  .answer ;
 
-: server-option ( -- ) \ "@" and the name of one, if that comes next
-  >in @ parse-name                       \ before text length
-  dup if over c@ [char] @ = else false then
-  if 1 /string find-address to wanted-server drop else 2drop >in ! then ;
-: kind-option ( -- ) \ what is no kind is the next command
-  >in @ parse-name find-kind if to wanted-kind drop else >in ! then ;
-: read-and-dig ( "name" "kind" "@server" -- )
+\ What was typed: a name, and before or after it a kind and the "@" with the name of a server
+: take-option { text length -- }
+  length if text c@ [char] @ = else false then if
+    text length 1 /string find-address to wanted-server exit then
+  text length find-kind 0= if text length s" is not a kind of record" error-about then  to wanted-kind ;
+: show-records { text length | name size option option-size -- }
   network-status drop nip nip nip to wanted-server         \ the usual one
-  server-option  host-name
-  2dup text>address if nip nip name-of-address 12 else 1 then to wanted-kind
-  server-option kind-option server-option
+  0 to size
+  begin text length next-name dup while
+    to option-size to option  to length to text
+    size 0= option c@ [char] @ <> and if
+      option to name  option-size to size
+      name size text>address if drop 12 else 1 then to wanted-kind
+    else option option-size take-option then
+  repeat 2drop 2drop
+  size 0= abort" say which computer: its name or address"
   wanted-server 0= abort" there is no name server"
-  wanted-kind wanted-server show-answer ;
-: dig ( "name" "kind" "@server" -- )
-  base @ >r decimal  ['] read-and-dig catch  r> base ! throw ;
+  name size text>address if name-of-address to size to name then
+  name size wanted-kind wanted-server dig ;
 
-export dig
+export show-records

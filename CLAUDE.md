@@ -48,8 +48,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
-- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net`, `files` and `desktop`, the desktop itself.
-- `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
+- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files` and `desktop`, the desktop itself.
+- `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig` and `see`.
   `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
   Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library:
   what the system needs itself is generic and stays in `src/`.

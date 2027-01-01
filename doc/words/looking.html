@@ -46,8 +46,6 @@
 <li><a href="#help-about"><code>help-about</code></a></li>
 <li><a href="#help-window"><code>help-window</code></a></li>
 <li><a href="#see"><code>see</code></a></li>
-<li><a href="#see-word"><code>see-word</code></a></li>
-<li><a href="#see-text"><code>see-text</code></a></li>
 <li><a href="#%27"><code>'</code></a></li>
 <li><a href="#%5B%27%5D"><code>[']</code></a></li>
 <li><a href="#%3Ebody"><code>&gt;body</code></a></li>
@@ -80,10 +78,9 @@
 <pre class="session"><kbd>words</kbd>
 <var class="lines">desktop-words: internals
 gui-words: read-applications offer-addresses offer-earlier offer-disks offer-files note keep-note open-with start-application runs-text-of? run-text enter-line start transcript-part entered-line lines-entered complete-line unread-key pass-typed typed-key next-window ask-process save-choices reboot shutdown ask answer-question wants-name? question-choices question-text open-question start-desktop run-desktop console gui drop-app process-app command-app window-app open-window opens-with earlier-argument argument-number argument offer-wordlists offer-words offered offer-part offer completes copies-at window-number shown-elsewhere? shows end-windows start-entry entry-name menu-size system-menu applications-menu max-title draw-open-window begin-windows window-used window-asked open-window-number open-count allow-commands open-app internals
-app-commands: web help-window hex-edit discard edit-as edit download internals
+app-commands: see dig ping host network web help-window hex-edit discard edit-as edit download internals
 ui-words: save-settings choose-resolution choose-scale set-scale publish draw-with menu-items presses: runs: items: menu-item menu menu-bar ui-demo window window: text-field set-field clear-field field-text field: progress scrollbar slider checkbox button label run-ui close-ui ui-key line frame origin-y origin-x internals
-see-words: see see-word see-text internals
-net-words: dig host ping network receive-tcp send-tcp close-tcp connected? try-open open-tcp receive-udp send-udp close-udp open-udp .address text&gt;address try-address find-address use-address need-network internals
+net-words: receive-tcp send-tcp close-tcp connected? try-open open-tcp receive-udp send-udp close-udp open-udp .address text&gt;address try-address find-address use-address need-network internals
 driver-words: from-canvas to-canvas no-picture copy-to-window draw-window show desktop-has-screen canvas time&amp;date part-first each-partition gpt? valid-picture? picture-rect picture-ends clear-picture begin-picture picture-bytes colour&gt;pixel draw-image scale-fits? canvas? draw-together pixel draw-text box move-mouse mouse-wheel mouse take-typed typed? shared-sum shared-loop start-slice processor-tables interrupt-processor free-processor? processor-stack processor-work processor-total stop-processor processor-working? processor-results run-on processor-count processors irq-count allow-irq take-irqs irqs-pending keep-irq interrupts-on interrupts-off irq-now disconnect-irq connect-irq internals
 asm-words: code internals
 ...</var>  ok</pre>
@@ -151,7 +148,7 @@ error: zebra is not mentioned in the word reference</pre>
 <pre>help-window nip
 help-window remainder            lists the words that mention it
 help-window                      shows the subjects, or what was shown last</pre>
-<h2 id="see"><a href="../source/src/common/see/see.fs.html#see"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="see"><a href="../source/applications/see/see.app.html"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show how a word is defined.</p>
 <pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok
 <kbd>see square</kbd>
@@ -168,15 +165,6 @@ help-window                      shows the subjects, or what was shown last</pre
   ret                             ; c3
 end-code</var>
  ok</pre>
-<h2 id="see-word"><a href="../source/src/common/see/see.fs.html#see-word"><code>see-word</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>Like <code>see</code>, but stores the result in <code>see-text</code> instead of printing it.</p>
-<pre class="session"><kbd>' square see-word see-text type</kbd> : square dup * ; ok
-<kbd>newest see-word see-text nip 0&gt; .</kbd> -1  ok</pre>
-<h2 id="see-text"><a href="../source/src/common/see/definitions.fs.html#see-text"><code>see-text</code></a> <span class="effect"><code>-- text length</code></span></h2>
-<p>The result of <code>see-word</code>.</p>
-<pre class="session"><kbd>' square see-word see-text type</kbd> : square dup * ; ok
-<kbd>: lines ( text length -- n ) 10 count-char 1+ ;</kbd>  ok
-<kbd>' larger see-word see-text lines .</kbd> <var>1</var>  ok</pre>
 <h2 id="&#x27;"><a href="../source/src/kernel/forth/words/functions.asm.html#%27"><code>'</code></a> <span class="effect"><code>"name" -- xt</code></span></h2>
 <p>The address of a word.</p>
 <pre class="session"><kbd>' square 0&lt;&gt; .</kbd> -1  ok

@@ -105,7 +105,7 @@ on the disk has changed.</p>
 <a href="words.html">word reference</a>. The words <a href="source/src/common/files/help.fs.html"><code>help</code></a> and <code>help-about</code> read this text each time they are used, and the process of the <a href="desktop.html#help">help window</a> has a copy of it.</p>
 <p>A part that no later part uses can be left out by removing its line from <code>load.fs</code>. All parts need <code>common/language/</code>,
 <code>common/assembler/</code> and <code>kernel/system/</code>, and the words for files also need <code>common/drivers/</code>, and <code>kernel/drivers/start.fs</code> to find disks. The three folders called <code>files/</code>
-belong together. Without <code>common/see/</code>, for example, the word <code>see</code> is missing. Without the desktop, there is a text prompt and no applications. An application is removed by deleting its folder
+belong together. Without the desktop, there is a text prompt and no applications, and the commands of applications, such as <code>see</code>, are missing. An application is removed by deleting its folder
 in <code>forth/applications/</code>, as nothing in the system needs one. The same works for a <a href="servers.html#driver-files">driver</a> in <code>forth/drivers/</code> if its device is not needed.</p>
 <p>The files can be changed in two places.</p>
 <p>A change in <code>src/</code>, followed by <code>make run</code>, is permanent.

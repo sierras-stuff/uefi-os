@@ -72,10 +72,10 @@ dig 1.1.1.1                  the name that belongs to an address</pre>
 <p>Each line contains the name, the number of seconds for which the record may be stored, its kind and its content. The contents
 of other kinds are shown as bytes. In
 texts, a control character appears as its code, such as <code>\027</code>, because it could change the screen.</p>
-<p>Data from a name server is only read in user mode. The <a href="#server">server for the network</a> receives the answer, and <a href="source/src/common/net/dig.fs.html#show-answer"><code>show-answer</code></a> starts a
-separate process to show it.</p>
+<p>Data from a name server is only read in user mode. The <a href="#server">server for the network</a> receives the answer, and <code>dig</code> reads it in the process
+of the command.</p>
 <p>A message has room for 1472 bytes. If the answer is longer, the name server marks it as incomplete. The process then asks the same question
-again over a <a href="#connections">connection</a>, which allows answers of up to 64 KiB (<a href="source/src/common/net/dig.fs.html#fetch-long"><code>fetch-long</code></a>). Some name servers do not
+again over a <a href="#connections">connection</a>, which allows answers of up to 64 KiB (<a href="source/applications/network/dig.fs.html#fetch-long"><code>fetch-long</code></a>). Some name servers do not
 accept connections. In this case, <code>dig</code> shows the error and the first part of the answer.</p>
 
 <h2 id="messages">Messages from a program</h2>
@@ -171,8 +171,8 @@ set again.</p>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests</td></tr>
 <tr><td><a href="source/src/common/net/addresses.fs.html"><code>src/common/net/addresses.fs</code></a></td><td>Addresses as text</td></tr>
 <tr><td><a href="source/src/common/net/network.fs.html"><code>src/common/net/network.fs</code></a></td><td>The words for programs</td></tr>
-<tr><td><a href="source/src/common/net/commands.fs.html"><code>src/common/net/commands.fs</code></a></td><td><code>network</code>, <code>host</code> and <code>ping</code></td></tr>
-<tr><td><a href="source/src/common/net/dig.fs.html"><code>src/common/net/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
+<tr><td><a href="source/applications/network/commands.fs.html"><code>applications/network/commands.fs</code></a></td><td><code>network</code>, <code>host</code> and <code>ping</code></td></tr>
+<tr><td><a href="source/applications/network/dig.fs.html"><code>applications/network/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
 </table>
 
 <h2 id="card">The card</h2>

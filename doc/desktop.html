@@ -121,8 +121,8 @@ text when the window gets another width, and until the text is cleared or is no 
 <h3 id="completion">Completion</h3>
 <p>For Tab, <a href="source/src/kernel/gui/completion.fs.html#scan-line"><code>scan-line</code></a> goes through the line up to the cursor. It finds the command in whose arguments the cursor is, if that has a
 completer, and otherwise the name of a word is completed. <a href="using.html#completion">Using the OS</a> explains how to write a completer.
-<a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a> has those for files, wordlists and <a href="words/network.html#dig"><code>dig</code></a>. The editor and the page viewer
-have their own next to their commands.</p>
+<a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a> has those for files and wordlists. For the commands of applications, the <a href="using.html#app-commands">application file</a> says what each
+argument is, and with that which completer it gets.</p>
 <p>A completer runs once for each Tab (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). <a href="words/desktop.html#offer"><code>offer</code></a> keeps the texts that fit, and what
 all of them have in common, which then replaces the argument. A list is only shown if this adds nothing. It has up to 60 texts.</p>
 <p>The Forth window sends the line to the kernel (<a href="source/src/kernel/gui/services.fs.html#complete-line"><code>complete-line</code></a>), because its process does not have the words and completers of the user. No command has to run for this, but a slow completer stops the desktop for that time. Words are looked up in the

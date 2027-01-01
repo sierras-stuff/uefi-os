@@ -22,7 +22,14 @@ memory: see-memory
 
 \ ---- Words. See struct word in internal.h.
 
-16 offset: >does                         \ what is after DOES>, or the length of the body
+\ In a process, the words that are services have other machine code than in the kernel.
+: own-code { xt -- address }
+  service-count 0 ?do
+    i nth-service service-word @ xt = if i nth-service service-before @ exit then
+  loop xt >code @ ;
+: word-kind ( xt -- n ) own-code code-kind ;
+: code-of ( xt -- address length )
+  dup own-code  dup [kernel'] run_user = if drop dup >body @ then  swap >does @ ;
 : immediate? ( xt -- flag ) word-flags 1 and 0<> ;
 
 \ Goes through the words of all wordlists, whether they are in use or not. Each

@@ -44,11 +44,7 @@
     drop see-c-word 0
   endcase ;
 
-\ For FORGET, an address that stays here would count as a use of the word.
-: clear-addresses ( -- )
-  0 to seen  0 to items-start  0 to items-end  0 to at  0 to asked-end
-  0 to code-start  0 to code-end  0 to code-full-end ;
+\ The kernel gives the address of the word as a text.
+: show-word ( text length -- ) text>n drop  ['] see-word with-all-words  cr see-text type cr ;
 
-: see ( "name" -- ) alone ' see-word clear-addresses cr see-text type cr ;
-
-export see-text see-word see
+export show-word

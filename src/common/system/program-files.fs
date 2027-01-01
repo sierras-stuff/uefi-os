@@ -44,11 +44,12 @@ end-structure noted-size
   list while
     list @  n noted execute noted-word !  1 +to n
   repeat ;
-: noted-newest { list noted | n -- word | 0 }
+: noted-place { list noted | n -- address | 0 } \ Like the list itself, this leads to its words, but only to those of that time.
   0 to n
   begin n noted execute dup noted-list @ while
-    dup noted-list @ list = if noted-word @ exit then  drop 1 +to n
+    dup noted-list @ list = if noted-word exit then  drop 1 +to n
   repeat drop 0 ;
+: noted-newest ( list noted -- word | 0 ) noted-place dup if @ then ;
 \ FORGET can have freed a list of the system, and its address can be that of another one now. Then the word is not in it.
 : forget-newer { list noted | word -- }
   list noted noted-newest to word
@@ -57,7 +58,16 @@ end-structure noted-size
 : forget-parts { noted | n list -- }
   part-count to n
   begin n while  -1 +to n  n >part @ to list  list noted noted-newest 0= if list drop-part then  repeat ;
+\ A program about words, such as SEE, still needs all of them at times. WITH-ALL-WORDS runs a word while the lists are as they
+\ were in the kernel.
+64 noted-size table: words-before
+: change-lists { | n list -- }
+  begin n words-before noted-list @ to list  list while
+    list @  n words-before noted-word @ list !  n words-before noted-word !  1 +to n
+  repeat ;
+: with-all-words ( i*x xt -- j*x ) change-lists catch change-lists throw ;
 : only-noted-words { noted | list -- } \ in the process
+  ['] words-before note-words
   0 to list  begin list next-wordlist to list  list while list noted forget-newer repeat  noted forget-parts ;
 
 \ ---- Loading the program, in its process

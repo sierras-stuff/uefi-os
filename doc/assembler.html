@@ -94,27 +94,30 @@ code dup
   dpush rax                       ; 488d6df848894500
   ret                             ; c3
 end-code</pre>
-<p><a href="source/src/common/see/see.fs.html"><code>src/common/see/see.fs</code></a> determines the kind of a word with <a href="words/looking.html#word-kind"><code>word-kind</code></a>. <a href="source/src/common/see/definitions.fs.html"><code>definitions.fs</code></a> shows words in Forth, and
-<a href="source/src/common/see/machine-code.fs.html"><code>machine-code.fs</code></a> shows words in machine code. Typing the result defines the same word again. The text is collected in <a href="source/src/common/see/definitions.fs.html#see-text"><code>see-text</code></a>
-before it is printed, so programs can also use it.</p>
+<p><a href="source/applications/see/see.fs.html"><code>applications/see/see.fs</code></a> determines the kind of a word with <a href="words/looking.html#word-kind"><code>word-kind</code></a>. <a href="source/applications/see/definitions.fs.html"><code>definitions.fs</code></a> shows words in Forth, and
+<a href="source/applications/see/machine-code.fs.html"><code>machine-code.fs</code></a> shows words in machine code. Typing the result defines the same word again. The text is collected in <a href="source/applications/see/definitions.fs.html#see-text"><code>see-text</code></a>
+before it is printed.</p>
+<p><code>see</code> is an application without a window, and runs in a process of its own. This process has a copy of the dictionary. Programs normally do not see the words that the user
+has defined, but <code>see</code> needs them, and uses <a href="source/src/common/system/program-files.fs.html#with-all-words"><code>with-all-words</code></a>. Words that are
+<a href="processes.html#services">services</a> have other machine code in a process, and <a href="source/applications/see/definitions.fs.html#own-code"><code>own-code</code></a> finds the one of the kernel.</p>
 
 <h3>Forth</h3>
-<p>A compiled definition no longer contains <code>if</code> and <code>begin</code>, but only jumps. <a href="source/src/common/see/definitions.fs.html#show-item"><code>show-item</code></a> reconstructs the original words:</p>
+<p>A compiled definition no longer contains <code>if</code> and <code>begin</code>, but only jumps. <a href="source/applications/see/definitions.fs.html#show-item"><code>show-item</code></a> reconstructs the original words:</p>
 <ul>
 <li>A conditional jump forward is <code>if</code>, or <code>while</code> if it leaves a loop
-(<a href="source/src/common/see/definitions.fs.html#while%3F"><code>while?</code></a>).</li>
+(<a href="source/applications/see/definitions.fs.html#while%3F"><code>while?</code></a>).</li>
 <li>A jump back is <code>repeat</code>, <code>again</code> or <code>until</code>.</li>
 <li><code>over = if drop</code> is an <code>of</code>, if all parts of a <code>case</code> are present
-(<a href="source/src/common/see/definitions.fs.html#case-end%3F"><code>case-end?</code></a>).</li>
+(<a href="source/applications/see/definitions.fs.html#case-end%3F"><code>case-end?</code></a>).</li>
 <li>A text followed by <a href="words/text.html#type"><code>type</code></a> was <code>."</code>.</li>
 </ul>
-<p>If the result does not fit in one line, <a href="source/src/common/see/definitions.fs.html#show-items"><code>show-items</code></a> repeats this and puts each part on its own line.</p>
+<p>If the result does not fit in one line, <a href="source/applications/see/definitions.fs.html#show-items"><code>show-items</code></a> repeats this and puts each part on its own line.</p>
 
 <h3>Machine code</h3>
-<p><a href="source/src/common/see/machine-code.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first pass finds the targets of jumps, so that the second one can put labels there.
-<a href="source/src/common/see/machine-code.fs.html#opcodes"><code>opcodes</code></a> is a table of most instructions. A line such as <code>$84 $85 shows test place-reg</code> contains the first and the last opcode,
+<p><a href="source/applications/see/machine-code.fs.html#see-code"><code>see-code</code></a> also takes two passes. The first pass finds the targets of jumps, so that the second one can put labels there.
+<a href="source/applications/see/machine-code.fs.html#opcodes"><code>opcodes</code></a> is a table of most instructions. A line such as <code>$84 $85 shows test place-reg</code> contains the first and the last opcode,
 the name, and the word that shows the operands. Instructions without operands are taken from the assembler's list
-(<a href="source/src/common/see/machine-code.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, whose names are collected by <a href="source/src/kernel/forth/words/macros.asm.html#NAME"><code>NAME</code></a>.</p>
+(<a href="source/applications/see/machine-code.fs.html#find-plain"><code>find-plain</code></a>). Addresses are shown as names if they belong to a word, or to the kernel, whose names are collected by <a href="source/src/kernel/forth/words/macros.asm.html#NAME"><code>NAME</code></a>.</p>
 
 <h3>Differences to the original</h3>
 <p>Comments and the names of labels are not preserved. Characters appear as numbers, as do most constants in assembly.

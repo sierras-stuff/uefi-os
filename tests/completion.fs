@@ -116,12 +116,10 @@ delete "shared:docs/tab three"
 
 \ ---- The network. Names come from earlier lines, and are shared by these commands.
 : remember-line history-count history-entry 2dup ! cell+ swap move 1 +to history-count ;
-s" dig gate.test MX ping other.test" remember-line
+s" dig gate.test MX" remember-line  s" ping other.test" remember-line
 T{ s" dig gate.test " s" dig ga" 0 as? -> 14 false true }T
 T{ s" host other.test " s" host ot" 0 as? -> 16 false true }T
 T{ s" dig gate.test CNAME " s" dig gate.test cn" 0 as? -> 20 false true }T
-\ What is no kind is the next command.
-T{ s" dig gate.test once-more " s" dig gate.test once-m" 0 as? -> 24 false true }T
 s" download gate.test/page tab-page" remember-line
 T{ s" web gate.test/page " s" web g" 0 as? -> 19 false true }T
 \ An application can have a command that takes the name of a word.
