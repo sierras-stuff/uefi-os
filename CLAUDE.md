@@ -48,7 +48,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the desktop, and its services for applications; `editor` the kernel's side of the editor.
-- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, `explorer`, `web`, and small applications. All but the editor are loaded by their processes.
+- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, and `web` (getting pages and files).
+- `applications/` has a folder for each application with its program and `.app` file. New applications go there. The editor is still in `src/` until the desktop is a process.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
@@ -103,7 +104,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
-- Applications are not in `load.fs`. Each has an application file (`src/user/clock.app`), and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
+- Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
   so it cannot use their addresses. Tests that look inside an application `include` it into the kernel first. Only the editor is still loaded at the start.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.

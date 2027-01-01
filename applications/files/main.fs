@@ -8,7 +8,7 @@ part explorer-words
 
 18 constant key-run                      \ Ctrl-R
 
-include user/explorer/actions.fs
-include user/explorer/dialogs.fs
-include user/explorer/attributes.fs
-include user/explorer/window.fs
+include applications/files/actions.fs
+include applications/files/dialogs.fs
+include applications/files/attributes.fs
+include applications/files/window.fs

@@ -1,4 +1,4 @@
 title: Web
-load: user/web/viewer.fs
+load: applications/web/main.fs
 start: show-web
 opens: open-page

@@ -1,4 +1,4 @@
 title: Files
-load: user/explorer/main.fs
+load: applications/files/main.fs
 start: show-explorer
 may: run commands

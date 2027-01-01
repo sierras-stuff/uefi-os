@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "doc"
 PAGE_FOLDERS = ("doc", "doc/words", "learn")
 OUTPUT = DOC / "source"
-FOLDERS = ("src", "tests", "tools")
+FOLDERS = ("src", "applications", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
 # The order in which Forth reads its files. Later definitions replace earlier
 # ones, and some files are not part of the system.
@@ -35,14 +35,23 @@ FORTH_ORDER = re.findall(r'incbin "(.*?)"',
                          (ROOT / "src/kernel/forth/core.asm").read_text())
 
 
+def forth_path(name):
+    """Where a file of the folder forth comes from"""
+    return name if name.startswith("applications/") else "src/" + name
+
+
 def with_included(path):
     """A Forth file, and those that it includes, which can include others."""
     for name in re.findall(r"^include (\S+)", (ROOT / path).read_text(), re.M):
-        yield from with_included("src/" + name)
+        yield from with_included(forth_path(name))
     yield path
 
 
 FORTH_ORDER += with_included(LOAD)
+# The process of an application loads its files on top of these, without those of other applications.
+APPLICATIONS = [[path for name in re.findall(r"^load:\s*(\S+)", file.read_text(), re.M)
+                 for path in with_included(forth_path(name))]
+                for file in sorted((ROOT / "applications").glob("*/*.app"))]
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/kernel/forth/words.asm").read_text())
 ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/common/language/first.fs",
@@ -257,6 +266,11 @@ class Linker:
             self.before[path] = dict(words)
             words |= dict.fromkeys(sources[path].words, path)
         self.at_end = words
+        for files in APPLICATIONS:
+            words = dict(self.at_end)
+            for path in files:
+                self.before[path] = dict(words)
+                words |= dict.fromkeys(sources[path].words, path)
 
     def find(self, path, name):
         own = self.sources[path].names
@@ -279,8 +293,8 @@ class Linker:
                         where = candidate, None
             elif kind == "name" and path.endswith(".fs"):
                 word = text.lower()
-                if path in FORTH_ORDER and previous == "include" and "src/" + text in self.sources:
-                    where = "src/" + text, None
+                if path in self.before and previous == "include" and forth_path(text) in self.sources:
+                    where = forth_path(text), None
                 elif previous.lower() in DEFINES:
                     if word in source.words:
                         seen[word] = path

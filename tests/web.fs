@@ -1,7 +1,7 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
-include user/web/viewer.fs
+include applications/web/main.fs
 default-words
 net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end

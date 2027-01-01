@@ -56,8 +56,8 @@ shared folder</td></tr>
 <p>If the firmware files are not in <code>/usr/share/qemu</code>, pass their paths:
 <code>make run OVMF_CODE=... OVMF_VARS=...</code>. <code>build/kernel.elf</code> has the debug symbols.</p>
 <p>New <code>.c</code> and <code>.asm</code> files are built automatically. A new <code>.fs</code> file also has to be
-listed in the <code>main.fs</code> of its folder, a new folder in <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, and a file of built-in words in
-<a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a>. Includes start from <code>src/kernel/</code>, as in
+listed in the <code>main.fs</code> of its folder, a new folder in <code>src/</code> in <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, and a file of built-in words in
+<a href="source/src/kernel/forth/words.asm.html"><code>src/kernel/forth/words.asm</code></a>. A new application only needs a folder in <code>applications/</code>. Includes in C start from <code>src/kernel/</code>, as in
 <code>#include "memory/paging.h"</code>.</p>
 
 <h2>Files</h2>
@@ -65,6 +65,8 @@ listed in the <code>main.fs</code> of its folder, a new folder in <a href="sourc
 Code in <code>user/</code> runs in <a href="processes.html">processes</a> in user mode, and has to ask the kernel for everything outside of its own memory.
 Both sides use the words in <code>common/</code>, each with its own copy of the variables. <a href="source/src/load.fs.html"><code>src/load.fs</code></a> loads the folders in an order in
 which each one only needs those before it.</p>
+<p>Each folder in <code>applications/</code> has the program of one application and its <a href="using.html#app-files">application file</a>. They are not part of the system that <code>load.fs</code> loads. The process of an
+application loads them when it starts.</p>
 
 <h3 id="files-kernel">Kernel</h3>
 <table>
@@ -281,23 +283,28 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/editor/dialogs.fs.html"><code>src/user/editor/dialogs.fs</code></a></td><td>Editor: the dialogs for finding, replacing and going to a line</td></tr>
 <tr><td><a href="source/src/user/editor/window.fs.html"><code>src/user/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
 <tr><td><a href="source/src/user/editor/signals.fs.html"><code>src/user/editor/signals.fs</code></a></td><td>Editor: closing a text, and its answer when the system stops</td></tr>
-<tr><td><a href="source/src/user/explorer/main.fs.html"><code>src/user/explorer/main.fs</code></a></td><td>File explorer: which files it consists of. Its application file is <a href="source/src/user/explorer/explorer.app.html"><code>explorer.app</code></a></td></tr>
-<tr><td><a href="source/src/user/explorer/actions.fs.html"><code>src/user/explorer/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
-<tr><td><a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
-<tr><td><a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
-<tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
-<tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application, with its file <a href="source/src/user/clock.app.html"><code>clock.app</code></a></td></tr>
-<tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application, with its file <a href="source/src/user/settings.app.html"><code>settings.app</code></a></td></tr>
-<tr><td><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/src/user/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
 <tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>Getting pages and files: the wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a></td><td>Page viewer: addresses and links</td></tr>
 <tr><td><a href="source/src/user/web/fetch.fs.html"><code>src/user/web/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>
 <tr><td><a href="source/src/user/web/download.fs.html"><code>src/user/web/download.fs</code></a></td><td>Saving files from web servers</td></tr>
 <tr><td><a href="source/src/user/web/command.fs.html"><code>src/user/web/command.fs</code></a></td><td>The command <code>web</code></td></tr>
-<tr><td><a href="source/src/user/web/web.app.html"><code>src/user/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
-<tr><td><a href="source/src/user/web/viewer.fs.html"><code>src/user/web/viewer.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
-<tr><td><a href="source/src/user/web/page.fs.html"><code>src/user/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
-<tr><td><a href="source/src/user/web/window.fs.html"><code>src/user/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
+</table>
+
+<h3 id="files-applications">Applications</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a></td><td>The clock application, with its file <a href="source/applications/clock/clock.app.html"><code>clock.app</code></a></td></tr>
+<tr><td><a href="source/applications/files/main.fs.html"><code>applications/files/main.fs</code></a></td><td>File explorer: which files it consists of. Its application file is <a href="source/applications/files/files.app.html"><code>explorer.app</code></a></td></tr>
+<tr><td><a href="source/applications/files/actions.fs.html"><code>applications/files/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
+<tr><td><a href="source/applications/files/dialogs.fs.html"><code>applications/files/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
+<tr><td><a href="source/applications/files/attributes.fs.html"><code>applications/files/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
+<tr><td><a href="source/applications/files/window.fs.html"><code>applications/files/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
+<tr><td><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
+<tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
+<tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
+<tr><td><a href="source/applications/web/main.fs.html"><code>applications/web/main.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
+<tr><td><a href="source/applications/web/page.fs.html"><code>applications/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
+<tr><td><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
 </table>
 
 <h3 id="files-others">Other files</h3>

@@ -1,6 +1,6 @@
 \ The clock of the computer, and the application that shows it with hands.
 new
-include user/clock.fs
+include applications/clock/clock.fs
 default-words
 look-inside system-words internals driver-words internals clock-words internals
 first-process @ value before

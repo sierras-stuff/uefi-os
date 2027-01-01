@@ -1,6 +1,6 @@
 \ The Mandelbrot application: its numbers, single points, and the picture as one processor and as all calculate it.
 new
-include user/mandelbrot.fs
+include applications/mandelbrot/mandelbrot.fs
 default-words
 look-inside driver-words internals system-words internals mandelbrot-words internals
 

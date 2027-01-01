@@ -1,6 +1,6 @@
 \ The scale of the screen, the settings program, and the file that the loader reads. tools/check-usb.py tests that it does.
 new
-include user/settings.fs
+include applications/settings/settings.fs
 default-words
 look-inside system-words internals driver-words internals ui-words internals settings-words internals
 screen-scale constant usual  screen-width constant usual-width  screen-height constant usual-height

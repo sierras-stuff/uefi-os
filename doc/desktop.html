@@ -119,7 +119,7 @@ below it do not react to the mouse. Windows cannot be dragged behind it
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
 <p>The applications of the system, except for the editor, are not loaded at the start. Each has an <a href="using.html#app-files">application file</a>, such as
-<a href="source/src/user/clock.app.html"><code>src/user/clock.app</code></a>, in the folder <code>forth</code> of the system disk. Those of the user are on the main disk.</p>
+<a href="source/applications/clock/clock.app.html"><code>applications/clock/clock.app</code></a>, which <code>make</code> copies to the folder <code>forth</code> of the system disk. Those of the user are on the main disk.</p>
 <p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menu from these files. It only uses the title and the permission.
 When an application is started, <a href="source/src/kernel/gui/app-files.fs.html#new-file-app"><code>new-file-app</code></a> makes a process for the window and tells it the name of the file.
 The first frame of the window then loads the program (<a href="source/src/common/ui/app-files.fs.html#load-app"><code>load-app</code></a>). The desktop does not wait for this, as for any window that is late.
@@ -254,7 +254,7 @@ permission. An <a href="#app-files">application file</a> gives it with the line 
 cause an error if a command is running. <a href="source/src/kernel/gui/apps.fs.html#busy%3F"><code>busy?</code></a> tells whether that is the case.</p>
 
 <h2>The file explorer</h2>
-<p><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a> contains the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time.
+<p><a href="source/applications/files/window.fs.html"><code>applications/files/window.fs</code></a> contains the window, and <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a> the list, which shows one folder at a time.
 <a href="source/src/common/ui/file-list.fs.html#refresh"><code>refresh</code></a> copies the entries of the folder to memory and sorts them. This happens when another folder is opened, and
 when a file
 has changed (<a href="source/src/kernel/system/drives.fs.html#disk-changes"><code>disk-changes</code></a>), but not in every frame, because reading a disk is slow.</p>
@@ -265,19 +265,19 @@ has changed (<a href="source/src/kernel/system/drives.fs.html#disk-changes"><cod
 <p>A query is a third kind of list. <a href="source/src/common/ui/file-list.fs.html#search-for"><code>search-for</code></a> keeps it in <code>fx-query</code>, and <a href="source/src/common/ui/folders.fs.html#read-found"><code>read-found</code></a>
 gets the <a href="data.html#attributes">files that fit</a>. All of them are on the data disk, so opening, copying and deleting work as in a folder. Opening another
 folder ends the query.</p>
-<p>The query comes from a dialog in <a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a>. As in the editor, the process draws it after the window
+<p>The query comes from a dialog in <a href="source/applications/files/dialogs.fs.html"><code>applications/files/dialogs.fs</code></a>. As in the editor, the process draws it after the window
 (<a href="source/src/common/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
-<p>The dialog in <a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a> keeps a copy of the attributes of one file, and reads them again after each
+<p>The dialog in <a href="source/applications/files/attributes.fs.html"><code>applications/files/attributes.fs</code></a> keeps a copy of the attributes of one file, and reads them again after each
 change on a disk. It changes them with the same words as <a href="words/files.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
-<a href="source/src/user/explorer/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
-<p>The window has a <a href="processes.html">process</a>, in which <a href="source/src/user/explorer/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
+<a href="source/applications/files/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>
+<p>The window has a <a href="processes.html">process</a>, in which <a href="source/applications/files/window.fs.html#begin-explorer"><code>begin-explorer</code></a> prepares the list. <a href="source/src/common/ui/folders.fs.html#read-folder"><code>read-folder</code></a> asks the <a href="files.html#server">server for files</a> for the entries of a folder.
 Anything that involves other windows is one of the <a href="#services">services for applications</a>: Open uses <a href="words/desktop.html#open-with"><code>open-with</code></a>, and Run uses
 <a href="words/desktop.html#enter-line"><code>enter-line</code></a>. Copying and deleting are the same words as at the prompt.</p>
-<p>The process ends when the window closes. <a href="source/src/user/explorer/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words/desktop.html#keep-note">note</a> whenever another folder is shown, and
-<a href="source/src/user/explorer/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
+<p>The process ends when the window closes. <a href="source/applications/files/window.fs.html#note-place"><code>note-place</code></a> therefore writes a <a href="words/desktop.html#keep-note">note</a> whenever another folder is shown, and
+<a href="source/applications/files/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
 
 <h2 id="web">The page viewer</h2>
-<p>The page viewer has four steps, one in each file of <code>src/user/web/</code>. All of them run in the <a href="processes.html">process</a> of the window. The last two are only loaded there, and the first two are always loaded, as <a href="words/network.html#download"><code>download</code></a> needs them, too. A web
+<p>The page viewer has four steps. All of them run in the <a href="processes.html">process</a> of the window. Addresses and fetching are always loaded and are in <code>src/user/web/</code>, as <a href="words/network.html#download"><code>download</code></a> needs them, too. The other two are in <code>applications/web/</code>, and only the process loads them. A web
 server could send data that is meant to cause harm, so the kernel never reads it.</p>
 <p><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a> splits addresses into their parts. <a href="source/src/user/web/addresses.fs.html#follow-link"><code>follow-link</code></a> creates a full address from a link, which may
 leave out the parts that are the same as in the address of its page.</p>
@@ -287,35 +287,35 @@ server, opening the connection, and reading the answer in parts, up to 256 KiB. 
 frame, <a href="source/src/user/web/fetch.fs.html#fetch-done%3F"><code>fetch-done?</code></a> performs as many steps as it can in 5 milliseconds. Without input, there are normally only ten frames per
 second, so it requests the next one early with <a href="source/src/common/ui/interface.fs.html#frame-soon"><code>frame-soon</code></a>. The first part of the answer contains the status and the type of the
 text that follows (<a href="source/src/user/web/fetch.fs.html#read-head"><code>read-head</code></a>). If the process ends, the server for the network closes its connection.</p>
-<p><a href="source/src/user/web/page.fs.html"><code>src/user/web/page.fs</code></a> converts HTML to lines of text. It goes through the page once (<a href="source/src/user/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/src/user/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up the
+<p><a href="source/applications/web/page.fs.html"><code>applications/web/page.fs</code></a> converts HTML to lines of text. It goes through the page once (<a href="source/applications/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/applications/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up the
 word for each tag. Lines such as <code>' break-line for-tags: br</code> assign these words. There is no tree of elements as in a full
 browser, so mistakes in a page can only affect its appearance. All characters are in one block of memory, and each line is a part
 of this block. A second block contains the number of the link that each character belongs to.</p>
-<p><a href="source/src/user/web/window.fs.html"><code>src/user/web/window.fs</code></a> shows the lines. <a href="source/src/user/web/window.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
+<p><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a> shows the lines. <a href="source/applications/web/window.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
 shows the page, or sends another request if the page has moved. The old page stays visible until then, and also after an error.
-The command <code>web</code> runs <a href="source/src/user/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
+The command <code>web</code> runs <a href="source/applications/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
 
 <h2 id="clock">The clock</h2>
-<p><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a> is a small example of a window with its own process. As boxes are the only shape available, <a href="source/src/user/clock.fs.html#disc"><code>disc</code></a> draws a
-circle row by row, and <a href="source/src/user/clock.fs.html#spoke"><code>spoke</code></a> draws a hand from many small boxes. Angles are measured in seconds of half a day, which is one turn
-of the hour hand. <a href="source/src/user/clock.fs.html#across"><code>across</code></a> calculates a sine with a formula for whole numbers.</p>
-<p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/src/user/clock.fs.html#day-seconds"><code>day-seconds</code></a> calls it once a minute and uses
+<p><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a> is a small example of a window with its own process. As boxes are the only shape available, <a href="source/applications/clock/clock.fs.html#disc"><code>disc</code></a> draws a
+circle row by row, and <a href="source/applications/clock/clock.fs.html#spoke"><code>spoke</code></a> draws a hand from many small boxes. Angles are measured in seconds of half a day, which is one turn
+of the hour hand. <a href="source/applications/clock/clock.fs.html#across"><code>across</code></a> calculates a sine with a formula for whole numbers.</p>
+<p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/applications/clock/clock.fs.html#day-seconds"><code>day-seconds</code></a> calls it once a minute and uses
 <code>uptime</code> in between.</p>
 
 <h2>The settings</h2>
-<p><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
+<p><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
 everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
 <p>The window shows values that change in the kernel. <a href="words/desktop.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a> is an example of a window that shows pixels calculated by the application. For each pixel, it repeats the calculation
+<p><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a> is an example of a window that shows pixels calculated by the application. For each pixel, it repeats the calculation
 z&nbsp;=&nbsp;z&nbsp;&times;&nbsp;z&nbsp;+&nbsp;c, where c is the place of the pixel, and counts the steps until z is more than 2 away from 0. The number of steps decides the colour. The
 pixel is black if this has not happened after 200 steps, or more in an enlarged picture.</p>
 <p>The kernel is compiled without floating-point instructions, so the numbers are whole numbers of 2<sup>-55</sup>. This is enough to enlarge the picture 2<sup>40</sup> times.
-<a href="source/src/user/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
+<a href="source/applications/mandelbrot/mandelbrot.fs.html#calculate-row"><code>calculate-row</code></a> calculates one row in machine code.</p>
 <p>The rows are independent of each other, so a <a href="processes.html#helpers">shared loop</a> divides them between the process of the window and its helpers
-(<a href="source/src/user/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). <a href="source/src/user/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 8 milliseconds in each frame, so that the window still reacts to the mouse and the keys
+(<a href="source/applications/mandelbrot/mandelbrot.fs.html#draw-rows"><code>draw-rows</code></a>). <a href="source/applications/mandelbrot/mandelbrot.fs.html#continue-image"><code>continue-image</code></a> calculates for about 8 milliseconds in each frame, so that the window still reacts to the mouse and the keys
 during a long calculation. The result stays in memory of the process, and <a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds it to the window.</p>
 </main>
 </body>

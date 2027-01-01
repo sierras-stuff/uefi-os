@@ -2,7 +2,7 @@
 \ at first, with a simulated mouse. The end is about the process that it really has. The FAT disks are
 \ those of fat.fs.
 new
-include user/explorer/main.fs
+include applications/files/main.fs
 default-words
 explorer-words internals current-wordlist forth constant explorer-list
 : look-at-explorer definition-changes @ look-inside explorer-list enter-wordlist definition-changes ! ;
