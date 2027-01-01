@@ -17,18 +17,20 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
 - `make stick`: `build/stick.img` for a real computer, with a data partition.
-- `make learn`: types the examples of `learn/` into the OS. `make learn LESSONS="numbers memory"` runs only these. `make test` includes it.
+- `make learn`: types the examples of `learn/` and `doc/words/` into the OS. `make learn LESSONS="numbers words/stack"` runs only these. `make test` includes it.
 - `make test`: checks the docs, boots without a window and types the files of `tests/`
   over serial. `make test TESTS="files editor"` runs only these. `ACCEL=tcg`,
   `MEMORY=6G` and `PROCESSORS=1` change the machine, which has 4 processors otherwise.
+  `IOMMU=amd` has the IOMMU of AMD computers, and `IOMMU=` none.
 - Check that `make` succeeded before trusting a test: a failed build leaves the old kernel.
 
 ## Rules
 
 - This folder is its own git repository, like every folder in `Learning/Claude`.
 - Commit each finished, tested step without asking. Do not push.
-- Update `doc/` in the same commit as the code. `make` finds broken links, source files
+- Update `doc/` in the same commit as the code, and this file, too. `make` finds broken links, source files
   no page mentions, and words of `src/kernel/forth/words/`, `first.fs` and `core.fs` missing from `doc/words.html`.
+  A word for users needs an entry with examples on the page of its subject in `doc/words/`, and a link to it in `doc/words.html`. `help` shows these entries.
   It cannot tell whether the text is still true, so reread the pages on what changed.
 - `data.img` holds the user's files on the data disk, `shared/` those of the shared folder, and `shared.old/` old versions of them. `disk.img` has files in a format that
   the OS no longer supports.
@@ -44,8 +46,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   variables. Words of `user/` and `common/` cannot reach the memory of the kernel. A file in `user/` may end with
   the words that start its process, which run in the kernel.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
-  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks and processes; `net`; `files`;
-  `ui` windows of processes; `gui` the desktop; `apps` and `editor` the kernel's side of applications.
+  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks, processes, servers and disks; `files`;
+  `ui` windows of processes; `gui` the desktop, and its services for applications; `editor` the kernel's side of the editor.
 - `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, `explorer`, `web`, and small applications.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
@@ -100,7 +102,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
-- What an editor needs from the user or from another process is a job (`file-job`), as its process cannot wait.
+- What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
+  so it gives a word that runs when the answer is there.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
   the same, so words of the explorer that run in the kernel, as in tests, change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
@@ -115,7 +118,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   the framebuffer may know the difference: `graphics.fs`, `console.c`, and tests with `at`.
 - `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
   them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). The offsets of `struct framebuffer` are also in
-  `functions.fs`, `graphics.fs` and `kernel/apps/settings.fs`.
+  `functions.fs`, `graphics.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
@@ -141,7 +144,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.
 - A server that uses an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
   and read with `number` and `data-after` (`common/system/requests.fs`).
-- The kernel only has the card (`kernel/net`). It checks what the server writes in shared memory, and never gives it the tables of the card.
+- The driver of the network card is a server, too (`user/net/card.fs`). It shares the memory of the frames with the protocols, and both check what the other one writes there.
+- PCI devices of servers (`uses-pci`, `kernel/system/devices.fs`) only reach memory from `device-pages`, if there is an IOMMU. `iommu.fs` has what Intel and AMD have in common,
+  and `intel-iommu.fs` and `amd-iommu.fs` fill in the words of `unit-kind`. Test changes to it with `IOMMU=amd`, too.
+- SATA disks are driven by the kernel (`kernel/system/sata.fs`) until `user/drivers/sata.fs` runs the same words in a server. The server for files sends its commands there,
+  and the kernel checks each one (`kernel/system/disks.fs`).
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
   rest. `main.fs` of a folder names the lists it uses, after `default-words`. Words for others go on the
