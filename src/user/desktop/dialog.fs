@@ -23,9 +23,9 @@ plain-height fx-height + 48 + constant list-dialog-height
   screen-height dialog-frame window-height @ - 2/ dialog-frame window-y !
   wants-name? if fx-query c@ if s" " go-to else refresh then then  dialog-name clear-field  0 dialog-path c!
   0 to menu-open  0 to open-bar  0 to dragged  -1 to dialog-choice
-  focus to focus-before  true to dialog-open  2 to frames-due ;
+  focus to focus-before  true to dialog-open  redraw-soon ;
 : close-dialog ( -- )
-  alone  false to dialog-open  2 to frames-due
+  alone  false to dialog-open  redraw-soon
   focus dialog-name = focus dialog-frame = or if focus-before to focus then ;     \ unless a command has set another one
 
 \ The command may be stopped while it waits. Then there is no question any more.

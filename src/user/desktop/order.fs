@@ -19,23 +19,40 @@ end-structure layer-size
   n layer layer-window @ to window  n layer layer-asked @ to asked
   n drop-layer  window add-layer  asked layer-count 1- layer layer-asked ! ;
 
+\ What the kernel knows about the open windows. One message has all of it, as each takes some time.
+memory: state-memory  0 value states  0 value state-count
+: read-states ( -- )
+  begin
+    state-count 1+ state-size * state-memory need-memory to states
+    states state-count 1+ window-states  dup state-count 1+ <=  swap to state-count
+  until ;
+: nth-state ( n -- state ) state-size * states + ;
+: state-of ( window -- state | 0 )
+  state-count 0 ?do dup i nth-state state-window @ = if drop i nth-state unloop exit then loop drop 0 ;
+: asked-for ( n -- request ) layer layer-window @ state-of state-asked @ ;
+
 \ What programs want: windows that are new or gone, and those that have to come to the top. Requests are numbered, and the
-\ oldest one comes first.
+\ oldest one comes first. So do new windows that were used first, as all of them are new to a desktop that has started again.
 : drop-closed ( -- )
-  layer-count begin dup while 1- dup layer layer-window @ window-asked 0< if dup drop-layer then repeat drop ;
-: add-new ( -- )
-  open-count 0 ?do i open-window-number dup find-layer 0< if add-layer else drop then loop ;
+  layer-count begin dup while 1- dup layer layer-window @ state-of 0= if dup drop-layer then repeat drop ;
+: next-new { | found used -- window | 0 }
+  state-count 0 ?do
+    i nth-state state-window @ find-layer 0< if
+      found 0=  i nth-state state-used @ used <  or if
+        i nth-state state-window @ to found  i nth-state state-used @ to used
+      then
+    then
+  loop found ;
 : next-request { | found oldest asked -- n | -1 }
   -1 to found
   layer-count 0 ?do
-    i layer layer-window @ window-asked to asked
+    i asked-for to asked
     asked i layer layer-asked @ >  found 0< asked oldest < or and if i to found  asked to oldest then
   loop found ;
 : follow-windows ( -- )
-  drop-closed add-new
-  begin next-request dup 0< 0= while
-    dup layer dup layer-window @ window-asked swap layer-asked !  raise-layer
-  repeat drop ;
+  read-states drop-closed
+  begin next-new ?dup while add-layer repeat
+  begin next-request dup 0< 0= while  dup asked-for over layer layer-asked !  raise-layer  repeat drop ;
 
 \ Pressing the mouse on a window brings it to the top, after all of them have been drawn. Its menu bar counts as well.
 : pressed-now? ( -- flag )

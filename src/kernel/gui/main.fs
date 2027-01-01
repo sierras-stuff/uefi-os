@@ -31,5 +31,7 @@ include kernel/gui/completers.fs
 default-words system-words internals file-words internals ui-words internals gui-words internals
 include kernel/gui/app-files.fs
 
+include kernel/gui/desktop-process.fs
+
 read-applications                        \ Nothing of them is loaded yet.
 ' words-for-applications note-words

@@ -47,8 +47,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   the words that start its process, which run in the kernel.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the canvas; `system` tasks, processes, servers and disks; `files`;
-  `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications; `desktop` the desktop itself.
-- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net` and `files`.
+  `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
+- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net`, `files` and `desktop`, the desktop itself.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
   `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
   Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library:
@@ -119,10 +119,13 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   Keys reach a window with each frame, and wait while the window with the focus is late (`keys-wait?`), or while nothing has the focus and a command runs (`must-wait?`). Whoever sets `focus` for a window of a process calls `gives-focus`.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
-- The desktop itself (`kernel/desktop`) has the order of the windows, the menu bar and the dialogs, and is going to be a process. It only uses words that `kernel/gui` exports, and nothing else uses its words.
-  The kernel leaves numbered requests and questions that it looks at in each frame (`show-window`, `open-question`). It knows windows by numbers.
-- The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
-  the same, so words of the explorer that run in the kernel, as in tests, change the list of the dialogs.
+- The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.
+  `kernel/gui/desktop-process.fs` starts `draw-desktop` there for each frame and makes the exported words services, which begin with `check-desktop`. One that waits or runs words of the user
+  goes through `in-frame`, so that the task of the desktop does the work. A value that both sides change during a frame has to be in `desktop-values`.
+  The kernel leaves numbered requests and questions that the desktop looks at in each frame (`show-window`, `open-question`). It knows windows by numbers. A new process gets everything that it needs from the kernel.
+  Tests can run `draw-desktop` in the kernel (`tests/order.fs`), or `frame-in-process` (`tests/desktop-process.fs`). `console` ends the process.
+- The list of files (`common/ui/file-list.fs`) is used by the dialogs in the process of the desktop and by the explorer in its own. In tests that run both in the kernel, they
+  share the variables, so words of the explorer change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
 - Tasks, the dictionary, C and the drivers belong to the first processor, because nothing has locks. The others
@@ -142,8 +145,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.
-- Commands always run in the first task. The desktop is drawn by a task of its own, and
-  gives it words to run (`job` in `kernel/gui/apps.fs`).
+- Commands always run in the first task. The desktop has a task of its own, which waits for its process and
+  gives the first task words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
 - USB: each controller has a server (`drivers/usb`). It waits for its device with `pause-ms` or

@@ -1,5 +1,5 @@
 \ What the menus of the desktop contain: the applications, and commands for the computer. The desktop draws them
-\ (kernel/desktop/menu-bar.fs).
+\ (user/desktop/menu-bar.fs).
 \
 \ An application is a word that has been registered under a name. For each, there are
 \ the word, a second word that gets it and starts it, and the name. There can be a third word that opens a file.

@@ -58,8 +58,8 @@ Running whole tasks on them would require locks for the dictionary, memory and d
 <p>All drivers except those for the timers, the text of the console and the output of the serial port are in <a href="servers.html">user mode</a>. The <a href="servers.html#iommu">IOMMU</a> keeps the controllers of
 <a href="devices.html#disks">disks</a> and <a href="devices.html#usb">USB</a> and the <a href="network.html#card">network card</a> away from all other memory.
 An IOMMU can also check the interrupts that devices send, which the OS does not use yet.</p>
-<p>The desktop itself still runs in the kernel: the menu, the dialogs, the order of the windows and the windows of
-<a href="words/desktop.html#open-window"><code>open-window</code></a>. Its state is <a href="desktop.html#order">separate</a> from that of the kernel, so it could become a process as well, like the <a href="desktop.html#hosts">applications</a>.</p>
+<p>The <a href="desktop.html#desktop-process">desktop</a> is a process, but the kernel still has the canvas, adds the pictures of the windows to it, and draws the windows of
+<a href="words/desktop.html#open-window"><code>open-window</code></a>. The desktop could share a canvas with the <a href="display.html#driver">driver of the screen</a> directly.</p>
 <p>The IOMMU of AMD computers works on a real computer. The kind of Intel has only been tested in QEMU.</p>
 
 <h2>4. Real computers</h2>

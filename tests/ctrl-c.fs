@@ -169,4 +169,24 @@ variable frame-count  0 frame-count !
 cr ." the others go on" cr
 \ until: the others go on
 T{ ' hanging opened? -> false }T
+
+\ If the process of the desktop hangs, Ctrl-C ends it, and another one draws the same windows. Only the first process gets
+\ the value that makes it hang.
 console
+gui-words internals desktop-words internals
+variable hangs  0 hangs !
+: may-hang ( -- ) hangs @ if begin again then draw-desktop ;
+frame-word constant right-word  ' may-hang to frame-word
+gui
+cr ." it does not hang yet" cr
+\ until: it does not hang yet
+app-count constant old-count
+1 hangs desktop-process send-value
+\ wait: 1
+\ press: ctrl-c
+\ wait: 1
+cr ." the desktop is back" cr
+\ until: the desktop is back
+T{ desktop-alive? hangs desktop-process get-value app-count old-count = -> true 0 true }T
+console
+right-word to frame-word

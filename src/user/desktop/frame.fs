@@ -6,4 +6,7 @@
   follow-question hold-windows
   begin-windows follow-windows draw-windows end-windows
   draw-dialog draw-menu-bar ;
-' draw-desktop to desktop-word
+
+\ When the process starts. It has copies of the variables of the kernel, which tests may have changed.
+: begin-desktop ( -- )
+  0 to layer-count  0 to state-count  0 to menu-open  0 to shown-question  false to dialog-open  fx-init ;

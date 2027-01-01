@@ -1,13 +1,15 @@
-\ Asking the user, on the desktop or at the text prompt. The desktop shows the open question (kernel/desktop/dialog.fs)
+\ Asking the user, on the desktop or at the text prompt. The desktop shows the open question (user/desktop/dialog.fs)
 \ and answers it, while the first task waits.
 
 240 buffer: question  100 buffer: choices
-false value wants-name?                  \ whether the first choice needs a name
+false value name-wanted                  \ whether the first choice needs a name
 0 value question-count
-0 value open-question                    \ its number, or 0
+0 value question-number                  \ of the open one, or 0
 -1 value answer-choice                   \ -1 until there is one
 create answer-name max-path 1+ allot
 
+: open-question    ( -- number | 0 ) question-number ;
+: wants-name?      ( -- flag ) name-wanted ;
 : question-text    ( -- text length ) question count ;
 : question-choices ( -- text length ) choices count ;
 : answer-question ( name length choice number -- )
@@ -19,16 +21,16 @@ create answer-name max-path 1+ allot
 : or-error ( question length -- question length )
   dup if exit then 2drop  on-desktop? if last-error else s" Try again?" then ;
 : set-question ( question length choices length name? -- )
-  to wants-name?  99 min choices place-text  or-error 239 min question place-text
+  to name-wanted  99 min choices place-text  or-error 239 min question place-text
   0 answer-name c!  -1 to answer-choice ;
 
 : wait-for-choice ( -- )
   begin answer-choice 0< while
     desktop-alive? 0= abort" the desktop has ended"  1 ms
   repeat ;
-: open-now ( -- ) alone 1 +to question-count  question-count to open-question  2 to frames-due ;
+: open-now ( -- ) alone 1 +to question-count  question-count to question-number  2 to frames-due ;
 : ask-on-desktop ( -- choice )
-  open-now ['] wait-for-choice catch  0 to open-question  2 to frames-due  throw  answer-choice ;
+  open-now ['] wait-for-choice catch  0 to question-number  2 to frames-due  throw  answer-choice ;
 
 255 buffer: typed-name
 : typed-choice ( -- choice ) \ 1 is the first. Esc is for the last

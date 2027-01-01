@@ -1,7 +1,7 @@
 \ The open windows of the desktop, and the work for the first task.
 
 \ The open windows. Each is a word that draws one. In which order they lie on top of each other is up to the desktop
-\ (kernel/desktop/order.fs), which only gets their numbers. No number is used twice.
+\ (user/desktop/order.fs), which only gets their numbers. No number is used twice.
 
 structure
   cell: app-word
@@ -107,11 +107,20 @@ false value copies
 
 \ ---- What the desktop uses. It calls BEGIN-WINDOWS, DRAW-OPEN-WINDOW for each of them, and END-WINDOWS.
 
+structure                                \ what it gets to know about a window
+  cell: state-window                     \ its number
+  cell: state-asked
+  cell: state-used
+end-structure state-size
+state-size buffer: one-state
 : open-count ( -- n ) app-count ;
-: open-window-number ( n -- window ) app app-number @ ;
+: window-state ( n -- state )
+  app  dup app-number @ one-state state-window !
+  dup app-asked @ one-state state-asked !  app-used @ one-state state-used !  one-state ;
+: window-states { address room -- n } \ fills in as many as there is room for, and returns how many there are
+  open-count room min 0 ?do  i window-state  address i state-size * +  state-size move  loop  open-count ;
 : numbered-app ( window -- address | 0 )
   app-count 0 ?do dup i app app-number @ = if drop i app unloop exit then loop drop 0 ;
-: window-asked ( window -- n | -1 ) numbered-app dup if app-asked @ else drop -1 then ;     \ -1 if it is closed
 : window-used ( window -- ) numbered-app ?dup if app-now swap app-used ! then ;
 
 : begin-windows ( -- ) false to copies  begin-hosts ;
@@ -130,4 +139,4 @@ false value copies
 0 value show-forth-word
 
 export open-app allow-commands
-export open-count open-window-number window-asked window-used begin-windows draw-open-window
+export state-window state-asked state-used state-size window-states window-used begin-windows draw-open-window

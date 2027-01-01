@@ -57,6 +57,7 @@ variable passing
 
 \ For a window that has more to do than to wait for the next input
 0 0 service frame-soon
+0 0 service redraw-soon
 
 \ What reaches the keys and the clipboard
 

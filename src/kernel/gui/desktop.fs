@@ -1,4 +1,4 @@
-\ The task of the desktop, and the commands that start and end it. DESKTOP-WORD draws a frame (kernel/desktop).
+\ The task of the desktop, and the commands that start and end it. DESKTOP-WORD draws a frame (desktop-process.fs).
 
 \ Without a focus, a key would get lost. A command may be about to open a window, and the Forth window takes the
 \ focus in its next frame.
@@ -11,6 +11,7 @@ false value desktop-works                \ whether it was drawn since it started
 
 \ The task that draws the desktop. It ends after CONSOLE, or if it fails.
 0 value desktop-task
+0 value end-desktop-word                 \ ends its process (desktop-process.fs)
 : desktop-alive? ( -- flag ) desktop-task dup if task-exists? then ;
 \ Only while it has the screen, or it would undo the CLOSE-UI of a command.
 : keep-running ( -- )
@@ -24,7 +25,7 @@ false value desktop-works                \ whether it was drawn since it started
     keep-running run-processes  desktop-step if true to desktop-works else 1 ms then
   repeat ;
 : desktop-main ( -- ) ['] desktop-loop catch drop  ['] finish-frames catch drop
-  false to hold-keys  0 to desktop-task ;
+  false to hold-keys  end-desktop-word ?dup if catch drop then  0 to desktop-task ;
 
 \ Starts it if it is not there. If it could not draw even once, only the text prompt
 \ is left.

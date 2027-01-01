@@ -108,6 +108,7 @@ false value ui-running
 27 constant key-escape
 0 value frames-due
 : frame-soon ( -- ) frames-due 1 max to frames-due ;       \ In a process, this is a service.
+: redraw-soon ( -- ) 2 to frames-due ;                    \ when the frame after the next one is needed, too
 0 value last-frame
 
 : close-ui ( -- ) false to ui-running ;

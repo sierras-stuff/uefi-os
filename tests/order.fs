@@ -1,4 +1,4 @@
-\ What the desktop keeps to itself (src/kernel/desktop): the order of the windows, and the dialog for a question. Frames are drawn
+\ What the desktop keeps to itself (src/user/desktop): the order of the windows, and the dialog for a question. Frames are drawn
 \ by hand, without its task.
 new
 look-inside
@@ -31,7 +31,7 @@ T{ 50 700 press-at last-three last-three -> 123 123 }T
 : number-of ( xt -- n ) find-app app-number @ ;
 ' window2 number-of constant old-number
 T{ ' window2 close-window last-three ' window2 open-window last-three -> 13 132 }T
-T{ ' window2 number-of old-number > old-number window-asked old-number true draw-open-window -> true -1 false }T
+T{ ' window2 number-of old-number > old-number numbered-app old-number true draw-open-window -> true 0 false }T
 \ It can also close between the beginning of a frame and its turn.
 : closes-next s" Two" frame2 window  ['] window3 close-window ;
 ' window2 close-window ' closes-next open-window ' window3 show-window
@@ -50,11 +50,11 @@ T{ frame-now dialog-open -> false }T
 T{ true question frame-now dialog-open focus dialog-name = -> true true }T
 T{ char x to ui-key frame-now key-enter to ui-key frame-now answer-name count s" x" text= answer-choice focus -> true 0 5 }T
 \ If the command is stopped, the dialog closes. An answer to a question that is not open is ignored.
-T{ false question frame-now 0 to open-question frame-now dialog-open focus -> false 5 }T
+T{ false question frame-now 0 to question-number frame-now dialog-open focus -> false 5 }T
 T{ false question s" " 1 open-question 1- answer-question answer-choice s" " 1 open-question answer-question answer-choice -> -1 1 }T
-T{ 0 to open-question s" " 0 0 answer-question answer-choice -> 1 }T
+T{ 0 to question-number s" " 0 0 answer-question answer-choice -> 1 }T
 \ Meanwhile a command may have given the focus to something else, which keeps it.
-T{ false question frame-now 7 to focus 0 to open-question frame-now focus -> 7 }T
+T{ false question frame-now 7 to focus 0 to question-number frame-now focus -> 7 }T
 frame-now  0 to focus  no-window  still
 false canvas page
 new

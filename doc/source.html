@@ -175,11 +175,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/gui/desktop.fs.html"><code>src/kernel/gui/desktop.fs</code></a></td><td>The task of the desktop, and the commands that start and end it</td></tr>
 <tr><td><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a></td><td><code>shutdown</code> and <code>reboot</code>, which ask first</td></tr>
 <tr><td><a href="source/src/kernel/gui/services.fs.html"><code>src/kernel/gui/services.fs</code></a></td><td>What applications can ask of the desktop: commands, questions, other applications, notes</td></tr>
-<tr><td><a href="source/src/kernel/desktop/main.fs.html"><code>src/kernel/desktop/main.fs</code></a></td><td>The desktop itself: its wordlist and its files</td></tr>
-<tr><td><a href="source/src/kernel/desktop/order.fs.html"><code>src/kernel/desktop/order.fs</code></a></td><td>The order of the windows</td></tr>
-<tr><td><a href="source/src/kernel/desktop/menu-bar.fs.html"><code>src/kernel/desktop/menu-bar.fs</code></a></td><td>The menu bar</td></tr>
-<tr><td><a href="source/src/kernel/desktop/dialog.fs.html"><code>src/kernel/desktop/dialog.fs</code></a></td><td>The dialog for a question</td></tr>
-<tr><td><a href="source/src/kernel/desktop/frame.fs.html"><code>src/kernel/desktop/frame.fs</code></a></td><td>What a frame consists of</td></tr>
+<tr><td><a href="source/src/kernel/gui/desktop-process.fs.html"><code>src/kernel/gui/desktop-process.fs</code></a></td><td>The process of the desktop: its frames, and the services for it</td></tr>
 </table>
 
 <h3 id="files-common">Both sides</h3>
@@ -250,6 +246,11 @@ similar widgets</td></tr>
 <h3 id="files-user">Processes</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/src/user/desktop/main.fs.html"><code>src/user/desktop/main.fs</code></a></td><td>The desktop itself: its wordlist and its files</td></tr>
+<tr><td><a href="source/src/user/desktop/order.fs.html"><code>src/user/desktop/order.fs</code></a></td><td>The order of the windows</td></tr>
+<tr><td><a href="source/src/user/desktop/menu-bar.fs.html"><code>src/user/desktop/menu-bar.fs</code></a></td><td>The menu bar</td></tr>
+<tr><td><a href="source/src/user/desktop/dialog.fs.html"><code>src/user/desktop/dialog.fs</code></a></td><td>The dialog for a question</td></tr>
+<tr><td><a href="source/src/user/desktop/frame.fs.html"><code>src/user/desktop/frame.fs</code></a></td><td>What a frame consists of</td></tr>
 <tr><td><a href="source/src/user/files/main.fs.html"><code>src/user/files/main.fs</code></a></td><td>The server for files: loads the next files</td></tr>
 <tr><td><a href="source/src/user/files/fat.fs.html"><code>src/user/files/fat.fs</code></a></td><td>Reading FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
