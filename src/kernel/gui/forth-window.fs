@@ -77,7 +77,7 @@ window: forth-frame
 : enter-command ( -- ) command field-text enter-line  command clear-field ;
 
 \ Ctrl-W switches between this window and another, if there is one.
-0 value other-window                     \ a word that shows it, or 0
+0 value other-window                     \ a word that shows it (services.fs)
 
 : command-key ( key -- )
   unshifted case
@@ -86,7 +86,7 @@ window: forth-frame
     key-page-up   of 10 scroll-back endof
     key-page-down of -10 scroll-back endof
     key-tab       of command to field  complete-name if 0 scrolled ! then endof
-    key-switch    of other-window ?dup if execute then endof
+    key-switch    of other-window execute endof
   endcase ;
 
 : forth-window ( -- )

@@ -15,13 +15,14 @@ create ed-status 65 allot  0 ed-status c!   \ a message, until the next change
 variable ed-top                          \ first visible line
 0 value ed-left                          \ first visible column
 
-\ These are different in each process, because the kernel compares them: the window, which is
-\ also what FOCUS is while its text gets the keys, and those of the dialogs, with their fields.
-0 value editor-frame
-0 value dialog-place                     \ the window of a dialog, of which there is one at a time
-0 value find-field
-0 value replace-field
-0 value line-field
+ed-rows line-height * constant ed-height
+40 constant text-y                       \ the text is below the menu bar
+180 190 ed-columns text-width 56 +  text-y ed-height + 72 +  window: editor-frame   \ also FOCUS for the text
+0 0 0 0 window: dialog-place             \ for a dialog, of which there is one at a time
+60 constant find-size
+find-size field: find-field
+find-size field: replace-field
+find-size field: line-field
 : text-focus? ( -- flag ) focus editor-frame = ;
 
 : say ( text length -- )

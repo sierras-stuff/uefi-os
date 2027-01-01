@@ -36,7 +36,7 @@ max-query field: fx-field
   s" Cancel" 126 60 128 32 button if close-fx-dialog exit then
   fx-status c@ if fx-status count else s" kind=text year>2020, or a name" then  106 36 draw-message ;
 : draw-find ( -- ) s" Find files" 624 154 ['] find-contents fx-dialog-window ;
-: find-keys ( key -- ) key-switch = if show-forth 0 to ui-key then ;
+: find-keys ( key -- ) key-switch = if next-window 0 to ui-key then ;
 : start-finding ( -- )
   ['] draw-find ['] find-keys open-fx-dialog
   fx-query count fx-field set-field  fx-field to focus ;

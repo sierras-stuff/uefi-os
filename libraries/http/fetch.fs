@@ -1,14 +1,11 @@
-\ Getting a page or a file from a web server, for the page viewer and for DOWNLOAD. The window has to be drawn
-\ meanwhile, so this never waits. In each frame, it goes on as far as it can in a few milliseconds.
+\ Getting a page or a file from a web server. A window that uses this has to be drawn meanwhile, so it never
+\ waits. In each frame, it goes on as far as it can in a few milliseconds.
 
-\ The answer of the server arrives in memory of its own, as the links of the page that is shown still point
-\ into the old one. Then the two change places.
 262144 value answer-room                 \ how much fits into it now
 262144 value most-answer                 \ the longest answer, for which ANSWER-ROOM can grow
 64 constant answer-end                   \ zeros behind it, so that looking for the end of something can
                                          \ go a little too far
-0 value raw  0 value raw-length          \ the new answer
-0 value shown-raw  0 value shown-length  \ that of the page that is shown
+0 value raw  0 value raw-length          \ the answer
 false value raw-cut                      \ whether there was more
 0 value raw-body                         \ where the page begins, after what is about it
 : new-raw ( -- address ) answer-room 4096 / 1+ pages dup 0= abort" there is not enough memory" ;
@@ -17,8 +14,6 @@ false value raw-cut                      \ whether there was more
   raw to old  answer-room 4096 / 1+ to old-pages
   answer-room 2* most-answer min to answer-room  new-raw to raw
   old raw raw-length move  old old-pages free-pages ;
-: show-raw ( -- ) \ from now on, this is the page that is shown
-  shown-raw raw to shown-raw to raw  raw-length to shown-length ;
 
 1200 constant max-request
 false value any-kind?                    \ whether it can be something else than a text
@@ -114,6 +109,9 @@ false value raw-ended                    \ whether all of it has come
 
 : moved? ( -- flag ) \ whether the page is at another address
   web-code 301 304 within  web-code 307 309 within or ;
+: body ( -- text length ) \ what comes after that
+  raw-body raw raw-length + over - ;
+
 \ Going on when an answer is there. A page can lead to another address, and that one again.
 6 constant max-moves
 0 value moves
@@ -122,3 +120,7 @@ false value raw-ended                    \ whether all of it has come
   abort" that page leads from one address to another without an end"
   web-target field-text web-base set-field
   s" location" head-line dup 0= wrong-answer follow-link  begin-fetch ;
+
+export body raw raw-length raw-cut raw-body most-answer any-kind?
+export fetch-step fetch-nothing connection
+export begin-fetch end-fetch go-on fetch-done? read-head head-line web-code wrong-answer moved? moves follow-move

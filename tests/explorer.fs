@@ -8,7 +8,6 @@ explorer-words internals current-wordlist forth constant explorer-list
 : look-at-explorer definition-changes @ look-inside explorer-list enter-wordlist definition-changes ! ;
 look-at-explorer
 first-process @ constant before
-ed-here           \ see tests/editor.fs
 
 allow-writing 2:
 
@@ -131,12 +130,15 @@ T{ s" 2:" path? fx-count 0> -> true true }T
 
 \ Opening a file shows it in the editor. What is not text stays out of it.
 s" kind.txt" choose  enter-key
-T{ ed-text ed-length s" This is FAT12." nip min s" This is FAT12." text= -> true }T
+: editor ( -- program ) s" Editor" check-application entry-word @ ;
+: close-editors ( -- ) max-places 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
+T{ s" 2:kind.txt" editor window-showing editor last-window = editor window-count -> true 1 }T
 s" 1:efi/boot" go-to enter-key
 \ expect: error: that file is too large to edit
 here 4 erase here 4 s" zeros" write-file
 s" " go-to s" zeros" choose enter-key
 \ expect: error: that is not a text file
+T{ editor window-count close-editors -> 1 }T
 delete zeros
 
 \ Run types a command, which the Forth window then runs. The file is in a folder, and the
@@ -395,10 +397,9 @@ s" zebra" choose-in  in-file 1 item-in
 T{ job @ ' run-command = focus command = history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
 0 job !
 \ Open starts an editor, which needs a process as well.
-ed-apart
 s" zebra" choose-in key-enter type-key
-T{ current-editor text-focus focus = 0 next-text 0<> -> true true }T
-current-editor end-editor
+T{ s" zebra" editor window-showing 0<> ' app-focus >body editor last-window window-process get-value focus = -> true true }T
+close-editors
 \ Opened again, it shows the folder that was shown last.
 s" 2:docs" host host-process @ mail 2 0 ' go-to host host-process @ in-process  0 false false frame-with
 ' explorer-window close-window

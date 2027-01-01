@@ -64,7 +64,7 @@ nothing to add</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
-<tr><td>Go to the next text in the editor, or the Forth window</td><td>Ctrl-W</td></tr>
+<tr><td>Go to the next window of an application, or the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
 <a href="words/computer.html#reboot"><code>reboot</code></a>. If there is unsaved work, the OS asks what to do with it. Cancel or Esc keeps the system running</td></tr>
@@ -187,6 +187,8 @@ the Forth window. The window shows the text of the page, with its links underlin
 <p>Only addresses with <code>http</code> work. Most web sites require <code>https</code>, which is not supported because it needs encryption. The window
 then shows a message. Pictures, colours, forms and scripts are left out, and only the first 256 KiB of a page are shown. The
 history of visited pages is lost when the window closes.</p>
+<p>Download page in the menu File, or Ctrl-S, saves the page that is shown, as the server has sent it. Without a name, the file gets the last part of the address as its
+name. A page that is too long to be shown whole can only be saved with <code>download</code>.</p>
 <h3 id="download">Saving files from a web server</h3>
 <p><a href="words/network.html#download"><code>download</code></a> saves a file of any kind, with up to 64 MiB:</p>
 <pre>download example.com/notes.txt               saves it as notes.txt
@@ -253,8 +255,8 @@ after <code>only forth</code>:</p>
 ping example.com
 default-words                        everything again</pre>
 <p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>, <code>see-words</code>,
-<code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop), <code>editor-words</code>, <code>explorer-words</code>, <code>web-words</code>, <code>clock-words</code>, <code>settings-words</code> and <code>mandelbrot-words</code>. All are in
-<code>forth</code>, and all are available after the start. Each contains a list called <code>internals</code> with the words that are meant for its own
+<code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop) and <code>app-commands</code> (the commands of applications). All are in
+<code>forth</code>, and all are available after the start. The lists of applications and libraries, such as <code>editor-words</code>, only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
 <p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. After an error, the available lists are the same as
 before the line that caused it. <a href="words/files.html#new"><code>new</code></a> also restores the default lists, so a program that needs other lists must name them.</p>
@@ -306,7 +308,7 @@ Find. The list then shows the matching files of the data disk. Up shows all file
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo can go back to the state in which the file was opened, even if it has been saved since.</p>
 <p>Every file has its own window, and up to 8 can be open. <code>edit</code> with the name of an open file brings its window to the front.
-Without a name, it returns to the text that was used last. Ctrl-W switches between these windows and the Forth window. Editor in
+Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications and the Forth window. Editor in
 the menu Applications starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
 saved.</p>
 <p>Two commands apply to the text that was used last. <a href="words/files.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words/files.html#edit-as"><code>edit-as</code></a> continues under
@@ -388,7 +390,7 @@ is a larger example. See
 widgets</a>.</p>
 
 <h3 id="app-files">Application files</h3>
-<p>A program can be in the menu without being loaded. This needs an application file, a text file on the main disk whose name ends with <code>.app</code>:</p>
+<p>A program can be in the menu, or have commands for the prompt, without being loaded. This needs an application file, a text file on the main disk whose name ends with <code>.app</code>:</p>
 <pre>title: Counter
 load: counter
 start: start-counter</pre>
@@ -398,13 +400,42 @@ start: start-counter</pre>
 <p>The words of the program only exist in this process. They cannot be used at the prompt, and disappear when the window closes. The lines can be in any order:</p>
 <table>
 <tr><th>Line</th><th>Meaning</th></tr>
-<tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters</td></tr>
 <tr><td><code>load:</code></td><td>A file with a part of the program. There can be several of these lines</td></tr>
-<tr><td><code>start:</code></td><td>The word that starts the program. It calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a></td></tr>
+<tr><td><code>uses:</code></td><td>A <a href="#libraries">library</a> that is loaded before the program. There can be several</td></tr>
+<tr><td><code>start:</code></td><td>The word that starts the program. It calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a>. Without this line, the application has no window</td></tr>
+<tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters. Only for an application with a window</td></tr>
 <tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
+<tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one</td></tr>
+<tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
 <tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>
 </table>
 <p>The files are read when the system starts, and by <a href="words/desktop.html#read-applications"><code>read-applications</code></a>.</p>
+<h4 id="app-commands">Commands</h4>
+<p>An application without a window consists of commands. If this is the file <code>twice.app</code></p>
+<pre>load: twice
+command: twice file print-twice</pre>
+<p>and this the file <code>twice</code></p>
+<pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
+<p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. It can print,
+and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.</p>
+<p>After the name of the command come its arguments, which are up to 4 times <code>file</code> or <code>address</code>, or else <code>nothing</code>. They also decide what Tab
+<a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.</p>
+<p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
+all of these:</p>
+<pre>title: Editor
+load: applications/editor/main.fs
+start: show-editor
+opens: open-text
+windows: 8
+may: run commands
+command: edit file
+command: edit-as file ed-rename
+command: discard nothing ed-reload</pre>
+<h4 id="libraries">Libraries</h4>
+<p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains only lines with <code>load:</code> and <code>uses:</code>. An
+application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. At the moment there is one,
+<code>http</code>, which gets pages and files from web servers.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions

@@ -171,6 +171,17 @@ create no-processors 0 ,
 : sleep-for-caller ( time -- ) uptime > if not-yet then ;
 1 0 ' sleep-for-caller service-by sleep-until
 
+\ A process that runs for a command, also with SAFELY, can read keys, as the command could. All others get theirs from their windows.
+0 value key-reader                       \ that process
+: caller-key? ( -- flag ) \ The service can run in any task, so KEY? would not do.
+  caller key-reader <> abort" only the process of a command can read keys"
+  passed-count if true else ui-task @ 0= typed? and then ;
+0 1 ' caller-key? service-by key?
+: caller-key ( -- char ) caller-key? 0= if not-yet then  passed-count if passed-key else take-typed then ;
+0 1 ' caller-key service-by key
+1 0 service show-cursor
+0 0 service erase-char
+
 \ Signals. The kernel tells a process that something is about to happen, and the process
 \ decides what to do. A process says with ON-SIGNAL which of its words that is for:
 \ "signal -- flag". The flag is the answer.
@@ -225,13 +236,15 @@ false value asked-name
 : run-and-wait { xt helper -- }
   0 0 xt helper start-in-process  helper wait-for-process  helper finish-process ;
 : run-apart ( xt -- )
-  process { xt helper }  xt helper ['] run-and-wait catch  dup if nip nip then  helper end-process  throw ;
-\ The same for a word that is not trusted. It can print, and cannot change anything outside.
+  key-reader process { xt before helper }  helper to key-reader
+  xt helper ['] run-and-wait catch  dup if nip nip then  before to key-reader  helper end-process  throw ;
+\ The same for a word that is not trusted. It can print and read keys, and cannot change anything outside.
 : safely ( "name" -- ) ' run-apart ;
 
 export process in-process start-in-process safely run-apart service service-by not-yet no-service
 export borrow lend answer mail check-mail mail-size
 export service-memory
 export from-process keep-text to-caller caller process-signal
+export key-reader
 export processes stop-signal close-signal on-signal ask-user send-signal
 export check-question start-question asking asked asked-name asked-question asked-choices

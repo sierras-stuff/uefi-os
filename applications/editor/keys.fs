@@ -59,14 +59,13 @@ false value ed-run-next                  \ run the text after drawing
   endcase
   set-goal ;
 
-: leave-editor ( -- ) next-window to focus ;
 0 value ask-file                         \ a word that asks which file to open (signals.fs)
 
 : ed-key ( key -- )
   case
     key-save   of ed-save endof
     key-run    of true to ed-run-next endof
-    key-switch of leave-editor endof
+    key-switch of next-window endof
     key-copy   of ed-copy endof
     key-open   of ask-file execute endof
     key-find   of start-finding endof
@@ -74,4 +73,4 @@ false value ed-run-next                  \ run the text after drawing
     key-find-next of find-next endof
     dup moving-key if end-step else dup changing-key then
     show-cursor
-  endcase ;
+  endcase  tell-state ;

@@ -76,9 +76,8 @@ prompt. <a href="source/src/kernel/forth/dictionary.c.html#find_anywhere"><code>
     see-words               common/see/
     file-words              kernel/files/, user/files/, common/files/
     ui-words                common/ui/, kernel/ui/
-    gui-words               kernel/gui/
-    editor-words            user/editor/, kernel/editor/
-    web-words               user/web/</pre>
+    app-commands            commands that application files declare
+    gui-words               kernel/gui/</pre>
 <p>An application with an <a href="desktop.html#app-files">application file</a> has its list only in its process.</p>
 <p>Each list whose name ends in <code>-words</code> is a part of the system. The file <code>main.fs</code> of its folder starts it with <a href="words/wordlists.html#part"><code>part</code></a>. This
 creates a list for the words that others use, and inside it a list called <code>internals</code>, in which the files define all their words.

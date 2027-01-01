@@ -129,8 +129,8 @@ in the next frame. <code>receive-tcp</code> and
 <p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption, which
 the OS does not support.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
-<p><a href="words/network.html#download"><code>download</code></a> (<a href="source/src/user/web/download.fs.html"><code>src/user/web/download.fs</code></a>) saves a file. It uses the same code as the
-page viewer to get the answer of the server, and does this in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is
+<p><a href="words/network.html#download"><code>download</code></a> (<a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a>) saves a file. It is an application without a window, and uses the same library as the
+page viewer to get the answer of the server (<a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a>). This happens in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is
 written with a single request when all of it has arrived. If the server has sent the length of the file, the word compares it with what has arrived.</p>
 
 <h2 id="server">The server</h2>

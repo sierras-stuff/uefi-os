@@ -151,7 +151,7 @@ true value all-help                      \ whether the helpers work on it, too
     [char] + of 1 change-zoom endof
     [char] - of -1 change-zoom endof
     [char] p of change-help endof
-    key-switch of show-forth endof
+    key-switch of next-window endof
   endcase  0 to ui-key ;
 
 \ What it shows

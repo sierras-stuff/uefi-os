@@ -66,11 +66,6 @@ variable passing
 
 \ What reaches the keys and the clipboard
 
-\ A process that waits for a key with IN-PROCESS lets no task run, so the driver needs a turn here.
-: key?-for ( -- flag ) attend-drivers key? ;
-: key-for ( -- char ) key?-for if key else not-yet then ;
-0 1 ' key?-for service-by key?
-0 1 ' key-for service-by key
 1 0 service pass-key
 : clip!-for ( text length -- ) borrow clip! ;
 2 0 ' clip!-for service-by clip!

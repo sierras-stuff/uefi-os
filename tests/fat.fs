@@ -85,7 +85,14 @@ view 9:kind.txt
 \ expect: error: there is no disk of that number
 
 \ Damage: a chain that is shorter than the file, and one that is a circle. The memory for
-\ them is given back.
+\ them is given back. The first round is not counted, as the server may need another page table for
+\ the memory that it shares, and keeps that.
+view 2:short
+\ expect: error: the file is damaged
+view 4:short
+\ expect: error: the file is damaged
+folder 3:circle
+\ expect: error: the folder is damaged
 view 2:kind.txt
 variable pages-before  pages-free pages-before !
 view 2:short
@@ -119,14 +126,13 @@ new
 
 \ The editor opens files from there, and can save them elsewhere.
 look-inside
-ed-here           \ see tests/editor.fs
+ed-init           \ see tests/editor.fs
 s" 2:forth.fs" ed-open
 char \ ed-key
-edit-as fat-copy
+s" fat-copy" ed-rename
 ed-store
 T{ s" fat-copy" file-exists? ed-changed -> true false }T
 delete fat-copy
 s" 2:big.bin" ed-open
 \ expect: error: that file is too large to edit
-ed-apart
 new

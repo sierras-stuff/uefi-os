@@ -1,5 +1,19 @@
 \ Loading, saving and running the text of the editor.
 
+\ The desktop knows which file this window has, and whether there is something to ask before it closes. It is
+\ told when one of these changes.
+-2 value told-state                      \ -2 without a window, as in tests
+0 value ask-signal                       \ the word for signals (signals.fs)
+: ed-unnamed? ( -- flag ) ed-name c@ 0= ;
+: ed-unused?  ( -- flag ) ed-unnamed? ed-length 0= and ;
+: ed-unsaved? ( -- flag ) ed-changed ed-unused? 0= and ;
+: tell-state ( -- )
+  told-state -2 = if exit then
+  ed-unused? 1 and  ed-unsaved? 2 and or  dup told-state = if drop exit then  to told-state
+  ed-unsaved? if ask-signal else 0 then on-signal
+  ed-name count ed-unused? shows ;
+: tell-name ( -- ) told-state -2 = if exit then  -1 to told-state tell-state ;
+
 -1 value ed-stamp                        \ FILE-STAMP of the file as last seen here
 
 \ What is known about the old text does not fit the new one.
@@ -8,14 +22,11 @@
   forget-changes end-step select-none
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 
-\ Runs first in the process. Pages of the kernel are not there, so it needs its own.
-: ed-init ( editor -- )
-  >body  dup >frame to editor-frame  dup >dialog-place to dialog-place
-  dup >find-field to find-field  dup >replace-field to replace-field  >line-field to line-field
+: ed-init ( -- )
   max-changes change-size * 4096 / pages to changes
   max-changed-text 4096 / pages to changed-text
   clip-size 4096 / pages to pasted
-  0 ed-name c!  0 to ed-length  new-text-loaded ;
+  0 ed-name c!  0 to ed-length  0 ed-top !  new-text-loaded ;
 
 : ed-load { name length | stamp text size -- }
   name length file-stamp to stamp  0 to size
@@ -26,11 +37,7 @@
     text ed-text size move  text size free-file
   then
   stamp to ed-stamp  size to ed-length
-  name length ed-name place-text  new-text-loaded ;
-
-: ed-unnamed? ( -- flag ) ed-name c@ 0= ;
-: ed-unused?  ( -- flag ) ed-unnamed? ed-length 0= and ;
-: ed-unsaved? ( -- flag ) ed-changed ed-unused? 0= and ;
+  name length ed-name place-text  new-text-loaded  tell-name ;
 
 \ If the text is still right, it stays, and with it what undo can take back.
 : ed-open ( name length -- )
@@ -59,7 +66,7 @@ create line-feed 10 c,
   abort" the file was changed elsewhere; try edit-as"
   complete-text end-step
   ed-text ed-length ed-name count write-file
-  ed-name count file-stamp to ed-stamp  false to ed-changed ;
+  ed-name count file-stamp to ed-stamp  false to ed-changed  tell-state ;
 
 : say-busy ( -- ) s" a command is still running" say ;
 0 value ask-name                         \ a word that asks under which name to save (signals.fs)

@@ -4,12 +4,15 @@
 \ A task of its own draws the desktop. What is entered there runs in the first
 \ task, as at the text prompt, so the desktop does not have to wait for it.
 
+default-words
+part app-commands                        \ for the commands that application files have
 default-words file-words internals ui-words internals
 part gui-words
+' app-commands >body @ constant command-list
 
 include kernel/gui/apps.fs
 include kernel/gui/menu.fs
-include kernel/gui/app-files.fs
+include kernel/gui/app-windows.fs
 
 \ This one looks through the wordlists.
 system-words internals gui-words internals
@@ -27,4 +30,7 @@ include kernel/gui/services.fs
 default-words net-words internals file-words internals ui-words internals gui-words internals
 include kernel/gui/completers.fs
 
-read-applications                        \ They are in the menu, and nothing of them is loaded yet.
+default-words system-words internals file-words internals ui-words internals gui-words internals
+include kernel/gui/app-files.fs
+
+read-applications                        \ Nothing of them is loaded yet.

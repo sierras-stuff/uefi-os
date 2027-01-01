@@ -1,53 +1,151 @@
-\ The applications that have a file (common/ui/app-files.fs). The kernel only reads the title and what the
-\ application may do. The process of the window does the rest.
+\ The files of applications (common/ui/app-files.fs). The kernel reads the title, what the application may do, and its
+\ commands. The process of a window does the rest.
 
+\ ---- Commands. A line "command: name file" in an application file makes a word for the prompt. After the name come
+\ the arguments, each of which is a file or an address, or "nothing", and then the name of a word that gets them.
+\
+\ If the application has a window, the word runs in the one that was used last. Without a word, the command opens its
+\ argument with the application. An application without a window always needs a word. That runs in a process of its
+\ own, which ends with the command. The name stays when the application is gone, and then causes an error.
+
+0 enum: no-kind file-kind address-kind nothing-kind
+names: argument-kinds
+file-kind s" file" argument-kinds add-name
+address-kind s" address" argument-kinds add-name
+nothing-kind s" nothing" argument-kinds add-name
+
+31 constant max-command-name
+4 constant max-command-arguments
 structure
-  cell: place-system                     \ whether the file is in the folder of the system
-  cell: place-rights
-  cell: place-opens                      \ whether it can open something
-  max-path 1+ bytes: place-file          \ empty if the place is free
-end-structure place-size
+  cell: command-program                  \ or 0
+  cell: command-count                    \ how many arguments it has
+  max-command-arguments cells bytes: command-kinds
+  max-command-name 1+ bytes: command-name
+  max-command-name 1+ bytes: command-action        \ the word in the process, or empty
+end-structure command-size
+32 constant max-commands
+max-commands command-size table: nth-command
+: argument-kind ( n command -- address ) command-kinds swap cells + ;
 
-\ A process can read the files of the system, to load its program. It gets a copy, which stays until it ends.
-: read-part-for ( name length -- text length ) borrow read-part lend ;
-2 2 ' read-part-for service-by read-part
+\ The name of the word and the arguments share one piece of mail. Each is a counted text.
+mail-size buffer: for-process
+0 value for-process-length
+: add-counted { text length -- }
+  length 255 >  for-process-length length + 1+ mail-size > or abort" that text is too long"
+  text length for-process for-process-length + place-text  length 1+ +to for-process-length ;
+: take-argument ( kind -- text length ) file-kind = if file-name else parse-name then ;
+: take-arguments { command -- }
+  0 to for-process-length  command command-action count add-counted
+  command command-count @ 0 ?do i command argument-kind @ take-argument add-counted loop ;
+: first-argument ( -- text length ) for-process count + for-process-length for-process c@ 1+ = if 0 else count then ;
 
-\ Each place is a word, which stands for the window.
-: app-place: ( "name" -- ) create here place-size allot place-size erase
-  does> drop true abort" this window needs a process" ;
-create app-places max-applications cells allot
-: make-places ( -- ) max-applications 0 do s" app-place: app-place" evaluate  newest i cells app-places + ! loop ;
-make-places
-: nth-place ( n -- xt ) cells app-places + @ ;
+: run-in-window { program n | process -- }
+  program last-window ?dup 0= abort" no window of this application is open"
+  window-process to process
+  for-process for-process-length process mail drop  n  2 0 ['] run-in-app process in-process ;
+: run-and-finish { n new -- }
+  for-process for-process-length new mail drop  n  2 0 ['] run-program new start-in-process
+  new wait-for-process  new finish-process ;
+: run-without-window { program n | new before -- } \ Ctrl-C stops it, and nothing of it stays.
+  key-reader to before  program new-process to new  new to key-reader
+  n new ['] run-and-finish catch  dup if nip nip then
+  before to key-reader  new end-process  throw ;
+: open-argument { program kind | text length -- }
+  first-argument to length to text
+  length if
+    kind file-kind = if text length check-name to length to text then
+    text length program open-with-program
+  else program show-program then
+  in-desktop @ 0= if ['] forth-window open-window  enter-desktop then ;
+: run-app-command { n | command program -- }
+  n nth-command to command  command command-program @ to program
+  program 0= abort" the application of this command is gone"
+  command take-arguments
+  program program-windowed @ 0= if program command command-count @ run-without-window exit then
+  command command-action c@ if program command command-count @ run-in-window exit then
+  program  0 command argument-kind @  open-argument ;
 
-: new-file-app { xt | new place -- }
-  process to new  xt >body to place
-  place place-rights @ new process-rights !
-  xt ['] app-window new add-window
-  place place-file count new mail  place place-system @  3 0 ['] set-app-file new in-process ;
-: start-file-app ( xt -- )
-  alone dup own-host ?dup if
-    ['] app-focus >body swap host-process @ get-value ?dup if to focus then
-  else app-count max-apps < if dup new-file-app then then  show-window ;
-: open-with-app { text length xt | process -- }
-  xt start-file-app
-  xt own-host dup 0= if drop exit then  host-process @ to process
-  text length process mail  2 0 ['] open-in-app process in-process ;
+: new-command ( n "name" -- ) create , does> @ run-app-command ;
+\ Runs a word that reads what follows it, with this text instead of the line.
+: with-source { text length xt | old-text old-length old-in -- }
+  (source-text) @ to old-text  (source-length) @ to old-length  >in @ to old-in
+  text (source-text) !  length (source-length) !  0 >in !
+  xt catch  old-text (source-text) !  old-length (source-length) !  old-in >in !  throw ;
+: system-word? { name length -- flag } \ also one in a wordlist that is not available now
+  name length forth-list find-in if true exit then
+  name length root-list find-in if true exit then
+  part-count 0 ?do
+    i >part @ command-list <> if name length i >part @ find-in if true exit then then
+  loop false ;
+\ The dictionary never gets a second word of the same name, as read-applications can run often.
+: define-command { n | command changes word -- } \ This is no part of the program that is typed at the prompt.
+  n nth-command to command  definition-changes @ to changes
+  command command-name count command-list find-in to word
+  word 0= if
+    n  command command-name count ['] new-command with-source  newest to word  word command-list move-word
+  then
+  0 command argument-kind @ address-kind = if ['] offer-addresses else ['] offer-files then
+  command command-count @ word add-completer
+  changes definition-changes ! ;
+
+: command-place { name length | free -- n } \ A name keeps its place, as the word has the number.
+  -1 to free
+  max-commands 0 do
+    i nth-command command-name count name length text= if i exit then
+    free 0<  i nth-command command-name c@ 0= and if i to free then
+  loop
+  free 0< abort" there are too many commands"  free ;
+0 value reading-program                  \ the one whose file is read
+: check-command-name ( name length -- name length )
+  dup 1 max-command-name 1+ within 0= abort" a command needs a name of 1 to 31 characters"
+  2dup system-word? abort" a command has the name of a word of the system" ;
+: take-kinds { line length command | name size kind -- line length } \ as many as there are
+  0 command command-count !
+  begin
+    line length next-name to size to name 2drop
+    name size argument-kinds find-name
+  while
+    to kind  name size + line - line length rot /string to length to line
+    kind nothing-kind <> if
+      command command-count @ max-command-arguments = abort" a command has at most 4 arguments"
+      kind command command-count @ command argument-kind !  1 command command-count +!
+    then
+  repeat line length ;
+: check-command { command -- } \ what has to be there depends on the kind of application
+  command command-action c@ if exit then
+  reading-program program-windowed @ 0= abort" a command without a window needs the name of a word"
+  command command-count @ 1 > abort" a command with several arguments needs the name of a word" ;
+: note-command { line length | name size n command -- }
+  line length next-name to size to name  to length to line
+  name size check-command-name 2drop
+  name size command-place to n  n nth-command to command
+  command command-program @ dup 0<> swap reading-program <> and abort" another application has that command"
+  line length command take-kinds  next-name max-command-name min command command-action place-text
+  nip abort" a command has a name, its arguments and the name of a word"
+  command check-command
+  name size command command-name place-text  reading-program command command-program !
+  n define-command ;
+: has-command? { program -- flag }
+  max-commands 0 do i nth-command command-program @ program = if true exit then loop false ;
+: forget-commands ( program | 0 -- ) \ of this one, or all
+  max-commands 0 do
+    dup 0=  over i nth-command command-program @ = or if 0 i nth-command command-program ! then
+  loop drop ;
 
 \ ---- Finding the files
 
 : app-file? ( name length -- flag ) dup 4 > if dup 4 - /string s" .app" text= else 2drop false then ;
-: same-place? { name length system? place -- flag }
-  place place-system @ system? =  place place-file count name length text= and ;
-: note-app { name length system? | free place -- } \ one that is known keeps its place, as its window may be open
+: same-program? { name length system? program -- flag }
+  program program-system @ system? =  program program-file count name length text= and ;
+: note-app { name length system? | free program -- } \ One that is known keeps its place, as it may have windows.
   name length app-file? 0= if exit then
   max-applications 0 do
-    i nth-place >body to place
-    name length system? place same-place? if exit then
-    free 0= place place-file c@ 0= and if place to free then
+    i nth-program to program
+    name length system? program same-program? if exit then
+    free 0= program program-file c@ 0= and if program to free then
   loop
   free 0= abort" there are too many application files"
-  system? free place-system !  name length free place-file place-text ;
+  system? free program-system !  name length free program-file place-text ;
 : note-disk-app ( name length size folder? -- ) nip if 2drop else false note-app then ;
 : note-all-apps { | file -- }
   first-file to file
@@ -56,28 +154,41 @@ make-places
   repeat
   data-drive 0< shared-drive 0< and 0= if s" " ['] note-disk-app each-file then ;
 
-: read-place { place | text length -- title length } \ The title stays in memory until the next one is read.
-  place place-file count  place place-system @ if read-part else read-file then  to length to text
-  text length s" may:" value-of-key s" run commands" text= if may-command else 0 then place place-rights !
-  text length s" opens:" value-of-key nip 0<> place place-opens !
+: windows-line ( text length -- n ) \ 1 if there is none
+  s" windows:" value-of-key dup 0= if 2drop 1 exit then
+  text>n 0= if 0 then  dup 1 max-places 1+ within 0= abort" an application can have 1 to 24 windows" ;
+\ Returns the title, which stays in memory until the next one is read.
+: read-program { program | text length -- title length }
+  program to reading-program
+  program program-file count  program program-system @ if read-part else read-file then  to length to text
+  text length s" may:" value-of-key s" run commands" text= if may-command else 0 then program program-rights !
+  text length s" start:" value-of-key nip 0<> program program-windowed !
+  text length s" opens:" value-of-key nip 0<> program program-opens !
+  text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text
-  place place-system @ 0= if text length free-file then
+  text length s" command:" ['] note-command each-value
+  program program-system @ 0= if text length free-file then
   app-title count ;
-: register-place ( xt -- ) dup ['] start-file-app rot >body read-place register ;
-: leave-menu { xt | n -- }
+: register-program { program -- } \ One without a window only has commands.
+  program read-program
+  program program-windowed @ if program ['] start-program 2swap register exit then  2drop
+  program has-command? 0= abort" an application needs a line with start or command" ;
+: leave-menu { program | n -- }
   begin n application-count < while
-    n application entry-word @ xt = if n application-title unregister else 1 +to n then
+    n application entry-word @ program = if n application-title unregister else 1 +to n then
   repeat ;
-: free-places ( -- ) \ those without a window
+: free-programs ( -- ) \ those without a window
   max-applications 0 do
-    i nth-place dup leave-menu  dup opened? if drop else 0 swap >body place-file c! then
+    i nth-program dup leave-menu  dup window-count if drop else 0 swap program-file c! then
   loop ;
+: leave-out ( program -- )
+  dup forget-commands  dup program-file count type ."  is left out of the menu" cr  0 swap program-file c! ;
 \ Reads all application files again. One that cannot be used is left out, and the error has been printed.
 : read-applications ( -- )
-  alone free-places  ['] note-all-apps catch drop
+  alone free-programs  0 forget-commands  ['] note-all-apps catch drop
   max-applications 0 do
-    i nth-place dup >body place-file c@ if
-      ['] register-place catch if i nth-place >body place-file count type ."  is left out of the menu" cr drop then
+    i nth-program dup program-file c@ if
+      ['] register-program catch if i nth-program leave-out drop then
     else drop then
   loop ;
 

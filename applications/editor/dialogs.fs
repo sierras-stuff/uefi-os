@@ -27,7 +27,7 @@
     key-open      of ask-file execute endof
     key-save      of ed-save endof
     key-run       of true to ed-run-next endof
-    key-switch    of leave-editor endof
+    key-switch    of next-window endof
     nip false swap
   endcase ;
 

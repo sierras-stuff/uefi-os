@@ -11,7 +11,7 @@
     key-delete    of ['] (delete) try endof
     key-backspace of go-up endof
     key-find      of start-finding endof
-    key-switch    of show-forth endof
+    key-switch    of next-window endof
   endcase ;
 : in-dialog? ( -- flag ) \ whether a field of the open one has the focus
   fx-dialog 0<>  focus fx-field =  focus at-name = or  focus at-value = or  and ;
@@ -46,7 +46,7 @@ items: fx-go-items
   ' go-data      runs: Data disk
   ' go-shared    runs: Shared folder
   ' go-to-disks  runs: All disks
-  key-switch     presses: Forth window|Ctrl-W
+  key-switch     presses: Next window|Ctrl-W
 items: fx-search-items
   key-find       presses: Find...|Ctrl-F
   ' show-all     runs: Show all files

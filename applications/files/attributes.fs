@@ -108,7 +108,7 @@ create a-quote char " c,
     9          of focus at-name = if at-value else at-name then to focus endof
     key-up     of at-selected 1- at-select endof
     key-down   of at-selected 1+ at-select endof
-    key-switch of show-forth endof
+    key-switch of next-window endof
     drop exit
   endcase  0 to ui-key ;
 : open-attributes ( -- )

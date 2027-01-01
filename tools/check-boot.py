@@ -24,6 +24,12 @@ def remove_all(forth):
     shutil.rmtree(forth)
 
 
+def remove_applications(forth):
+    """The system does not need any of them."""
+    shutil.rmtree(forth / "applications")
+    shutil.rmtree(forth / "libraries")
+
+
 def remove_one(forth):
     (forth / "user/net/udp.fs").unlink()
 
@@ -48,9 +54,9 @@ def leave_as_is(forth):
 
 
 def shorten(forth):
-    """What to type to remove the end of load.fs, from the web viewer on"""
+    """What to type to remove the end of load.fs, from the desktop on"""
     text = (forth / "load.fs").read_bytes()
-    keep = text.index(b"include user/web/")
+    keep = text.index(b"include kernel/gui/")
     return ("allow-writing 1:\n"
             f's" 1:forth/load.fs" read-file drop {keep} s" 1:forth/load.fs" write-file\n'
             "reboot\n")
@@ -58,7 +64,7 @@ def shorten(forth):
 
 # What is wrong, and the lines that have to appear in this order
 NO_PROMPT = "there is no prompt yet, as its files could not be loaded"
-NO_WEB = "error: web is not defined"
+NO_DOWNLOAD = "error: download is not defined"
 CASES = {
     "no-files": (remove_all, ["error: the disk of the system has no folder forth with files",
                               "Forth is not complete.", NO_PROMPT]),
@@ -68,16 +74,16 @@ CASES = {
               ["error: oops is not defined", "in forth/kernel/system/keys.fs, line 1",
                "Forth is not complete.", NO_PROMPT]),
     # The prompt is there by then, and works.
-    "late": (change("user/web/download.fs", "oops"),
-             ["error: oops is not defined", "in forth/user/web/download.fs, line 1", "Forth is not complete.", "3  ok"]),
+    "late": (change("kernel/gui/stop.fs", "oops"),
+             ["error: oops is not defined", "in forth/kernel/gui/stop.fs, line 1", "Forth is not complete.", "3  ok"]),
     "empty": (only(lambda line: False), ["error: forth/load.fs does not include any files",
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.
-    "no-web": (only(lambda line: "web/" not in line), ["Forth is ready.", "3  ok", NO_WEB]),
+    "no-applications": (remove_applications, ["Forth is ready.", "3  ok", NO_DOWNLOAD]),
     # These also load the assembler and the drivers.
     "no-desktop": (only(lambda line: "language/" in line or "system/" in line),
-                   ["Forth is ready.", "3  ok", NO_WEB]),
-    "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_WEB]),
+                   ["Forth is ready.", "3  ok", NO_DOWNLOAD]),
+    "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_DOWNLOAD]),
     # The file startup could be there, so the OS looks at that disk when it starts.
     "bad-data": (leave_as_is, ["Forth is ready.", "error: the catalog of the data disk is damaged", "3  ok"]),
     "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),
@@ -149,10 +155,10 @@ def main():
                 starts = output.count("Forth is not complete") + output.count("Forth is ready")
                 if starts > typed[name]:
                     typed[name] = starts
-                    text = "1 2 + .\nweb\n"
+                    text = "1 2 + .\ndownload\n"
                     if name == "changed-inside" and starts == 1:
                         text = shorten(build / "esp/forth")
-                    elif NO_WEB not in CASES[name][1]:
+                    elif NO_DOWNLOAD not in CASES[name][1]:
                         text = "1 2 + .\n"
                     time.sleep(.2)
                     try:

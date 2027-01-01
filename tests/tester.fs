@@ -20,7 +20,11 @@ variable failures  variable tests  variable start  variable got  create saved 25
   cr failures @ if failures @ . ." of " tests @ . ." tests FAILED" else tests @ . ." tests passed" then cr
   0 tests ! 0 failures ! ;
 
-\ LOOK-INSIDE makes the internal words of the desktop, the files and the editor available,
+\ Tests of the editor and of files run words of the editor in the kernel. The system does not have them, as the
+\ process of each window loads its own.
+include applications/editor/main.fs
+default-words
+\ LOOK-INSIDE makes these available, and the internal words of the desktop and the files,
 \ without becoming a part of the program that SAVE writes.
 create inner-lists 5 cells allot
 file-words internals current-wordlist forth inner-lists !

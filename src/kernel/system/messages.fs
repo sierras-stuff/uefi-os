@@ -146,9 +146,6 @@ messages max-messages message-bytes * erase
   dup start-server  true over server-watched !  0 over server-failures !  0 swap server-retry !
   need-server-task ;
 
-\ For a word that waits and lets no other task run, so that the drivers get some time.
-: attend-drivers ( -- ) servers-busy? if schedule-servers drop then ;
-
 \ While the kernel waits, it works for servers. If the stack overflowed then, a server would get the error.
 16384 constant stack-for-servers
 code kernel-sp ( -- address )
@@ -264,4 +261,4 @@ end-code
 
 export post-message await-answer message-sender sender-exists? shared-by-sender?
 export wait-message message? answer-message refuse-message wait-event
-export watch-server attend-drivers
+export watch-server

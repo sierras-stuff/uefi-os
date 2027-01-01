@@ -52,6 +52,11 @@
 <li><a href="#drop-app"><code>drop-app</code></a></li>
 <li><a href="#read-applications"><code>read-applications</code></a></li>
 <li><a href="#draw-with"><code>draw-with</code></a></li>
+<li><a href="#shows"><code>shows</code></a></li>
+<li><a href="#shown-elsewhere?"><code>shown-elsewhere?</code></a></li>
+<li><a href="#window-number"><code>window-number</code></a></li>
+<li><a href="#copies-at"><code>copies-at</code></a></li>
+<li><a href="#next-window"><code>next-window</code></a></li>
 <li><a href="#opens-with"><code>opens-with</code></a></li>
 <li><a href="#completes"><code>completes</code></a></li>
 <li><a href="#offer"><code>offer</code></a></li>
@@ -63,6 +68,7 @@
 <li><a href="#offer-files"><code>offer-files</code></a></li>
 <li><a href="#offer-disks"><code>offer-disks</code></a></li>
 <li><a href="#offer-earlier"><code>offer-earlier</code></a></li>
+<li><a href="#offer-addresses"><code>offer-addresses</code></a></li>
 <li><a href="#offer-words"><code>offer-words</code></a></li>
 <li><a href="#offer-wordlists"><code>offer-wordlists</code></a></li>
 <li><a href="#open-with"><code>open-with</code></a></li>
@@ -147,6 +153,23 @@ error: there is no application of that name</pre>
 <h2 id="draw-with"><a href="../source/src/common/ui/app-files.fs.html#draw-with"><code>draw-with</code></a> <span class="effect"><code>xt --</code></span></h2>
 <p>For the word that starts an application with an <a href="../using.html#app-files">application file</a>: this word draws the window in each frame.</p>
 <pre class="code">: start-clicks ( -- ) 0 clicks !  ['] click-window draw-with ;</pre>
+<h2 id="shows"><a href="../source/src/kernel/gui/app-windows.fs.html#shows"><code>shows</code></a> <span class="effect"><code>text length unused? --</code></span></h2>
+<p>In the process of a window: tell the desktop what the window shows, such as the name of a file. <a href="#open-with"><code>open-with</code></a> then returns to this window instead of opening a second one. The flag says that the window has nothing in it, so that it can be used for the next text.</p>
+<pre class="code">: show-name ( name length -- ) false shows ;
+: show-nothing ( -- ) s" " true shows ;</pre>
+<h2 id="shown-elsewhere?"><a href="../source/src/kernel/gui/app-windows.fs.html#shown-elsewhere%3F"><code>shown-elsewhere?</code></a> <span class="effect"><code>text length -- flag</code></span></h2>
+<p>In the process of a window: whether another window of the same application shows this.</p>
+<pre class="code">: check-other ( name length -- ) shown-elsewhere? abort" another window has that file" ;</pre>
+<h2 id="window-number"><a href="../source/src/kernel/gui/app-windows.fs.html#window-number"><code>window-number</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>In the process of a window: its number among the windows of the application, from 0. Its title or its place can depend on it.</p>
+<pre class="code">: show-number ( -- ) window-number n&gt;text 20 20 label ;</pre>
+<h2 id="copies-at"><a href="../source/src/kernel/gui/app-windows.fs.html#copies-at"><code>copies-at</code></a> <span class="effect"><code>focus --</code></span></h2>
+<p>In the process of a window: while this has the <a href="widgets.html#text-field">focus</a> and no command runs, Ctrl-C is a key like others. The editor uses it to copy.</p>
+<pre class="code">300 350 400 80 window: text-frame
+: start-text ( -- ) text-frame copies-at ;</pre>
+<h2 id="next-window"><a href="../source/src/kernel/gui/services.fs.html#next-window"><code>next-window</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the next window of an application, or the Forth window after the last one. Ctrl-W does this.</p>
+<pre class="code">: leave-button ( -- ) s" Next" 10 14 80 32 button if next-window then ;</pre>
 <h2 id="opens-with"><a href="../source/src/kernel/gui/menu.fs.html#opens-with"><code>opens-with</code></a> <span class="effect"><code>xt title length --</code></span></h2>
 <p>Set the word that opens files for an application in the menu: <code>text length --</code>.</p>
 <pre class="code">create shown-name 256 allot
@@ -215,6 +238,10 @@ error: there is no application of that name</pre>
 <kbd>' offer-earlier 1 completes greet</kbd>  ok
 <kbd>greet Ada</kbd> Hello Ada ok</pre>
 <pre>greet Ada                        after "greet " and Tab</pre>
+<h2 id="offer-addresses"><a href="../source/src/kernel/gui/completers.fs.html#offer-addresses"><code>offer-addresses</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Offer addresses from earlier lines for the first argument, and files for the others.</p>
+<pre class="session"><kbd>: fetch-page ( "address" "name" -- ) parse-name type space parse-name type ;</kbd>  ok
+<kbd>' offer-addresses 2 completes fetch-page</kbd>  ok</pre>
 <h2 id="offer-words"><a href="../source/src/kernel/gui/completion.fs.html#offer-words"><code>offer-words</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Offer the available words, if at least one character has been typed.</p>
 <pre class="session"><kbd>: explain ( "name" -- ) parse-name type ;</kbd>  ok

@@ -10,14 +10,17 @@ structure                                \ see struct boot_file in boot.h
   0 bytes: file-text                     \ the name, and then the contents
 drop
 kernel' boot_files @ constant first-file
-: read-part { name length | file -- text length }
+: find-part { name length | file -- file | 0 }
   first-file to file
   begin file while
-    file file-text file file-name-length @ name length text= if
-      file file-text file file-name-length @ +  file file-bytes @  exit
-    then  file file-link @ to file
-  repeat
-  name length s" is not in the folder forth" error-about ;
+    file file-text file file-name-length @ name length text= if file exit then  file file-link @ to file
+  repeat 0 ;
+\ Before the applications are loaded, the process of each one asks where its libraries are.
+: system-file? ( name length -- flag ) find-part 0<> ;
+: read-part { name length | file -- text length }
+  name length find-part to file
+  file 0= if name length s" is not in the folder forth" error-about then
+  file file-text file file-name-length @ +  file file-bytes @ ;
 
 \ An error message does not say where the error was, so this does. A part can include others,
 \ and then only the innermost one matters.

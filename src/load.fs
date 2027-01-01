@@ -9,8 +9,8 @@
 \
 \ MAIN.FS in each folder loads the other files there. It also says which wordlists they use, and
 \ begins their own with PART. A file can only use words of the ones before it. For an application, the
-\ files of both sides have one list. Most applications are not here, as the desktop loads them when they start
-\ (kernel/gui/app-files.fs).
+\ files of both sides have one list. The applications and their libraries are not here, as the
+\ system does not need any of them. Their processes load them (common/ui/app-files.fs).
 
 include common/language/main.fs          \ also the assembler
 include kernel/system/main.fs            \ also the drivers
@@ -24,6 +24,3 @@ include kernel/files/main.fs
 include common/ui/main.fs
 include kernel/ui/main.fs
 include kernel/gui/main.fs
-
-include user/editor/main.fs
-include user/web/main.fs

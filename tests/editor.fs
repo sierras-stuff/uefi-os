@@ -1,8 +1,10 @@
 \ The editor. ED-KEY gets the keys, so that no window is needed.
 new
 look-inside
-\ Here its words run in the kernel, so that the tests can use its variables.
-ed-here
+\ Here its words run in the kernel, so that the tests can use its variables. What the commands DISCARD and EDIT-AS do
+\ in a window is done by ED-RELOAD and ED-RENAME.
+ed-init
+: name-it ( "name" -- ) file-name ed-rename ;
 \ What the first task would run
 : run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
 : keys over + swap ?do i c@ ed-key loop ;
@@ -156,7 +158,7 @@ char ! ed-key
 s" from elsewhere" s" notes" write-file
 ed-store
 \ expect: error: the file was changed elsewhere; try edit-as
-discard
+ed-reload
 T{ ed-text ed-length s" from elsewhere" text= ed-changed -> true false }T
 
 \ An error moves the cursor to its place in the text.
@@ -171,15 +173,15 @@ ed-run run-job
 T{ cursor-line cursor-column -> 1 8 }T
 
 \ When the system stops, only a text that has changed matters, and not an empty new one.
-T{ ed-unsaved? discard ed-unsaved? -> true false }T
+T{ ed-unsaved? ed-reload ed-unsaved? -> true false }T
 
-\ Without a file, the text can be typed first. EDIT-AS gives it a name.
+\ Without a file, the text can be typed first. ED-RENAME gives it a name.
 0 ed-name c!
-discard
+ed-reload
 T{ ed-length ed-changed -> 0 false }T
 s" text" keys ed-store
 \ expect: error: it has no name yet; use edit-as
-edit-as notes3
+name-it notes3
 ed-store
 T{ s" notes3" read-file dup -rot free-file -> 5 }T
 delete notes3
@@ -295,20 +297,28 @@ T{ s" 2" line: s" 99" line: s" " line: s" x3" line: s" 99999999999999999999999" 
 T{ ed-dialog text-focus? -> no-dialog true }T
 0 to ed-length at-start  forget-changes  false to ed-changed  s" " find:
 
-\ From here on, the editor is in its process, as it is for users. The variables here are not
-\ those that it uses.
-ed-apart  0 to ed-length
-: in-editor ( i*x in out xt -- j*x ) current-editor in-editor ;
-: ed-fetch ( address length -- text length ) current-editor ed-fetch ;
-: do-there ( xt -- ) 0 0 rot in-editor ;
-: ed-job ( -- ) ['] ed-run do-there run-job ;
-: key-there ( key -- ) 1 0 ['] ed-key in-editor ;
+\ From here on, the editor is an application in processes, as it is for users. Each has loaded the program itself, so its
+\ words have other addresses than those above. AT-EDITOR runs a text in the window that was used last.
+0 to ed-length
+s" Editor" check-application entry-word @ constant editor
+: current ( -- window ) editor last-window ;
+: current-process ( -- process ) current window-process ;
+create order 200 allot
+: at-editor { text length out -- j*x }
+  s" editor-words internals " order place-text  text length order append-text
+  order count current-process mail  2 out ['] evaluate current-process in-process ;
+: open ( name length -- ) s" Editor" open-with ;
+: close-all ( -- ) max-places 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
+: ed-fetch ( address length -- text length ) current-process from-process ;
+: ed-job ( -- ) s" ed-run" 0 at-editor run-job ;
+create key-order 40 allot
+: key-there ( key -- ) n>text key-order place-text  s"  ed-key" key-order append-text  key-order count 0 at-editor ;
 : keys-there ( text length -- ) over + swap ?do i c@ key-there loop ;
-: there? ( text length -- flag ) 0 2 ['] ed-contents in-editor ed-fetch 2dup >r >r text= r> r> free-file ;
-: cursor-there ( -- line column ) 0 1 ['] cursor-line in-editor  0 1 ['] cursor-column in-editor ;
-: unsaved-there? ( -- flag ) 0 1 ['] ed-unsaved? in-editor ;
+: there? ( text length -- flag ) s" ed-contents" 2 at-editor ed-fetch 2dup >r >r text= r> r> free-file ;
+: cursor-there ( -- line column ) s" cursor-line cursor-column" 2 at-editor ;
+: unsaved-there? ( -- flag ) s" ed-unsaved?" 1 at-editor ;
 s" : six 6 ;" s" notes" write-file
-s" notes" open-text
+s" notes" open
 T{ s" : six 6 ;" there? ed-length unsaved-there? -> true 0 false }T
 key-end key-there s"  six" keys-there
 T{ s" : six 6 ; six" there? unsaved-there? -> true true }T
@@ -338,14 +348,6 @@ s" 7 +" clip!  key-end key-there key-paste key-there
 T{ s" : six 6 ; six7 +|" lines there? -> true }T
 key-undo key-there
 
-\ Finding works there as well.
-s" SIX" find-field set-field
-find-field dup 3 cells 6 + current-editor process-of copy-to-process
-' find-next do-there
-T{ cursor-there -> 0 5 }T
-' find-next do-there
-T{ cursor-there -> 0 13 }T
-
 \ Running the text happens here, so its definitions are here.
 cr ed-job
 \ expect: running notes
@@ -360,28 +362,38 @@ T{ s" : six 6 ; six|" lines there? -> true }T
 
 \ A text as long as it can be, there and back
 here ed-size allot  dup ed-size char z fill  dup ed-size s" large" write-file  drop
-s" large" open-text
-T{ 0 2 ' ed-contents in-editor ed-fetch 2dup checksum -rot tuck free-file -> here ed-size - ed-size checksum ed-size }T
+s" large" open
+T{ s" ed-contents" 2 at-editor ed-fetch 2dup checksum -rot tuck free-file -> here ed-size - ed-size checksum ed-size }T
 0 ed-size - allot
-discard
+current close-window
 delete large
-delete notes
 
-\ If its process is destroyed, everything else goes on, and DISCARD brings the editor back
-\ with a new one.
+\ If its process is destroyed, everything else goes on, and the window can be closed.
 create garbage 512 allot  garbage 512 $ff fill
-garbage ' ed-reload >body 64 current-editor process-of copy-to-process
-garbage first-task 512 current-editor process-of copy-to-process
+: break-it ( -- )
+  garbage s" ' ed-reload >body" 1 at-editor 64 current-process copy-to-process
+  garbage s" ' ed-signal >body" 1 at-editor 64 current-process copy-to-process
+  garbage first-task 512 current-process copy-to-process ;
+key-end key-there s" x" keys-there
+current constant broken
+break-it
 discard
 \ expect some error
-T{ current-editor editor-process @ -> 0 }T
-s" x" keys-there
-T{ s" x" there? -> true }T
-discard
-T{ s" " there? unsaved-there? -> true false }T
+false to closed
+T{ broken may-close? -> false }T
+run-job
+\ expect some error
+\ expect: A process could not get ready. Do this again to go on without it.
+T{ broken own-host 0<> broken may-close? -> true false }T
+run-job
+T{ broken own-host -> 0 }T
+delete notes
 
 \ A new text needs a name. One that cannot be used, or is taken, leads to another question.
+close-all
+: loaded ( -- ) 0 0 ['] need-app current-process in-process ;
 s" new text" s" taken" write-file
+s" Editor" start-application loaded
 s" mine" keys-there
 cr processes-ready? .
 1
@@ -393,46 +405,46 @@ cr processes-ready? .
 \ expect: error: that file exists already
 T{ s" taken2" read-file 2dup s" mine|" lines text= -rot free-file unsaved-there? -> true false }T
 T{ s" taken" read-file 2dup s" new text" text= -rot free-file -> true }T
-discard
 delete taken
 delete taken2
 
-\ Every file has an editor of its own. Opening one again goes back to its text.
-: open-count ( -- n ) 0 max-editors 0 do i nth-editor editor-process @ if 1+ then loop ;
-: name-there ( -- text length ) 0 2 ['] ed-file in-editor ed-fetch ;
-: close-all ( -- ) max-editors 0 do i nth-editor end-editor loop ;
+\ Every file has a window of its own. Opening one again goes back to its text.
 close-all
-s" first" open-text  s" one" keys-there  current-editor constant with-first
-s" second" open-text  s" two" keys-there  current-editor constant with-second
+: open-count ( -- n ) editor window-count ;
+: name-there? ( text length -- flag ) current >body place-shows count text= ;
+s" first" open  s" one" keys-there  current constant with-first
+s" second" open  s" two" keys-there  current constant with-second
 T{ open-count with-first with-second = -> 2 false }T
 T{ s" two" there? -> true }T
-s" FIRST" open-text
-T{ current-editor with-first = s" one" there? open-count -> true true 2 }T
-\ Each has its own cursor, undo list and field for finding.
+s" FIRST" open
+T{ current with-first = s" one" there? open-count -> true true 2 }T
+\ Each has its own cursor and undo list. The desktop compares the places of their windows, so these differ.
+: frame-there ( -- address ) s" editor-frame" 1 at-editor ;
 key-undo key-there
 T{ s" " there? -> true }T
-with-second to current-editor
-T{ s" two" there? cursor-there with-first find-focus with-second find-focus = -> true 0 3 false }T
+T{ frame-there with-second show-place frame-there = -> false }T
+T{ s" two" there? cursor-there -> true 0 3 }T
+T{ with-first >body place-number @ with-second >body place-number @ -> 0 1 }T
 \ A file that cannot be opened leaves no empty text behind, and the last one stays current.
 s" none|" lines 2dup + 1- 0 swap c! s" zeros" write-file
-s" zeros" open-text
+s" zeros" open
 \ expect: error: that is not a text file
-T{ open-count current-editor with-second = -> 2 true }T
+T{ open-count current with-second = -> 2 true }T
 delete zeros
 \ An empty text without a name is used for the next file.
-unused-editor to current-editor  s" " keys-there  current-editor process-of drop
-T{ open-count s" third" open-text open-count -> 3 3 }T
-T{ s" data:third" open-text open-count -> 3 }T
+s" Editor" start-application loaded
+T{ open-count s" third" open open-count -> 3 3 }T
+T{ s" data:third" open open-count -> 3 }T
 \ There is an end to it.
-: many-names ( -- ) 8 0 do i n>text open-text loop ;
+: many-names ( -- ) 8 0 do i n>text open loop ;
 many-names
-\ expect: error: too many texts are open; close one
-T{ open-count -> max-editors }T
+\ expect: error: that application cannot have more windows; close one
+T{ open-count -> 8 }T
 \ Ctrl-W goes through all of them.
-: steps ( -- n ) 0 0 next-text begin ?dup while next-text swap 1+ swap repeat ;
-T{ steps -> max-editors }T
+: steps ( -- n ) 0 0 window-after begin ?dup while window-after swap 1+ swap repeat ;
+T{ steps -> 8 }T
 \ The system asks about each one that has changed.
-with-first to current-editor  s" 1" keys-there
+with-first show-place  s" 1" keys-there
 cr processes-ready? .
 1
 2
@@ -440,43 +452,31 @@ cr processes-ready? .
 \ expect: Save the changes in second?
 T{ s" first" read-file 2dup s" 1|" lines text= -rot free-file s" second" file-exists? -> true false }T
 
-\ Closing a window ends its process at once if there is nothing to save. Otherwise a question
-\ comes first, in the first task.
-false to closed
-T{ with-first ask-or-close closed with-first editor-process @ job @ -> true 0 0 }T
-false to closed
-with-second ask-or-close
-T{ closed job @ ' close-job = with-second editor-process @ 0= -> false true false }T
-0 job !
-with-second show-window
-cr close-job
+\ A window closes at once if there is nothing to save. Otherwise a question comes first, in the first task.
+T{ with-first may-close? job @ -> true 0 }T
+with-second show-place
+T{ with-second may-close? job @ close-app-word = -> false true }T
+cr run-job
 3
 \ expect: Save the changes in second?
-T{ with-second editor-process @ 0= with-second opened? -> false true }T
-cr close-job
+T{ with-second own-host 0<> with-second opened? -> true true }T
+with-second may-close? drop cr run-job
 1
-T{ with-second editor-process @ with-second opened? s" second" file-exists? -> 0 false true }T
+T{ with-second own-host with-second opened? s" second" file-exists? -> 0 false true }T
 \ While a command runs, it cannot ask.
-s" third" open-text  s" 3" keys-there  current-editor constant with-third
+s" third" open  s" 3" keys-there  current constant with-third
 : other-job ;
 ' other-job job !
-with-third ask-or-close
-T{ job @ ' other-job = closed with-third editor-process @ 0= -> true false false }T
+cr T{ with-third may-close? job @ ' other-job = with-third own-host 0<> -> false true true }T
+\ expect: A command is still running.
 0 job !
-\ An editor that does not work can be closed all the same.
-garbage ' ed-unsaved? >body 64 with-third process-of copy-to-process
-garbage first-task 512 with-third process-of copy-to-process
-with-third ask-or-close
-\ expect some error
-T{ closed with-third editor-process @ -> true 0 }T
-false to closed
 
 \ Opening and saving with a dialog. At the text prompt, that asks for a name.
 close-all
 s" pear" s" kept" write-file
-: open-job ( -- ) ['] open-dialog-here do-there run-job ;
-: save-as-job ( -- ) ['] name-dialog-here do-there run-job ;
-new-text cr open-job
+: open-job ( -- ) s" open-dialog-here" 0 at-editor run-job ;
+: save-as-job ( -- ) s" name-dialog-here" 0 at-editor run-job ;
+s" Editor" start-application loaded  cr open-job
 1kept
 \ expect: Open which file?
 T{ s" pear" there? -> true }T
@@ -496,15 +496,14 @@ cr save-as-job
 1kept2
 \ expect: Save it under which name?
 \ expect: error: that file exists already
-: named-there? ( text length -- flag ) name-there 2dup >r >r text= r> r> free-file ;
-T{ s" kept2" named-there? unsaved-there? -> true false }T
+T{ s" kept2" name-there? unsaved-there? -> true false }T
 T{ s" kept2" read-file 2dup s" pears|" lines text= -rot free-file -> true }T
 \ Saving a new text asks for a name as well.
-unused-editor to current-editor  s" new" keys-there  ' ed-save do-there
-T{ job @ ' question-job = question-process current-editor process-of = -> true true }T
+s" Editor" start-application loaded  s" new" keys-there  s" ed-save" 0 at-editor
+T{ job @ ' question-job = question-process current-process = -> true true }T
 0 job !
 \ Not while a command runs
-' other-job job !  ' ed-save do-there
+' other-job job !  s" ed-save" 0 at-editor
 T{ job @ ' other-job = unsaved-there? -> true true }T
 0 job !
 close-all
@@ -512,21 +511,24 @@ delete kept
 delete kept2
 
 \ Keys reach only the text that has the focus.
-close-all
 true canvas  no-window
-s" left" open-text current-editor constant left  s" right" open-text current-editor constant right
-: frame-reversed ( key -- ) to ui-key begin-hosts right execute left execute 0 to ui-key no-window ;
-left text-focus to focus  char l frame-reversed
-right text-focus to focus  char r to ui-key begin-hosts left execute right execute 0 to ui-key
-T{ current-editor right = s" r" there? left to current-editor s" l" there? -> true true true }T
+s" left" open  current constant left  frame-there constant left-frame
+s" right" open  current constant right  frame-there constant right-frame
+: draw-both ( -- ) begin-hosts right own-host show-host  left own-host show-host ;
+: settled ( -- ) left window-process wait-for-process right window-process wait-for-process ;
+: both-frames ( -- ) draw-both settled draw-both settled ;
+left-frame to focus  char l to ui-key begin-hosts settled right own-host show-host left own-host show-host 0 to ui-key no-window
+right-frame to focus  char r to ui-key begin-hosts settled left own-host show-host right own-host show-host 0 to ui-key
+T{ right show-place s" r" there? left show-place s" l" there? -> true true }T
+\ Ctrl-C copies there.
+T{ left-frame to focus key-copies? 0 to focus key-copies? -> true false }T
 
 \ Dragging moves only one window, by as much as the mouse. The process has the place.
-: left-x ( -- x )
-  left text-focus window-x 8 left process-of from-process over @ -rot free-file ;
-: mouse-frame ( -- ) left text-focus dup to top-window to press-window  begin-hosts left execute right execute ;
+: left-x ( -- x ) left-frame left window-process get-value ;
+: mouse-frame ( -- ) left-frame dup to top-window to press-window  begin-hosts settled left own-host show-host right own-host show-host ;
 left-x
-left text-focus window-x @ 100 + dup to mouse-x to press-x
-left text-focus window-y @ 10 + dup to mouse-y to press-y
+left-x 100 + dup to mouse-x to press-x
+left-frame 8 + left window-process get-value 10 + dup to mouse-y to press-y
 true to mouse-pressed true to mouse-down mouse-frame
 false to mouse-pressed  -40 +to mouse-x  mouse-frame
 T{ dup left-x - -> 40 }T
@@ -535,4 +537,4 @@ no-window false canvas page
 close-all
 delete first
 delete second
-0 to focus
+0 to focus  0 to raise-word

@@ -118,14 +118,21 @@ below it do not react to the mouse. Windows cannot be dragged behind it
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
-<p>The applications of the system, except for the editor, are not loaded at the start. Each has an <a href="using.html#app-files">application file</a>, such as
+<p>The system does not depend on any application, and loads none of them at the start. Each has an <a href="using.html#app-files">application file</a>, such as
 <a href="source/applications/clock/clock.app.html"><code>applications/clock/clock.app</code></a>, which <code>make</code> copies to the folder <code>forth</code> of the system disk. Those of the user are on the main disk.</p>
-<p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menu from these files. It only uses the title and the permission.
-When an application is started, <a href="source/src/kernel/gui/app-files.fs.html#new-file-app"><code>new-file-app</code></a> makes a process for the window and tells it the name of the file.
-The first frame of the window then loads the program (<a href="source/src/common/ui/app-files.fs.html#load-app"><code>load-app</code></a>). The desktop does not wait for this, as for any window that is late.
+<p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menu from these files. It uses the title, the permission and the commands.
+When an application is started, <a href="source/src/kernel/gui/app-windows.fs.html#new-window"><code>new-window</code></a> makes a process for the window and tells it the name of the file.
+The first frame of the window then loads the program and its libraries (<a href="source/src/common/ui/app-files.fs.html#load-program"><code>load-program</code></a>). The desktop does not wait for this, as for any window that is late.
 An error while loading closes the window.</p>
 <p>The process has a <a href="processes.html">copy of the dictionary</a>, and the program becomes a part of this copy. The kernel never has these words, so it cannot call them either. It calls
 <a href="source/src/common/ui/app-files.fs.html#app-window"><code>app-window</code></a> and <a href="source/src/common/ui/app-files.fs.html#open-in-app"><code>open-in-app</code></a>, which find the words of the application in the process.</p>
+<p><strong>Several windows.</strong> An application can have several windows, each with a process of its own. A window tells the desktop with <a href="words/desktop.html#shows"><code>shows</code></a> which file it
+has. <a href="source/src/kernel/gui/app-windows.fs.html#open-with-program"><code>open-with-program</code></a> therefore finds the window that has a file already, without asking any process. Otherwise it uses a window with nothing in it, or makes a new one.
+The desktop tells windows and fields apart by their addresses. These differ in all processes, because each process loads its program into memory that no other one has.</p>
+<p><strong>Commands.</strong> For each command in an application file, <a href="source/src/kernel/gui/app-files.fs.html#define-command"><code>define-command</code></a> adds a word to the list <code>app-commands</code>. The word reads its arguments
+and sends them to a process. For an application with a window, this is the process of the window that was used last. For one without a window, <a href="source/src/kernel/gui/app-files.fs.html#run-without-window"><code>run-without-window</code></a> starts a
+process, waits until it is done, and ends it, also after an error or Ctrl-C. Only this process, and that of a word that <a href="words/processes.html#safely"><code>safely</code></a> runs, can read keys.</p>
+<p><strong>Libraries.</strong> <a href="source/src/common/ui/app-files.fs.html#need-library"><code>need-library</code></a> loads the libraries of an application into its process, each of them once. So every process has its own copy of a library and of its variables.</p>
 
 <h3 id="dialog">Dialogs</h3>
 <p><a href="source/src/kernel/gui/dialog.fs.html"><code>src/kernel/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name.
@@ -141,7 +148,7 @@ Entering the name of a folder opens that folder and keeps the dialog open
 <p><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a> provides menus for any window. While a menu is open, <a href="source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is
 over another window, <a href="source/src/common/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is
 that of the real window plus one.</p>
-<p>The menus of the editor are lists such as <a href="source/src/user/editor/window.fs.html#edit-items"><code>edit-items</code></a>. Most items stand for a key, so the menu and the keyboard always have the same effect.</p>
+<p>The menus of the editor are lists such as <a href="source/applications/editor/window.fs.html#edit-items"><code>edit-items</code></a>. Most items stand for a key, so the menu and the keyboard always have the same effect.</p>
 <p>A word in the list of applications counts as used. After <a href="words/wordlists.html#forget"><code>forget</code></a>, the application therefore still works until <a href="words/desktop.html#drop-app"><code>drop-app</code></a>
 removes it from the menu.</p>
 <h3>Two tasks</h3>
@@ -166,68 +173,54 @@ same time.</p>
 If Ctrl-C is pressed while no command runs, the kernel calls <code>run-desktop</code> again (<a href="source/src/kernel/forth/forth.c.html#restart"><code>restart</code></a>).</p>
 
 <h2>The editor</h2>
-<p>The editor is in the folders <code>src/user/editor/</code> and <code>src/kernel/editor/</code>. In <a href="source/src/user/editor/text.fs.html"><code>src/user/editor/text.fs</code></a>, the text is one block of memory,
-<a href="source/src/user/editor/text.fs.html#ed-text"><code>ed-text</code></a>, with a length and a cursor. Inserting a character moves everything after it, which is fast enough for files of this
+<p>The editor is an application like all others. In <a href="source/applications/editor/text.fs.html"><code>applications/editor/text.fs</code></a>, the text is one block of memory,
+<a href="source/applications/editor/text.fs.html#ed-text"><code>ed-text</code></a>, with a length and a cursor. Inserting a character moves everything after it, which is fast enough for files of this
 size. There is no list of lines that would have to be updated. Lines are found by searching for line ends
-(<a href="source/src/user/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/src/user/editor/text.fs.html#next-line"><code>next-line</code></a>). The selection lies between the cursor and the place where selecting began (<a href="source/src/user/editor/text.fs.html#selection"><code>selection</code></a>).</p>
-<h3 id="editor-process">In user mode</h3>
-<p>Every open text has a <a href="processes.html">process</a> of its own (<a href="source/src/kernel/editor/process.fs.html"><code>src/kernel/editor/process.fs</code></a>). The process contains the text and all variables,
-so most words of the editor only have to handle a single text. An error in one process cannot damage anything else, and <code>discard</code>
-starts a new process if the old one no longer responds.</p>
-<p>In the kernel, an <em>editor</em> is a word that draws one of the windows, with the process and the position of the window as
-its data. <a href="source/src/kernel/editor/process.fs.html#editor%3A"><code>editor:</code></a> defines them, and there are 8. <a href="source/src/kernel/editor/process.fs.html#process-of"><code>process-of</code></a> creates the process when it is needed for the first time. The
-kernel calls words in the process with <a href="source/src/kernel/editor/process.fs.html#in-editor"><code>in-editor</code></a>:</p>
-<pre>
-0 2 ' ed-contents current-editor in-editor    the address and length of the text, in the process
-current-editor ed-fetch                       copies that text to the kernel
-</pre>
-<p>As all processes are copies, a variable has the same address in each of them. The desktop, however, identifies windows and
-fields by their addresses. For this reason, <a href="source/src/user/editor/text.fs.html#editor-frame"><code>editor-frame</code></a> and <a href="source/src/user/editor/text.fs.html#find-field"><code>find-field</code></a> point into the data of the editor, which has a
-different address for each editor.</p>
-<p><a href="source/src/kernel/editor/commands.fs.html#open-text"><code>open-text</code></a> asks every process for the name of its file, to find out whether the file is already open. <a href="source/src/kernel/editor/process.fs.html#current-editor"><code>current-editor</code></a> is the
-editor that was used last.</p>
-<p>In every frame, <a href="source/src/kernel/editor/windows.fs.html#draw-window"><code>draw-window</code></a> runs <a href="source/src/user/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> in the process. The window has a <a href="#hosts">host</a>, so this can happen on another processor.</p>
-<p>To try out words of the editor at the prompt, enter <code>editor-words internals</code> and then <a href="source/src/kernel/editor/commands.fs.html#ed-here"><code>ed-here</code></a>. The words then run in the
-kernel, where their variables can be inspected, and there is only one text. <a href="source/src/kernel/editor/commands.fs.html#ed-apart"><code>ed-apart</code></a> ends this mode. Most tests of the editor
-use it.</p>
+(<a href="source/applications/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/applications/editor/text.fs.html#next-line"><code>next-line</code></a>). The selection lies between the cursor and the place where selecting began (<a href="source/applications/editor/text.fs.html#selection"><code>selection</code></a>).</p>
+<h3 id="editor-process">One process for each text</h3>
+<p>Every open text has a window with a <a href="processes.html">process</a> of its own, as the application file <a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a> permits 8 <a href="#app-files">windows</a>. The process contains the
+text and all variables, so the words of the editor only have to handle a single text. An error in one process cannot damage anything else.</p>
+<p><a href="source/applications/editor/files.fs.html#tell-state"><code>tell-state</code></a> tells the desktop which file the window has, and whether it is empty. It also asks for a <a href="processes.html#signals">signal</a> as long as there are changes that
+are not saved. To open another file, the editor calls <a href="words/desktop.html#open-with"><code>open-with</code></a> with its own name, as the file explorer does.</p>
+<p>Most <a href="tests.html">tests</a> of the editor load its words into the kernel, where their variables can be inspected.</p>
 <h3>Undo</h3>
-<p>All changes go through two words in <a href="source/src/user/editor/changes.fs.html"><code>src/user/editor/changes.fs</code></a>: <a href="source/src/user/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/src/user/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They record the place of the
-change and the characters that were added or removed (<a href="source/src/user/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion means removing the same characters, and
-vice versa, so <a href="source/src/user/editor/changes.fs.html#repeat-change"><code>repeat-change</code></a> can go through the list in both directions.</p>
-<p>Undoing single characters would be tedious, so several consecutive changes form one step (<a href="source/src/user/editor/changes.fs.html#new-step"><code>new-step</code></a>). A step is, for example,
+<p>All changes go through two words in <a href="source/applications/editor/changes.fs.html"><code>applications/editor/changes.fs</code></a>: <a href="source/applications/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> and <a href="source/applications/editor/changes.fs.html#ed-remove"><code>ed-remove</code></a>. They record the place of the
+change and the characters that were added or removed (<a href="source/applications/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion means removing the same characters, and
+vice versa, so <a href="source/applications/editor/changes.fs.html#repeat-change"><code>repeat-change</code></a> can go through the list in both directions.</p>
+<p>Undoing single characters would be tedious, so several consecutive changes form one step (<a href="source/applications/editor/changes.fs.html#new-step"><code>new-step</code></a>). A step is, for example,
 the text typed in one line, or the deletion of a selection together with the text that replaced it. If the list is full, the older
-half is discarded (<a href="source/src/user/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only <a href="source/src/user/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without recording this, and it clears the list.</p>
+half is discarded (<a href="source/applications/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only <a href="source/applications/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without recording this, and it clears the list.</p>
 <h3>Keys and copying</h3>
-<p>In <a href="source/src/user/editor/keys.fs.html"><code>src/user/editor/keys.fs</code></a>, <a href="source/src/user/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
-<a href="devices.html">Devices</a>), and <a href="source/src/user/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
+<p>In <a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a>, <a href="source/applications/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
+<a href="devices.html">Devices</a>), and <a href="source/applications/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
 <a href="source/src/common/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so pasting works in
 any text field. The editor reaches it with two services, <code>clip!</code> and
 <a href="source/src/common/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
-<p>Ctrl-C has two meanings. Each time the editor is drawn while it has the keyboard focus, it sets <a href="source/src/kernel/gui/apps.fs.html#copies"><code>copies</code></a>. If no command runs,
+<p>Ctrl-C has two meanings. The editor says with <a href="words/desktop.html#copies-at"><code>copies-at</code></a> that it is a key while the text has the keyboard focus. If no command runs,
 <a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
 <a href="words/desktop.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Finding and replacing</h3>
-<p><a href="source/src/user/editor/search.fs.html"><code>src/user/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.
-<a href="source/src/user/editor/search.fs.html#select-match"><code>select-match</code></a> selects the match, so the existing code for selections can show, copy and replace it.
-Every character typed in the field searches again from the same place (<a href="source/src/user/editor/search.fs.html#find-from"><code>find-from</code></a>), so a longer text can still match where the shorter one did.</p>
-<p>If <a href="source/src/user/editor/search.fs.html#replace-all"><code>replace-all</code></a> replaced the matches one by one, it would have to move the rest of the text and record a change for undo each
+<p><a href="source/applications/editor/search.fs.html"><code>applications/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.
+<a href="source/applications/editor/search.fs.html#select-match"><code>select-match</code></a> selects the match, so the existing code for selections can show, copy and replace it.
+Every character typed in the field searches again from the same place (<a href="source/applications/editor/search.fs.html#find-from"><code>find-from</code></a>), so a longer text can still match where the shorter one did.</p>
+<p>If <a href="source/applications/editor/search.fs.html#replace-all"><code>replace-all</code></a> replaced the matches one by one, it would have to move the rest of the text and record a change for undo each
 time. Instead, it builds the new text from the first match to the last one in separate memory, and then replaces that part in one
 step.</p>
-<p>The dialogs in <a href="source/src/user/editor/dialogs.fs.html"><code>src/user/editor/dialogs.fs</code></a> are windows that the process draws after the window of the editor
-(<a href="source/src/user/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). The desktop treats both as one window, so <a href="source/src/user/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> reports at the end which of the two was clicked.
+<p>The dialogs in <a href="source/applications/editor/dialogs.fs.html"><code>applications/editor/dialogs.fs</code></a> are windows that the process draws after the window of the editor
+(<a href="source/applications/editor/dialogs.fs.html#draw-ed-dialog"><code>draw-ed-dialog</code></a>). The desktop treats both as one window, so <a href="source/applications/editor/window.fs.html#draw-editor"><code>draw-editor</code></a> reports at the end which of the two was clicked.
 Unlike the dialogs for questions, they do not block other work.</p>
 <h3>Files</h3>
-<p><a href="source/src/user/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words/desktop.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
-the text runs, it receives the typed keys. Afterwards, the kernel runs <a href="source/src/user/editor/files.fs.html#ed-ran"><code>ed-ran</code></a> in the process. After an error, that word moves the
+<p><a href="source/applications/editor/files.fs.html#ed-run"><code>ed-run</code></a> runs the text with the service <a href="words/desktop.html#run-text"><code>run-text</code></a>, because its definitions have to be added to the kernel's dictionary. While
+the text runs, it receives the typed keys. Afterwards, the kernel runs <a href="source/applications/editor/files.fs.html#ed-ran"><code>ed-ran</code></a> in the process. After an error, that word moves the
 cursor to the place where the error occurred.</p>
-<p><a href="source/src/user/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
-<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words/processes.html#ask-user"><code>ask-user</code></a>. <a href="source/src/user/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
-<a href="source/src/user/editor/signals.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a text,
+<p><a href="source/applications/editor/files.fs.html#ed-store"><code>ed-store</code></a> checks that nothing else has changed the file since it was opened, and then writes it.</p>
+<p>Opening and saving under a name need an answer from the user, so the process calls <a href="words/processes.html#ask-user"><code>ask-user</code></a>. <a href="source/applications/editor/signals.fs.html#open-answered"><code>open-answered</code></a> and
+<a href="source/applications/editor/signals.fs.html#name-answered"><code>name-answered</code></a> carry out the answers, and ask again after an error. If the window already has a text,
 <a href="words/desktop.html#open-with"><code>open-with</code></a> opens the file in another window.</p>
-<p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. If the text is not saved, <a href="source/src/user/editor/signals.fs.html#ed-signal"><code>ed-signal</code></a> asks
-what to do with it, and <a href="source/src/user/editor/signals.fs.html#ed-answered"><code>ed-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
+<p>When its window is closed or the computer is turned off, an editor gets a <a href="processes.html#signals">signal</a>. If the text is not saved, <a href="source/applications/editor/signals.fs.html#ed-signal"><code>ed-signal</code></a> asks
+what to do with it, and <a href="source/applications/editor/signals.fs.html#ed-answered"><code>ed-answered</code></a> carries out the answer. If saving fails, the next question shows the error and has a field
 for another name.</p>
-<p>A window without unsaved changes closes at once (<a href="source/src/kernel/editor/commands.fs.html#ask-or-close"><code>ask-or-close</code></a>). Otherwise the question is a job for the first task (<a href="source/src/kernel/editor/commands.fs.html#close-job"><code>close-job</code></a>),
+<p>A window without unsaved changes closes at once, as it has not asked for a signal. Otherwise the question is a job for the first task (<a href="source/src/kernel/gui/stop.fs.html#close-app-job"><code>close-app-job</code></a>),
 because the task of the desktop has to draw the dialog and therefore cannot wait for the answer.</p>
 
 <h2 id="services">Services for applications</h2>
@@ -239,6 +232,7 @@ them, so the applications of the system and those of the user have the same poss
 <tr><td>Run a command, as if it had been typed in the Forth window</td><td><a href="words/desktop.html#enter-line"><code>enter-line</code></a></td></tr>
 <tr><td>Run a text of several lines, and find out where an error occurred</td><td><a href="words/desktop.html#run-text"><code>run-text</code></a></td></tr>
 <tr><td>Start another application, or have it open a file</td><td><a href="words/desktop.html#start-application"><code>start-application</code></a>, <a href="words/desktop.html#open-with"><code>open-with</code></a>, <a href="words/desktop.html#opens-with"><code>opens-with</code></a></td></tr>
+<tr><td>Tell the desktop which file a window shows, and go to the next window</td><td><a href="words/desktop.html#shows"><code>shows</code></a>, <a href="words/desktop.html#next-window"><code>next-window</code></a></td></tr>
 <tr><td>Ask the user a question</td><td><a href="words/processes.html#ask-user"><code>ask-user</code></a></td></tr>
 <tr><td>Keep a short text for the next process of the application</td><td><a href="words/desktop.html#keep-note"><code>keep-note</code></a>, <a href="words/desktop.html#note"><code>note</code></a></td></tr>
 <tr><td>Show a value that changes in the kernel</td><td><a href="words/desktop.html#publish"><code>publish</code></a></td></tr>
@@ -277,16 +271,16 @@ Anything that involves other windows is one of the <a href="#services">services 
 <a href="source/applications/files/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
 
 <h2 id="web">The page viewer</h2>
-<p>The page viewer has four steps. All of them run in the <a href="processes.html">process</a> of the window. Addresses and fetching are always loaded and are in <code>src/user/web/</code>, as <a href="words/network.html#download"><code>download</code></a> needs them, too. The other two are in <code>applications/web/</code>, and only the process loads them. A web
-server could send data that is meant to cause harm, so the kernel never reads it.</p>
-<p><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a> splits addresses into their parts. <a href="source/src/user/web/addresses.fs.html#follow-link"><code>follow-link</code></a> creates a full address from a link, which may
+<p>The page viewer has four steps. All of them run in the <a href="processes.html">process</a> of the window, because a web server could send data that is meant to cause harm. The first two
+are in the library <code>http</code>, which the command <a href="words/network.html#download"><code>download</code></a> uses as well.</p>
+<p><a href="source/libraries/http/addresses.fs.html"><code>libraries/http/addresses.fs</code></a> splits addresses into their parts. <a href="source/libraries/http/addresses.fs.html#follow-link"><code>follow-link</code></a> creates a full address from a link, which may
 leave out the parts that are the same as in the address of its page.</p>
-<p><a href="source/src/user/web/fetch.fs.html"><code>src/user/web/fetch.fs</code></a> gets the answer of a web server over a <a href="network.html#connections">connection</a>. The window has to be drawn in the meantime, so
+<p><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a> gets the answer of a web server over a <a href="network.html#connections">connection</a>. The window has to be drawn in the meantime, so
 this code must not wait. It uses <a href="network.html#no-waiting">words that return at once</a>, and divides the work into small steps: finding the address of the
-server, opening the connection, and reading the answer in parts, up to 256 KiB. <a href="source/src/user/web/fetch.fs.html#next-step"><code>next-step</code></a> performs one of these steps. In each
-frame, <a href="source/src/user/web/fetch.fs.html#fetch-done%3F"><code>fetch-done?</code></a> performs as many steps as it can in 5 milliseconds. Without input, there are normally only ten frames per
+server, opening the connection, and reading the answer in parts, up to 256 KiB. <a href="source/libraries/http/fetch.fs.html#next-step"><code>next-step</code></a> performs one of these steps. In each
+frame, <a href="source/libraries/http/fetch.fs.html#fetch-done%3F"><code>fetch-done?</code></a> performs as many steps as it can in 5 milliseconds. Without input, there are normally only ten frames per
 second, so it requests the next one early with <a href="source/src/common/ui/interface.fs.html#frame-soon"><code>frame-soon</code></a>. The first part of the answer contains the status and the type of the
-text that follows (<a href="source/src/user/web/fetch.fs.html#read-head"><code>read-head</code></a>). If the process ends, the server for the network closes its connection.</p>
+text that follows (<a href="source/libraries/http/fetch.fs.html#read-head"><code>read-head</code></a>). If the process ends, the server for the network closes its connection.</p>
 <p><a href="source/applications/web/page.fs.html"><code>applications/web/page.fs</code></a> converts HTML to lines of text. It goes through the page once (<a href="source/applications/web/page.fs.html#next-piece"><code>next-piece</code></a>), and <a href="source/applications/web/page.fs.html#do-tag"><code>do-tag</code></a> looks up the
 word for each tag. Lines such as <code>' break-line for-tags: br</code> assign these words. There is no tree of elements as in a full
 browser, so mistakes in a page can only affect its appearance. All characters are in one block of memory, and each line is a part
@@ -294,6 +288,7 @@ of this block. A second block contains the number of the link that each characte
 <p><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a> shows the lines. <a href="source/applications/web/window.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
 shows the page, or sends another request if the page has moved. The old page stays visible until then, and also after an error.
 The command <code>web</code> runs <a href="source/applications/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
+<p>The page also stays in memory as the server has sent it, so <a href="source/applications/web/window.fs.html#download-page"><code>download-page</code></a> can save it without another request.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a> is a small example of a window with its own process. As boxes are the only shape available, <a href="source/applications/clock/clock.fs.html#disc"><code>disc</code></a> draws a

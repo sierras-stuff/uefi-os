@@ -1,0 +1,135 @@
+\ Programs: the applications that have a file (common/ui/app-files.fs), and their windows. Nothing here knows a
+\ certain application, and the system works without any. app-files.fs finds the files and fills in the table.
+
+structure
+  cell: program-system                   \ whether the file is in the folder of the system
+  cell: program-rights
+  cell: program-windowed                 \ whether it has a window
+  cell: program-opens                    \ whether it can open something
+  cell: program-windows                  \ how many windows it can have at once
+  max-path 1+ bytes: program-file        \ empty if this place in the table is free
+end-structure program-entry
+max-applications program-entry table: nth-program
+
+\ Each window has a word that stands for it, with this data. It is in use as long as it has a host.
+structure
+  cell: place-program
+  cell: place-number                     \ among the windows of the program, from 0
+  cell: place-unused                     \ whether the window has nothing in it yet
+  cell: place-copies                     \ while FOCUS is this, Ctrl-C is a key
+  max-path 1+ bytes: place-shows         \ what it has opened, such as a file
+end-structure place-size
+: window-place: ( "name" -- ) create here place-size allot place-size erase
+  does> drop true abort" this window needs a process" ;
+24 constant max-places
+create window-places max-places cells allot
+: make-places ( -- ) max-places 0 do s" window-place: a-window" evaluate  newest i cells window-places + ! loop ;
+make-places
+: nth-place ( n -- xt ) cells window-places + @ ;
+
+\ A process can read the files of the system, to load its program. It gets a copy, which stays until it ends.
+: read-part-for ( name length -- text length ) borrow read-part lend ;
+2 2 ' read-part-for service-by read-part
+: system-file-for? ( name length -- flag ) borrow system-file? ;
+2 1 ' system-file-for? service-by system-file?
+
+\ ---- Finding windows
+
+: window-process ( xt -- process | 0 ) own-host dup if host-process @ then ;
+: window-of? { xt program -- flag } xt >body place-program @ program =  xt own-host 0<> and ;
+: place? ( xt -- flag ) false max-places 0 do over i nth-place = or loop nip ;
+: window-count { program -- n } 0 max-places 0 do i nth-place program window-of? if 1+ then loop ;
+\ The one that was used last. One that was just shown is not on top before the next frame.
+: last-window { program | xt n -- xt | 0 }
+  raise-word place? if raise-word program window-of? if raise-word exit then then
+  app-count to n
+  begin n while
+    -1 +to n  n app @ to xt
+    xt place? if xt program window-of? if xt exit then then
+  repeat 0 ;
+
+\ A process that asks for a window does not count, as it waits for the answer.
+: other-window-of? { xt program -- flag }
+  xt program window-of? if  caller 0=  xt window-process caller <> or  else false then ;
+: unused-window { program -- xt | 0 }
+  max-places 0 do
+    i nth-place program other-window-of? if i nth-place >body place-unused @ if i nth-place exit then then
+  loop 0 ;
+: window-showing { text length program | xt -- xt | 0 }
+  text length plain-name to length to text
+  length 0= if 0 exit then
+  max-places 0 do
+    i nth-place to xt
+    xt program other-window-of? if xt >body place-shows count text length text= if xt exit then then
+  loop 0 ;
+\ The window of the process that a service works for
+: caller-window ( -- xt | 0 )
+  caller if max-places 0 do i nth-place window-process caller = if i nth-place unloop exit then loop then  0 ;
+
+\ ---- Opening windows
+
+: free-place ( -- xt )
+  max-places 0 do i nth-place own-host 0= if i nth-place unloop exit then loop
+  true abort" there are too many windows; close one" ;
+: number-taken? { n program | xt -- flag }
+  max-places 0 do
+    i nth-place to xt  xt program window-of? if xt >body place-number @ n = if true exit then then
+  loop false ;
+: free-number { program | n -- n } begin n program number-taken? while 1 +to n repeat n ;
+: new-process { program | new -- process } \ that can load the program
+  process to new  program program-rights @ new process-rights !
+  program program-file count new mail  program program-system @  3 0 ['] set-app-file new in-process  new ;
+: new-window { program | xt place number new -- xt }
+  program window-count program program-windows @ >=
+  abort" that application cannot have more windows; close one"
+  app-count max-apps >= abort" there are too many windows; close one"
+  free-place to xt  xt >body to place  program free-number to number
+  program new-process to new
+  xt ['] app-window new add-window
+  place place-size erase  program place place-program !  number place place-number !  xt ;
+: show-place ( xt -- ) \ with the keys where they were the last time
+  ['] app-focus >body over window-process get-value ?dup if to focus then  show-window ;
+
+\ From the menu. With several windows, this is for a new one.
+: start-program ( program -- )
+  alone { program | xt }
+  program program-windows @ 1 = if program last-window else program unused-window then to xt
+  xt if xt else program new-window then show-place ;
+: show-program ( program -- ) alone dup last-window ?dup if nip else new-window then show-place ;
+
+: open-in-window { text length xt | process -- }
+  xt window-process to process  text length process mail  2 0 ['] open-in-app process in-process ;
+\ A new window only stays if this works.
+: open-with-program ( text length program -- )
+  alone { text length program | xt new? }
+  program program-opens @ 0= abort" that application cannot open anything"
+  text length program window-showing to xt
+  xt 0= if program unused-window to xt then
+  xt 0=  program program-windows @ 1 = and if program last-window to xt then
+  xt 0= if program new-window to xt  true to new? then
+  text length xt ['] open-in-window catch ?dup if new? if xt end-own then throw then
+  xt show-place ;
+
+\ ---- What a window tells the desktop about itself
+
+: shows-for { text length unused? | xt place -- }
+  caller-window to xt  xt 0= if exit then  xt >body to place
+  text length borrow max-path min place place-shows place-text  unused? place place-unused ! ;
+: shows ( text length unused? -- ) true abort" only the process of a window can say what it shows" ;
+3 0 ' shows-for service-by shows
+: shown-elsewhere-for? ( text length -- flag )
+  borrow caller-window dup if >body place-program @ window-showing 0<> else drop 2drop false then ;
+: shown-elsewhere? ( text length -- flag ) 2drop false ;
+2 1 ' shown-elsewhere-for? service-by shown-elsewhere?
+: window-number ( -- n ) caller-window dup if >body place-number @ then ;
+0 1 service window-number
+: copies-at ( focus -- ) caller-window dup if >body place-copies ! else 2drop then ;
+1 0 service copies-at
+: key-copies? ( -- flag ) \ whether Ctrl-C is a key where the focus is
+  focus if
+    max-places 0 do
+      i nth-place >body place-copies @ focus = if i nth-place own-host if true unloop exit then then
+    loop
+  then false ;
+
+export shows shown-elsewhere? window-number copies-at

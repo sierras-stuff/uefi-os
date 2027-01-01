@@ -97,14 +97,15 @@ spinner stop-task
 \ stack. The editor gets what is typed after EDIT, and Ctrl-W goes to the Forth window
 \ and back.
 look-inside
-variable first-place  0 first-place !  \ selects from the start of the text
+: current ( -- window ) s" Editor" check-application entry-word @ last-window ;
+: from-start ( -- text length ) s" editor-words internals 0 to ed-mark" ;  \ selects from the start of the text
 7
 edit some-text
 \ wait: 0.5
 copied text
 \ press: ctrl-w
 \ wait: 0.5
-first-place ' ed-mark >body 8 current-editor process-of copy-to-process
+from-start current window-process mail 2 0 ' evaluate current window-process in-process
 \ press: ctrl-w
 \ wait: 0.5
 \ press: ctrl-c

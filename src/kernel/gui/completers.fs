@@ -53,6 +53,9 @@ create offered-setting 256 allot
     over if swap token token-length 2swap offer-same else 2drop then
   repeat ;
 
+\ Addresses of pages also come from earlier lines. What follows one is the name of a file.
+: offer-addresses ( -- ) argument-number if offer-files else offer-earlier then ;
+
 \ ---- The network. A kind of record can follow the name, or the next command.
 
 : offer-kinds ( -- ) kinds-end kinds do i cell+ count offer kind-size +loop ;
@@ -68,4 +71,4 @@ create offered-setting 256 allot
 ' offer-words 1 completes [']     ' offer-words 1 completes postpone
 ' offer-wordlists 1 completes forget
 
-export offer-files offer-disks offer-earlier
+export offer-files offer-disks offer-earlier offer-addresses

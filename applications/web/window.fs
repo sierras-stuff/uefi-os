@@ -1,8 +1,9 @@
 \ The page viewer: its window, and going from page to page. All of this runs in a process.
 
-64 constant web-bar                      \ height of what is above the page
+64 constant web-bar                      \ height of what is between the menu bar and the page
 26 value web-rows
 40 60 1176 640 window: web-frame
+url-size field: web-url                  \ of the page that is shown
 url-size field: web-address              \ what is typed
 variable web-top                         \ the first line that is visible
 false value fetching
@@ -30,13 +31,21 @@ false value going-back
   2dup s" text/html" starts? if 2drop true exit then
   2dup s" application/xhtml" starts? if 2drop true exit then
   s" text/" starts? 0= abort" that is not a text"  false ;
+\ The answer of the server arrives in memory of its own, as the links of the page that is shown still point
+\ into the old one. Then the two change places.
+0 value shown-raw  0 value shown-length
+0 value page-start  0 value page-length  \ the page without what the server says about it
+false value page-cut                     \ whether there is more of it
+: show-raw ( -- )
+  body to page-length to page-start  raw-cut to page-cut
+  shown-raw raw to shown-raw to raw  raw-length to shown-length ;
 : show-page ( html? -- )
   \ The address is remembered only now, as an error leaves everything as it was.
   going-back if -1 +to past-count else remember-page then
   show-raw
   web-target field-text web-url set-field  web-url field-text web-address set-field
   0 to line-count  0 web-top !
-  raw-body shown-raw shown-length + over -  rot if read-html else read-plain then ;
+  page-start page-length  rot if read-html else read-plain then ;
 : page-arrived ( -- )
   read-head  moved? if follow-move exit then
   false to fetching  html? show-page
@@ -63,6 +72,24 @@ false value going-back
   chosen-link link-address
   2dup s" #" starts? if 2drop exit then  \ a place on the same page
   web-url field-text web-base set-field  follow-link  false start-loading ;
+
+\ ---- Saving the page that is shown, as the server sent it
+
+0 value save-answer                      \ a word for the answer, which asks again after an error
+: ask-page-name ( question length -- ) s" Download|Cancel" true save-answer ask-user ;
+: save-page ( name length -- )
+  web-url field-text 2swap name-for-file
+  page-start page-length download-name count -1 write-over      \ An existing file stays as it is.
+  s" saved " web-say  download-name count 50 min web-status append-text ;
+: page-named ( name length choice -- flag )
+  if 2drop true exit then
+  ['] save-page catch if 2drop s" " ask-page-name then true ;
+' page-named to save-answer
+: download-page ( -- )
+  web-url field-text nip 0= if s" There is no page yet." web-say exit then
+  page-cut if s" This page is too long here. Use the command download." web-say exit then
+  s" Save the page under which name? Without one, it gets the name in its address." ['] ask-page-name catch
+  if 2drop last-error web-say then ;
 
 \ ---- Drawing
 
@@ -103,6 +130,7 @@ false value going-back
   rect  focus web-frame = pane  rect!
   web-rows 0 do i web-top @ + dup line-count < if i draw-line else drop then loop ;
 
+19 constant key-download                 \ Ctrl-S
 : web-key ( key -- )
   case
     key-up        of -1 web-scroll endof
@@ -113,13 +141,26 @@ false value going-back
     key-home      of max-lines negate web-scroll endof
     key-end       of max-lines web-scroll endof
     key-backspace of ['] go-back web-try endof
-    key-switch    of show-forth endof
+    key-switch    of next-window endof
+    key-download  of download-page endof
   endcase ;
+: web-close ( -- ) true to closed ;
+items: web-file-items
+  key-download   presses: Download page...|Ctrl-S
+  ' web-close    runs: Close
+items: web-go-items
+  key-backspace  presses: Back|Backspace
+  key-switch     presses: Next window|Ctrl-W
+: draw-web-menus ( -- )
+  web-frame window-width @ menu-bar
+  s" File" menu if web-file-items ['] web-key menu-items then
+  s" Go" menu if web-go-items ['] web-key menu-items then ;
 
 : web-window ( -- )
   web-title c@ if web-title count else s" Web" then web-frame window
   check-loading
   web-frame key-for? if ui-key web-key  0 to ui-key then
+  bar-height +to origin-y
   s" Back" 10 14 90 32 button if ['] go-back web-try then
   web-address 110 14 columns text-width 200 - text-field if
     ['] open-typed web-try  web-frame to focus then
@@ -131,13 +172,14 @@ false value going-back
   draw-page
   \ Where a link under the mouse leads to is more interesting.
   link-under if link-under link-address 64 min else web-status count then
-  12 web-bar web-rows line-height * + 14 + label ;
+  12 web-bar web-rows line-height * + 14 + label
+  bar-height negate +to origin-y  draw-web-menus ;
 
 : fit-screen ( -- ) \ the window, to what there is room for
   screen-width 120 - char-size / 72 min to columns
-  screen-height 240 - line-height / 30 min to web-rows
+  screen-height 270 - line-height / 30 min to web-rows
   columns text-width 56 + web-frame window-width !
-  web-rows line-height * web-bar + title-height + 44 + web-frame window-height ! ;
+  web-rows line-height * web-bar + bar-height + title-height + 44 + web-frame window-height ! ;
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
   page-memory start-page fit-screen
   0 to raw  0 to shown-raw  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count

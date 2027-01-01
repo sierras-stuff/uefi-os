@@ -1,9 +1,8 @@
-\ The page viewer: addresses of pages. They can be longer than the 255 characters of a counted text, so
+\ Addresses of pages and files. They can be longer than the 255 characters of a counted text, so
 \ they are kept in text fields.
 
 500 constant url-size
-url-size field: web-url                  \ of the page that is shown
-url-size field: web-target               \ of the one that is fetched
+url-size field: web-target               \ of what is fetched
 url-size field: web-base                 \ of the page that a link is on
 
 : add-to ( text length field -- )
@@ -14,9 +13,6 @@ create one-char 8 allot
 
 : starts? ( text length start length -- flag )
   rot over < if 2drop drop false exit then  >r r@ swap r> text= ;
-: trim ( text length -- text length ) \ without blanks and line ends around it
-  begin dup if over c@ bl <= else false then while 1 /string repeat
-  begin dup if 2dup last-char bl <= else false then while 1- repeat ;
 
 \ The parts of an address
 0 value url-host  0 value url-host-length            \ with the port
@@ -84,3 +80,6 @@ create one-char 8 allot
     else 0 then then
   ?dup while text length rot /string to length to text repeat
   path size add-url  text length add-url ;
+
+export url-size web-target web-base set-target follow-link split-url starts?
+export url-host url-host-length url-path url-path-length

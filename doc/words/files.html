@@ -228,21 +228,21 @@ copy shared:docs/plan.txt plan</pre>
 <kbd>delete new-letter</kbd>
 error: there is no file of that name
 <kbd>delete old-letter delete numbers</kbd>  ok</pre>
-<h2 id="edit"><a href="../source/src/kernel/editor/commands.fs.html#edit"><code>edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="edit"><a href="../source/applications/editor/editor.app.html"><code>edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Open a file in the editor, or go to its window if it is already open. Without a name, go to the text that was used last.</p>
 <pre>edit letter
 edit "shared:my notes.txt"
 edit                             goes to the text that was used last</pre>
-<h2 id="edit-as"><a href="../source/src/kernel/editor/commands.fs.html#edit-as"><code>edit-as</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="edit-as"><a href="../source/applications/editor/signals.fs.html#ed-rename"><code>edit-as</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Continue the text that was used last under another name.</p>
 <pre>edit letter
 edit-as second-letter            the next save writes the new file</pre>
-<h2 id="discard"><a href="../source/src/kernel/editor/commands.fs.html#discard"><code>discard</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Discard the changes in the text that was used last. If its editor no longer works, this also creates a new one.</p>
+<h2 id="discard"><a href="../source/applications/editor/signals.fs.html#ed-reload"><code>discard</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Discard the changes in the text that was used last.</p>
 <pre>edit letter
 discard                          shows again what is in the file</pre>
 <pre class="session"><kbd>discard</kbd>
-error: no text is open</pre>
+error: no window of this application is open</pre>
 <h2 id="read-file"><a href="../source/src/common/files/files.fs.html#read-file"><code>read-file</code></a> <span class="effect"><code>name length -- text length</code></span></h2>
 <p>Read a file into new memory.</p>
 <pre class="session"><kbd>s" The quick brown fox" s" fox" write-file</kbd>  ok

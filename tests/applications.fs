@@ -24,13 +24,13 @@ T{ s" clock-words" known? s" page-words" known? s" gui-words" known? -> false fa
 
 \ Starting each of them, with frames by hand
 true canvas
-: window-of ( title length -- xt ) check-application entry-word @ ;
+: window-of ( title length -- xt ) check-application entry-word @ last-window ;
 : host-of-app ( title length -- host ) window-of own-host ;
 : frame-of { host -- } begin-hosts host host-process @ wait-for-process host show-host ;
 : works? { title length -- flag } \ draws something, and ends with its window
   title length start-application  title length host-of-app frame-of  title length host-of-app frame-of
   title length host-of-app host-length @ 300 >  title length window-of close-window ;
-T{ s" Clock" works? s" Mandelbrot" works? s" Settings" works? s" Files" works? s" Web" works? -> true true true true true }T
+T{ s" Clock" works? s" Mandelbrot" works? s" Settings" works? s" Files" works? s" Web" works? s" Editor" works? -> true true true true true true }T
 T{ first-process @ before = s" clock-words" known? -> true false }T
 \ Only those whose files say so may run commands.
 : rights-of { title length -- n } title length start-application title length host-of-app host-process @ process-rights @ title length window-of close-window ;
@@ -69,6 +69,155 @@ s" pear" s" Clock" open-with
 \ expect: error: that application cannot open anything
 T{ s" own-words" known? first-process @ before = -> false true }T
 
+\ An application can have several windows, which know their numbers. One that shows a text already is used for it
+\ again, and so is one that has nothing in it. A new window only stays if it can open the text.
+lines: part own-words
+lines: create own-text 40 allot  create own-number 0 ,
+lines: : own-window $ff00ff 10 10 20 20 box ;
+lines: : own-open dup 0= abort" nothing to open" own-text place-text own-text count false shows ;
+lines: : own-start window-number own-number !  s" " true shows  ['] own-window draw-with ;
+lines: : own-say own-text place-text own-text 1+ c@ pass-key ;
+lines: : own-fail 1 abort" that is all" ;
+lines: export own-start own-open own-say own-fail
+to-file own-program
+lines: title: Own
+lines: load: own-program
+lines: start: own-start
+lines: opens: own-open
+lines: windows: 3
+lines: command: own-show file
+lines: command: own-tell address own-say
+lines: command: own-stop nothing own-fail
+to-file own.app
+read-applications
+: own ( -- program ) s" Own" check-application entry-word @ ;
+: open-own ( text length -- window ) s" Own" open-with own last-window ;
+T{ s" pear" open-own s" plum" open-own = s" PEAR" open-own s" pear" open-own = own window-count -> false true 2 }T
+own start-program
+own last-window window-process constant newest
+0 0 ' need-app newest in-process
+T{ s" fig" open-own window-process newest = own window-count -> true 3 }T
+s" apple" open-own
+\ expect: error: that application cannot have more windows; close one
+: numbers ( -- n ) 0 max-places 0 do i nth-place dup own window-of? if >body place-number @ 1 swap lshift or else drop then loop ;
+T{ numbers -> 7 }T
+T{ s" plum" open-own close-window numbers own window-count -> 5 2 }T
+\ The next one gets the number that is free.
+T{ s" apple" open-own >body place-number @ -> 1 }T
+
+\ The commands of an application are words of the system, in a list of their own. One with an action runs it in the window
+\ that was used last, and its name stays when the application is gone.
+T{ own-tell Hello passed-key -> char H }T
+own-stop
+\ expect: error: that is all
+T{ s" own-show" command-list find-in 0<> s" edit" command-list find-in 0<> definition-changes @ read-applications definition-changes @ = -> true true true }T
+: close-own ( -- ) max-places 0 do i nth-place own window-of? if i nth-place close-window then loop ;
+close-own
+own-tell Hello
+\ expect: error: no window of this application is open
+lines: title: Own
+lines: load: own-program
+lines: start: own-start
+lines: command: words file
+to-file own.app
+read-applications
+\ expect: error: a command has the name of a word of the system
+\ expect: own.app is left out of the menu
+own-show pear
+\ expect: error: the application of this command is gone
+lines: title: Own
+lines: load: own-program
+lines: start: own-start
+lines: command: own-show fruit salad
+to-file own.app
+read-applications
+\ expect: error: a command has a name, its arguments and the name of a word
+\ expect: own.app is left out of the menu
+delete own.app
+T{ first-process @ before = -> true }T
+
+\ Libraries. Each is loaded once, also if two others need it or if two need each other. A library of the system
+\ comes first. An application without a window only has commands, and its words run in a process of their own.
+lines: ." base "
+lines: part base-words
+lines: : six 6 ;
+lines: export six
+to-file base-program
+lines: uses: middle
+lines: load: base-program
+to-file base.lib
+lines: part middle-words
+lines: : seven six 1+ ;
+lines: export seven
+to-file middle-program
+lines: uses: base
+lines: load: middle-program
+to-file middle.lib
+lines: : tell type space type space seven . ;
+lines: : ask-key key emit key . ;
+lines: create answer-text 20 allot
+lines: : ask-line answer-text 20 accept answer-text swap type ;
+lines: : fail-here 1 abort" it did not work" ;
+lines: : hang-here begin again ;
+to-file tool-program
+lines: uses: middle
+lines: uses: base
+lines: uses: http
+lines: load: tool-program
+lines: command: tell-two address file tell
+lines: command: tell-key nothing ask-key
+lines: command: tell-line nothing ask-line
+lines: command: tell-error nothing fail-here
+lines: command: tell-never nothing hang-here
+to-file tool.app
+T{ application-count read-applications application-count = -> true }T
+cr tell-two one "a b" 5 .
+\ expect: base a b one 7 5  ok
+\ What follows can be for the command.
+cr tell-two one
+\ expect: base  one 7  ok
+cr ." keys:" tell-key
+x
+\ expect: keys:base x10  ok
+cr tell-line
+some words
+\ expect: base some words some words ok
+tell-error
+\ expect: error: it did not work
+cr ." hangs" cr tell-never
+\ until: hangs
+\ wait: 0.3
+\ press: ctrl-c
+\ until: stopped
+T{ first-process @ before = key-reader s" six" known? -> true 0 false }T
+\ Only such a process and that of SAFELY can read keys.
+0 value other
+process to other
+0 1 ' key? other in-process
+\ expect: error: only the process of a command can read keys
+T{ key-reader other end-process -> 0 }T
+: look-for-key key? drop ;
+T{ ' look-for-key run-apart key-reader -> 0 }T
+lines: uses: no-such-library
+lines: load: tool-program
+lines: command: tell-error nothing fail-here
+to-file tool.app
+read-applications
+tell-error
+\ expect: error: no-such-library is not a library
+lines: load: tool-program
+lines: command: tell-error nothing
+to-file tool.app
+read-applications
+\ expect: error: a command without a window needs the name of a word
+\ expect: tool.app is left out of the menu
+delete tool.app
+delete tool-program
+delete base.lib
+delete base-program
+delete middle.lib
+delete middle-program
+
 \ The code of a process is on pages that it cannot write to, and it cannot put code anywhere else.
 : own-code s" part x-words code five mov eax, 5 end-code 0 ' five >body @ c!" evaluate ;
 safely own-code
@@ -83,8 +232,13 @@ lines: load: no-such-file
 lines: start: nothing
 to-file broken.app
 lines: load: own-program
+lines: start: own-start
 to-file no-title.app
+lines: load: own-program
+to-file nothing.app
 read-applications
+\ expect: error: an application needs a line with start or command
+\ expect: nothing.app is left out of the menu
 \ expect: error: an application needs a name of 1 to 24 characters
 \ expect: no-title.app is left out of the menu
 start Broken
@@ -97,11 +251,11 @@ lines: start: drop-nothing
 to-file broken2.app
 
 \ Without the files, they leave the menu.
-delete own.app
 delete own-program
 delete broken.app
 delete broken2.app
 delete no-title.app
+delete nothing.app
 T{ read-applications s" Own" listed? s" Broken" listed? s" Clock" listed? -> false false true }T
 T{ first-process @ before = -> true }T
 false canvas page

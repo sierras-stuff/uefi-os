@@ -31,8 +31,8 @@ max-completers completer-size table: nth-completer
   begin n while
     -1 +to n  word n nth-completer completed-word @ replaces? if n remove-completer then
   repeat ;
-: completes ( xt count "name" -- ) \ A count of 0 only removes the completer.
-  alone ' { xt count word }
+: add-completer ( xt count word -- ) \ A count of 0 only removes the completer.
+  alone { xt count word }
   count 0 most-arguments 1+ within 0= abort" a completer is for at most 8 arguments"
   word remove-completers
   part-of-program
@@ -41,6 +41,7 @@ max-completers completer-size table: nth-completer
   word completer-count nth-completer completed-word !
   xt completer-count nth-completer word-completer !
   count completer-count nth-completer word-arguments !  1 +to completer-count ;
+: completes ( xt count "name" -- ) ' add-completer ;
 
 \ ---- The arguments in a line
 

@@ -59,9 +59,11 @@ T{ 100 100 0 mouse! mouse-wheel drop move-now 50 ms mouse mouse-wheel -> 107 100
 : busy alone $1e from-key 200 ms typed? ;
 T{ busy $9e from-key typed-text s" a" text= -> false true }T read
 \ until: read
-\ A process that waits for a key with IN-PROCESS gets one, although no task can run.
+\ A process that may read keys and waits for one with IN-PROCESS gets it, although no task can run.
 : next-key ( -- char ) key ;
-: ask-key ( -- char ) process >r 0 1 ['] next-key r@ in-process r> end-process ;
+: ask-key ( -- char )
+  process dup to key-reader  0 1 ['] next-key key-reader in-process
+  0 to key-reader  swap end-process ;
 T{ $1e press-key ask-key -> 97 }T read
 \ until: read
 

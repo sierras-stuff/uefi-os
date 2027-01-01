@@ -106,7 +106,7 @@ items: search-items
   wheel-here ?dup if 3 * scroll-text then
   ed-top ed-lines ed-rows ed-columns text-width 28 + text-y 2 - ed-height 4 + scrollbar
   draw-text-area draw-cursor draw-bottom draw-menus
-  draw-ed-dialog
+  draw-ed-dialog tell-state
   \ The desktop raises the window that was pressed. An editor can have two.
   press-window dialog-place = if dialog-place else editor-frame then to current-window
   ed-run-next if false to ed-run-next ed-run then ;

@@ -1,13 +1,14 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
+include libraries/http/main.fs
 include applications/web/main.fs
 default-words
 net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end
 : count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
-file-words internals ui-words internals gui-words internals web-words internals page-words internals
+file-words internals ui-words internals gui-words internals http-words internals page-words internals
 page-memory  70 to columns  10 to web-rows
 : process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
 need-network  process-count constant before
@@ -141,7 +142,7 @@ true canvas  fit-screen
 : draw-with ( pressed? released? -- ) to mouse-released to mouse-pressed web-frame to top-window web-frame to press-window web-window false to mouse-pressed false to mouse-released ;
 : at ( x y -- ) web-frame window-y @ + title-height + swap web-frame window-x @ + swap mouse! ;
 s" gate.test" view-page
-: over-link 16 18 text-width + 4 + web-bar 2 line-height * + 4 + at ;
+: over-link 16 18 text-width + 4 + bar-height web-bar + 2 line-height * + 4 + at ;
 over-link false false draw-with
 T{ link-under -> 1 }T
 true false draw-with false true draw-with
@@ -179,8 +180,30 @@ web gate.test/plain
 \ expect: error: a page is still loading
 frames-until-loaded
 T{ s" http://gate.test/long" there? ' line-count value-of 3000 > ' raw-cut value-of -> true true true }T
-\ An error of the network is shown in the window.
+\ That one is too long to be saved whole. Another one is saved as it came, under the name in its address or another.
+: run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
+: key-in ( key -- ) 1 0 ['] web-key host host-process @ in-process ;
 : status-is ( text length -- flag ) web-status 65 host host-process @ from-process drop count text= ;
+key-download key-in
+T{ job @ s" This page is too long here. Use the command download." status-is -> 0 true }T
+web gate.test/plain
+frames-until-loaded
+key-download key-in
+cr run-job
+1
+\ expect: Save the page under which name? Without one, it gets the name in its address.
+T{ s" saved plain" status-is s" plain" read-file ' page-length value-of = nip -> true true }T
+key-download key-in
+cr run-job
+1
+1page copy
+\ expect: error: that file exists already
+T{ s" saved page copy" status-is s" plain" read-file s" page copy" read-file text= -> true true }T
+delete plain
+delete "page copy"
+web gate.test/long
+frames-until-loaded
+\ An error of the network is shown in the window.
 web missing.test
 frames-until-loaded
 \ expect: error: there is no computer of that name
@@ -258,7 +281,7 @@ download gate.test/none
 download gate.test/circle
 \ expect: error: that page leads from one address to another without an end
 download gate.test
-\ expect: error: the address does not end with a name; add one, as in download example.com/ page
+\ expect: error: the address does not end with a name, so the file needs one
 download gate.test/plain a/b
 \ expect: error: a name on the data disk cannot have a slash, a colon or a quote
 download https://gate.test/plain

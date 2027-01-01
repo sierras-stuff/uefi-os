@@ -135,7 +135,7 @@ on the requested processor (<a href="source/src/kernel/drivers/processors.fs.htm
 <a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a> defines how many numbers each service takes and returns, and which word the kernel runs for
 it:</p>
 <pre>
-0 1 service key?
+1 0 service show-cursor
 : type-borrowed ( address length -- ) borrow type ;
 2 0 ' type-borrowed service-by type
 </pre>

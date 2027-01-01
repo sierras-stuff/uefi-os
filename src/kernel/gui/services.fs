@@ -65,11 +65,23 @@ create run-title max-path 1+ allot
 \ Passes a text, such as the name of a file, to the word that OPENS-WITH has set.
 : open-with { text length title title-length | entry opener -- }
   title title-length check-application to entry  entry entry-opener @ to opener
-  entry entry-starter @ ['] start-file-app = if entry entry-word @ >body place-opens @ else opener then
-  0= abort" that application cannot open anything"
-  text length  opener if opener execute else entry entry-word @ open-with-app then ;
+  entry entry-starter @ ['] start-program = if text length entry entry-word @ open-with-program exit then
+  opener 0= abort" that application cannot open anything"
+  text length opener execute ;
 : open-with-for ( text length title length -- ) borrow 2swap borrow 2swap open-with ;
 4 0 ' open-with-for service-by open-with
+
+\ Ctrl-W goes through the windows of all applications that have a file, and then to the Forth window.
+: window-after { xt | seen this -- xt | 0 } \ the first one for 0
+  xt 0= to seen
+  max-places 0 do
+    i nth-place to this
+    seen if this own-host if this exit then then
+    this xt = if true to seen then
+  loop 0 ;
+: next-window ( -- ) caller-window window-after ?dup if show-place else show-forth then ;
+0 0 service next-window
+' next-window to other-window
 
 \ ---- Questions. ASK-USER (kernel/system/processes.fs) also works without a signal. The flag of the last word
 \ then means nothing.
@@ -118,4 +130,5 @@ max-notes note-size table: nth-note
 \ At the prompt, the rest of the line is the name.
 : start ( "title" -- ) rest-of-line start-application ;
 
+export next-window
 export start enter-line run-text runs-text-of? start-application open-with keep-note note
