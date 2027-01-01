@@ -297,12 +297,15 @@ kernel' interrupt_word @ home constant interrupt-list
     dup task-defining @ if drop true exit then
   repeat drop false ;
 
+0 value before-freeing                  \ a word that removes what a part of the system notes about forgotten words, or 0
+
 \ Taking words out of lists could change the one before an unfinished one.
 : try-forget ( "name" -- done? )
   undisturbed others-define? if false exit then
   ' dup check-forgettable
   dup unlink-word  0 over !              \ it still is in memory that is searched
   >body @  dup gather-words  dup unlink-list  detach
+  before-freeing ?dup if execute then
   free-forgotten  1 definition-changes +!  true ;
 : forget ( "name" -- )
   check-no-definition

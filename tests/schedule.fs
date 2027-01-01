@@ -2,8 +2,8 @@
 \ the processors between them. With only one, they take turns.
 new
 look-inside system-words internals
-variable shared  7 shared !
-: sum ( n -- sum ) 0 swap 0 ?do i + loop  shared @ + ;
+variable held-number  7 held-number !
+: sum ( n -- sum ) 0 swap 0 ?do i + loop  held-number @ + ;
 : throws 44 throw ;
 : speak ." from inside" cr ;
 : divide 1 0 / ;

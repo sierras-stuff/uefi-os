@@ -46,6 +46,7 @@
 <li><a href="#start"><code>start</code></a></li>
 <li><a href="#open-window"><code>open-window</code></a></li>
 <li><a href="#open-app"><code>open-app</code></a></li>
+<li><a href="#shared"><code>shared</code></a></li>
 <li><a href="#window-app"><code>window-app</code></a></li>
 <li><a href="#process-app"><code>process-app</code></a></li>
 <li><a href="#command-app"><code>command-app</code></a></li>
@@ -108,7 +109,7 @@ gui                              returns to the desktop</pre>
 error: there is no application of that name</pre>
 <p><a href="#start-application"><code>start-application</code></a> does the same in a definition.</p>
 <h2 id="open-window"><a href="../source/src/kernel/gui/apps.fs.html#open-window"><code>open-window</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>Open a window that a word draws.</p>
+<p>Open a window that a word draws. The word runs in a <a href="../processes.html">process</a> of its own, which ends when the window closes. An error there only ends this window, and the kernel can run it on another processor.</p>
 <pre class="code">variable clicks
 300 200 240 120 window: click-frame
 : click-window ( -- )
@@ -117,23 +118,35 @@ error: there is no application of that name</pre>
   s" Add" 100 14 100 32 button if 1 clicks +! then ;</pre>
 <pre class="session"><kbd>' click-window open-window</kbd>  ok
 <kbd>: reopen ( -- ) ['] click-window open-window ; reopen</kbd>  ok</pre>
+<p>The process has copies of all variables, which are made when the window opens. Here, <code>clicks</code> stays 0 at the prompt. <a href="#shared"><code>shared</code></a> changes that.</p>
 <h2 id="open-app"><a href="../source/src/kernel/gui/apps.fs.html#open-app"><code>open-app</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>Open a window that a word draws in its own process. The process ends when the window closes.</p>
+<p>Like <a href="#open-window"><code>open-window</code></a>. If the window is open already, this also brings it to the top.</p>
 <pre class="code">600 200 240 80 window: time-frame
 : time-window ( -- )
   s" Uptime" time-frame window
   uptime 1000 / n&gt;text 20 20 label ;</pre>
 <pre class="session"><kbd>' time-window open-app</kbd>  ok</pre>
-<p>An error in the process only ends this window.</p>
-<pre class="code">: faulty-window ( -- ) time-window 1 0 / drop ;</pre>
-<pre>' faulty-window open-app</pre>
+<h2 id="shared"><a href="../source/src/kernel/ui/shared.fs.html#shared"><code>shared</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Share the variable that was defined last between the prompt and the windows. It follows the definition, also that of a <code>value</code> or of data after <code>create</code>.</p>
+<pre class="code">variable visitors  shared
+300 350 240 80 window: visitor-frame
+: visitor-window ( -- )
+  s" Visitors" visitor-frame window
+  visitors @ 0= if 1 visitors ! then
+  visitors @ n&gt;text 20 20 label ;</pre>
+<pre class="session"><kbd>' visitor-window open-window  300 ms  visitors @ .</kbd> 1  ok
+<kbd>7 visitors !  300 ms  visitors @ .</kbd> 7  ok</pre>
+<p>A window gets the current data before it draws, and its changes reach the prompt after that. If both sides have changed the same cell in the meantime, the value of the prompt stays.</p>
+<pre class="code">create scores 10 cells allot  shared
+0 value best-score  shared</pre>
+<p>Only windows that are opened after this share the data. <a href="wordlists.html#forget"><code>forget</code></a> ends the sharing for the words that it removes. Data after a <code>table:</code> or <code>memory:</code> cannot be shared, because it is not in the dictionary.</p>
 <h2 id="window-app"><a href="../source/src/kernel/gui/menu.fs.html#window-app"><code>window-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
 <p>Add a word that draws a window to the menu. The title is the rest of the line.</p>
 <pre class="session"><kbd>' click-window window-app Clicks</kbd>  ok
 <kbd>s" Clicks" start-application</kbd>  ok
 <kbd>drop-app Clicks</kbd>  ok</pre>
 <h2 id="process-app"><a href="../source/src/kernel/gui/menu.fs.html#process-app"><code>process-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
-<p>Like <code>window-app</code>, but the window has its own process, which other processors can run.</p>
+<p>The same as <a href="#window-app"><code>window-app</code></a>.</p>
 <pre class="session"><kbd>' time-window process-app Uptime</kbd>  ok
 <kbd>s" Uptime" start-application</kbd>  ok</pre>
 <h2 id="command-app"><a href="../source/src/kernel/gui/menu.fs.html#command-app"><code>command-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
@@ -172,7 +185,7 @@ error: there is no application of that name</pre>
 <pre class="code">: leave-button ( -- ) s" Next" 10 14 80 32 button if next-window then ;</pre>
 <h2 id="opens-with"><a href="../source/src/kernel/gui/menu.fs.html#opens-with"><code>opens-with</code></a> <span class="effect"><code>xt title length --</code></span></h2>
 <p>Set the word that opens files for an application in the menu: <code>text length --</code>.</p>
-<pre class="code">create shown-name 256 allot
+<pre class="code">create shown-name 256 allot  shared
 300 350 400 80 window: name-frame
 : name-window ( -- ) s" Name" name-frame window  shown-name count 20 20 label ;
 : show-file ( name length -- ) shown-name place-text ['] name-window open-window ;</pre>
@@ -294,7 +307,7 @@ error: there is no application of that name</pre>
 <kbd>: old-clicks ( -- n ) s" clicks" note text&gt;n 0= if 0 then ;</kbd>  ok
 <kbd>old-clicks .</kbd> 0  ok</pre>
 <h2 id="publish"><a href="../source/src/kernel/ui/process.fs.html#publish"><code>publish</code></a> <span class="effect"><code>"name" --</code></span></h2>
-<p>Give the current value of this <code>value</code> to each window in a process before it draws.</p>
+<p>Give the current value of this <code>value</code> to each window in a process before it draws. Windows cannot change it, in contrast to one that is <a href="#shared"><code>shared</code></a>.</p>
 <pre class="session"><kbd>3 value lives</kbd>  ok
 <kbd>publish lives</kbd>  ok</pre>
 <pre class="code">: lives-window ( -- ) s" Lives" time-frame window  lives n&gt;text 20 20 label ;</pre>

@@ -37,6 +37,12 @@ document-words internals current-wordlist forth inner-lists 5 cells + !
 default-words
 : look-inside definition-changes @ 6 0 do inner-lists i cells + @ enter-wordlist loop definition-changes ! ;
 
+\ Opens the window of an application whose words are in the kernel. The first word prepares its variables in the process.
+look-inside forth
+: open-prepared ( xt xt -- ) 
+  { prepare xt }  xt own-host 0= if  xt new-app  0 0 prepare xt own-host host-process @ in-process  then  xt show-window ;
+default-words
+
 \ The network has a process, in which its variables are. TEST-NETWORK starts it again with one more request,
 \ and THERE makes that: it runs a word there, which has to be defined before TEST-NETWORK.
 net-words internals system-words internals

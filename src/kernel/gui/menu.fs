@@ -41,7 +41,7 @@ create app-title max-title 1+ allot      \ see app-files.fs
 : rest-of-line ( -- text length )
   10 parse trim ;
 
-\ A window is only shown, and can have a process of its own. A command runs in the first task like one that was typed,
+\ A command runs in the first task like one that was typed,
 \ so it can take its time, print, and use the whole screen with RUN-UI.
 0 value started                          \ the command that runs
 : run-started ( -- )
@@ -51,7 +51,8 @@ create app-title max-title 1+ allot      \ see app-files.fs
   busy? if drop ." A command is still running." cr exit then
   to started ['] run-started job ! ;
 
-: window-app  ( xt "title" -- ) ['] show-window rest-of-line register part-of-program ;
+\ The two names mean the same.
+: window-app  ( xt "title" -- ) ['] open-app rest-of-line register part-of-program ;
 : process-app ( xt "title" -- ) ['] open-app rest-of-line register part-of-program ;
 : command-app ( xt "title" -- ) ['] start-command rest-of-line register part-of-program ;
 : unregister ( title length -- )

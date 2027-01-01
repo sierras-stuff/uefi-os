@@ -59,7 +59,7 @@ compared with that of the mouse. This lesson shows how to create both.</p>
 <p>These examples need the desktop. If only the text prompt is visible, enter <code>gui</code> to start it. A window consists of a position
 and a word that draws its contents:</p>
 <pre class="code">
-variable frames
+variable frames  shared
 20 640 200 100 window: first-place
 : first-window ( -- )
   s" First" first-place window
@@ -73,6 +73,8 @@ variable frames
 <p><a href="../doc/words/widgets.html#window%3A"><code>window:</code></a> takes the position and the size, <a href="../doc/words/widgets.html#window"><code>window</code></a> draws the frame with a title, and <a href="../doc/words/widgets.html#label"><code>label</code></a> writes a text. The only
 information that the desktop has about the window is the xt of <code>first-window</code>. It runs this word for each new picture of the
 screen, about ten times per second, and more often while the mouse moves or keys are pressed.</p>
+<p>The word runs in a <a href="processes.html">process</a> of its own, which has copies of all variables.
+<a href="../doc/words/desktop.html#shared"><code>shared</code></a> keeps the variable that was defined before it the same in the window and at the prompt.</p>
 <p>The contents of a window are not stored anywhere. To change a text, a program does not have to find and replace it. It only has
 to draw a different text the next time:</p>
 <pre class="code">
@@ -91,7 +93,7 @@ object for each button and text, and programs change these objects. Web pages wo
 <p><a href="../doc/words/drawing.html#mouse"><code>mouse</code></a> returns the position of the pointer and the state of the mouse buttons. <a href="../doc/words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="../doc/words/widgets.html#origin-y"><code>origin-y</code></a> return the
 position of the window that is being drawn. With these words, a button only needs a box and a comparison:</p>
 <pre class="code">
-variable presses   0 presses !
+variable presses  shared   0 presses !
 variable was-down
 : over? { x y width height -- flag } \ whether the pointer is there
   mouse drop  y - 0 height within  swap x - 0 width within and ;
@@ -102,7 +104,7 @@ variable was-down
   x y width height over? down? and  was-down @ 0= and
   down? was-down ! ;
 440 640 200 100 window: third-place
-variable button-x  variable button-y
+variable button-x  shared   variable button-y  shared
 : third-window ( -- )
   s" By hand" third-place window
   origin-x 20 + button-x !  origin-y 10 + button-y !
@@ -128,7 +130,7 @@ the pointer to the corner of the screen:</p>
 </pre>
 
 <p><img src="../doc/images/lesson-windows.png" width="870" height="140" alt="Four small windows: one says Hello, one shows a counter, one has a blue button and the number 2, and one belongs to a process"></p>
-<p>The window at the right of the picture belongs to a process, which is explained at the end of this lesson.</p>
+<p>The window at the right of the picture is explained at the end of this lesson.</p>
 
 <h2>How a real button works</h2>
 <p>The word <a href="../doc/words/widgets.html#button"><code>button</code></a> of the OS has two additional features. It only recognizes a click when the mouse button is released, and
@@ -153,7 +155,7 @@ create rectangles          \ x, y, width, height, from the back to the front
 <p>A click also brings a window to the front. Its word is moved to the end of the list, and the next picture shows the new order.</p>
 
 <h2>When a window fails</h2>
-<p>The word of a window can contain mistakes. The desktop therefore runs each of these words with <a href="../doc/words/errors.html#catch"><code>catch</code></a>. A window that causes
+<p>The word of a window can contain mistakes. As each window has its own process, a mistake cannot damage anything outside. A window that causes
 an error is closed, and the others continue:</p>
 <pre class="session">
 <kbd>: faulty 1 0 / . ;</kbd>  ok
@@ -163,9 +165,9 @@ That window has been closed.
  ok
 <kbd>frames @ 500 ms frames @ &lt; .</kbd> -1  ok
 </pre>
-<p>Protection against more serious mistakes requires a process. <a href="../doc/words/desktop.html#open-app"><code>open-app</code></a> opens a window whose word runs in its own <a
-href="processes.html">process</a>. The process creates a list of boxes and texts, and the desktop draws them on the screen. If the
+<p>The process does not draw on the screen itself. It creates a list of boxes and texts, and the desktop draws them. If the
 process is too slow, the desktop uses its last picture, so an endless loop in one window does not stop the others.</p>
+<p>A variable without <code>shared</code> has another value in each process:</p>
 <pre class="code">
 650 640 200 100 window: fourth-place
 variable own-count
@@ -174,10 +176,10 @@ variable own-count
   1 own-count +!  own-count @ n&gt;text 20 10 label ;
 </pre>
 <pre class="session">
-<kbd>' fourth-window open-app</kbd>  ok
+<kbd>' fourth-window open-window</kbd>  ok
 <kbd>500 ms own-count @ .</kbd> 0  ok
 </pre>
-<p>The number in the window increases, but the variable is still 0 at the prompt, because the process has its own copy.</p>
+<p>The number in the window increases, but the variable is still 0 at the prompt, because only the copy in the process has changed.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

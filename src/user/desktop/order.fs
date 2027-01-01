@@ -62,7 +62,9 @@ memory: state-memory  0 value states  0 value state-count
 : draw-windows { | pressed -- }
   -1 to pressed
   layer-count 0 ?do
-    i layer layer-window @  i 1+ layer-count =  draw-open-window
-    if pressed-now? if i to pressed then then  add-window-picture
+    i layer layer-window @ draw-open-window
+    if pressed-now? if i to pressed then then
+    add-window-picture follow-late
+    closed if false to closed  i layer layer-window @ close-numbered then
   loop
   pressed 0< 0= if  pressed layer layer-window @ window-used  pressed raise-layer then ;

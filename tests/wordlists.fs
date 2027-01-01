@@ -6,16 +6,16 @@
 wordlist one
 : secret 1 ;
 : shown secret 1+ ;
-: shared 10 ;
+: passed-on 10 ;
 wordlist two
 : deep-secret shown 1+ ;
-: shared 20 ;
-T{ secret shown deep-secret shared -> 1 2 3 20 }T
-export shared deep-secret
+: passed-on 20 ;
+T{ secret shown deep-secret passed-on -> 1 2 3 20 }T
+export passed-on deep-secret
 end-wordlist
 export deep-secret
 one
-T{ secret shared deep-secret -> 1 20 3 }T
+T{ secret passed-on deep-secret -> 1 20 3 }T
 export shown
 code one-code mov eax, 11 dpush rax ret end-code
 export one-code
@@ -29,8 +29,8 @@ T{ shown deep-secret one-code -> 2 3 11 }T
 \ Outside, the other names are unknown.
 secret
 \ expect: error: secret is not defined
-shared
-\ expect: error: shared is not defined
+passed-on
+\ expect: error: passed-on is not defined
 end-wordlist
 \ expect: error: this is the outermost wordlist
 

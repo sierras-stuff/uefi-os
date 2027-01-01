@@ -7,7 +7,7 @@ first-process @ constant before
 true canvas
 : in-app ( address xt -- n ) find-host host-process @ get-value ;
 : frame-of ( xt -- ) \ draws a frame with only this window, as the desktop does
-  >r  top-so-far to top-window  0 to top-so-far  begin-hosts  r> find-host show-host add-window-picture
+  >r  top-so-far to top-window  0 to top-so-far  begin-hosts  r> find-host show-host add-window-picture follow-late
   false to mouse-pressed  false to mouse-released  0 to wheel ;
 : mouse-to ( x y -- ) to mouse-y to mouse-x ;
 : press ( -- ) true to mouse-down  true to mouse-pressed
@@ -63,7 +63,7 @@ T{ focus -> 77 }T
 T{ focus -> 55 }T
 0 to focus
 
-\ One that hangs is reported after a second. The x that the kernel draws closes it, and its process
+\ One that hangs is reported after a second. The x that the desktop draws closes it, and its process
 \ ends, also in the middle of a loop.
 100 400 300 200 window: hung-frame
 variable hung-frames
@@ -92,7 +92,7 @@ hung-host host-process @ ' hung-app end-own process-exists? .
 ' endless-app new-app ' endless-app frame-of
 \ On a slow computer, the first frame can go on without it. The second one has the picture.
 ' endless-app find-host host-process @ wait-for-process  ' endless-app frame-of
-T{ ' endless-app find-host host-length @ dup 60000 > swap picture-bytes <= -> true true }T
+T{ ' endless-app find-host host-length @ dup 60000 > swap picture-bytes 2* <= -> true true }T
 ' endless-app end-own
 create pad 64 allot
 : try-picture ( x y width height -- flag )

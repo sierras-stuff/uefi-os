@@ -116,37 +116,35 @@ T{ ' fails-late ' draw-together catch nip 300 300 at $00ff00 301 300 pixel 301 3
 : three-together ( -- ) ['] three-boxes draw-together ;
 T{ ' three-together run-apart wait-for-screen 302 322 at page -> $00ff00 }T
 
-\ Windows that the kernel draws. What the word draws is a picture at first, so it is not on the canvas before the word has ended. The
-\ result has to be the same as straight on the screen, also if it is more than any of the lists can hold.
-driver-words internals desktop-words internals
-: pixels-wait? ( -- flag ) window-list?  area list-start @ window-list-start =  and ;
-false value waited?
-: two-things ( -- ) $00ff00 300 300 40 20 box  pixels-wait? to waited?  s" Forth?" $ffcc00 100 600 draw-text ;
-: shown-window ( xt -- full? ) true canvas $102030 0 0 screen-width screen-height box  draw-window add-window-picture show ;
-T{ ' two-things shown-window waited? window-list? 339 319 at 340 319 at $00ff00 = -> false true false $00ff00 false }T
+\ The picture that a window makes in its process has to look the same as what the word draws straight on the screen, also if it is
+\ more than any of the lists can hold.
+driver-words internals desktop-words internals ui-words internals gui-words internals
+5000 to frame-patience-ms
+: two-things ( -- ) $00ff00 300 300 40 20 box  s" Forth?" $ffcc00 100 600 draw-text ;
+: shown-window ( xt -- )
+  true canvas  $102030 0 0 screen-width screen-height box
+  dup own-host 0= if dup new-app then  begin-hosts own-host show-host  add-window-picture show ;
+T{ ' two-things shown-window 339 319 at 340 319 at $00ff00 = -> $00ff00 false }T
 false canvas page  s" Forth?" $ffcc00 400 600 draw-text  s" Forth?" $ffcc00 100 600 draw-text
 T{ 100 600 400 600 96 16 same-as page -> true }T
 : many-dots ( -- ) 21 to seed 40000 dots ;
-: until-all ( xt -- n ) 0 begin over shown-window while 1+ repeat nip ;
 \ The list grows several times, and each time a frame has only a part.
-T{ ' many-dots until-all 0> ' many-dots until-all -> true 0 }T
+: shows-more? ( -- flag ) ['] many-dots own-host host-length @ { before } ['] many-dots shown-window  ['] many-dots own-host host-length @ before > ;
+: until-all ( -- n ) ['] many-dots shown-window  0 begin shows-more? while 1+ repeat ;
+T{ until-all 0> shows-more? -> true false }T
 : on-canvas ( -- ) false canvas true canvas  $102030 0 0 screen-width screen-height box many-dots show ;
-T{ on-canvas see-rows  $123456 0 0 screen-width screen-height box show  ' many-dots shown-window same-rows? false canvas page -> false true }T
+T{ on-canvas see-rows  $123456 0 0 screen-width screen-height box show  ' many-dots shown-window same-rows? false canvas page -> true }T
 
 \ An error in the word leaves the canvas as it was, and the next window is drawn.
 : fails-there ( -- ) two-things 5 throw ;
-T{ ' fails-there ' shown-window catch nip window-list? show 300 300 at ' two-things shown-window drop 300 300 at -> 5 false $102030 $00ff00 }T
+T{ ' fails-there ' shown-window catch nip ' fails-there end-own  show 300 300 at ' two-things shown-window 300 300 at -> 5 $102030 $00ff00 }T
 
-\ An image comes from the memory of the kernel. Others that are drawn later are above it.
+\ The pixels of an image come from the memory of the window. What is drawn later is above it.
 create small-image 4 cells allot
 : image-pixels ( -- ) 8 0 do $112233 i + colour>pixel small-image i 4 * + l! loop ;
 : with-image ( -- ) small-image 4 300 300 4 2 draw-image  $00ff00 301 300 1 1 box ;
-T{ image-pixels ' with-image shown-window 300 300 at 301 300 at 303 301 at 304 300 at -> false $112233 $00ff00 $11223a $102030 }T
-
-\ A window can show an interface of its own, which needs the canvas. That reads a key, for which there is an empty line.
-: once ( -- ) $0000ff 500 500 10 10 box close-ui ;
-0 value seen-inside
-: opens-ui ( -- ) two-things ['] once run-ui 500 500 at to seen-inside  $ff00ff 700 700 1 1 box ;
-T{ ' opens-ui shown-window window-list? seen-inside 700 700 at 300 300 at -> false false $0000ff $ff00ff $00ff00 }T
+T{ image-pixels ' with-image shown-window 300 300 at 301 300 at 303 301 at 304 300 at -> $112233 $00ff00 $11223a $102030 }T
+' two-things end-own  ' many-dots end-own  ' with-image end-own
+12 to frame-patience-ms
 
 ui-words internals  0 to ui-key no-window  false canvas page

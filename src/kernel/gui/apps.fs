@@ -25,18 +25,16 @@ end-structure app-size
   -1 +to app-count
   app-count app app-size erase ;         \ so that FORGET can free its words
 
-: open-window ( xt -- )
-  alone dup opened? if drop else add-app frame-soon then ;
+: list-window ( xt -- ) alone dup opened? if drop else add-app frame-soon then ;
 \ Opens a window, or brings it to the top.
 : show-window ( xt -- )
-  alone dup open-window  find-app { entry }
+  alone dup list-window  find-app { entry }
   app-now dup entry app-asked !  entry app-used !  frame-soon ;
 : when-used ( xt -- n ) find-app dup if app-used @ then ;      \ 0 if it is not open
 : newest-app { | found used -- xt | 0 }  \ the one that was used last
   app-count 0 ?do  i app app-used @ used > if i app app-word @ to found  i app app-used @ to used then  loop found ;
 
-\ A window can have a process of its own, which then ends with it. It draws the window, maybe on
-\ another processor. The other windows are drawn by the task of the desktop (DRAW-WINDOW in kernel/graphics/canvas.fs).
+\ Each window has a process, which draws it, maybe on another processor, and which ends with it.
 : own-host ( xt -- host | 0 ) find-host dup if dup host-owned @ 0= if drop 0 then then ;
 : end-own ( xt -- ) own-host ?dup if end-host then ;
 \ Windows whose processes may run commands, as these run in the kernel
@@ -68,17 +66,13 @@ variable job  0 job !
 \ Whether typed keys are for a command instead of the desktop
 : busy? ( -- flag ) job @ 0<>  key-task @ first-task <>  or ;
 
-\ The same with a process. The word works there with copies of its variables. The first word, if it
-\ is not 0, prepares these before the window is drawn for the first time.
-: open-prepared ( xt xt -- )
-  alone { prepare xt }
-  xt own-host 0= if
-    xt new-app
-    prepare if
-      0 0 prepare  xt own-host host-process @  ['] in-process catch ?dup if xt end-own throw then
-    then
-  then xt show-window ;
-: open-app ( xt -- ) 0 swap open-prepared ;
+\ Opens a window that a word of the kernel's dictionary draws. Its process has copies of all variables, but for what is
+\ SHARED (kernel/ui/shared.fs).
+: need-window ( xt -- )
+  alone dup own-host if drop exit then
+  dup new-app  new-copies swap own-host host-copies ! ;
+: open-window ( xt -- ) alone dup need-window list-window ;
+: open-app ( xt -- ) alone dup need-window show-window ;       \ also brings it to the top
 
 \ Someone has clicked the x of a window that has a process. If that wants to get signals, the first
 \ task sends it one, as it may have to ask the user. Then the window stays until it has agreed.
@@ -93,17 +87,15 @@ variable job  0 job !
     xt to closing-app  close-app-word job !
   then false ;
 
-\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
-\ Ctrl-C stops that all the same.
+\ Whether Ctrl-C is a key. While a command runs, it stops that all the same.
 false value copies
-\ The one on top gets no keys if it does not respond, except that Ctrl-C closes it. If it is only
+\ If the window that was used last does not respond, it gets no keys, and Ctrl-C closes it. If it is only
 \ late, it gets them later (KEYS-WAIT?).
-: check-top { host -- }
-  host unresponsive? if  true to copies  ui-key 3 = if true to closed  0 to ui-key then then ;
-: draw-app { xt top? | host -- }
-  xt own-host to host
-  host if host show-host  top? if host check-top then
-  else xt draw-window if 2 to frames-due then then ;
+: check-newest { | xt host -- }
+  newest-app to xt  xt if xt own-host to host then
+  host 0= if exit then  host unresponsive? 0= if exit then
+  true to copies  ui-key 3 = if  0 to ui-key  xt close-window  then ;
+: draw-app ( xt -- ) own-host dup 0= abort" this window has no process"  show-host ;
 
 \ ---- What the desktop uses. It calls BEGIN-WINDOWS, DRAW-OPEN-WINDOW for each of them, and END-WINDOWS.
 
@@ -123,20 +115,23 @@ state-size buffer: one-state
   app-count 0 ?do dup i app app-number @ = if drop i app unloop exit then loop drop 0 ;
 : window-used ( window -- ) numbered-app ?dup if app-now swap app-used ! then ;
 
-: begin-windows ( -- ) false to copies  begin-hosts ;
+: begin-windows ( -- ) false to copies  check-newest begin-hosts ;
 \ A window that causes an error is closed. Anything it leaves on the stack is removed, or the stack would soon be full.
 0 value depth-before  0 value drawn-app
-: draw-open-window ( window top? -- open? ) \ and leaves its picture
-  no-picture  0 to current-window  swap numbered-app dup 0= if nip exit then  app-word @ dup to drawn-app swap
-  depth 2 - to depth-before
+: draw-open-window ( window -- open? ) \ and leaves its picture
+  no-picture  0 to current-window  numbered-app dup 0= if exit then  app-word @ dup to drawn-app
+  depth 1- to depth-before
   ['] draw-app catch
   begin depth 1- depth-before > while nip repeat
   dup if ." That window has been closed." cr then
   dup 0= closed and if drawn-app may-close? to closed then
   closed or dup if drawn-app close-window  false to closed  no-picture then  0= ;
 
+\ For the x that the desktop draws over a window that does not respond
+: close-numbered ( window -- ) numbered-app ?dup if app-word @ close-window then ;
+
 \ Shows the Forth window, which is defined later.
 0 value show-forth-word
 
 export open-app allow-commands
-export state-window state-asked state-used state-size window-states window-used begin-windows draw-open-window
+export state-window state-asked state-used state-size window-states window-used begin-windows draw-open-window close-numbered

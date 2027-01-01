@@ -3,7 +3,7 @@
 \ Each makes a picture, and SHOW-HOST leaves that for the desktop when it is the turn of the window.
 \
 \ The desktop does not wait long for a window that takes its time. It shows the last picture and
-\ goes on, and the window gets what it has missed once it is done.
+\ goes on (user/desktop/late.fs), and the window gets what it has missed once it is done.
 
 structure
   cell: host-app                         \ which window it is, or 0 if this place is free
@@ -21,15 +21,17 @@ structure
   cell: host-pressed                     \ What the mouse has done there since it began to draw
   cell: host-released
   cell: host-wheel
-  cell: host-picture                     \ the last one, in memory of PICTURE-BYTES
+  cell: host-picture                     \ the last one
+  cell: host-picture-pages               \ the size of its memory
   cell: host-length
   cell: host-outdated                    \ whether the size of the screen has changed since it began to draw
   changeable-count cells bytes: host-given       \ what it got, to see what it has changed
   cell: host-key
+  cell: host-copies                      \ of what it shares with the commands (shared.fs), or 0
 end-structure host-size
 24 host-size table: nth-host  stays-in-kernel
 
-12 constant patience-ms                  \ how long a frame waits, counted from its beginning
+12 value frame-patience-ms               \ how long a frame waits, counted from its beginning
 1000 constant alarm-ms                   \ when the user should know about it
 
 : find-host { app -- host | 0 }
@@ -39,8 +41,18 @@ end-structure host-size
 : unresponsive? { host -- flag }
   host host-started @ host host-late @ and  uptime host host-since @ - alarm-ms > and ;
 
+: drop-picture { host -- }
+  host host-picture @ 0= if exit then
+  host host-picture @ left-picture = if no-picture then
+  host host-picture @ host host-picture-pages @ free-pages  0 host host-picture !  0 host host-picture-pages ! ;
+: room-for-picture { bytes host | wanted new -- }
+  bytes host host-picture-pages @ 4096 * > 0= if exit then
+  bytes 4095 + 4096 / to wanted
+  wanted pages to new  new 0= abort" there is not enough memory"
+  host drop-picture  new host host-picture !  wanted host host-picture-pages ! ;
 : drop-host { host -- } \ keeps the process
-  host host-picture @ ?dup if dup left-picture = if no-picture then  picture-bytes 4096 / free-pages then
+  host drop-picture
+  host host-copies @ free-copies
   host host-size erase ;
 : end-host { host | process -- }
   host host-process @ to process  host drop-host
@@ -48,7 +60,7 @@ end-structure host-size
 : new-host { app word process | host -- host }
   0 find-host to host  host 0= if ['] nth-host another-entry to host then
   process give-picture
-  picture-bytes 4096 / pages dup 0= abort" there is not enough memory" host host-picture !
+  picture-bytes host room-for-picture
   app host host-app !  word host host-word !  process host host-process !
   host host host-window !  host ;        \ until it says which one it is
 
@@ -57,7 +69,7 @@ end-structure host-size
 : start-host { host | process -- }
   host host-process @ to process
   process process-state @ if exit then   \ It has other work, and keeps its last picture.
-  process share-values
+  process share-values  host host-copies @ process give-shared
   changeable-count 0 do i shared-value @ host host-given i cells + ! loop
   ui-key host host-key !
   0 ['] top-so-far >body process send-value
@@ -109,12 +121,14 @@ end-structure host-size
   picture-ends process get-value to length  process get-value to start  start negate +to length
   0 host host-length !
   host host-outdated @ if exit then
-  length 0 picture-bytes 1+ within 0= abort" a window has made no valid picture"
+  length 0 most-picture-bytes 1+ within 0= abort" a window has made no valid picture"
+  length host room-for-picture
   start host host-picture @ length process copy-from-process
   host host-picture @ length valid-picture? 0= abort" a window has made no valid picture"
   length host host-length ! ;
 : take-results { host | process -- }
   host host-process @ to process
+  host host-copies @ process take-shared                 \ also after an error
   process finish-process  host process take-values  host process take-picture ;
 : collect-host { host -- }
   false host host-started !  host loading-host = if 0 to loading-host then
@@ -170,22 +184,9 @@ end-structure host-size
     then drop
   loop ;
 
-: draw-notice { | width -- } \ over the title, with an x that works
-  rw to width  edge-colour rx ry width title-height box
-  s" does not respond" width 40 - char-size / 0 max min  title-text-colour rx 8 + ry 8 + draw-text
-  rx to origin-x  ry title-height + to origin-y
-  s" x" width 28 - -28 24 24 button if true to closed then ;
-: draw-late { host -- } \ over the last picture. The kernel has to find out itself whether the mouse is there.
-  host host-picture @ host host-length @ copy-to-window
-  host host-picture @ host host-length @ picture-rect rect!
-  mouse-x mouse-y inside? if host host-window @ to top-so-far then
-  host unresponsive? if
-    host host-length @ 0= if window-colour rect box  edge-colour rect frame then  draw-notice
-  then ;
-
 : await-host { host -- }
   begin
-    host host-done? 0=  uptime host host-since @ - patience-ms < and
+    host host-done? 0=  uptime host host-since @ - frame-patience-ms < and
   while schedule-here repeat ;
 : show-host { host | late -- }
   host host-alive? 0= abort" the process of this window has ended"
@@ -202,10 +203,7 @@ end-structure host-size
   then
   host host-error @ ?dup if 0 host host-error !  throw then
   host host-window @ to current-window
-  late if
-    host ['] draw-late draw-window drop  host host-process @ to left-process
-  else
-    host host-picture @ host host-length @ host host-process @ leave-picture
-    host host-top @ ?dup if to top-so-far then
-  then
+  host host-picture @ host host-length @ host host-process @ leave-picture
+  late if host unresponsive? if hung else late then to picture-state
+  else host host-top @ ?dup if to top-so-far then then
   host host-closed @ if false host host-closed !  true to closed then ;

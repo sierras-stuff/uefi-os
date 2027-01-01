@@ -1,12 +1,20 @@
 \ ---- Pictures. A process can have a list of its own, which it fills without the kernel. That is the
 \ picture of its window. The kernel copies it and checks it, and the desktop adds it to the list of its canvas.
 
-$10000 constant picture-bytes            \ at most
-: begin-picture ( address -- ) \ in the process. The address has as many bytes
-  picture-bytes longest-command - use-list
+$10000 constant picture-bytes            \ at first
+$1000000 constant most-picture-bytes     \ More must be a mistake, such as an endless loop.
+0 value picture-start  0 value picture-room
+: new-picture ( bytes -- ) \ in the process
+  dup 4096 / pages dup 0= abort" there is not enough memory"  to picture-start to picture-room
+  picture-start picture-room use-list
   0 area canvas-pixels !  true canvas-in-use ! ;
+: begin-picture ( -- ) picture-bytes new-picture ;
 : picture-ends ( -- address address ) area list-start area list-end ;    \ where these two are
-: clear-picture ( -- ) clear-list ;
+\ What does not fit is missing in this picture, and the next one has twice as much room.
+: picture-full? ( -- flag ) area list-end @ area list-limit @ u< 0=  picture-room most-picture-bytes < and ;
+: clear-picture ( -- )
+  picture-full? 0= if clear-list exit then
+  picture-start picture-room  picture-room 2* new-picture  4096 / free-pages ;
 
 \ Texts may be anywhere, as (GLYPHS) checks each pixel. (FILL) relies on BOX for that. The numbers
 \ have no sign here, so negative ones are too large.
@@ -59,4 +67,4 @@ $10000 constant picture-bytes            \ at most
   area canvas-pixels @ if copy-to-canvas else add-image then ;    \ In a process, there is only the picture.
 
 export draw-image colour>pixel
-export picture-bytes begin-picture clear-picture picture-ends picture-rect valid-picture?
+export picture-bytes most-picture-bytes begin-picture picture-full? clear-picture picture-ends picture-rect valid-picture?

@@ -100,7 +100,7 @@ The Forth window is an application with a process, like the editor (<a href="sou
 and waits until it is done. The process draws on a canvas of its own, adds the <a href="display.html#pictures">pictures</a> of the windows, and asks the <a href="display.html#driver">driver of the screen</a> to show the result.</p>
 <p>The words that <code>kernel/gui</code> exports are services for the desktop. They check that the request comes from its process (<a href="source/src/kernel/gui/desktop-process.fs.html#check-desktop"><code>check-desktop</code></a>), because they can start applications and answer
 questions of the system.</p>
-<p>Three of these services cannot do their work at once: <code>begin-windows</code>, <code>draw-open-window</code> and <code>end-windows</code> wait for the processes of other windows, or run words of the user. They leave a note
+<p>Three of these services cannot do their work at once: <code>begin-windows</code>, <code>draw-open-window</code> and <code>end-windows</code> wait for the processes of other windows. They leave a note
 for the task that waits for the frame (<a href="source/src/kernel/gui/desktop-process.fs.html#in-frame"><code>in-frame</code></a>), and that task does the work (<a href="source/src/kernel/gui/desktop-process.fs.html#do-work"><code>do-work</code></a>). After <code>draw-open-window</code>, the desktop gets the picture of that window from the kernel (<a href="source/src/user/desktop/canvas.fs.html#add-window-picture"><code>add-window-picture</code></a>).</p>
 <p>Both sides change values such as <code>focus</code> and <code>ui-key</code>. They are copied whenever the work passes from one side to the other. A value only comes back if the desktop has changed it (<a href="source/src/kernel/gui/desktop-process.fs.html#take-values-back"><code>take-values-back</code></a>), so a window or a service can
 set the focus in the middle of a frame.</p>
@@ -129,32 +129,33 @@ all of them have in common, which then replaces the argument. A list is only sho
 wordlists that are available to the first task (<a href="source/src/common/language/functions.fs.html#available-to"><code>available-to</code></a>), because that task runs the line. Words
 whose names begin with a parenthesis are left out, as by <a href="words/looking.html#words"><code>words</code></a>.</p>
 <h3 id="hosts">Windows on other processors</h3>
-<p>A window can have a <a href="processes.html">process</a> of its own. <a href="words/desktop.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
-windows of all applications work in this way, also the <a href="#forth-window">Forth window</a>. Only windows of
-<a href="words/desktop.html#open-window"><code>open-window</code></a> are drawn by the kernel, in the task that waits for the frame, because their words share variables with the prompt. They also fill a <a href="display.html#kernel-pictures">picture</a> first.</p>
-<p>The kernel keeps its information about such a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
+<p>Each window has a <a href="processes.html">process</a> of its own, which ends when the window closes. This is the same for the windows of applications, such as the <a href="#forth-window">Forth window</a>, and for those that
+<a href="words/desktop.html#open-window"><code>open-window</code></a> opens for a word at the prompt.</p>
+<p>The kernel keeps its information about a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
 <ol>
 <li><a href="source/src/kernel/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> assigns them to processors, so several
 windows are drawn at the same time.</li>
 <li>In a process, <code>box</code> and <code>draw-text</code> do not call the kernel. They fill a list of their own, the <a href="display.html#pictures">picture</a> of the window.</li>
-<li>The desktop goes through its windows from the bottom to the top. For a window with a host, <a href="source/src/kernel/ui/hosts.fs.html#show-host"><code>show-host</code></a> waits until it is drawn.
+<li>The desktop goes through its windows from the bottom to the top. <a href="source/src/kernel/ui/hosts.fs.html#show-host"><code>show-host</code></a> waits until each one is drawn.
 The desktop then adds the picture to its canvas.</li>
 </ol>
 <p>The widgets work in a process without changes, but use copies of their variables. <a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a> copies those that
 both sides need, such as the mouse and the typed key, before
 the window is drawn (<a href="source/src/kernel/ui/process.fs.html#share-values"><code>share-values</code></a>). Afterwards <a href="source/src/kernel/ui/hosts.fs.html#take-values"><code>take-values</code></a> copies back those that the window has changed.</p>
+<p id="shared">Data that the user has marked with <a href="words/desktop.html#shared"><code>shared</code></a> is copied in the same way (<a href="source/src/kernel/ui/shared.fs.html"><code>src/kernel/ui/shared.fs</code></a>). The host keeps a third copy, which has what the window got
+(<a href="source/src/kernel/ui/shared.fs.html#give-shared"><code>give-shared</code></a>). Afterwards <a href="source/src/kernel/ui/shared.fs.html#merge"><code>merge</code></a> compares each cell with it. So a command and a window can change different parts of an array at the same time.</p>
 <p>A frame waits at most 12 milliseconds for a window. If the window takes longer, the desktop shows its last picture and
 continues without it. In the meantime, the kernel records what the mouse does there
-(<a href="source/src/kernel/ui/hosts.fs.html#note-missed"><code>note-missed</code></a>), and keeps the typed keys if the window is on top (<a href="source/src/kernel/gui/apps.fs.html#check-top"><code>check-top</code></a>). As soon as the window is done, it is drawn again
+(<a href="source/src/kernel/ui/hosts.fs.html#note-missed"><code>note-missed</code></a>), and keeps the typed keys for the window that has the focus (<a href="source/src/kernel/ui/hosts.fs.html#keys-wait%3F"><code>keys-wait?</code></a>). As soon as the window is done, it is drawn again
 with this input. Its late results must not undo newer changes, so a value is only copied back if nothing else has changed it in
 the meantime.</p>
-<p>After a second, the title says that the window does not respond (<a href="source/src/kernel/ui/hosts.fs.html#draw-notice"><code>draw-notice</code></a>). Its x is then drawn by the kernel and ends the process. Ctrl-C does the same if the window is on top and no command runs.</p>
+<p>After a second, the title says that the window does not respond (<a href="source/src/user/desktop/late.fs.html#draw-notice"><code>draw-notice</code></a>). The desktop draws this itself, with an x that ends the process. Ctrl-C does the same if the window was used last and no command runs (<a href="source/src/kernel/gui/apps.fs.html#check-newest"><code>check-newest</code></a>).</p>
 <p>When the x of a window is clicked and its process gets <a href="processes.html#signals">signals</a>, the first task sends it <code>close-signal</code>, and the window stays
 open until the process has agreed
 (<a href="source/src/kernel/gui/apps.fs.html#may-close%3F"><code>may-close?</code></a>).</p>
 <h3>The menu bar</h3>
 <p><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a> has a list of applications, <a href="source/src/kernel/gui/menu.fs.html#application"><code>application</code></a>. Each is a word, a name, and a second word that starts the first
-(<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words/desktop.html#window-app"><code>window-app</code></a> registers a word that draws a window. <a href="words/desktop.html#process-app"><code>process-app</code></a> does the same for a window with its own process.
+(<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words/desktop.html#window-app"><code>window-app</code></a> registers a word that draws a window.
 <a href="words/desktop.html#command-app"><code>command-app</code></a> registers a word that runs as a command. This has to happen in the first task
 (<a href="source/src/kernel/gui/menu.fs.html#start-command"><code>start-command</code></a>), so the word cannot start while another command is running.</p>
 <p><a href="source/src/user/desktop/menu-bar.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> asks the kernel for the names of the entries, and runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
@@ -304,6 +305,7 @@ them, so the applications of the system and those of the user have the same poss
 <tr><td>Tell the desktop which file a window shows, and go to the next window</td><td><a href="words/desktop.html#shows"><code>shows</code></a>, <a href="words/desktop.html#next-window"><code>next-window</code></a></td></tr>
 <tr><td>Ask the user a question</td><td><a href="words/processes.html#ask-user"><code>ask-user</code></a></td></tr>
 <tr><td>Keep a short text for the next process of the application</td><td><a href="words/desktop.html#keep-note"><code>keep-note</code></a>, <a href="words/desktop.html#note"><code>note</code></a></td></tr>
+<tr><td>Share data of a program between its windows and its commands</td><td><a href="words/desktop.html#shared"><code>shared</code></a></td></tr>
 <tr><td>Show a value that changes in the kernel</td><td><a href="words/desktop.html#publish"><code>publish</code></a></td></tr>
 </table>
 <p>A command runs in the kernel and can change everything there. The first two services therefore cause an error unless the application has

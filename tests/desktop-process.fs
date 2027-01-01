@@ -4,18 +4,24 @@ new
 look-inside
 system-words internals ui-words internals gui-words internals desktop-words internals
 true canvas
-variable drawn  0 drawn !  variable mark  0 mark !
-: note-drawn ( n -- ) drawn @ 10 * + drawn ! ;       \ the last windows, as digits
-300 100 200 100 window: frame1  : window1 s" One" frame1 window 1 note-drawn ;
-300 300 200 100 window: frame2  : window2 s" Two" frame2 window 2 note-drawn ;
-300 500 200 100 window: frame3  : window3 s" Three" frame3 window 3 note-drawn ;
+variable mark  0 mark !
+5000 to frame-patience-ms                \ No window is late.
+300 100 200 100 window: frame1  : window1 s" One" frame1 window ;
+300 300 200 100 window: frame2  : window2 s" Two" frame2 window ;
+300 500 200 100 window: frame3  : window3 s" Three" frame3 window ;
 \ These run in the process, which has a copy of the words defined before it starts.
 : count-layers ( -- n ) layer-count ;
+: layered ( n -- window ) layer layer-window @ ;
 : fails ( -- ) 1 0 / drop ;
 : there-count ( -- n ) 0 1 ['] count-layers desktop-process in-process ;
 : still ( -- ) false to mouse-pressed false to mouse-released 0 to ui-key ;
-: frame-now ( -- ) 0 to top-so-far  0 drawn !  frame-in-process  still ;
-: last-three ( -- n ) frame-now drawn @ ;
+: frame-now ( -- ) 0 to top-so-far  frame-in-process  still ;
+: digit ( window -- n )
+  numbered-app app-word @  dup ['] window1 = if drop 1 exit then  dup ['] window2 = if drop 2 exit then
+  dup ['] window3 = if drop 3 exit then  s" window4" find-word = if 4 else 0 then ;
+: add-digit ( n window -- n ) digit ?dup if swap 10 * + then ;
+: last-three ( -- n ) \ the order, from the bottom
+  frame-now  0 there-count 0 ?do i 1 1 ['] layered desktop-process in-process add-digit loop ;
 still  600 700 to mouse-y to mouse-x
 
 \ The process has the order, and the kernel draws the windows in it. Its copy of the order is another one than the kernel's.
@@ -29,7 +35,7 @@ T{ desktop-process last-three drop desktop-process = -> true }T
 1 mark desktop-process send-value  desktop-process end-process
 T{ last-three mark desktop-process get-value -> 231 0 }T
 \ That includes windows that were opened later, and have not asked to come to the top.
-: window4 s" Four" frame2 window 4 note-drawn ;
+: window4 s" Four" frame2 window ;
 ' window4 open-window
 T{ last-three end-desktop-process last-three -> 2314 2314 }T
 ' window4 close-window
@@ -53,14 +59,10 @@ T{ s" Now?" s" Yes|No" false set-question open-now frame-now answer-choice -> -1
 T{ key-enter to ui-key frame-now answer-choice -> 0 }T
 0 to question-number  frame-now
 
-\ A window can change the scale of the screen in the middle of a frame. What was drawn before is left out.
-: enlarges s" Two" frame2 window  screen-scale 1 = if 2 set-scale then ;
-' enlarges open-window
-T{ last-three drop screen-scale last-three drop screen-scale -> 2 2 }T
-' enlarges close-window  1 set-scale
-T{ last-three screen-scale -> 231 1 }T
+\ The scale of the screen can change between two frames.
+T{ 2 set-scale last-three 1 set-scale last-three screen-scale -> 231 231 1 }T
 
-\ The process draws on a canvas of its own, and the kernel only copies the pixels of images there. AT reads the screen.
+\ The process draws on a canvas of its own, and the kernel only copies the pixels of images there from the process of the window. AT reads the screen.
 driver-words internals
 : at ( x y -- n ) screen-scale * screen-stride *  swap screen-scale * + 4 * screen + l@ ;
 create two-pixels 8 allot  $112233 colour>pixel two-pixels l!  $445566 colour>pixel two-pixels 4 + l!
@@ -74,12 +76,6 @@ T{ area canvas-pixels desktop-process get-value dup 0<> swap area canvas-pixels 
 T{ graphics-driver stop-server screen-now 400 350 at -> $112233 }T
 T{ end-desktop-process drawing-process screen-now 400 350 at drawing-process 0> -> 0 $112233 true }T
 ' with-image close-window
-\ With a process, the pixels are copied from there.
-: from-there s" Two" frame2 window  two-pixels 2 400 350 2 1 draw-image ;
-' from-there open-app
-: until-drawn ( -- ) begin last-three drop ['] from-there own-host host-length @ until screen-now ;
-T{ until-drawn 400 350 at 401 350 at -> $112233 $445566 }T
-' from-there close-window
 \ COPY-IMAGE only accepts the place of an image in the last picture, and a canvas that the process has.
 here 0 0 leave-picture  0 area canvas-pixels @ copy-image
 \ expect: error: there is no such image
@@ -98,7 +94,7 @@ end-desktop-process  true canvas
 : starts-entry ( -- ) 0 0 start-entry ;
 ' starts-entry in-another
 \ expect: error: only the desktop can do this
-: draws-window ( -- ) 1 true draw-open-window drop ;
+: draws-window ( -- ) 1 draw-open-window drop ;
 ' draws-window in-another
 \ expect: error: only the desktop can do this
 : answers ( -- ) s" " 0 1 answer-question ;
@@ -110,6 +106,7 @@ end-desktop-process  true canvas
 
 ' window1 close-window ' window2 close-window ' window3 close-window  frame-now
 end-desktop-process  no-window  0 to focus  still
+12 to frame-patience-ms
 false canvas page
 
 \ With its task: if the process ends, the next frame has another one.

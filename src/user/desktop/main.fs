@@ -6,6 +6,7 @@ default-words file-words internals driver-words internals ui-words internals gui
 part desktop-words
 
 include user/desktop/canvas.fs
+include user/desktop/late.fs
 
 default-words file-words internals ui-words internals gui-words desktop-words internals
 include user/desktop/order.fs

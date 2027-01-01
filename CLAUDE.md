@@ -113,12 +113,14 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   A double click on the title maximises it, and `window-normal` has the values to return to. Nothing may be drawn with the old size. Kernel tests share these values with later ones, so they set the size back.
 - The process of an application remembers the place of the window that it draws first (`user/ui/places.fs`), in `windows.txt` on the main disk. So a word that prepares a window has no effect on its place if there is a line for it.
   A test that drags a window of an application has to delete this file.
-- Windows of processes (`kernel/ui/hosts.fs`: applications, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
+- Windows (`kernel/ui/hosts.fs`) are drawn in processes on any processor, and may be late.
   They must not wait: for the network, they use `try-address`, `try-open` and `connected?`, and ask for the next frame with `frame-soon`.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.
 - The kernel compares addresses, such as that of a window or `focus`. What processes load themselves has different addresses in each of them, but words of the kernel's dictionary have the same.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
-  `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
+  prepares an application has to allocate memory and set what matters (`fx-init`, `begin-web`). Tests do this with `open-prepared`.
+- Every window has a process, also that of `open-window`. Variables of a program are only the same in the window and at the prompt if `shared` follows
+  their definition (`kernel/ui/shared.fs`). Tests of windows read others with `get-value`, and set `frame-patience-ms` so that no window is late.
 - Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`user/ui/app-files.fs`). The kernel has none of these words,
   so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-noted-words`). Tests that look inside an application or a driver `include` it into the kernel first, after its libraries. The process of a driver then still has its own copy of these words, unless the test sets `server-main` to a word of the kernel. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
 - The Forth window is an application, too (`applications/forth`). The system finds it by the line `job: prompt` (`show-forth`, `kernel/gui/commands.fs`), and keeps the output, the lines and the completers.
@@ -146,8 +148,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares a canvas and a list with whoever draws whole frames (`common/graphics/canvas.fs`): the process of the
   desktop (`user/desktop/canvas.fs`), and the kernel for `run-ui` (`kernel/graphics/canvas.fs`). Only these two may draw (`may-draw?`). `box` and `draw-text`
   only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
-  The words of `open-window` fill a list of their own (`draw-window`). The kernel leaves the picture of one window at a time, and the desktop puts it on its canvas (`add-window-picture`), also in tests after `show-host`.
-  The kernel copies the pixels of images. What needs the kernel's canvas while a window is drawn uses `to-canvas`.
+  The kernel leaves the picture of one window at a time, and the desktop puts it on its canvas (`add-window-picture`), also in tests after `show-host`.
+  The kernel copies the pixels of images.
   Without a canvas, each command is a message, about 35 microseconds. `draw-together` sends many at once.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.

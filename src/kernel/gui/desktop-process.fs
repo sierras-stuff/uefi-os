@@ -36,19 +36,22 @@ nothing-wanted value work-state
   work-state nothing-wanted = if a to work-a  b to work-b  word to work-word  work-wanted to work-state then
   not-yet ;
 : do-work ( -- )
-  take-values-back  screen-scale { scale }
+  take-values-back
   work-a work-b work-word execute to work-result
-  screen-scale scale <> if desktop-process share-values then
   give-values  work-done to work-state ;
 
 : begin-now ( a b -- n ) 2drop begin-windows 0 ;
 : end-now   ( a b -- n ) 2drop end-windows 0 ;
 : begin-windows-for ( -- ) 0 0 ['] begin-now in-frame drop ;
 : end-windows-for   ( -- ) 0 0 ['] end-now in-frame drop ;
-: draw-open-window-for ( window top? -- open? ) ['] draw-open-window in-frame ;
+: draw-now  ( window b -- open? ) drop draw-open-window ;
+: draw-open-window-for ( window -- open? ) 0 ['] draw-now in-frame ;
 0 0 ' begin-windows-for service-by begin-windows
 0 0 ' end-windows-for service-by end-windows
-2 1 ' draw-open-window-for service-by draw-open-window
+1 1 ' draw-open-window-for service-by draw-open-window
+: close-now ( window b -- n ) drop close-numbered 0 ;
+: close-numbered-for ( window -- ) 0 ['] close-now in-frame drop ;
+1 0 ' close-numbered-for service-by close-numbered
 
 \ ---- The other services for it
 

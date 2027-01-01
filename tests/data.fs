@@ -90,17 +90,17 @@ T{ s" data:copied" file-stamp new-stamp > -> true }T
 delete data:copied
 
 \ The requests are checked as for other disks.
-1 file-server share-pages constant shared
+1 file-server share-pages constant lent-pages
 : ask-part ( stamp offset bytes address -- n ) 4 s" data:big" files-read ask-files nip nip ;
 s" data:big" file-stamp constant big-stamp
 big-stamp 0 10 here ask-part
 \ expect: error: that memory is not shared
-big-stamp 200000 3 shared ask-part
+big-stamp 200000 3 lent-pages ask-part
 \ expect: error: a part of a file has to begin with a block
-big-stamp 196608 3396 shared ask-part
+big-stamp 196608 3396 lent-pages ask-part
 \ expect: error: that is not a part of the file
-T{ big-stamp 196608 3395 shared ask-part big-stamp 1+ 0 10 shared ask-part -> 0 1 }T
-shared unshare-memory
+T{ big-stamp 196608 3395 lent-pages ask-part big-stamp 1+ 0 10 lent-pages ask-part -> 0 1 }T
+lent-pages unshare-memory
 
 \ A list of many files needs several messages. The names are found again after the catalog was read anew.
 create name-buffer 40 allot

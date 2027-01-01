@@ -1,6 +1,6 @@
 \ The desktop and its Forth window. A task of its own draws them, and hands what is
 \ typed in the window to the first task.
-variable frames
+variable frames  shared
 new
 gui
 
@@ -53,9 +53,8 @@ variable drawn
 : drawing 1 drawn +! ;  ' drawing open-window
 look-inside
 drawings drawn forth forget drawings look-inside
-0 over !
-100 ms
-T{ dup @ 0> app-count -> true 3 }T
+: counted ( address -- n ) newest-app own-host host-process @ get-value ;
+T{ 100 ms dup counted 300 ms over counted over - 0> nip app-count -> true 3 }T
 drop
 
 \ There is only one desktop.

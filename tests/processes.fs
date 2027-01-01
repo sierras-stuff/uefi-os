@@ -14,13 +14,13 @@ word-of-process
 \ expect: error: word-of-process is not defined
 
 \ A process stays until it is ended. It keeps what it has changed, and the kernel does not see it.
-variable shared  5 shared !
+variable held-number  5 held-number !
 : turn ( a b c -- c b a ) swap rot ;
-: add ( n -- sum ) shared +!  shared @ ;
+: add ( n -- sum ) held-number +!  held-number @ ;
 process constant one  process constant two
 T{ 10 1 1 ' add one in-process  10 1 1 ' add one in-process -> 15 25 }T
-T{ 1 1 1 ' add two in-process  shared @ -> 6 5 }T
-100 shared !
+T{ 1 1 1 ' add two in-process  held-number @ -> 6 5 }T
+100 held-number !
 T{ 1 1 1 ' add one in-process -> 26 }T
 \ Several numbers in both directions, in the right order
 T{ 7 1 2 3 3 3 ' turn one in-process -> 7 3 2 1 }T
@@ -59,7 +59,7 @@ safely change-names
 
 \ After an error, a process goes on with its next word. This one is new, so that it knows the
 \ words below.
-: add ( n -- sum ) shared +!  shared @ ;
+: add ( n -- sum ) held-number +!  held-number @ ;
 : empty begin drop again ;
 : too-much begin 1 again ;
 : divide 1 0 / ;
@@ -124,7 +124,7 @@ safely destroy
 \ expect some error
 safely wreck
 \ expect: error: the process cannot go on, not even to report its error
-T{ 3 4 + shared @ -> 7 100 }T
+T{ 3 4 + held-number @ -> 7 100 }T
 
 \ Registers and the stack pointer can have any value when an interrupt or a service comes.
 ' strange run-in-one

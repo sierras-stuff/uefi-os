@@ -124,16 +124,13 @@ and removes it again (<a href="source/drivers/graphics/graphics.fs.html#uncover"
 If the list is full before <code>show</code>, the kernel draws the whole list on the canvas and starts a new one (<a href="source/src/common/graphics/drawing.fs.html#%28new-command%29"><code>(new-command)</code></a>).</p>
 <h3 id="pictures">Pictures of processes</h3>
 <p>A process that draws <a href="desktop.html#hosts">a window</a> uses the same machine code, but with its own list (<a href="source/src/common/graphics/pictures.fs.html#begin-picture"><code>begin-picture</code></a>), because it does not have
-a canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
+a canvas. The list has 64 KiB at first. Anything that does not fit is missing in one frame, and the list is twice as long in the next one (<a href="source/src/common/graphics/pictures.fs.html#clear-picture"><code>clear-picture</code></a>), up to 16 MiB. The kernel copies the list. As a process can write
 any data there, <a href="source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. It leaves one picture at a time for the desktop (<a href="source/src/kernel/graphics/canvas.fs.html#leave-picture"><code>leave-picture</code></a>), which gets a copy.
 <a href="source/src/user/desktop/canvas.fs.html#add-picture"><code>add-picture</code></a> then adds
 the commands to the list of the canvas, and they are drawn like everything else.</p>
 <p><a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
 <code>add-picture</code> reaches such a command, it first draws what is in the list so far. Then it asks the kernel to copy the pixels from the memory of the window to the canvas, as the desktop cannot read that memory
 (<a href="source/src/kernel/graphics/canvas.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the window may read each page, and the kernel only copies images that are in the picture it has checked. If the process has freed the memory in the meantime, the image is left out.</p>
-<p id="kernel-pictures">The windows that the kernel draws itself, those of <a href="words/desktop.html#open-window"><code>open-window</code></a>, are pictures, too. <a href="source/src/kernel/graphics/canvas.fs.html#draw-window"><code>draw-window</code></a> gives the word
-a list of its own (<a href="source/src/kernel/graphics/canvas.fs.html#switch-lists"><code>switch-lists</code></a>), and leaves the picture for the desktop when the word has ended. All these windows use the same list, one after the other. If a window does not
-fit, the rest is missing in one frame, and the list is twice as long in the next one. An interface that the window starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> draws on the canvas of the kernel (<a href="source/src/kernel/graphics/canvas.fs.html#to-canvas"><code>to-canvas</code></a>).</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>
