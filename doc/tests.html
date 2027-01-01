@@ -219,10 +219,11 @@ A new word goes on the page of its subject in <code>doc/words/</code>, with a fe
 The tests only use the devices of QEMU, so they do not show whether the OS works on real hardware. To test PS/2, they make the
 controller send bytes as if they came from the keyboard and the mouse.</p> <p>The timing is different without hardware
 virtualization, and the memory map is different with more than 4 GiB. After changes to the interpreter, tasks, interrupts or
-memory, also run the tests with the first three options. The last one leaves out the <a href="servers.html#iommu">IOMMU</a>, which matters for drivers of PCI devices:</p>
+memory, also run the tests with the first three options. The last two are about the <a href="servers.html#iommu">IOMMU</a>, which matters for drivers of PCI devices: one has the kind of AMD computers, and the other none:</p>
 <pre>make test ACCEL=tcg
 make test MEMORY=6G
 make test PROCESSORS=1
+make test IOMMU=amd TESTS="devices sata network"
 make test IOMMU=</pre>
 </main>
 </body>

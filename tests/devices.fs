@@ -83,7 +83,7 @@ T{ 0 1 ' own-device in-user -> -1 }T
 
 \ The card is told to send what is in the memory of the kernel. The IOMMU prevents that, and knows who tried.
 0 value faults
-: count-fault ( fault -- ) 8 + @ $ffff and card = if 1 +to faults then ;
+: count-fault ( address device access -- ) drop nip card = if 1 +to faults then ;
 : look-for-faults ( -- n ) 0 to faults  unit-count 0 ?do i nth-unit ['] count-fault each-fault loop  faults ;
 T{ 9 ask-driver look-for-faults -> 1 0 }T
 T{ test-driver stop-server 10 ask-driver drop look-for-faults 0> -> protected? }T
@@ -92,6 +92,35 @@ T{ look-for-faults still-right? -> 0 true }T
 \ All others still work, among them the disks.
 T{ s" text" s" shared:here" write-file s" shared:here" disks-work? s" shared:here" delete-file -> true }T
 test-driver stop-server
+
+\ The table of the firmware for AMD computers names the devices of a unit in several ways. This one has all of them.
+create amd-block 128 allot  amd-block 128 erase  $11 amd-block c!
+amd-block 40 + value block-end
+: add-bytes ( x n -- ) 0 do dup block-end c! 8 rshift 1 +to block-end loop drop ;
+$1002 4 add-bytes                             \ device $10
+$1803 4 add-bytes  $1f04 4 add-bytes          \ $18 to $1f
+0 4 add-bytes
+$2043 4 add-bytes  $800 4 add-bytes  $2704 4 add-bytes  \ $20 to $27, seen as device 8
+$3042 4 add-bytes  $3100 4 add-bytes          \ $30, seen as device $31
+$f0 21 add-bytes  3 1 add-bytes  $020202 3 add-bytes    \ a name of 3 letters, for a device that is not on PCI
+$4046 8 add-bytes                             \ $40
+$4847 8 add-bytes  $4f04 4 add-bytes          \ $48 to $4f
+block-end amd-block - amd-block 2 + w!
+create amd-unit unit-size allot  amd-block amd-unit unit-entry !
+: named ( device -- flag ) amd-unit amd-names? ;
+T{ $10 named $18 named $1b named $1f named $40 named $48 named $4f named -> true true true true true true true }T
+T{ 0 named $11 named $17 named $28 named $41 named $50 named -> false false false false false false }T
+\ Devices that share a number cannot be restricted alone.
+T{ $20 named $27 named $30 named $31 named -> false false false false }T
+
+\ What such a unit notes about a page that exists, about one that does not, and about a wrong command
+create event 16 allot  $1234000 event cell+ !
+: as-it-is ;
+: seen-event ( x -- address device access ) event ! event ['] as-it-is amd-event ;
+T{ $2030000000000010 seen-event -> $1234000 $10 fault-write }T
+T{ $2010000000000010 seen-event -> $1234000 $10 fault-read }T
+T{ $2020000000000010 seen-event -> $1234000 $10 fault-unknown }T
+T{ $5000000000000000 seen-event -> }T
 
 : ask-card ( -- n ) here 0 0 card-driver ask-server nip nip ;
 ask-card

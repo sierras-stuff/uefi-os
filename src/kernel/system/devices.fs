@@ -62,7 +62,7 @@ max-devices-used used-size table: nth-used
     i nth-used used-by @ 0<>  i nth-used used-device @ device = and abort" another driver has that device"
   loop
   find-unused to used
-  device unit-for to unit
+  device find-unit to unit
   unit if unit unit-works? 0= if 0 to unit then then
   0 device device-switch
   used used-size erase  device used used-device !  process used used-by !
@@ -85,8 +85,8 @@ max-devices-used used-size table: nth-used
 
 \ For a device that the kernel drives itself after all
 : take-back-device { device | unit -- }
-  device unit-for to unit
-  unit if unit unit-buses @ if device unit free-device then then
+  device find-unit to unit
+  unit if unit unit-table @ if device unit release-device then then
   device enable-device ;
 
 \ The memory that the device of a process reaches. Without an IOMMU, there is nothing to do.
@@ -95,7 +95,7 @@ max-devices-used used-size table: nth-used
   used if used used-unit @ 0= if 0 to used then then
   used 0= if exit then
   n 0 ?do address i 4096 * + used used-pages @ used used-unit @ xt execute loop
-  used used-unit @ forget-pages ;
+  used used-number used used-unit @ forget-pages ;
 : device-may-use ( address n process -- ) ['] allow-page for-pages ;
 : device-loses   ( address n process -- ) ['] forbid-page for-pages ;
 

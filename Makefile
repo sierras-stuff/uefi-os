@@ -48,11 +48,15 @@ NETWORK ?= -nic user,model=virtio-net-pci
 BOOT := $(B)/boot.img
 test learn: BOOT_OPTIONS := ,snapshot=on
 
-# The IOMMU keeps the network card to the memory of its driver. IOMMU= leaves it out.
-IOMMU ?= -device intel-iommu,intremap=off \
-         -global virtio-net-pci.iommu_platform=on -global virtio-net-pci.disable-legacy=on
+# The IOMMU keeps the devices of drivers in user mode to the memory of these drivers. IOMMU=amd has the kind of AMD
+# computers, which needs QEMU 10.2. IOMMU= leaves it out. QEMU only applies it to the network card with the last two options.
+IOMMU ?= intel
+IOMMU_intel := -device intel-iommu,intremap=off
+IOMMU_amd := -device amd-iommu,dma-remap=on
+IOMMU_OPTIONS = $(if $(IOMMU),$(or $(IOMMU_$(IOMMU)),$(error IOMMU can be intel, amd or nothing)) \
+         -global virtio-net-pci.iommu_platform=on -global virtio-net-pci.disable-legacy=on)
 
-QEMUFLAGS = -machine q35 $(IOMMU) -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
+QEMUFLAGS = -machine q35 $(IOMMU_OPTIONS) -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=$(BOOT)$(BOOT_OPTIONS)

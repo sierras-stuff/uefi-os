@@ -57,8 +57,7 @@ Running whole tasks on them would require locks for the dictionary, memory and d
 <h2>3. More drivers in user mode</h2>
 <p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode, and so does the <a href="network.html#card">network card</a>, which the <a href="servers.html#iommu">IOMMU</a> keeps away from all other memory.
 The driver of <a href="devices.html#sata">SATA disks</a> moves to user mode when the system has started, and that of NVMe disks could do the same.</p>
-<p>AMD computers have another kind of IOMMU, which is listed in the ACPI table IVRS. Until the OS supports it, drivers of PCI devices have to be trusted on
-these computers.</p>
+<p>The IOMMU has only been tested in QEMU, with the kinds of both Intel and AMD.</p>
 
 <h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

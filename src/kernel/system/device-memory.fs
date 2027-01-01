@@ -37,10 +37,10 @@
 
 \ ---- Showing the devices of drivers, and what the IOMMU has kept away
 
-: .fault ( fault -- )
-  dup 8 + @ { fault what }
-  ."   blocked: " what $ffff and .device
-  what 62 rshift 1 and if ."  reading" else ."  writing" then  ."  address $" fault @ 12 rshift 12 lshift 16 .hex cr ;
+: .fault ( address device access -- )
+  ."   blocked: " swap .device
+  case fault-read of ."  reading" endof  fault-write of ."  writing" endof  ."  reading or writing" endcase
+  ."  address $" 16 .hex cr ;
 : .used { used -- }
   used used-device @ .device  ."  belongs to " used used-by @ process-server @ server-main @ .word
   used used-unit @ if ." , and only reaches its memory" else ." , and can reach all memory" then cr ;
@@ -48,7 +48,7 @@
   alone cr
   unit-count 0= if ." This computer has no IOMMU that the OS knows." cr then
   unit-count 0 ?do
-    ." unit " i 0 .r  i nth-unit unit-buses @ if ." : on" else ." : off" then
+    ." unit " i 0 .r  i nth-unit unit-table @ if ." : on" else ." : off" then
     i nth-unit unit-works? 0= if ." , cannot be used" then cr
     i nth-unit ['] .fault each-fault
   loop

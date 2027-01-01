@@ -95,7 +95,7 @@ create victim 4096 allot  victim 4096 char v fill
   drives 0 ?do i sata-disk? if 1 device-pages i drive drive-memory ! i drive start-port then loop
   ['] wild-reply serve-messages ;
 0 value faults
-: count-fault ( fault -- ) 8 + @ $ffff and sata-device = if 1 +to faults then ;
+: count-fault ( address device access -- ) drop nip sata-device = if 1 +to faults then ;
 : look-for-faults ( -- n ) 0 to faults  unit-count 0 ?do i nth-unit ['] count-fault each-fault loop  faults ;
 : go-wild ( -- seen? )
   unit-count 0= if true exit then

@@ -151,13 +151,20 @@ then calls <a href="words/servers.html#start-access"><code>start-access</code></
 
 <h2 id="iommu">The IOMMU</h2>
 <p>The page tables of the processor do not apply to devices, so a driver could give its device any address. An IOMMU checks these accesses with
-page tables of its own. <a href="source/src/kernel/system/iommu.fs.html"><code>src/kernel/system/iommu.fs</code></a> supports the one in Intel computers, called VT-d. The ACPI table DMAR lists its
-units, and which devices each of them is for (<a href="source/src/kernel/system/iommu.fs.html#unit-for"><code>unit-for</code></a>).</p>
-<p>A unit has a table with an entry for each bus, which leads to a table with an entry for each device. An entry says either
-that the device can use all memory, or where its page tables are. <a href="source/src/kernel/system/iommu.fs.html#start-unit"><code>start-unit</code></a> turns a unit on, with entries of the first kind for all
-devices, so the drivers in the kernel work as before. <a href="source/src/kernel/system/iommu.fs.html#restrict-device"><code>restrict-device</code></a> then changes the entry of a single device, and
+page tables of its own. <a href="source/src/kernel/system/iommu.fs.html"><code>src/kernel/system/iommu.fs</code></a> has what is the same on all computers, such as the page tables. Computers with Intel and with AMD processors have different
+kinds of IOMMU, called VT-d and AMD-Vi. <a href="source/src/kernel/system/intel-iommu.fs.html"><code>intel-iommu.fs</code></a> and
+<a href="source/src/kernel/system/amd-iommu.fs.html"><code>amd-iommu.fs</code></a> define the same list of words for them, and
+<a href="source/src/kernel/system/iommu.fs.html#unit-kind"><code>unit-kind</code></a> has the list for this computer.</p>
+<p>A computer can have several units. The ACPI table DMAR (Intel) or IVRS (AMD) lists them, and which devices each of them is for
+(<code>unit-for</code>). A unit has an entry for each device, which says either
+that the device can use all memory, or where its page tables are. <code>start-unit</code> turns a unit on, with entries of the first kind for all
+devices, so the drivers in the kernel work as before. <code>restrict-device</code> then changes the entry of a single device, and
 <a href="source/src/kernel/system/iommu.fs.html#allow-page"><code>allow-page</code></a> adds the memory from <code>device-pages</code>. A unit stays off until the first driver in user mode gets a device, which is when the system starts if there are SATA disks. The unit remembers what it
 has read from the tables, so the kernel tells it to forget that after each change.</p>
+<p>The kernel gives commands to an Intel unit by writing to its registers, and reads from them what the unit has blocked. An AMD unit uses two rings in memory for
+this: it reads commands from one (<a href="source/src/kernel/system/amd-iommu.fs.html#amd-command"><code>amd-command</code></a>), and writes what it has blocked to
+the other (<a href="source/src/kernel/system/amd-iommu.fs.html#amd-event"><code>amd-event</code></a>). If the page does not exist, it does not say whether the device was reading or writing, and
+<code>iommu</code> shows &ldquo;reading or writing&rdquo;.</p>
 <p><a href="words/servers.html#iommu"><code>iommu</code></a> shows the units, the devices of drivers, and the accesses that were blocked:</p>
 <pre>
 unit 0: on
@@ -165,8 +172,12 @@ unit 0: on
 00:1f.2 belongs to run-sata-driver, and only reaches its memory
 00:02.0 belongs to run-card, and only reaches its memory
 </pre>
-<p><code>make</code> starts QEMU with such an IOMMU. <code>make run IOMMU=</code> leaves it out. Everything works as before then, but the
-driver has to be trusted to use the right addresses.</p>
+<p><code>make run</code> starts QEMU with an Intel IOMMU, and <code>make run IOMMU=amd</code> with one of AMD, for which QEMU 10.2 is needed.
+<code>make run IOMMU=</code> leaves it out. Everything works as before then, but the
+driver has to be trusted to use the right addresses. This is also the case on a computer with an AMD processor if other devices, or the
+bridge in front of them, use the same number as the device for their accesses, as an entry would then apply to all of them.</p>
+<p>The IOMMU has only been tested in QEMU. It is used for accesses to memory only: interrupts that a device sends as a message are not checked. Memory that the
+firmware reserves for a device is not taken into account when that device gets a driver in user mode.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
