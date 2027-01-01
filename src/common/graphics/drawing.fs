@@ -1,7 +1,7 @@
 \ Drawing in pixels. Colours are $rrggbb. Whatever falls outside the screen is left out.
 \
 \ BOX and DRAW-TEXT only add to a list. PAINT-ROWS draws what is in the list on a canvas in memory, which the driver
-\ of the screen (user/drivers/graphics.fs) copies to the screen. This avoids flicker. Without a canvas, the driver
+\ of the screen (drivers/graphics/graphics.fs) copies to the screen. This avoids flicker. Without a canvas, the driver
 \ gets each command on its own and draws it on the screen. This is machine code, because it handles every pixel.
 \
 \ On a screen with small pixels, SCREEN-SCALE is more than 1. The canvas has the size that programs see, and

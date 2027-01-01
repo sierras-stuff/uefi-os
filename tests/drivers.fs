@@ -1,6 +1,12 @@
 \ The drivers of the keyboard, the mouse and the serial port, and words that run in interrupts.
 \ For keyboard and mouse, the first tests act as the device: they pass on the bytes that it would send.
-ui-words internals system-words internals driver-words internals
+include libraries/input/main.fs
+include drivers/ps2/ps2.fs
+include drivers/usb/input.fs
+include drivers/serial/serial.fs
+default-words
+ui-words internals system-words internals driver-words internals input-words internals ps2-words internals serial-words internals
+driver ps2 constant ps2-driver  driver serial constant serial-driver
 
 \ KEYED takes the codes of keys in hexadecimal, and gives the characters that they type. The
 \ first line has a and b, pressed and released.
@@ -25,9 +31,14 @@ T{ s" 00 01 3b 58 7f e0 5b e0 52 54 46" keyed as-numbers -> 27 }T
 mouse-state @ constant old-mouse
 : message { flags dx dy turned -- }
   flags receive-mouse dx 255 and receive-mouse dy 255 and receive-mouse turned 255 and receive-mouse ;
-\ The driver in its process has found out that there is a wheel.
+\ The driver in its process has found out that there is a wheel. So that the words of the tests are the same as its own,
+\ it uses those of the kernel for this.
+ps2-driver server-main @ constant right-main
+: restart-driver ( xt -- ) ps2-driver server-main !  ps2-driver stop-server  ps2-driver watch-server ;
+' run-ps2 restart-driver
 : of-driver ( xt -- n ) >body ps2-driver server-process @ get-value ;
-T{ 200 ms ' packet-size of-driver packet-size -> 4 3 }T
+T{ 1000 ms ' packet-size of-driver packet-size -> 4 3 }T
+right-main restart-driver  500 ms
 4 to packet-size  mouse-wheel drop
 T{ 100 100 0 mouse!  $09 5 3 1 message  mouse mouse-wheel mouse-wheel -> 105 97 1 1 0 }T
 T{ 100 100 0 mouse!  $38 -6 -5 -1 message  mouse mouse-wheel -> 94 105 0 -1 }T
@@ -102,8 +113,6 @@ does-not-copy
 
 \ A driver that fails is started again after a second.
 : fails-now 44 throw ;
-ps2-driver server-main @ constant right-main
-: restart-driver ( xt -- ) ps2-driver server-main !  ps2-driver stop-server  ps2-driver watch-server ;
 T{ ' fails-now restart-driver 50 ms ps2-driver server-process @ alive? -> false }T
 right-main ps2-driver server-main !
 T{ 1500 ms type-abc typed-text s" aBc" text= -> true }T read
@@ -262,3 +271,6 @@ processors
 \ The same number is listed only once, and request 255 would reach every processor.
 T{ processor-total this-cpu add-processor processor-total = 255 $4500 send-request -> true false }T
 default-words
+forget ps2-words
+forget serial-words
+forget input-words

@@ -4,7 +4,7 @@
 
 create expected-places max-drives cells allot            \ of these disks, and otherwise 0
 : note-expected { | server -- }
-  find-own-controller usb-server @ to server
+  own-server to server
   max-drives 0 do
     i drives < if  i drive drive-server @ server =  else false then
     if i drive drive-place @ else 0 then  expected-places i cells + !
@@ -69,15 +69,4 @@ create expected-places max-drives cells allot            \ of these disks, and o
   again ;
 : run-usb-driver ( -- ) begin-usb ['] usb-reply attend-usb ;
 
-server: usb-driver   run-usb-driver  uses-input
-server: usb-driver-2 run-usb-driver  uses-input
-server: usb-driver-3 run-usb-driver  uses-input
-server: usb-driver-4 run-usb-driver  uses-input
-server: usb-driver-5 run-usb-driver  uses-input
-server: usb-driver-6 run-usb-driver  uses-input
-server: usb-driver-7 run-usb-driver  uses-input
-server: usb-driver-8 run-usb-driver  uses-input
-create usb-drivers  usb-driver , usb-driver-2 , usb-driver-3 , usb-driver-4 ,
-  usb-driver-5 , usb-driver-6 , usb-driver-7 , usb-driver-8 ,      \ MAX-CONTROLLERS of them
-
-export usb-driver
+export run-usb-driver

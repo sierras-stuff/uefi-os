@@ -1,0 +1,5 @@
+for: screen
+load: drivers/graphics/graphics.fs
+start: run-graphics
+does: screen
+may: use the screen

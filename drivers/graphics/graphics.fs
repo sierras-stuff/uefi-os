@@ -3,6 +3,9 @@
 \ what is on the screen, and copies the pixels that have changed. It adds the mouse pointer, and enlarges each
 \ pixel if SCREEN-SCALE is more than 1. Before that, it draws on the canvas what is in a list, which is shared, too.
 
+default-words system-words internals driver-words internals
+part graphics-words
+
 \ What the machine code needs to know
 structure
   cell: screen-pixels
@@ -346,9 +349,5 @@ run-directly
 : run-graphics ( -- )
   1 canvas-bytes 4095 + 4096 / pages dup 0= abort" there is not enough memory" output shown-pixels !
   ['] graphics-reply serve-messages ;
-server: graphics-driver run-graphics
-  uses-screen
-: start-graphics ( -- ) screen if graphics-driver start-server then ;
-start-graphics
 
-export graphics-driver
+export run-graphics

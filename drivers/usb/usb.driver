@@ -1,0 +1,12 @@
+for: pci class $0c0330
+uses: input
+uses: disk-driver
+load: drivers/usb/main.fs
+start: run-usb-driver
+does: disks
+does: usb devices
+disk: a USB disk
+order: 2
+may: type and point
+may: interrupt by message
+starts: at once

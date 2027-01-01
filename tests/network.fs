@@ -9,7 +9,7 @@ hex cr $0a09004d .address decimal cr
 \ expect: 10.9.0.77
 
 \ Nothing is sent before something needs the network. Then DHCP gives the OS an address.
-net-words internals system-words internals
+driver-words internals system-words internals net-words internals
 : open-sockets 0 max-sockets 0 do i socket socket-port @ if 1+ then loop ;
 : socket-of ( handle -- socket ) handle-place max-connections - socket ;
 : waiting-in ( handle -- n ) socket-of waiting ;

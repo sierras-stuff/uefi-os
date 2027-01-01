@@ -1,5 +1,8 @@
-\ The driver for SATA disks, through an AHCI controller. It sends one command at a time and waits for it. disks.fs has
+\ The driver for SATA disks, through an AHCI controller. It sends one command at a time and waits for it. The library disk-driver has
 \ what the drivers have in common. A disk is known by the number of its port, + 1.
+
+default-words system-words internals driver-words internals disk-driver-words internals
+part sata-words
 
 \ ---- Registers
 
@@ -44,7 +47,7 @@ max-ports 1+ cells buffer: port-pages    \ memory for the commands of each disk
 \ ---- Commands. The memory of a disk has first a list of them, of which only one is used.
 \ That says where the rest is: the request to the disk, and the place of the data.
 
-$ec constant ata-identify                \ The others are those of disks.fs.
+$ec constant ata-identify                \ The others are in kernel/system/drives.fs.
 
 0 value port  0 value memory             \ of the disk that has the command
 : request     ( -- address ) memory 1280 + ;
@@ -101,4 +104,5 @@ $ec constant ata-identify                \ The others are those of disks.fs.
     usable i rshift 1 and if i 1+ dup ahci-port disk-connected? if add-sata else drop then then
   loop ;
 : run-sata-driver ( -- ) begin-sata ['] disk-reply serve-messages ;
-server: sata-driver run-sata-driver
+
+export run-sata-driver

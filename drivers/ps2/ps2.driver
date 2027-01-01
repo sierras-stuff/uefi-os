@@ -1,0 +1,10 @@
+for: keyboard controller
+uses: input
+load: drivers/ps2/ps2.fs
+start: run-ps2
+ports: $60 1
+ports: $64 1
+interrupt: 1
+interrupt: 12
+may: type and point
+starts: at once

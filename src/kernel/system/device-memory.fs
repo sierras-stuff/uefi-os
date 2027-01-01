@@ -32,6 +32,7 @@
 : wait-changes ( items bytes time -- message? ) true abort" only a server can wait for changes" ;
 : check-items ( items bytes -- )
   bounds ?do  i @ 3 and  i @ 4 caller has-shared? 0=  or abort" that memory is not shared any more"  16 +loop ;
+$7fffffffffffffff constant whenever      \ a time for those that wait without a limit
 \ The same for a driver in the middle of something, which waits only for its device. It does not count as one that hangs.
 : wait-device ( items bytes time -- ) wait-changes ;
 : wait-for-changes { items bytes time messages? | server -- message? }
@@ -62,8 +63,10 @@
   ."   blocked: " swap .device
   case fault-read of ."  reading" endof  fault-write of ."  writing" endof  ."  reading or writing" endcase
   ."  address $" 16 .hex cr ;
+: .server ( server -- )
+  dup server-driver @ if ." the driver " server-driver @ driver-name count type else server-main @ .word then ;
 : .used { used -- }
-  used used-device @ .device  ."  belongs to " used used-by @ process-server @ server-main @ .word
+  used used-device @ .device  ."  belongs to " used used-by @ process-server @ .server
   used used-unit @ if ." , and only reaches its memory" else ." , and can reach all memory" then cr ;
 : iommu ( -- )
   alone cr
@@ -75,4 +78,4 @@
   loop
   max-devices-used 0 do i nth-used used-by @ if i nth-used .used then loop ;
 
-export device-pages device-pages-for-sender wait-changes wait-device iommu
+export device-pages device-pages-for-sender wait-changes wait-device whenever iommu

@@ -75,14 +75,14 @@
 
 \ ---- The drivers, in the order in which their disks get numbers
 
-structure  cell: disk-server  cell: server-kind  end-structure disk-driver-bytes
 16 constant max-disk-drivers
-max-disk-drivers disk-driver-bytes table: disk-driver
+max-disk-drivers cells buffer: disk-driver-list
 0 value disk-drivers
-: add-disk-driver ( kind device server -- )
+: disk-driver ( n -- server ) cells disk-driver-list + @ ;
+: add-disk-driver ( server -- )
   disk-drivers max-disk-drivers = abort" there are too many drivers for disks"
-  tuck server-pci !
-  disk-drivers disk-driver tuck disk-server ! server-kind !  1 +to disk-drivers ;
+  disk-drivers cells disk-driver-list + !  1 +to disk-drivers ;
+' add-disk-driver s" disks" driver-jobs add-name
 
 : has-disk? { place server -- flag }
   drives 0 ?do
@@ -95,12 +95,12 @@ max-disk-drivers disk-driver-bytes table: disk-driver
   whole 1+ new drive-whole !  first new drive-first !  sectors new drive-sectors !  true new drive-allowed !
   1 +to drives ;
 : add-disk { item driver | new -- }
-  drives max-drives =  item found-place @ 0= or  item found-place @ driver disk-server @ has-disk? or if exit then
+  drives max-drives =  item found-place @ 0= or  item found-place @ driver has-disk? or if exit then
   item found-sectors @ 1 < if
-    driver server-kind @ nvme-disk = if ." An NVMe disk does not have sectors of 512 bytes, so it is not used." cr then exit
+    ." There is " driver server-driver @ driver-disk type ."  without sectors of 512 bytes. It is not used." cr exit
   then
   drives drive to new  new drive-bytes erase
-  driver disk-server @ new drive-server !  driver server-kind @ new drive-kind !
+  driver new drive-server !
   item found-place @ new drive-place !  item found-sectors @ new drive-sectors !
   item found-marks @ 3 and 0<> new drive-allowed !
   item found-marks @ shared-mark and  shared-drive 0< and if drives to shared-drive then
@@ -110,24 +110,21 @@ max-disk-drivers disk-driver-bytes table: disk-driver
     drives  item found-first @ item found-length @ drives 1- add-disk-part  to data-drive
   then ;
 : add-disks-of { driver -- }
-  here 0 disk-list driver disk-server @ ask-server drop
+  here 0 disk-list driver ask-server drop
   found-bytes / 0 ?do dup driver add-disk found-bytes + loop drop ;
-: .kind ( n -- ) case sata-disk of ." SATA" endof  usb-disk of ." USB" endof  ." NVMe" endcase ;
 \ A driver that does not work is not replaced by anything.
 : try-disks-of { driver -- }
-  driver ['] add-disks-of catch if drop ." The driver for " driver server-kind @ .kind ."  disks does not work." cr then ;
+  driver ['] add-disks-of catch if drop ." The driver " driver server-driver @ driver-name count type ."  does not work." cr then ;
 \ Adds those that are not in the list yet. All drivers start at the same time.
 : find-disks ( -- )
-  alone disk-drivers 0 ?do i disk-driver disk-server @ start-server loop
+  alone disk-drivers 0 ?do i disk-driver start-server loop
   disk-drivers 0 ?do i disk-driver try-disks-of loop ;
 : show-drives ( -- )
   ." disks: " 0 drives 0 ?do i partition? 0= if 1+ then loop .
   data-drive 0< 0= if data-drive partition? if ." and a data partition" then then  cr ;
 
-\ Before the power goes off, an NVMe disk stores what it has in its memory.
+\ Before the power goes off, some disks have to store what they have in their memory.
 : rest-disks ( -- )
   disk-drivers 0 ?do
-    i disk-driver server-kind @ nvme-disk = if
-      here 0 disk-rest i disk-driver disk-server @ ['] ask-server catch if 2drop 2drop else 2drop drop then
-    then
+    here 0 disk-rest i disk-driver ['] ask-server catch if 2drop 2drop else 2drop drop then
   loop ;

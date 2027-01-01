@@ -51,6 +51,8 @@
 <li><a href="#uses-device"><code>uses-device</code></a></li>
 <li><a href="#uses-screen"><code>uses-screen</code></a></li>
 <li><a href="#uses-pci"><code>uses-pci</code></a></li>
+<li><a href="#driver"><code>driver</code></a></li>
+<li><a href="#drivers"><code>drivers</code></a></li>
 <li><a href="#ask-server"><code>ask-server</code></a></li>
 <li><a href="#tell-server"><code>tell-server</code></a></li>
 <li><a href="#start-server"><code>start-server</code></a></li>
@@ -116,9 +118,7 @@ server: my-driver run-driver
   1 uses-interrupt
   ' fetch-byte collects</pre>
 <p>The driver for the serial port has such a word, which stores the characters in a queue until the server asks for them. <a href="../servers.html#input">Keyboard, mouse and serial port</a> describes it.</p>
-<pre>server: serial-driver run-serial
-  serial-irq uses-interrupt
-  ' collect-serial collects</pre>
+<p>In a <a href="../servers.html#driver-files">driver file</a>, the line <code>may: use the serial port</code> does this.</p>
 <h2 id="uses-input"><a href="../source/src/kernel/system/servers.fs.html#uses-input"><code>uses-input</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Permit the server to use <a href="text.html#type-key"><code>type-key</code></a>, <a href="drawing.html#move-mouse"><code>move-mouse</code></a>, <a href="drawing.html#received-text"><code>received-text</code></a> and <a href="drawing.html#type-serial"><code>type-serial</code></a>.</p>
 <pre class="code">: typist ( text length code -- text length code ) dup type-key ;
@@ -159,10 +159,26 @@ server: alarm run-alarm
 <kbd>looker stop-server</kbd>  ok</pre>
 <h2 id="uses-pci"><a href="../source/src/kernel/system/servers.fs.html#uses-pci"><code>uses-pci</code></a> <span class="effect"><code>device --</code></span></h2>
 <p>Give the newest server a PCI device: its registers, its settings, and the right to get memory that the device can reach. The value -1 means that the computer has no such device, and then the server starts without one.</p>
-<p>This is how the driver of the network card begins. Two servers cannot have the same device, so the example is only shown.</p>
-<pre>server: card-driver run-card
-  find-card uses-pci</pre>
+<p>Two servers cannot have the same device, and the ones with a <a href="../servers.html#driver-files">driver file</a> already have a server, so this example is only shown. It is for a sound card, which has the class $040300.</p>
+<pre>server: sound run-sound
+  $040300 find-device uses-pci</pre>
 <p>The number of a device consists of its bus, its place there and its function: $10 is the first function in place 2 of bus 0. <a href="#iommu"><code>iommu</code></a> shows it as 00:02.0. <a href="../servers.html#pci">PCI devices</a> describes what such a driver can do.</p>
+<h2 id="driver"><a href="../source/src/kernel/system/drivers.fs.html#driver"><code>driver</code></a> <span class="effect"><code>"name" -- server</code></span></h2>
+<p>Get the server of a driver that has a <a href="../servers.html#driver-files">driver file</a>. The name is that of the file, such as <code>sata</code>. If the computer has several devices for this driver, the result is the server of the first one.</p>
+<p>This ends the driver of the disks. The next access to a disk starts it again.</p>
+<pre class="session"><kbd>driver sata stop-server</kbd>  ok
+<kbd>driver floppy</kbd>
+error: floppy is not a driver in use</pre>
+<p>In a definition, the name is read when the definition runs. <code>[ driver sata ] literal</code> reads it at once.</p>
+<h2 id="drivers"><a href="../source/src/kernel/system/drivers.fs.html#drivers"><code>drivers</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List the drivers for the hardware of this computer. PCI devices are shown with the numbers of their bus, their place and their function. A driver that nobody has needed yet does not run.</p>
+<pre class="session"><kbd>drivers</kbd>
+<var class="lines">clock                 does not run
+graphics              runs
+ps2                   runs
+serial                runs
+virtio-net    00:02.0 does not run
+sata          00:1f.2 runs</var></pre>
 <h2 id="ask-server"><a href="../source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a> <span class="effect"><code>text length code server -- text length code</code></span></h2>
 <p>Send a message and wait for the answer. If the server had an error, throw it. The text stays valid until the next message.</p>
 <pre class="session"><kbd>s" hello" 5 echo ask-server . type</kbd> 105 hello ok
@@ -190,7 +206,7 @@ error: divide error</pre>
 <kbd>notes stop-server</kbd>  ok
 <kbd>here 0 0 notes ask-server . 2drop</kbd> 0  ok</pre>
 <p>This restarts the driver of the keyboard if it no longer works. It has to be entered over the serial port.</p>
-<pre>ps2-driver stop-server  ps2-driver watch-server</pre>
+<pre>driver ps2 stop-server  driver ps2 watch-server</pre>
 <h2 id="watch-server"><a href="../source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a> <span class="effect"><code>server --</code></span></h2>
 <p>Start a server that uses interrupts, and a task that attends to servers. After an error, the server is restarted up to five times.</p>
 <pre>server: my-driver run-driver
@@ -357,7 +373,7 @@ during this time.</p>
 <p>Show the units of the IOMMU, which devices belong to drivers in user mode, and which accesses to memory have been blocked since the last time.</p>
 <pre class="session"><kbd>iommu</kbd>
 <var class="lines">unit 0: on
-00:1f.2 belongs to run-sata-driver, and only reaches its memory</var></pre>
+00:1f.2 belongs to the driver sata, and only reaches its memory</var></pre>
 <p>A unit is off until the first driver in user mode gets a device. If a device has tried to access other memory, there is a line such as this:</p>
 <pre>  blocked: 00:02.0 writing  address $0000000000210000</pre>
 </main>

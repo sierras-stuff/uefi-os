@@ -27,12 +27,6 @@ create window-places max-places cells allot
 make-places
 : nth-place ( n -- xt ) cells window-places + @ ;
 
-\ A process can read the files of the system, to load its program. It gets a copy, which stays until it ends.
-: read-part-for ( name length -- text length ) borrow read-part lend ;
-2 2 ' read-part-for service-by read-part
-: system-file-for? ( name length -- flag ) borrow system-file? ;
-2 1 ' system-file-for? service-by system-file?
-
 \ ---- Finding windows
 
 : window-process ( xt -- process | 0 ) own-host dup if host-process @ then ;

@@ -1,5 +1,5 @@
 \ Disks. The kernel has a list of them and decides which ones can be written. All else is the work of drivers in user mode,
-\ a server for each controller (user/drivers/disks.fs). They find the disks and tell the kernel. A process has a copy of
+\ a server for each controller (libraries/disk-driver/disk-driver.fs). They find the disks and tell the kernel. A process has a copy of
 \ this list, as of all variables, from the time when it started.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
@@ -11,11 +11,9 @@
 \ ---- What is known about each disk
 
 9 constant max-drives                    \ a name of a file has one digit for it
-0 enum: sata-disk usb-disk nvme-disk
 structure
   cell: drive-server                     \ its driver
   cell: drive-place                      \ a number by which the driver knows it, or 0 if it was removed
-  cell: drive-kind
   cell: drive-whole                      \ for a part of a disk: the number of that disk, + 1, and otherwise 0
   cell: drive-first                      \ and the sector where it begins
   cell: drive-sectors

@@ -118,7 +118,7 @@ first-sector 510 + constant first-end-mark
 
 : try-partition ( entry drive -- ) swap part-first @ try-volume drop ;
 \ The older partition table is at the end of the first sector of a disk. Newer computers have a GPT
-\ (user/drivers/partitions.fs).
+\ (common/drivers/partitions.fs).
 create partitions 4 cells allot
 : find-volumes-on { drive | entry -- }
   drive 0 try-volume if exit then

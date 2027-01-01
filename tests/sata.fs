@@ -1,7 +1,13 @@
 \ The driver for SATA disks in user mode: who may ask it for what, what happens when it ends at any moment, and a
 \ controller that is told to use forbidden memory. All disks of the tests are SATA disks, except for the one of nvme.fs.
 new
-look-inside system-words internals driver-words internals file-words internals
+\ The tests run words of the driver in the kernel, which usually does not have them.
+include libraries/disk-driver/disk-driver.fs
+include drivers/sata/sata.fs
+default-words
+look-inside system-words internals driver-words internals file-words internals disk-driver-words internals sata-words internals
+driver sata constant sata-driver
+sata-driver server-main @ constant right-main
 create sector 512 allot
 : in-user ( i*x in out xt -- j*x ) process >r r@ ['] in-process catch  r> end-process throw ;
 : reads? { name length text size | found bytes -- flag }
@@ -95,7 +101,7 @@ create victim 4096 allot  victim 4096 char v fill
   unit-count 0= if true exit then
   look-for-faults drop  sata-driver stop-server  ['] run-wild sata-driver server-main !
   sector 512 0 0 ['] drive-read catch if 2drop 2drop then
-  sata-driver stop-server  ['] run-sata-driver sata-driver server-main !  look-for-faults 0> ;
+  sata-driver stop-server  right-main sata-driver server-main !  look-for-faults 0> ;
 T{ go-wild still-right? -> true true }T
 T{ sector 512 0 0 drive-read sector 510 + w@ look-for-faults -> $aa55 0 }T
 
@@ -127,7 +133,9 @@ T{ can-read? -> false }T
 T{ cr 0 disk-driver try-disks-of -> }T
 \ allow: error: the server has ended
 \ allow: error: this driver does not work
-\ expect: The driver for SATA disks does not work.
-' run-sata-driver sata-driver server-main !
+\ expect: The driver sata does not work.
+right-main sata-driver server-main !
 T{ can-read? sector 510 + w@ -> true $aa55 }T
 default-words
+forget sata-words
+forget disk-driver-words

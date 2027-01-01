@@ -98,7 +98,7 @@ waits for an answer, only servers continue to run (<a href="source/src/kernel/sy
 writing a file, and a service for another process could interfere with it.</p>
 
 <h2 id="devices">Devices</h2>
-<p>In user mode, the processor blocks access to all ports and to the memory of devices. Lines after <code>server:</code> grant access for this server:</p>
+<p>In user mode, the processor blocks access to all ports and to the memory of devices. Lines after <code>server:</code> grant access for this server. For a driver, its <a href="#driver-files">file</a> has such lines, and the kernel runs the same words for them:</p>
 <pre>
 server: ticker run-ticker
   $70 2 uses-ports                       the ports $70 and $71
@@ -139,12 +139,49 @@ this task as well.</p>
 server that ends without an error is not restarted, as its device may not exist. A server that is not watched starts again with the next request.
 Until then, the task takes back its device and its memory. Another server that waits for a change in this memory gets an error.</p>
 
-<h2 id="pci">PCI devices</h2>
-<p>Disk controllers and network cards are connected through PCI, and access memory on their own. <a href="words/servers.html#uses-pci"><code>uses-pci</code></a> gives such a device to a server:</p>
+<h2 id="driver-files">Driver files</h2>
+<p>No driver is a part of the kernel. Each has a folder in <code>drivers/</code> with its program and a file that describes it. This is
+<a href="source/drivers/ps2/ps2.driver.html"><code>drivers/ps2/ps2.driver</code></a>:</p>
 <pre>
-server: card-driver run-card
-  find-card uses-pci
+for: keyboard controller
+uses: input
+load: drivers/ps2/ps2.fs
+start: run-ps2
+ports: $60 1
+ports: $64 1
+interrupt: 1
+interrupt: 12
+may: type and point
+starts: at once
 </pre>
+<table>
+<tr><th>Line</th><th></th></tr>
+<tr><td><code>for:</code></td><td>The hardware. <code>pci class $010601</code> stands for all PCI devices of a class, and <code>pci device $1af4 $1041</code> for one device of a
+manufacturer. Hardware that is not on the PCI bus has a name: <code>screen</code>, <code>serial port</code>, <code>keyboard controller</code> or <code>clock</code></td></tr>
+<tr><td><code>uses:</code></td><td>A <a href="using.html#app-files">library</a>, as for applications</td></tr>
+<tr><td><code>load:</code></td><td>A file with the driver</td></tr>
+<tr><td><code>start:</code></td><td>The word that the process runs</td></tr>
+<tr><td><code>does:</code></td><td>A job, by which others find the driver: <code>screen</code>, <code>clock</code>, <code>network</code>, <code>disks</code> or <code>usb devices</code></td></tr>
+<tr><td><code>ports:</code></td><td>The first port that it may use, and how many</td></tr>
+<tr><td><code>interrupt:</code></td><td>An interrupt that it waits for</td></tr>
+<tr><td><code>may:</code></td><td>Something else that it may do: <code>type and point</code>, <code>use the screen</code>, <code>use the serial port</code>, or
+<code>interrupt by message</code> for a PCI device</td></tr>
+<tr><td><code>starts:</code></td><td><code>at once</code> for a driver that others do not ask for anything. It is <a href="words/servers.html#watch-server">watched</a>. All others start when they are first needed</td></tr>
+<tr><td><code>order:</code></td><td>A number from 0 to 9. Drivers with a lower one get their servers first, which decides the numbers of the <a href="devices.html#disks">disks</a></td></tr>
+<tr><td><code>disk:</code></td><td>What a disk of this driver is called in messages</td></tr>
+</table>
+<p><a href="source/src/kernel/system/drivers.fs.html"><code>src/kernel/system/drivers.fs</code></a> compares these files with the hardware when the system starts (<a href="source/src/kernel/system/drivers.fs.html#start-drivers"><code>start-drivers</code></a>). Each match gets a server of its own
+(<a href="source/src/kernel/system/drivers.fs.html#add-driver"><code>add-driver</code></a>), so two controllers of the same kind have two servers. The PCI device of a match is given to this server. Nothing
+is loaded for hardware that the computer does not have. Hardware that is connected later is only noticed on USB, where the driver of the controller looks for it.</p>
+<p>The process of the server loads the driver (<a href="source/src/kernel/system/drivers.fs.html#run-driver"><code>run-driver</code></a>) into its copy of the dictionary, in which only the words of the system
+remain (<a href="source/src/common/system/program-files.fs.html#only-noted-words"><code>only-noted-words</code></a>). This happens again if the driver is restarted. The kernel has none of the words of a driver. It finds drivers by their jobs: the words for a
+job are in the list <a href="source/src/kernel/system/driver-files.fs.html#driver-jobs"><code>driver-jobs</code></a>, to which other files of the kernel add theirs. The lists <a href="source/src/kernel/system/driver-files.fs.html#driver-rights"><code>driver-rights</code></a> and <a href="source/src/kernel/system/driver-files.fs.html#known-hardware"><code>known-hardware</code></a> work in the same way.</p>
+<p>A new driver needs only a folder with these files. The loader reads them with all others from the folder <code>forth</code> of the disk that the system starts from, so this also works for the driver of that disk.
+Driver files on other disks are ignored, because a driver can control its device completely. If a file contains a mistake, a message says so, and the other drivers start.</p>
+<p><a href="words/servers.html#drivers"><code>drivers</code></a> lists the drivers in use, and <a href="words/servers.html#driver"><code>driver</code></a> returns the server of one of them.</p>
+
+<h2 id="pci">PCI devices</h2>
+<p>Disk controllers and network cards are connected through PCI, and access memory on their own. A <a href="#driver-files">driver file</a> says which of them a driver is for. <a href="words/servers.html#uses-pci"><code>uses-pci</code></a> gives such a device to any other server.</p>
 <p><a href="source/src/kernel/system/devices.fs.html#give-device"><code>give-device</code></a> finds out where the registers are and how large each area is, and adds these pages to the page tables of the process. A page that also contains
 registers of another device is refused. The driver can read the settings of its device, which contain more about the registers, but
 only the kernel can change them. Two servers cannot have the same device.</p>
@@ -173,8 +210,8 @@ the other (<a href="source/src/kernel/system/amd-iommu.fs.html#amd-event"><code>
 <pre>
 unit 0: on
   blocked: 00:02.0 writing  address $0000000000210000
-00:1f.2 belongs to run-sata-driver, and only reaches its memory
-00:02.0 belongs to run-card, and only reaches its memory
+00:1f.2 belongs to the driver sata, and only reaches its memory
+00:02.0 belongs to the driver virtio-net, and only reaches its memory
 </pre>
 <p><code>make run</code> starts QEMU with an Intel IOMMU, and <code>make run IOMMU=amd</code> with one of AMD, for which QEMU 10.2 is needed.
 <code>make run IOMMU=</code> leaves it out. Everything works as before then, but the
@@ -184,33 +221,26 @@ bridge in front of them, use the same number as the device for their accesses, a
 firmware reserves for a device is not taken into account when that device gets a driver in user mode.</p>
 
 <h2 id="clock">The clock</h2>
-<p><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
-two ports, which only this server uses. It starts with the system and answers each message with the time as one number.
-<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> sends a request and splits this number into its parts. It is used for the dates of <a href="files.html">files</a>, and by the clock on
+<p><a href="source/drivers/clock/clock.fs.html"><code>drivers/clock/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
+two ports, which only this server uses. It starts when the time is first needed, and answers each message with the time as one number.
+<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> (<a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a>) sends a request and splits this number into its parts. It is used for the dates of <a href="files.html">files</a>, and by the clock on
 the desktop, which is also a process. A request takes about 13 microseconds.</p>
 <p>If the driver fails, there is an error message, and a file that is being written gets the date 1980-01-01, the first that a FAT disk can store.</p>
 
 <h2 id="input">Keyboard, mouse and serial port</h2>
-<p><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a> is a server with two interrupts, one for each device:</p>
-<pre>
-server: ps2-driver run-ps2
-  ps2-data 1 uses-ports  ps2-status 1 uses-ports
-  1 uses-interrupt  12 uses-interrupt
-  uses-input
-ps2-driver watch-server
-</pre>
+<p><a href="source/drivers/ps2/ps2.fs.html"><code>drivers/ps2/ps2.fs</code></a> is a server with two interrupts, one for each device. Its file is shown <a href="#driver-files">above</a>.</p>
 <p>After each interrupt, it reads the bytes from the port, and calls <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. Only servers
-with <a href="words/servers.html#uses-input"><code>uses-input</code></a> may call these two. Otherwise, any process could type commands at the prompt, which run in the kernel. While a
+with the right <code>type and point</code> may call these two. Otherwise, any process could type commands at the prompt, which run in the kernel. While a
 Forth command is running, it takes about a millisecond until a key is processed.
 <a href="devices.html#ps2">Devices</a> describes the driver. USB keyboards and mice belong to the <a href="devices.html#usb-servers">driver of their controller</a>.</p>
 <p>Ctrl-C is a key like others for these drivers, so it does not work while they hang. This restarts a driver that hangs:</p>
 <pre>
-ps2-driver stop-server  ps2-driver watch-server
+driver ps2 stop-server  driver ps2 watch-server
 </pre>
 <p>It has to be entered over the serial port or with a USB keyboard, as the PS/2 keyboard does not work in this case.</p>
-<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a>, is different. It uses no ports, because the
+<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a>, is different. It uses no ports, because the
 kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. It also checks them for Ctrl-C, so that this works while no server can run. A server that hangs has not ended, so
-<code>serial-driver stop-server</code> then has to be entered with the keyboard.</p>
+<code>driver serial stop-server</code> then has to be entered with the keyboard.</p>
 
 <h2 id="shared">Shared memory</h2>
 <p>A message is too small for a picture or a part of a disk. <a href="words/servers.html#share-pages"><code>share-pages</code></a> allocates memory that both the caller and the server

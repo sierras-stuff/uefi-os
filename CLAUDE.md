@@ -48,9 +48,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the canvas; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the desktop, and its services for applications.
-- `src/common`: `language`, `system` (talking to servers), `graphics` (drawing), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net` and `files`.
+- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net` and `files`.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
-  Code that several of them need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application or library:
+  `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
+  Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library:
   what the system needs itself is generic and stays in `src/`.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
@@ -90,8 +91,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Processes (`doc/processes.html`) run words in user mode, on a copy of the dictionary and of the
   kernel's variables. A word that needs the real ones must be a `service`, and one that takes an
   address needs `service-by` with `borrow` or `lend`. The kernel never uses an address of a process.
-- A driver should be a server in user mode if it can (`kernel/system/servers.fs`, `doc/servers.html`): `server:` defines it, lines such as `uses-ports` say
-  what it may use, and others call `ask-server`. A service must not wait. It says `not-yet`, before it has changed anything, and runs again later.
+- A driver is a server in user mode (`kernel/system/servers.fs`, `doc/servers.html`). `kernel/system/drivers.fs` makes a server for each device that fits a `.driver` file,
+  whose lines also say what the driver may use (`driver-files.fs`). Its process loads the program (`run-driver`), so the kernel has none of its words. The kernel knows drivers only by their jobs (`driver-jobs`), such as
+  `clock-driver` and `graphics-driver`, which are 0 without a driver. A part of the kernel that offers a job or a right adds it to these lists.
+  Other servers are defined with `server:` and lines such as `uses-disks`. Others call `ask-server`. A service must not wait. It says `not-yet`, before it has changed anything, and runs again later.
   While a word of the kernel waits for a server, only servers go on, not services for other processes (`help-servers`).
   A server gets no time during an endless loop in machine code. That is acceptable, and Ctrl-C from the keyboard
   does not have to work then. Only the serial port has a word of the kernel, named with `collects`, that runs in the interrupt and looks for Ctrl-C. `watch-server` starts a driver again after errors.
@@ -106,7 +109,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
 - Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
-  so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-system-words`). Tests that look inside an application `include` it into the kernel first, after its libraries. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
+  so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-noted-words`). Tests that look inside an application or a driver `include` it into the kernel first, after its libraries. The process of a driver then still has its own copy of these words, unless the test sets `server-main` to a word of the kernel. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
@@ -117,11 +120,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   (`kernel/drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
-- The driver of the screen is a server (`user/drivers/graphics.fs`), and shares the canvas and the list of the kernel (`kernel/graphics/canvas.fs`). `box` and `draw-text`
+- The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares the canvas and the list of the kernel (`kernel/graphics/canvas.fs`). `box` and `draw-text`
   only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
   Without a canvas, each command is a message, about 35 microseconds. `draw-together` sends many at once.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
-  the framebuffer may know the difference: `user/drivers/graphics.fs`, `console.c`, and tests with `at`.
+  the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.
 - `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
   them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). The offsets of `struct framebuffer` are also in
   `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
@@ -133,8 +136,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives it words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
-- USB: each controller has a server (`user/drivers/usb.fs`, `usb-controller.fs`, `usb-devices.fs`, `usb-disk.fs`). It waits for its device with `pause-ms` or
-  `use-next-event`, and has all rings, also those for keyboards and mice. The kernel only finds the controllers and permits their interrupts (`kernel/drivers/usb.fs`).
+- USB: each controller has a server (`drivers/usb`). It waits for its device with `pause-ms` or
+  `use-next-event`, and has all rings, also those for keyboards and mice. The kernel only takes the controllers over from the firmware (`kernel/drivers/firmware.fs`) and permits their interrupts (`message-interrupts.fs`).
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
 - The controller may look at memory as soon as a register has its address, so `device-may-use` comes first. Errors are printed even if they are caught, so a word that only looks for something returns a number.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
@@ -144,17 +147,17 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   reads FAT and partition tables. Others ask it with `volumes` and `volume-of` (`common/files/volumes.fs`). The server has copies of the list of disks, `data-drive` and
   `shared-drive`, so a test that changes these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
-- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`user/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`common/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.
 - A server that uses an address from a message has to check it with `shared-by-sender?`. Messages with numbers and a text are made by `ask-with`
   and read with `number` and `data-after` (`common/system/requests.fs`).
-- The driver of the network card is a server, too (`user/net/card.fs`). It shares the memory of the frames with the protocols, and both check what the other one writes there.
+- The driver of the network card is a server, too (`drivers/virtio-net`). It shares the memory of the frames with the protocols, and both check what the other one writes there.
 - PCI devices of servers (`uses-pci`, `kernel/system/devices.fs`) only reach memory from `device-pages`, if there is an IOMMU. `iommu.fs` has what Intel and AMD have in common,
   and `intel-iommu.fs` and `amd-iommu.fs` fill in the words of `unit-kind`. Test changes to it with `IOMMU=amd`, too.
-- Disks are driven by servers (`user/drivers/sata.fs`, `nvme.fs`, `usb-disk.fs`, with `disks.fs` in common), one for each controller. Each finds its disks, and the kernel adds
-  them to its list (`find-disks`), in the order of `start-disks.fs`, so that the numbers stay the same. The kernel knows a disk by `drive-place`, which the driver chooses, and which has to be the same after it starts again.
+- Disks are driven by servers (`drivers/sata`, `nvme`, `usb`, with the library `disk-driver` in common), one for each controller. Each finds its disks, and the kernel adds
+  them to its list (`find-disks`), in the order of the lines `order:` in the driver files, so that the numbers stay the same. The kernel knows a disk by `drive-place`, which the driver chooses, and which has to be the same after it starts again.
   In a driver, the words for disks use a list with only its own disks. `common/system/disks.fs` sends commands to them, and the kernel checks each one (`kernel/system/disks.fs`).
   A driver that is busy for seconds says so with `takes-time`. `tests/sata.fs`, `tests/nvme.fs` and `check-usb.py` test the drivers.
 - A process that waits tries its service again in each `schedule`, which costs time. A server that waits only for a message is `process-quiet` and left out until `post`,

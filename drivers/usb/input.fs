@@ -1,7 +1,7 @@
-\ Reports of USB keyboards and mice: a keyboard sends which keys are held, and a mouse how far it has moved. usb-controller.fs
+\ Reports of USB keyboards and mice: a keyboard sends which keys are held, and a mouse how far it has moved. controller.fs
 \ gets them from the devices.
 \
-\ The numbers of keys are changed to the codes of older keyboards. So keyboard.fs handles both kinds.
+\ The numbers of keys are changed to the codes of older keyboards. So libraries/input/keyboard.fs handles both kinds.
 
 \ ---- Keys
 

@@ -66,8 +66,8 @@ Code in <code>user/</code> runs in <a href="processes.html">processes</a> in use
 Both sides use the words in <code>common/</code>, each with its own copy of the variables. <a href="source/src/load.fs.html"><code>src/load.fs</code></a> loads the folders in an order in
 which each one only needs those before it.</p>
 <p>Each folder in <code>applications/</code> has the program of one application and its <a href="using.html#app-files">application file</a>, and each folder in
-<code>libraries/</code> has code that several applications use. <code>load.fs</code> loads none of them, because the system does not depend on any application. The process of an
-application loads its program and the libraries when it starts.</p>
+<code>libraries/</code> has code that several applications or drivers use. Each folder in <code>drivers/</code> has a driver and its <a href="servers.html#driver-files">driver file</a>.
+<code>load.fs</code> loads none of them. The process of an application or a driver loads its program and the libraries when it starts.</p>
 
 <h3 id="files-kernel">Kernel</h3>
 <table>
@@ -97,7 +97,9 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/input.fs.html"><code>src/kernel/drivers/input.fs</code></a></td><td>Queue of typed characters, Ctrl-C</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port: fetching the characters, Ctrl-C, and the whole work while its server is not running</td></tr>
 <tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
-<tr><td><a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a></td><td>USB controllers: finding them, taking them over from the firmware, and their interrupts</td></tr>
+<tr><td><a href="source/src/kernel/drivers/message-interrupts.fs.html"><code>src/kernel/drivers/message-interrupts.fs</code></a></td><td>Interrupts that PCI devices send as messages</td></tr>
+<tr><td><a href="source/src/kernel/drivers/firmware.fs.html"><code>src/kernel/drivers/firmware.fs</code></a></td><td>Taking USB controllers over from the firmware</td></tr>
+<tr><td><a href="source/src/kernel/drivers/start.fs.html"><code>src/kernel/drivers/start.fs</code></a></td><td>Starts the drivers for the hardware of the computer, and adds their disks</td></tr>
 <tr><td><a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>, <a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a></td><td>Text output, <code>kprintf</code>, <code>panic</code></td></tr>
 <tr><td><a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>, <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a></td><td>Recent text output</td></tr>
 <tr><td><a href="source/src/kernel/display/font.c.html"><code>src/kernel/display/font.c</code></a>, <a href="source/src/kernel/display/font.h.html"><code>src/kernel/display/font.h</code></a></td><td>The font</td></tr>
@@ -137,6 +139,8 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/pci.fs.html"><code>src/kernel/system/pci.fs</code></a></td><td>Finding devices</td></tr>
 <tr><td><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a></td><td>The list of disks, and words for reading and writing them</td></tr>
 <tr><td><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a></td><td>USB disks that were removed, and the word <code>usb</code></td></tr>
+<tr><td><a href="source/src/kernel/system/driver-files.fs.html"><code>src/kernel/system/driver-files.fs</code></a></td><td>What driver files can say, and reading them</td></tr>
+<tr><td><a href="source/src/kernel/system/drivers.fs.html"><code>src/kernel/system/drivers.fs</code></a></td><td>Finding the hardware for each driver, and giving it a server</td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Assigning processors to processes</td></tr>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
@@ -187,16 +191,20 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
+<tr><td><a href="source/src/common/system/program-files.fs.html"><code>src/common/system/program-files.fs</code></a></td><td>Files that describe applications, drivers and libraries, and loading the programs in their process</td></tr>
 <tr><td><a href="source/src/common/system/registers.fs.html"><code>src/common/system/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
+<tr><td><a href="source/src/common/drivers/main.fs.html"><code>src/common/drivers/main.fs</code></a></td><td>What drivers share with those who use them: loads these files</td></tr>
+<tr><td><a href="source/src/common/drivers/partitions.fs.html"><code>src/common/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
+<tr><td><a href="source/src/common/drivers/network-cards.fs.html"><code>src/common/drivers/network-cards.fs</code></a></td><td>The memory that the driver of a network card shares with the server for the protocols</td></tr>
+<tr><td><a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a></td><td><code>time&amp;date</code>, which asks the driver of the clock</td></tr>
 <tr><td><a href="source/src/common/graphics/main.fs.html"><code>src/common/graphics/main.fs</code></a></td><td>Drawing: loads the next files</td></tr>
 <tr><td><a href="source/src/common/graphics/drawing.fs.html"><code>src/common/graphics/drawing.fs</code></a></td><td>Boxes and texts, the list of them, and painting it</td></tr>
 <tr><td><a href="source/src/common/graphics/pictures.fs.html"><code>src/common/graphics/pictures.fs</code></a></td><td>Pictures of windows, and images</td></tr>
 <tr><td><a href="source/src/common/graphics/requests.fs.html"><code>src/common/graphics/requests.fs</code></a></td><td>The list of requests to the driver of the screen</td></tr>
 <tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
-<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
 <tr><td><a href="source/src/common/net/addresses.fs.html"><code>src/common/net/addresses.fs</code></a></td><td>Addresses as text</td></tr>
 <tr><td><a href="source/src/common/net/network.fs.html"><code>src/common/net/network.fs</code></a></td><td>Requests, sockets and connections</td></tr>
@@ -245,8 +253,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a></td><td>Changing attributes, and queries</td></tr>
 <tr><td><a href="source/src/user/files/new-data.fs.html"><code>src/user/files/new-data.fs</code></a></td><td>Creating a data disk: the possible places, and its first contents</td></tr>
 <tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>The server for files: its data in memory, and its requests</td></tr>
-<tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The network: its wordlist, the driver of the card, and the server for the protocols</td></tr>
-<tr><td><a href="source/src/user/net/card.fs.html"><code>src/user/net/card.fs</code></a></td><td>Network card</td></tr>
+<tr><td><a href="source/src/user/net/main.fs.html"><code>src/user/net/main.fs</code></a></td><td>The network: its wordlist and the files of its server</td></tr>
 <tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames from the driver of the card and to it</td></tr>
 <tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>Writing messages part by part</td></tr>
 <tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, finding cards</td></tr>
@@ -260,23 +267,6 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/net/tcp-receive.fs.html"><code>src/user/net/tcp-receive.fs</code></a></td><td>Connections: handling segments that arrive</td></tr>
 <tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>Connections: requests of programs</td></tr>
 <tr><td><a href="source/src/user/net/server.fs.html"><code>src/user/net/server.fs</code></a></td><td>Requests, and the loop of the server</td></tr>
-<tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
-<tr><td><a href="source/src/user/drivers/graphics.fs.html"><code>src/user/drivers/graphics.fs</code></a></td><td>The screen: frames, the mouse pointer, and drawing without a canvas</td></tr>
-<tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
-<tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
-<tr><td><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
-<tr><td><a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a></td><td>Server for the keyboard and the mouse, and their controller</td></tr>
-<tr><td><a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a></td><td>Reports of USB keyboards and mice</td></tr>
-<tr><td><a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a></td><td>Server for input from the serial port</td></tr>
-<tr><td><a href="source/src/user/drivers/partitions.fs.html"><code>src/user/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
-<tr><td><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a></td><td>What the drivers for disks have in common</td></tr>
-<tr><td><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a></td><td>The driver for SATA disks</td></tr>
-<tr><td><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a></td><td>The driver for NVMe disks</td></tr>
-<tr><td><a href="source/src/user/drivers/usb-controller.fs.html"><code>src/user/drivers/usb-controller.fs</code></a></td><td>USB controllers: rings, commands and requests</td></tr>
-<tr><td><a href="source/src/user/drivers/usb-devices.fs.html"><code>src/user/drivers/usb-devices.fs</code></a></td><td>Finding and setting up USB devices, and hubs</td></tr>
-<tr><td><a href="source/src/user/drivers/usb-disk.fs.html"><code>src/user/drivers/usb-disk.fs</code></a></td><td>USB disks</td></tr>
-<tr><td><a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a></td><td>The servers for USB controllers</td></tr>
-<tr><td><a href="source/src/user/drivers/start-disks.fs.html"><code>src/user/drivers/start-disks.fs</code></a></td><td>Starts the drivers for disks and USB, and adds their disks</td></tr>
 </table>
 
 <h3 id="files-applications">Applications</h3>
@@ -308,6 +298,24 @@ similar widgets</td></tr>
 <tr><td><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
 </table>
 
+<h3 id="files-drivers">Drivers</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/drivers/graphics/graphics.fs.html"><code>drivers/graphics/graphics.fs</code></a>, <a href="source/drivers/graphics/graphics.driver.html"><code>graphics.driver</code></a></td><td>The screen: frames, the mouse pointer, and drawing without a canvas</td></tr>
+<tr><td><a href="source/drivers/clock/clock.fs.html"><code>drivers/clock/clock.fs</code></a>, <a href="source/drivers/clock/clock.driver.html"><code>clock.driver</code></a></td><td>The time of day and the date</td></tr>
+<tr><td><a href="source/drivers/ps2/ps2.fs.html"><code>drivers/ps2/ps2.fs</code></a>, <a href="source/drivers/ps2/ps2.driver.html"><code>ps2.driver</code></a></td><td>The keyboard and the mouse, and their controller</td></tr>
+<tr><td><a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a>, <a href="source/drivers/serial/serial.driver.html"><code>serial.driver</code></a></td><td>Input from the serial port</td></tr>
+<tr><td><a href="source/drivers/sata/sata.fs.html"><code>drivers/sata/sata.fs</code></a>, <a href="source/drivers/sata/sata.driver.html"><code>sata.driver</code></a></td><td>SATA disks</td></tr>
+<tr><td><a href="source/drivers/nvme/nvme.fs.html"><code>drivers/nvme/nvme.fs</code></a>, <a href="source/drivers/nvme/nvme.driver.html"><code>nvme.driver</code></a></td><td>NVMe disks</td></tr>
+<tr><td><a href="source/drivers/virtio-net/virtio-net.fs.html"><code>drivers/virtio-net/virtio-net.fs</code></a>, <a href="source/drivers/virtio-net/virtio-net.driver.html"><code>virtio-net.driver</code></a></td><td>The network card of QEMU</td></tr>
+<tr><td><a href="source/drivers/usb/main.fs.html"><code>drivers/usb/main.fs</code></a>, <a href="source/drivers/usb/usb.driver.html"><code>usb.driver</code></a></td><td>USB: which files the driver consists of</td></tr>
+<tr><td><a href="source/drivers/usb/input.fs.html"><code>drivers/usb/input.fs</code></a></td><td>Reports of USB keyboards and mice</td></tr>
+<tr><td><a href="source/drivers/usb/controller.fs.html"><code>drivers/usb/controller.fs</code></a></td><td>USB controllers: rings, commands and requests</td></tr>
+<tr><td><a href="source/drivers/usb/devices.fs.html"><code>drivers/usb/devices.fs</code></a></td><td>Finding and setting up USB devices, and hubs</td></tr>
+<tr><td><a href="source/drivers/usb/disk.fs.html"><code>drivers/usb/disk.fs</code></a></td><td>USB disks</td></tr>
+<tr><td><a href="source/drivers/usb/usb.fs.html"><code>drivers/usb/usb.fs</code></a></td><td>Starting the driver, and its work besides answering messages</td></tr>
+</table>
+
 <h3 id="files-libraries">Libraries</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
@@ -315,6 +323,10 @@ similar widgets</td></tr>
 <tr><td><a href="source/libraries/http/addresses.fs.html"><code>libraries/http/addresses.fs</code></a></td><td>Addresses and links</td></tr>
 <tr><td><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>
 <tr><td><a href="source/libraries/http/names.fs.html"><code>libraries/http/names.fs</code></a></td><td>Names for files that are saved</td></tr>
+<tr><td><a href="source/libraries/input/main.fs.html"><code>libraries/input/main.fs</code></a>, <a href="source/libraries/input/input.lib.html"><code>input.lib</code></a></td><td>What the drivers for keyboards and mice have in common: its wordlist and its files</td></tr>
+<tr><td><a href="source/libraries/input/keyboard.fs.html"><code>libraries/input/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
+<tr><td><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
+<tr><td><a href="source/libraries/disk-driver/disk-driver.fs.html"><code>libraries/disk-driver/disk-driver.fs</code></a>, <a href="source/libraries/disk-driver/disk-driver.lib.html"><code>disk-driver.lib</code></a></td><td>What the drivers for disks have in common</td></tr>
 </table>
 
 <h3 id="files-others">Other files</h3>

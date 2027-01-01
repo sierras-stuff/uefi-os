@@ -83,7 +83,7 @@
 <kbd>: timed ( xt -- ) uptime swap execute uptime swap - . ." ms" ;</kbd>  ok
 <kbd>: wait-a-bit ( -- ) 50 ms ;</kbd>  ok
 <kbd>' wait-a-bit timed</kbd> <var>50</var> ms ok</pre>
-<h2 id="time&amp;date"><a href="../source/src/user/drivers/clock.fs.html#time%26date"><code>time&amp;date</code></a> <span class="effect"><code>-- seconds minutes hours day month year</code></span></h2>
+<h2 id="time&amp;date"><a href="../source/src/common/drivers/clock.fs.html#time%26date"><code>time&amp;date</code></a> <span class="effect"><code>-- seconds minutes hours day month year</code></span></h2>
 <p>Read the clock of the computer.</p>
 <pre class="session"><kbd>time&amp;date . . . . . .</kbd> <var>2026</var> <var>12</var> <var>31</var> <var>17</var> <var>9</var> <var>58</var>  ok
 <kbd>: .date ( -- ) time&amp;date 0 .r ." -" 0 .r ." -" 0 .r 2drop drop ;</kbd>  ok

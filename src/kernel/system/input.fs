@@ -33,6 +33,16 @@ received-size buffer: received-copy
   received-copy length answer ;
 0 2 ' received-text-for service-by received-text
 
+\ The driver gets this right from its file (drivers.fs). The kernel does all of it after the server has ended, until there
+\ is a new one.
+0 value serial-server
+: uses-serial-port ( -- )
+  serial-irq uses-interrupt  ['] collect-serial collects  ['] room-again? wakes-on  uses-input
+  last-server to serial-server ;
+: serial-ended ( process -- ) process-server @ ?dup if serial-server = if start-serial then then ;
+' serial-ended when-process-ends
+' uses-serial-port s" use the serial port" driver-rights add-name
+
 \ COUNT is that of the characters. Some have no key.
 : use-serial ( count keys length -- ) undisturbed bounds ?do i c@ type-key loop  received-out +! ;
 : type-serial ( keys length count -- ) true abort" only the driver can type these" ;

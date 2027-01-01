@@ -1,0 +1,5 @@
+for: clock
+load: drivers/clock/clock.fs
+start: run-clock
+does: clock
+ports: $70 2

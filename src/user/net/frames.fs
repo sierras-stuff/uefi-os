@@ -1,4 +1,4 @@
-\ Frames, as the server for the protocols sees them. The driver of the card does the rest (card.fs).
+\ Frames, as the server for the protocols sees them. The driver of the card does the rest (common/drivers/network-cards.fs).
 
 0 value our-board                        \ the memory that the driver shares, or 0 before the start
 0 value lost-frame                       \ a room for frames that will not be sent
@@ -11,6 +11,7 @@
 
 : need-card ( -- )
   our-board if exit then
+  card-driver 0= abort" there is no network card"
   1 pages dup 0= abort" there is not enough memory"  to lost-frame
   here 0 0 card-driver ask-server to our-board 2drop ;
 

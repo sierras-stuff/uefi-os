@@ -9,11 +9,7 @@
 
 : .place { place -- }
   place place-first @ if ." a partition on " then
-  place place-drive @ drive drive-kind @ case
-    sata-disk of ." a SATA disk" endof
-    usb-disk  of ." a USB disk" endof
-    ." an NVMe disk"
-  endcase ;
+  place place-drive @ server-of server-driver @ driver-disk type ;
 : show-places ( -- )
   cr place-count 0= if
     ." There is no empty disk, and no partition for a data disk." cr exit

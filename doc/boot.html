@@ -96,7 +96,7 @@ loads <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, which incl
 This word looks for the file in the list. Each <code>main.fs</code> chooses the
 <a href="forth.html#wordlists">wordlists</a> for its folder and includes the other files there. The order matters, because a file can only use words that were
 defined before it. For this reason, <a href="source/src/common/language/main.fs.html"><code>src/common/language/main.fs</code></a> includes the assembler between two of its own files, and
-<a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> does the same with the drivers.</p>
+<a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> does the same with the files of <code>kernel/drivers/</code>.</p>
 <p>The files stay in memory, so <code>include</code> also works later. It then returns the text from the start, even if the file
 on the disk has changed.</p>
 <p>Most of the Forth code can therefore be changed by replacing these files. <code>make</code> copies them to <code>build/esp/forth</code>, and
@@ -104,9 +104,9 @@ on the disk has changed.</p>
 <p>The folder also has the file <code>help.txt</code>, which <a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a> makes from the pages of the
 <a href="words.html">word reference</a>. The words <a href="source/src/kernel/files/help.fs.html"><code>help</code></a> and <code>help-about</code> read this file each time they are used, so the text takes no memory otherwise.</p>
 <p>A part that no later part uses can be left out by removing its line from <code>load.fs</code>. All parts need <code>common/language/</code>,
-<code>common/assembler/</code> and <code>kernel/system/</code>, and the words for files also need <code>user/drivers/</code>. The three folders called <code>files/</code>
+<code>common/assembler/</code> and <code>kernel/system/</code>, and the words for files also need <code>common/drivers/</code>, and <code>kernel/drivers/start.fs</code> to find disks. The three folders called <code>files/</code>
 belong together. Without <code>common/see/</code>, for example, the word <code>see</code> is missing. Without the desktop, there is a text prompt and no applications. An application is removed by deleting its folder
-in <code>forth/applications/</code>, as nothing in the system needs one.</p>
+in <code>forth/applications/</code>, as nothing in the system needs one. The same works for a <a href="servers.html#driver-files">driver</a> in <code>forth/drivers/</code> if its device is not needed.</p>
 <p>The files can be changed in two places.</p>
 <p>A change in <code>src/</code>, followed by <code>make run</code>, is permanent.
 A change can also be tried in the OS. After <code>allow-writing 1:</code>, a file such as <code>1:forth/load.fs</code> can be edited and saved, and

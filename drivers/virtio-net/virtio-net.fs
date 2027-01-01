@@ -1,15 +1,15 @@
 \ The driver of the network card, a server of its own. The card is the virtual one of QEMU and others, called virtio, which
 \ is much simpler than real ones: it reads the places of the frames from memory.
 \
-\ The server for the protocols (server.fs) is its only client. Both share the board (common/net/frames.fs), so frames need no
+\ The server for the protocols (user/net/server.fs) is its only client. Both share the board (common/drivers/network-cards.fs), so frames need no
 \ messages. The card writes to memory on its own, and the IOMMU keeps it to the board and the queues, if there is one.
+
+default-words system-words internals driver-words internals
+part virtio-net-words
 
 \ ---- Finding its registers. There are several groups. For each, the settings of the device
 \ have an item that says in which area the group is, and where. The items form a list.
 
-: virtio-card? ( device -- flag ) 0 pci@ dup $10001af4 = swap $10411af4 = or ;
-: find-card ( -- device | -1 )
-  -1 begin next-device dup 0< 0= while dup virtio-card? if exit then repeat ;
 : find-group { device kind | item -- offset | 0 }
   device 52 pci@ $fc and to item
   begin item while
@@ -175,12 +175,10 @@ create watched 4 16 * allot
   start-access  device start-card ;
 : card-reply ( text length code -- text length code ) drop open-card board ;
 
-$7fffffffffffffff constant whenever
 : run-card ( -- )
   begin
     board if begin-watching exchange  watched watched-bytes whenever wait-changes else true then
     if ['] card-reply serve-message then
   again ;
 
-server: card-driver run-card
-  find-card uses-pci
+export run-card

@@ -68,7 +68,7 @@ remain for the desktop.</li>
 one with 1500 by 1000 to all programs.</li>
 </ol>
 <p>In the last case, <a href="words/drawing.html#screen-scale"><code>screen-scale</code></a> is more than 1. The canvas has the smaller size, and the picture is only enlarged when it is
-written to the screen, by the driver (<a href="source/src/user/drivers/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>) and by the console.
+written to the screen, by the driver (<a href="source/drivers/graphics/graphics.fs.html#%28enlarge%29"><code>(enlarge)</code></a>) and by the console.
 A program that writes to <a href="words/drawing.html#screen"><code>screen</code></a> directly has to work with the real pixels.</p>
 <p id="scale">The <a href="using.html#settings">settings</a> can override this choice. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
 <a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a> reads them from a file with the help of the firmware. The scale can also change while the OS runs, with
@@ -93,7 +93,7 @@ pixel. The files are in <code>common</code>, as processes use the same code for 
 <strong>canvas</strong> in memory, which <a href="words/drawing.html#canvas"><code>canvas</code></a> turns on, and <a href="words/drawing.html#show"><code>show</code></a> puts the result on the screen.</p>
 
 <h3 id="driver">The driver of the screen</h3>
-<p>The driver is a <a href="servers.html">server</a> in user mode, <a href="source/src/user/drivers/graphics.fs.html"><code>src/user/drivers/graphics.fs</code></a>. It does not set up
+<p>The driver is a <a href="servers.html">server</a> in user mode, <a href="source/drivers/graphics/graphics.fs.html"><code>drivers/graphics/graphics.fs</code></a>. It does not set up
 the graphics card, as the firmware has done that. <a href="source/src/kernel/forth/process.c.html#w_allow_screen"><code>w_allow_screen</code></a> maps the memory of the screen into its process. Only the driver and the
 console of the kernel write there.</p>
 <p>The kernel has the canvas and the list (<a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a>, loaded by
@@ -101,7 +101,7 @@ console of the kernel write there.</p>
 For each frame, <code>show</code> sends a <a href="servers.html">message</a> with their addresses, the scale and the place of the mouse pointer
 (<a href="source/src/common/graphics/requests.fs.html"><code>src/common/graphics/requests.fs</code></a>), and waits for the answer. The driver draws the list on the canvas, and then copies the canvas to the screen. As screen memory is slow,
 it keeps a second copy of the screen contents and only writes the pixels that have changed. Most frames change little, so it
-compares eight pixels at a time (<a href="source/src/user/drivers/graphics.fs.html#%28show-rows%29"><code>(show-rows)</code></a>).</p>
+compares eight pixels at a time (<a href="source/drivers/graphics/graphics.fs.html#%28show-rows%29"><code>(show-rows)</code></a>).</p>
 <p>If the driver has ended after an error, the next message starts it again. It answers that it does not have the canvas, and <a href="source/src/kernel/graphics/canvas.fs.html#renew-canvas"><code>renew-canvas</code></a> then
 shares a new one with the same contents. Messages from other processes are refused, because a program could otherwise draw over the whole desktop.</p>
 <p>Without a canvas, for example at the text prompt, <code>box</code> and <code>draw-text</code> send their command to the driver immediately and wait until it is on the screen.
@@ -111,14 +111,14 @@ the two words are services that do not wait (<a href="source/src/kernel/graphics
 <h3 id="strips">Dividing a frame between processors</h3>
 <p>The driver draws with the <a href="processes.html#helpers">helpers</a> of its process, which run on the other processors:</p>
 <ol>
-<li><a href="source/src/user/drivers/graphics.fs.html#ask-to-draw"><code>ask-to-draw</code></a> wakes up to five helpers. Waking more would take longer than the time that they save.</li>
-<li>Each of them, and the server itself, runs <a href="source/src/user/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>. This takes a strip of 48 rows, goes through the list and draws everything
+<li><a href="source/drivers/graphics/graphics.fs.html#ask-to-draw"><code>ask-to-draw</code></a> wakes up to five helpers. Waking more would take longer than the time that they save.</li>
+<li>Each of them, and the server itself, runs <a href="source/drivers/graphics/graphics.fs.html#draw-strips"><code>draw-strips</code></a>. This takes a strip of 48 rows, goes through the list and draws everything
 in these rows, copies the changed pixels to the screen, and takes the next strip. A strip fits in the cache of a processor, so its pixels are still there when they are compared. The strips do not overlap, so no
 processor has to wait for another. The processors only share two counters: the number of the next row, and the number of rows that
 are done. Each is updated with a single <code>lock</code> instruction.</li>
-<li><a href="source/src/user/drivers/graphics.fs.html#wait-for-rows"><code>wait-for-rows</code></a> waits until all rows are done. If a helper starts late, the others draw all strips.</li>
-<li>The strips leave out the rows with the mouse pointer. The server then draws the pointer on the canvas (<a href="source/src/user/drivers/graphics.fs.html#cover"><code>cover</code></a>), shows these rows,
-and removes it again (<a href="source/src/user/drivers/graphics.fs.html#uncover"><code>uncover</code></a>).</li>
+<li><a href="source/drivers/graphics/graphics.fs.html#wait-for-rows"><code>wait-for-rows</code></a> waits until all rows are done. If a helper starts late, the others draw all strips.</li>
+<li>The strips leave out the rows with the mouse pointer. The server then draws the pointer on the canvas (<a href="source/drivers/graphics/graphics.fs.html#cover"><code>cover</code></a>), shows these rows,
+and removes it again (<a href="source/drivers/graphics/graphics.fs.html#uncover"><code>uncover</code></a>).</li>
 </ol>
 <p>In QEMU, a frame with 40 overlapping boxes takes about 0.50 milliseconds with one processor, 0.22 with four and 0.19 with twelve. About 0.05 to 0.09 of this is for the messages and system calls.
 If the list is full before <code>show</code>, the kernel draws the whole list on the canvas and starts a new one (<a href="source/src/common/graphics/drawing.fs.html#%28new-command%29"><code>(new-command)</code></a>).</p>

@@ -69,7 +69,7 @@ true value starting
 : enter-desktop ( -- )
   starting if exit then
   check-screen
-  screen 0= abort" there is no screen"
+  graphics-driver 0= abort" there is no screen with a driver"
   true in-desktop !  true to desktop-works  run-desktop ;
 
 : gui ( -- )
@@ -78,7 +78,7 @@ true value starting
 
 : start-desktop ( -- )
   false to starting
-  screen 0= if exit then
+  graphics-driver 0= if exit then
   raise-word if ['] forth-window open-window else show-forth then
   enter-desktop ;
 

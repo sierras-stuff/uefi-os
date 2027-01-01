@@ -1,0 +1,5 @@
+for: pci device $1af4 $1000
+for: pci device $1af4 $1041
+load: drivers/virtio-net/virtio-net.fs
+start: run-card
+does: network

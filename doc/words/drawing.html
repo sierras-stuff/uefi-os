@@ -57,7 +57,6 @@
 <li><a href="#move-mouse"><code>move-mouse</code></a></li>
 <li><a href="#received-text"><code>received-text</code></a></li>
 <li><a href="#type-serial"><code>type-serial</code></a></li>
-<li><a href="#serial-driver"><code>serial-driver</code></a></li>
 <li><a href="#screen"><code>screen</code></a></li>
 <li><a href="#screen-width"><code>screen-width</code></a></li>
 <li><a href="#screen-height"><code>screen-height</code></a></li>
@@ -176,11 +175,6 @@ error: only the driver can read these</pre>
   { text length } text length convert  length type-serial ;</pre>
 <pre class="session"><kbd>s" x" 1 type-serial</kbd>
 error: only the driver can type these</pre>
-<h2 id="serial-driver"><a href="../source/src/user/drivers/serial.fs.html"><code>serial-driver</code></a> <span class="effect"><code>-- server</code></span></h2>
-<p>The driver for input from the <a href="../devices.html#serial">serial port</a>.</p>
-<pre class="session"><kbd>serial-driver 0&lt;&gt; .</kbd> -1  ok</pre>
-<p>This restarts the driver. It has to be entered with the keyboard if the driver hangs.</p>
-<pre class="session"><kbd>serial-driver stop-server serial-driver watch-server</kbd>  ok</pre>
 <h2 id="screen"><a href="../source/src/common/language/functions.fs.html#screen"><code>screen</code></a> <span class="effect"><code>-- address</code></span></h2>
 <p>The framebuffer, with 32 bits per pixel. Its pixels can be <a href="../display.html#large">smaller</a> than those of <code>pixel</code>.</p>
 <pre class="session"><kbd>screen 0&lt;&gt; .</kbd> -1  ok

@@ -25,9 +25,14 @@ def remove_all(forth):
 
 
 def remove_applications(forth):
-    """The system does not need any of them."""
+    """The system does not need any of them, but drivers need other libraries."""
     shutil.rmtree(forth / "applications")
-    shutil.rmtree(forth / "libraries")
+    shutil.rmtree(forth / "libraries/http")
+
+
+def remove_drivers(forth):
+    """Only the serial port is left, as the kernel can receive from it alone."""
+    shutil.rmtree(forth / "drivers")
 
 
 def remove_one(forth):
@@ -80,7 +85,11 @@ CASES = {
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.
     "no-applications": (remove_applications, ["Forth is ready.", "3  ok", NO_DOWNLOAD]),
-    # These also load the assembler and the drivers.
+    "no-drivers": (remove_drivers, ["disks: 0", "Forth is ready.", "3  ok"]),
+    # A driver whose file has a mistake is left out.
+    "bad-driver": (change("drivers/ps2/ps2.driver", "for: toaster"),
+                   ["error: toaster is unknown in the file of a driver", "The driver ps2 is not used.", "disks: 1", "Forth is ready.", "3  ok"]),
+    # These also load the assembler.
     "no-desktop": (only(lambda line: "language/" in line or "system/" in line),
                    ["Forth is ready.", "3  ok", NO_DOWNLOAD]),
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_DOWNLOAD]),

@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "doc"
 PAGE_FOLDERS = ("doc", "doc/words", "learn")
 OUTPUT = DOC / "source"
-FOLDERS = ("src", "applications", "libraries", "tests", "tools")
+FOLDERS = ("src", "applications", "drivers", "libraries", "tests", "tools")
 OTHER_FILES = ("Makefile", "linker.ld")
 # The order in which Forth reads its files. Later definitions replace earlier
 # ones, and some files are not part of the system.
@@ -37,7 +37,7 @@ FORTH_ORDER = re.findall(r'incbin "(.*?)"',
 
 def forth_path(name):
     """Where a file of the folder forth comes from"""
-    return name if name.startswith(("applications/", "libraries/")) else "src/" + name
+    return name if name.startswith(("applications/", "drivers/", "libraries/")) else "src/" + name
 
 
 def with_included(path):
@@ -48,9 +48,9 @@ def with_included(path):
 
 
 FORTH_ORDER += with_included(LOAD)
-# The process of an application loads its files on top of these, without those of other applications.
+# The process of an application or a driver loads its files on top of these, without those of others.
 def loaded_by(file):
-    """The files of the libraries that an application or a library uses, and then its own"""
+    """The files of the libraries that a program or a library uses, and then its own"""
     text = file.read_text()
     for name in re.findall(r"^uses:\s*(\S+)", text, re.M):
         yield from loaded_by(ROOT / f"libraries/{name}/{name}.lib")
@@ -58,7 +58,8 @@ def loaded_by(file):
         yield from with_included(forth_path(name))
 
 
-APPLICATIONS = [list(dict.fromkeys(loaded_by(file))) for file in sorted((ROOT / "applications").glob("*/*.app"))]
+PROGRAMS = [list(dict.fromkeys(loaded_by(file)))
+            for file in sorted([*ROOT.glob("applications/*/*.app"), *ROOT.glob("drivers/*/*.driver")])]
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/kernel/forth/words.asm").read_text())
 ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/common/language/first.fs",
@@ -250,7 +251,7 @@ def load():
     paths = [str(p.relative_to(ROOT)) for folder in FOLDERS
              for p in sorted((ROOT / folder).rglob("*"))
              if p.is_file() and p.suffix in (".c", ".h", ".asm", ".fs", ".sh",
-                                             ".py", ".app", ".lib")]
+                                             ".py", ".app", ".driver", ".lib")]
     return {p: Source(p) for p in [*paths, *OTHER_FILES]}
 
 
@@ -273,7 +274,7 @@ class Linker:
             self.before[path] = dict(words)
             words |= dict.fromkeys(sources[path].words, path)
         self.at_end = words
-        for files in APPLICATIONS:
+        for files in PROGRAMS:
             words = dict(self.at_end)
             for path in files:
                 self.before[path] = dict(words)

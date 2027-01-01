@@ -1,4 +1,4 @@
-\ Where the mouse is. Its driver (user/drivers/mouse.fs) says how far it has moved.
+\ Where the mouse is. Its driver (libraries/input/mouse.fs) says how far it has moved.
 
 \ X and y have 24 bits each, and the buttons are above them. All are in one cell, so that they
 \ belong together even if a task switches while it reads them.

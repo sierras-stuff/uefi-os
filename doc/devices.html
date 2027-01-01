@@ -68,7 +68,7 @@ interrupts every millisecond, and <a href="source/src/kernel/platform/apic.c.htm
 use this count, as do the words <a href="words/computer.html#uptime"><code>uptime</code></a> and <a href="words/computer.html#ms"><code>ms</code></a>. <a href="source/src/kernel/platform/apic.c.html#timer_connect"><code>timer_connect</code></a> lets the Forth system switch between tasks.</p>
 
 <h2 id="clock">The time of day</h2>
-<p>A second clock keeps running while the computer is off. <a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a>, a <a href="servers.html#clock">driver in user mode</a>, reads it through
+<p>A second clock keeps running while the computer is off. <a href="source/drivers/clock/clock.fs.html"><code>drivers/clock/clock.fs</code></a>, a <a href="servers.html#clock">driver in user mode</a>, reads it through
 two ports. The hour, the minute and the other parts have to be read one by one, and the clock can advance in between. The driver
 therefore repeats the reading until two results are the same. Whether the result is the local time depends on how the clock of the
 computer is set. <code>make run</code> sets the clock of QEMU to the local time.</p>
@@ -88,18 +88,18 @@ interrupts again
 
 <h3 id="ps2">Keyboard and mouse</h3>
 <p>One controller serves both. Its driver is a <a href="servers.html#input">server in user mode</a>,
-<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, if there is one. After each interrupt, it reads the bytes that have arrived, and passes each to the code for the keyboard or the mouse
-(<a href="source/src/user/drivers/ps2.fs.html#use-bytes"><code>use-bytes</code></a>).</p>
-<p><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
-Keys such as the arrows become control characters, listed in <a href="source/src/user/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
+<a href="source/drivers/ps2/ps2.fs.html"><code>drivers/ps2/ps2.fs</code></a>. It is only loaded if there is such a controller. After each interrupt, it reads the bytes that have arrived, and passes each to the code for the keyboard or the mouse
+(<a href="source/drivers/ps2/ps2.fs.html#use-bytes"><code>use-bytes</code></a>).</p>
+<p><a href="source/libraries/input/keyboard.fs.html"><code>libraries/input/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/libraries/input/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
+Keys such as the arrows become control characters, listed in <a href="source/libraries/input/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
 ones that Unix command lines use, and they also work over the serial port. With Shift, 128 is added
-(<a href="source/src/user/drivers/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port discards such codes, because there they would be parts of characters outside of ASCII.</p>
-<p><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a> assembles messages of three bytes, or four if the mouse has a wheel (<a href="source/src/user/drivers/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
-<a href="source/src/user/drivers/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence that makes a mouse report whether it has one.</p>
+(<a href="source/libraries/input/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port discards such codes, because there they would be parts of characters outside of ASCII.</p>
+<p><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a> assembles messages of three bytes, or four if the mouse has a wheel (<a href="source/libraries/input/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
+<a href="source/drivers/ps2/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence that makes a mouse report whether it has one.</p>
 <p>When the driver starts, the mouse may already be sending data, because the firmware may have turned it on and the user may be
 moving it. This also applies to the pointing stick of a laptop, which acts as a PS/2 mouse. The driver therefore first tells it to
-stop (<a href="source/src/user/drivers/ps2.fs.html#prepare-mouse"><code>prepare-mouse</code></a>), and skips all bytes that are not the answer to a command
-(<a href="source/src/user/drivers/ps2.fs.html#acknowledged%3F"><code>acknowledged?</code></a>). A mouse that does not answer is reset. In every case, the last command tells it to report movements again. The
+stop (<a href="source/drivers/ps2/ps2.fs.html#prepare-mouse"><code>prepare-mouse</code></a>), and skips all bytes that are not the answer to a command
+(<a href="source/drivers/ps2/ps2.fs.html#acknowledged%3F"><code>acknowledged?</code></a>). A mouse that does not answer is reset. In every case, the last command tells it to report movements again. The
 keyboard stores keys that are pressed during this time.</p>
 <p>While a word lets nothing else run, the server cannot read the port. The controller only holds one byte, and the devices store a few more. Further keys and movements
 are lost.</p>
@@ -107,7 +107,7 @@ are lost.</p>
 the buttons are in one cell, so <a href="words/drawing.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
 
 <h3 id="serial">The serial port</h3>
-<p>The driver for input from the first serial port has two parts. The server <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a> turns the
+<p>The driver for input from the first serial port has two parts. The server <a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a> turns the
 characters that a terminal sends into keys. A terminal sends 13 for Enter and 127 for Backspace, for example. In the kernel,
 <a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> fetches the characters during the interrupt and checks them for Ctrl-C
 (<a href="source/src/kernel/drivers/serial.fs.html#collect-serial"><code>collect-serial</code></a>).</p>
@@ -115,7 +115,7 @@ characters that a terminal sends into keys. A terminal sends 13 for Enter and 12
 <a href="words/drawing.html#received-text"><code>received-text</code></a>. The kernel then stores 256 more characters, and the rest stay in the port, which makes the sender wait.
 The server only gets a copy of the characters. The kernel keeps them until it receives the keys with <a href="words/drawing.html#type-serial"><code>type-serial</code></a>, so none are lost if the server is stopped in between.</p>
 <p>While the server is not running, the kernel also does its work (<a href="source/src/kernel/drivers/serial.fs.html#receive-serial"><code>receive-serial</code></a>). Commands can therefore be entered over the serial port
-if the files in <code>user/</code> could not be loaded, or after a driver has failed.</p>
+if other files could not be loaded, or after the driver has failed.</p>
 <p>Output is sent by the kernel, which reports errors there. <a href="source/src/kernel/drivers/serial.c.html"><code>src/kernel/drivers/serial.c</code></a> (<a href="source/src/kernel/drivers/serial.h.html"><code>src/kernel/drivers/serial.h</code></a>) starts the port and sends to it.</p>
 
 <h2 id="disks">Disks</h2>
@@ -124,20 +124,19 @@ and decides which ones can be written to. <a href="source/src/kernel/system/driv
 All data passes through a buffer (<a href="source/src/kernel/system/drives.fs.html#drive-buffer"><code>drive-buffer</code></a>), so callers can use any address.
 <a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> sends a command to the driver. It uses <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, so that neither another task nor Ctrl-C can interrupt it.
 Otherwise, the controller would continue with a command whose result is no longer expected.</p>
-<p><a href="source/src/user/drivers/start-disks.fs.html"><code>src/user/drivers/start-disks.fs</code></a> starts all drivers at the same time. <a href="source/src/kernel/system/disks.fs.html#find-disks"><code>find-disks</code></a> then asks each of them for its disks, first the one for SATA, then those for
-USB and NVMe. This order decides which numbers the disks get. If a driver does not work, a message says so, and its disks are missing.</p>
+<p><a href="source/src/kernel/drivers/start.fs.html"><code>src/kernel/drivers/start.fs</code></a> starts the <a href="servers.html#driver-files">drivers</a> for the controllers of this computer at the same time. <a href="source/src/kernel/system/disks.fs.html#find-disks"><code>find-disks</code></a> then asks each of them for its disks, first those for SATA, then those for
+USB and NVMe. This order, which the driver files contain, decides which numbers the disks get. If a driver does not work, a message says so, and its disks are missing.</p>
 <p><a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a>
 and the disk with the <a href="files.html#shared-folder">shared folder</a>, which are identified by a mark, and disks for which <a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> was called. Disks keep
 recent writes in their own memory, and <a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
-<p id="partitions">A driver also looks at the contents of its disks (<a href="source/src/user/drivers/disks.fs.html#describe-disk"><code>describe-disk</code></a>): at the mark in the first sector, and at the partition table
-that UEFI uses, called GPT (<a href="source/src/user/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>). The code for <a href="files.html">FAT volumes</a> uses this word as well. A partition of the right type is a <a href="data.html#partition">data disk</a>.
+<p id="partitions">A driver also looks at the contents of its disks (<a href="source/libraries/disk-driver/disk-driver.fs.html#describe-disk"><code>describe-disk</code></a>): at the mark in the first sector, and at the partition table
+that UEFI uses, called GPT (<a href="source/src/common/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>). The code for <a href="files.html">FAT volumes</a> uses this word as well. A partition of the right type is a <a href="data.html#partition">data disk</a>.
 It gets a number like a disk, and <a href="source/src/kernel/system/drives.fs.html#on-whole-disk"><code>on-whole-disk</code></a> adds the start of the partition to each sector number. All other code can therefore treat it like a disk, and mistakes there cannot cause writes
 outside of the partition.</p>
 <p>Only disks with sectors of 512 bytes are supported. The <a href="files.html">files</a> are a layer above that.</p>
 
 <h3 id="disk-servers">What the drivers have in common</h3>
-<p><a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a> contains what these servers have in common. There is one server for SATA, and one for each of up to
-four NVMe and eight USB controllers. An <a href="servers.html#iommu">IOMMU</a> restricts a controller to the memory of its server and the buffers that others share with it.</p>
+<p><a href="source/libraries/disk-driver/disk-driver.fs.html"><code>libraries/disk-driver/disk-driver.fs</code></a> contains what these servers have in common. It is a library that the drivers for SATA, NVMe and USB load. Each controller has a server of its own. An <a href="servers.html#iommu">IOMMU</a> restricts a controller to the memory of its server and the buffers that others share with it.</p>
 <p>A message contains a command, its sector, the number of sectors, the disk and the address of a buffer. <a href="source/src/common/system/disks.fs.html#ask-disk"><code>ask-disk</code></a> sends it, in the
 server for files and also in the kernel. The controller writes directly to the buffer. Before the driver runs the command, the kernel checks it
 (<a href="source/src/kernel/system/disks.fs.html#begin-command-for"><code>begin-command-for</code></a>): who has sent it, whether the disk belongs to this driver, whether the sectors exist, and whether this disk can be written to.</p>
@@ -148,73 +147,73 @@ that could replace those in user mode.</p>
 A USB disk needs three transfers for each command, and the driver waits for each of them, so a request takes about 0.22 milliseconds.</p>
 
 <h3 id="sata">SATA</h3>
-<p><a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a> drives SATA disks through an AHCI controller. <a href="source/src/user/drivers/sata.fs.html#begin-sata"><code>begin-sata</code></a> stops all ports, as the firmware may have used them, and
-looks for a disk at each one (<a href="source/src/user/drivers/sata.fs.html#add-sata"><code>add-sata</code></a>). <a href="source/src/user/drivers/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to fetch it, and
+<p><a href="source/drivers/sata/sata.fs.html"><code>drivers/sata/sata.fs</code></a> drives SATA disks through an AHCI controller. <a href="source/drivers/sata/sata.fs.html#begin-sata"><code>begin-sata</code></a> stops all ports, as the firmware may have used them, and
+looks for a disk at each one (<a href="source/drivers/sata/sata.fs.html#add-sata"><code>add-sata</code></a>). <a href="source/drivers/sata/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to fetch it, and
 waits until it is done. If a controller can only access the first 4 GiB of memory, commands with a buffer above this limit fail.</p>
 
 <h3 id="nvme">NVMe</h3>
-<p><a href="source/src/user/drivers/nvme.fs.html"><code>src/user/drivers/nvme.fs</code></a> drives the disks of most newer computers. Such a disk is a PCI device and has its own controller,
+<p><a href="source/drivers/nvme/nvme.fs.html"><code>drivers/nvme/nvme.fs</code></a> drives the disks of most newer computers. Such a disk is a PCI device and has its own controller,
 whose registers are used to start it and to notify it of commands. Commands are placed in a <strong>queue</strong> in memory, and
-the answers arrive in a second queue. After writing a command, <a href="source/src/user/drivers/nvme.fs.html#send-command"><code>send-command</code></a> writes the position of the next one to a register
+the answers arrive in a second queue. After writing a command, <a href="source/drivers/nvme/nvme.fs.html#send-command"><code>send-command</code></a> writes the position of the next one to a register
 called doorbell, and waits for the answer. One bit of each answer changes with every pass through the queue, which distinguishes
 new answers from old ones.</p>
-<p>The firmware may have used the controller, so <a href="source/src/user/drivers/nvme.fs.html#start-nvme"><code>start-nvme</code></a> first turns it off. It then creates one pair of queues for commands
+<p>The firmware may have used the controller, so <a href="source/drivers/nvme/nvme.fs.html#start-nvme"><code>start-nvme</code></a> first turns it off. It then creates one pair of queues for commands
 to the controller itself, and uses these to create another pair for data. A command contains the addresses of the pages of the
-buffer, or the address of a list of these pages (<a href="source/src/user/drivers/nvme.fs.html#describe-data"><code>describe-data</code></a>). Some controllers can only transfer a few pages at once, so
-<a href="source/src/user/drivers/nvme.fs.html#run-nvme"><code>run-nvme</code></a> divides longer requests. If there is no answer, it starts the controller again, and reports that the command has
+buffer, or the address of a list of these pages (<a href="source/drivers/nvme/nvme.fs.html#describe-data"><code>describe-data</code></a>). Some controllers can only transfer a few pages at once, so
+<a href="source/drivers/nvme/nvme.fs.html#run-nvme"><code>run-nvme</code></a> divides longer requests. If there is no answer, it starts the controller again, and reports that the command has
 failed.</p>
-<p>One controller can have several disks, called namespaces (<a href="source/src/user/drivers/nvme.fs.html#add-nvme-disk"><code>add-nvme-disk</code></a>). Before the computer is turned off or restarted, <a href="source/src/user/drivers/nvme.fs.html#rest-nvme"><code>rest-nvme</code></a> tells the controllers to
+<p>One controller can have several disks, called namespaces (<a href="source/drivers/nvme/nvme.fs.html#add-nvme-disk"><code>add-nvme-disk</code></a>). Before the computer is turned off or restarted, <a href="source/drivers/nvme/nvme.fs.html#rest-nvme"><code>rest-nvme</code></a> tells the controllers to
 store what they have in memory. The kernel asks each driver for this (<a href="source/src/kernel/system/disks.fs.html#rest-disks"><code>rest-disks</code></a>). If the computer stays on, <code>run-nvme</code> notices this and starts the controller again.</p>
 <p>In some laptops, the firmware combines such disks into a RAID, or hides them behind an Intel device called VMD. The OS cannot
 find them in this case. The firmware may have a setting named AHCI or NVMe that turns this off, but changing it can prevent other
 systems on the same disk from starting.</p>
 
 <h2 id="usb">USB</h2>
-<p><a href="source/src/user/drivers/usb-controller.fs.html"><code>src/user/drivers/usb-controller.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all
+<p><a href="source/drivers/usb/controller.fs.html"><code>drivers/usb/controller.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all
 speeds. Older types of controllers are not supported.</p>
-<p>The driver and the controller share <strong>rings</strong> in memory. <a href="source/src/user/drivers/usb-controller.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to a
+<p>The driver and the controller share <strong>rings</strong> in memory. <a href="source/drivers/usb/controller.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to a
 register of the controller, called doorbell, announces it. There is a ring for commands to the controller, and one for each
 endpoint of
 a device, which is a channel for data. The controller answers with events in another ring
-(<a href="source/src/user/drivers/usb-controller.fs.html#use-events"><code>use-events</code></a>). Each entry has a bit that shows whether it is new. The meaning of this bit is reversed whenever the ring
+(<a href="source/drivers/usb/controller.fs.html#use-events"><code>use-events</code></a>). Each entry has a bit that shows whether it is new. The meaning of this bit is reversed whenever the ring
 starts again from the beginning, so old entries do not have to be erased.</p>
-<p>When the system starts, the kernel takes each controller over from the firmware (<a href="source/src/kernel/drivers/usb.fs.html#take-over"><code>take-over</code></a>). The driver resets it
-(<a href="source/src/user/drivers/usb-controller.fs.html#start-controller"><code>start-controller</code></a>). In
-<a href="source/src/user/drivers/usb-devices.fs.html"><code>src/user/drivers/usb-devices.fs</code></a>, <a href="source/src/user/drivers/usb-devices.fs.html#look-at-usb"><code>look-at-usb</code></a> then compares the
+<p>Before the driver starts, the kernel takes the controller over from the firmware (<a href="source/src/kernel/drivers/firmware.fs.html#take-over"><code>take-over</code></a>). The driver resets it
+(<a href="source/drivers/usb/controller.fs.html#start-controller"><code>start-controller</code></a>). In
+<a href="source/drivers/usb/devices.fs.html"><code>drivers/usb/devices.fs</code></a>, <a href="source/drivers/usb/devices.fs.html#look-at-usb"><code>look-at-usb</code></a> then compares the
 ports with the devices that are known. It works like this for a new device:</p>
 <ol>
 <li>The port is reset, which reveals the speed of the device.</li>
-<li><a href="source/src/user/drivers/usb-devices.fs.html#start-device"><code>start-device</code></a> gets a number for it from the controller, and asks the device what it is.</li>
-<li><a href="source/src/user/drivers/usb-devices.fs.html#read-configuration"><code>read-configuration</code></a> reads the description of its functions, and records the endpoints of those that have a driver.</li>
-<li><a href="source/src/user/drivers/usb-devices.fs.html#configure"><code>configure</code></a> tells the controller about these endpoints, and turns the device on.</li>
-<li>If it is a hub, <a href="source/src/user/drivers/usb-devices.fs.html#start-hub"><code>start-hub</code></a> turns on its ports, which are then looked at like those of the controller. Otherwise, the device
+<li><a href="source/drivers/usb/devices.fs.html#start-device"><code>start-device</code></a> gets a number for it from the controller, and asks the device what it is.</li>
+<li><a href="source/drivers/usb/devices.fs.html#read-configuration"><code>read-configuration</code></a> reads the description of its functions, and records the endpoints of those that have a driver.</li>
+<li><a href="source/drivers/usb/devices.fs.html#configure"><code>configure</code></a> tells the controller about these endpoints, and turns the device on.</li>
+<li>If it is a hub, <a href="source/drivers/usb/devices.fs.html#start-hub"><code>start-hub</code></a> turns on its ports, which are then looked at like those of the controller. Otherwise, the device
 is passed to its driver.</li>
 </ol>
-<p>Devices need some time to appear, so <a href="source/src/user/drivers/usb-devices.fs.html#settle-usb"><code>settle-usb</code></a> repeats the search until nothing has changed for a while. A device that does
+<p>Devices need some time to appear, so <a href="source/drivers/usb/devices.fs.html#settle-usb"><code>settle-usb</code></a> repeats the search until nothing has changed for a while. A device that does
 not work is ignored until it is connected again. There is no delay on computers without an xHCI controller.</p>
-<p><a href="source/src/user/drivers/usb-disk.fs.html"><code>src/user/drivers/usb-disk.fs</code></a> is the driver for USB disks and sticks. They use SCSI commands. Each command takes three
-transfers: a message with the command, the data, and a message with the result (<a href="source/src/user/drivers/usb-disk.fs.html#scsi"><code>scsi</code></a>). After an error, <a href="source/src/user/drivers/usb-disk.fs.html#run-usb-disk"><code>run-usb-disk</code></a> tries
+<p><a href="source/drivers/usb/disk.fs.html"><code>drivers/usb/disk.fs</code></a> is the driver for USB disks and sticks. They use SCSI commands. Each command takes three
+transfers: a message with the command, the data, and a message with the result (<a href="source/drivers/usb/disk.fs.html#scsi"><code>scsi</code></a>). After an error, <a href="source/drivers/usb/disk.fs.html#run-usb-disk"><code>run-usb-disk</code></a> tries
 again. Only disks that are connected at the start can be used, because the kernel does not ask for new ones later. A disk that is
 removed while the OS runs causes an error at the next access, even if it is connected again.</p>
 <p>Some disks take a few seconds to respond. If the disk of the system is missing after the start, <a href="source/src/kernel/files/system-disk.fs.html#await-system"><code>await-system</code></a> repeats the search until ten seconds after the start.</p>
 <p>When a controller is started again, all its devices get new numbers. A disk is then recognised by its port, its model and its size
-(<a href="source/src/user/drivers/usb-disk.fs.html#disk-place"><code>disk-place</code></a>).</p>
+(<a href="source/drivers/usb/disk.fs.html#disk-place"><code>disk-place</code></a>).</p>
 
 <h3 id="usb-input">USB keyboards and mice</h3>
 <p>The driver of the controller requests a report from each of these devices. The device answers when something has changed.
 The requests are in a ring that never ends: the last one leads back to the first, and all of them stay valid
-(<a href="source/src/user/drivers/usb-controller.fs.html#start-input-ring"><code>start-input-ring</code></a>). The device can therefore always send its next report, even while the driver is busy.</p>
-<p><a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a> processes the reports. A keyboard sends the numbers of all keys that are held down, so
-<a href="source/src/user/drivers/usb-input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the previous one from the same keyboard. The numbers are converted to the codes of PS/2
+(<a href="source/drivers/usb/controller.fs.html#start-input-ring"><code>start-input-ring</code></a>). The device can therefore always send its next report, even while the driver is busy.</p>
+<p><a href="source/drivers/usb/input.fs.html"><code>drivers/usb/input.fs</code></a> processes the reports. A keyboard sends the numbers of all keys that are held down, so
+<a href="source/drivers/usb/input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the previous one from the same keyboard. The numbers are converted to the codes of PS/2
 keyboards, and from this point on, both types of keyboards are handled by the same code. Each server has its own copy of it, so Shift on a PS/2
 keyboard does not affect a USB keyboard. The driver also repeats keys that are held down
-(<a href="source/src/user/drivers/usb-input.fs.html#repeat-key"><code>repeat-key</code></a>), which PS/2 keyboards do themselves. <a href="source/src/user/drivers/usb-input.fs.html#use-movement"><code>use-movement</code></a> moves the mouse.</p>
+(<a href="source/drivers/usb/input.fs.html#repeat-key"><code>repeat-key</code></a>), which PS/2 keyboards do themselves. <a href="source/drivers/usb/input.fs.html#use-movement"><code>use-movement</code></a> moves the mouse.</p>
 <p>The controller causes an interrupt after a report. It may be connected to the I/O APIC, but the information about this is in
-AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/usb.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
+AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/message-interrupts.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
 which all PCI Express devices support. The kernel has to do this, because such a write can cause any interrupt.
 The interrupt only ends the pause of the processor, so that the driver continues at once. For a controller without this feature, the kernel looks for new events every millisecond.</p>
-<p>The server of the controller (<a href="source/src/user/drivers/usb.fs.html#attend-usb"><code>attend-usb</code></a>) also restores devices after errors, and looks
-for new ones (<a href="source/src/user/drivers/usb.fs.html#tend-usb"><code>tend-usb</code></a>). It checks the ports of the controllers four times a second, and those of hubs once a
+<p>The server of the controller (<a href="source/drivers/usb/usb.fs.html#attend-usb"><code>attend-usb</code></a>) also restores devices after errors, and looks
+for new ones (<a href="source/drivers/usb/usb.fs.html#tend-usb"><code>tend-usb</code></a>). It checks the ports of the controllers four times a second, and those of hubs once a
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but
@@ -222,10 +221,10 @@ touchpads, tablets and gamepads may not. The lights of a keyboard, such as the o
 connected.</p>
 
 <h3 id="usb-servers">What the kernel does for USB</h3>
-<p>Hubs, disks, keyboards and mice of one controller belong to the same server (<a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a>).
+<p>Hubs, disks, keyboards and mice of one controller belong to the same server (<a href="source/drivers/usb/usb.fs.html"><code>drivers/usb/usb.fs</code></a>). Code that it shares with the driver for <a href="#ps2">PS/2</a> is in the library <code>input</code>.
 All rings are in its memory. It waits for its controller with <a href="words/servers.html#wait-device"><code>wait-device</code></a>, and with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> if it has
-nothing else to do than to answer messages (<a href="source/src/user/drivers/usb-controller.fs.html#use-next-event"><code>use-next-event</code></a>).</p>
-<p><a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a> finds the controllers, takes them over from the firmware, and permits their interrupts. The kernel also has
+nothing else to do than to answer messages (<a href="source/drivers/usb/controller.fs.html#use-next-event"><code>use-next-event</code></a>).</p>
+<p>The kernel does two things that a driver is not allowed to do: it takes the controller over from the firmware (<a href="source/src/kernel/drivers/firmware.fs.html"><code>src/kernel/drivers/firmware.fs</code></a>), and permits its interrupts (<a href="source/src/kernel/drivers/message-interrupts.fs.html"><code>src/kernel/drivers/message-interrupts.fs</code></a>). The kernel also has
 the list of disks. If a disk was removed, the server reports this (<a href="source/src/kernel/system/usb-servers.fs.html#lose-disk-for"><code>lose-disk</code></a>), and the disk is
 not used again, even by the next server.</p>
 <p>After an error, the server is started again, and its disks, keyboards and mice work again after about half a second.</p>

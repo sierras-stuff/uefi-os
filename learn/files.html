@@ -153,12 +153,13 @@ EFI               2         0
 forth     <var>209</var>         0 ok
 <kbd>s" FILE~1     " cluster-of sector-of read-at list-long</kbd>
 applications     <var>210</var>         0
-common    <var>252</var>         0
-help.txt  <var>357</var>    <var>166161</var>
-kernel    <var>439</var>         0
-libraries     <var>600</var>         0
-load.fs   <var>609</var>      <var>1234</var>
-user      <var>610</var>         0 ok
+common    <var>278</var>         0
+drivers   <var>402</var>         0
+help.txt  <var>467</var>    <var>169421</var>
+kernel    <var>550</var>         0
+libraries     <var>719</var>         0
+load.fs   <var>740</var>      <var>1308</var>
+user      <var>741</var>         0 ok
 </pre>
 <p>A folder is a file that contains such a table. The last number is the size of a file. <code>load.fs</code> loads the rest of Forth, and <code>help.txt</code> has the text for <a href="../doc/words/looking.html#help"><code>help</code></a>. The next
 step is to read this file. The following word goes through the pieces of names to find a file by its long name:</p>
@@ -172,7 +173,7 @@ step is to read this file. The following word goes through the pieces of names t
   32 +loop  true abort" there is no such name" ;
 </pre>
 <pre class="session">
-<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>609</var>  ok
+<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>740</var>  ok
 <kbd>room 60 type</kbd> \ What the system loads when it starts, from the folder fort ok
 </pre>
 <p>These are all the steps from sector 0 to the contents of a file. <a href="../doc/words/files.html#view"><code>view</code></a> performs the same steps to show this file, whose full

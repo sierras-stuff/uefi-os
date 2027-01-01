@@ -1,6 +1,9 @@
 \ The driver for NVMe disks, which are PCI devices of their own. Commands go to a queue in memory, and answers come back in another
 \ one. A write to a register, the doorbell, tells the controller about a new command. The driver sends one command at a
-\ time and waits for it, without interrupts. disks.fs has what the drivers have in common. Each controller has a server.
+\ time and waits for it, without interrupts. The library disk-driver has what the drivers have in common. Each controller has a server.
+
+default-words system-words internals driver-words internals disk-driver-words internals
+part nvme-words
 
 \ ---- Registers of the controller
  0 offset: nvme-limits                   \ 64 bits, which some controllers only give in halves
@@ -168,9 +171,5 @@ queue-size buffer: nvme-data
   ['] run-nvme begin-own-disks  ['] rest-nvme to disk-rester
   start-nvme  measure-nvme 1+ 1 ?do i add-nvme-disk loop ;
 : run-nvme-driver ( -- ) begin-nvme ['] disk-reply serve-messages ;
-server: nvme-driver run-nvme-driver
-server: nvme-driver-2 run-nvme-driver
-server: nvme-driver-3 run-nvme-driver
-server: nvme-driver-4 run-nvme-driver
-create nvme-drivers  nvme-driver , nvme-driver-2 , nvme-driver-3 , nvme-driver-4 ,
-4 constant max-nvme
+
+export run-nvme-driver

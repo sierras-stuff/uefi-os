@@ -71,14 +71,14 @@ prompt. <a href="source/src/kernel/forth/dictionary.c.html#find_anywhere"><code>
       internals
     asm-words               common/assembler/
       internals
-    driver-words            kernel/drivers/
+    driver-words            kernel/drivers/, common/graphics/, common/drivers/
     net-words               user/net/, common/net/
     see-words               common/see/
     file-words              kernel/files/, user/files/, common/files/
     ui-words                common/ui/, kernel/ui/
     app-commands            commands that application files declare
     gui-words               kernel/gui/</pre>
-<p>An application with an <a href="desktop.html#app-files">application file</a> has its list only in its process.</p>
+<p>An application with an <a href="desktop.html#app-files">application file</a> has its list only in its process, and so do <a href="servers.html#driver-files">drivers</a> and libraries.</p>
 <p>Each list whose name ends in <code>-words</code> is a part of the system. The file <code>main.fs</code> of its folder starts it with <a href="words/wordlists.html#part"><code>part</code></a>. This
 creates a list for the words that others use, and inside it a list called <code>internals</code>, in which the files define all their words.
 At the end of a file, <a href="words/wordlists.html#export"><code>export</code></a> moves the words for others to the outer list. <code>main.fs</code> also selects the lists that the folder

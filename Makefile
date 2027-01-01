@@ -68,7 +68,7 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 FORTH := $(B)/esp/forth
 KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
-APPLICATIONS := $(wildcard applications/*/*.* libraries/*/*.*)
+PROGRAMS := $(wildcard applications/*/*.* drivers/*/*.* libraries/*/*.*)
 
 .PHONY: all run stick test learn doc clean
 all: $(BOOT) doc
@@ -136,14 +136,14 @@ $(EFI): $(B)/kernel.elf
 	$(OBJCOPY) -j .text -j .rodata -j .data -j .rela -j .reloc \
 	    --strip-all --output-target=efi-app-x86_64 $< $@
 
-# All are copied anew, so that none stays there that is not in src/, applications/ or libraries/ any more. load.fs is
+# All are copied anew, so that none stays there that has been removed. load.fs is
 # the last one, because its time says when this was done. The folders are in the list as they change
 # when a file is removed. The text for the word HELP comes from the word reference.
-$(FORTH)/load.fs: $(DISK_FORTH) $(APPLICATIONS) tools/make-help.py doc/words.html $(wildcard doc/words/*.html) $(wildcard src src/*/ src/*/*/ applications applications/*/ libraries libraries/*/) src/kernel/forth/core.asm Makefile
+$(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(wildcard doc/words/*.html) $(wildcard src src/*/ src/*/*/ applications applications/*/ drivers drivers/*/ libraries libraries/*/) src/kernel/forth/core.asm Makefile
 	rm -rf $(FORTH)
 	for f in $(filter-out load.fs,$(DISK_FORTH:src/%=%)); do \
 	    install -D -m 644 src/$$f $(FORTH)/$$f || exit 1; done
-	for f in $(APPLICATIONS); do install -D -m 644 $$f $(FORTH)/$$f || exit 1; done
+	for f in $(PROGRAMS); do install -D -m 644 $$f $(FORTH)/$$f || exit 1; done
 	tools/make-help.py $(FORTH)/help.txt
 	install -m 644 src/load.fs $@
 

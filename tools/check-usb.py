@@ -24,8 +24,8 @@ make_stick = run_path(str(Path(__file__).with_name("make-stick.py")))["make_stic
 PATIENCE = 60
 # After these, nothing more will come. The second is what the firmware shows if it finds no disk.
 HOPELESS = ["System halted", "Shell>", "error: "]
-# What the kernel prints if a driver has not found out about its disks
-NO_DRIVER = "disks does not work"
+# What the kernel prints if a driver cannot be used, or has not found out about its disks
+NO_DRIVER = "The driver "
 AT_ONCE = 4
 MEGABYTES = 512                 # the memory of each computer
 
@@ -72,7 +72,7 @@ PLUGGING = [("plug", {"driver": "usb-kbd", "id": "one"}), ("pause", 1.5), *WRITI
             ("type", "7 8 * .\n"), ("await", "56  ok"), ("type", "usb\n"), ("await", "keyboard")]
 
 # An older mouse that moves while its driver starts: its messages come between the answers that the driver waits for.
-RESTART = [("type", "300 ms ps2-driver stop-server ps2-driver watch-server\n"), ("wiggle", 1.2),
+RESTART = [("type", "300 ms driver ps2 dup stop-server watch-server\n"), ("wiggle", 1.2),
            ("type", "mouse 2drop constant before\n"), ("move", 30, 0), ("pause", 0.2),
            ("type", "mouse 2drop before - .\n"), ("await", "30  ok")]
 BUSY_MOUSE = [*WRITING, *(RESTART * 6)]
@@ -87,11 +87,15 @@ ENDLESS = [*WRITING, ("type", ": busy undisturbed uptime 8000 + begin dup uptime
            *([("move", 1, 0), ("move", -1, 0)] * 600), ("type", "abcdefgh" * 20), ("pause", 3),
            ("type", "\n6 7 * .\n"), ("await", "42  ok")]
 # The driver ends, and the next one finds the keyboard and the mouse again.
-AGAIN = [*WRITING, ("type", "system-words internals driver-words internals\n: end usb-driver server-process @ end-process 2500 ms ;\nend\n"), ("pause", 3),
+AGAIN = [*WRITING, ("type", "system-words internals driver-words internals\ndriver usb constant usb-driver\n: end usb-driver server-process @ end-process 2500 ms ;\nend\n"), ("pause", 3),
          ("type", "default-words\n"), *INPUT[len(WRITING):]]
 # IN-DRIVER runs a word in the driver of the USB controller, which only knows those that were defined before it started.
 # The device refuses a request, a disk a command, and each channel begins again. After each, all has to work as before.
-ERRORS = """system-words internals driver-words internals
+ERRORS = """include libraries/input/main.fs
+include libraries/disk-driver/disk-driver.fs
+include drivers/usb/main.fs
+default-words system-words internals driver-words internals disk-driver-words internals usb-words internals
+driver usb constant usb-driver
 : tried ( text length code -- text length status )
 dup 100 = if drop begin-request 0 number execute here 0 rot else usb-reply then ;
 : run-tried begin-usb ['] tried attend-usb ;
@@ -113,6 +117,7 @@ disk-read 99999999 1 0 run-command .
 """
 # The driver ends at many moments while it starts, or during a command. Each time, the next one has to read the right data.
 CUTS = """system-words internals driver-words internals
+driver usb constant usb-driver
 s" letter" read-file type cr
 create sector 512 allot  : good? sector 512 erase sector 512 0 0 drive-read sector 510 + w@ $aa55 = ;
 : cut ( time -- ) alone uptime + begin schedule-servers drop dup uptime < until drop usb-driver stop-server ;
@@ -125,7 +130,10 @@ short-cuts .
 
 # A disk refuses what lies after its end. The kernel only sends such a command if it has a wrong size for the disk.
 # The controller can be started again, also after it has stopped without a reason.
-NVME_ERRORS = """system-words internals driver-words internals
+NVME_ERRORS = """include libraries/disk-driver/disk-driver.fs
+include drivers/nvme/nvme.fs
+default-words system-words internals driver-words internals disk-driver-words internals nvme-words internals
+driver nvme constant nvme-driver
 1 drive drive-sectors @ 99999999999 1 drive drive-sectors !
 disk-read 99999999 1 1 run-command .  1 drive drive-sectors !
 create sector 512 allot  : mark sector 512 0 1 drive-read sector 3 + 8 type ;  mark
@@ -200,7 +208,7 @@ CASES = {
     # Several disks of one controller, of which one has other sectors
     "nvme-disks": ([*SATA, "-device", "nvme,id=nvme,serial=1", "-device", "nvme-ns,nsid=1,drive=late,logical_block_size=4096,physical_block_size=4096",
                     "-device", "nvme-ns,nsid=3,drive=data"], FILES + NVME_ERRORS,
-                   ["does not have sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command .  1 drive drive-sectors ! 0  ok", "mark UEFIOSDB ok",
+                   ["without sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command .  1 drive drive-sectors ! 0  ok", "mark UEFIOSDB ok",
                     "again mark UEFIOSDB ok",
                     "error: cannot read from that disk", "mark UEFIOSDB ok", "from a stick"]),
     # An empty disk. On the others, only one byte at the start or at the end is not 0, so these must not be offered.

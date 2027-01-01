@@ -1,4 +1,4 @@
-\ Commands for the drivers of disks (user/drivers/disks.fs), from the kernel and from the server for files.
+\ Commands for the drivers of disks (libraries/disk-driver/disk-driver.fs), from the kernel and from the server for files.
 \
 \ A message has five numbers: the command, its sector, how many sectors, the disk, and the address of a buffer that the
 \ sender shares with the driver. The data goes directly from the disk to that buffer. The kernel checks each command

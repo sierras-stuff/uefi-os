@@ -1,8 +1,14 @@
 \ The server for NVMe disks. What it has in common with the one for SATA disks is tested there. One disk of the tests is
 \ connected like this. It is not used for files, and its first sector begins with a mark.
 new
-look-inside system-words internals driver-words internals file-words internals
-: first-nvme ( -- n | -1 ) -1 drives 0 ?do i drive drive-kind @ nvme-disk = if drop i leave then loop ;
+include libraries/disk-driver/disk-driver.fs
+include drivers/nvme/nvme.fs
+default-words
+look-inside system-words internals driver-words internals file-words internals disk-driver-words internals nvme-words internals
+driver nvme constant nvme-driver
+driver sata constant sata-driver
+nvme-driver server-main @ constant right-main
+: first-nvme ( -- n | -1 ) -1 drives 0 ?do i drive drive-server @ nvme-driver = if drop i leave then loop ;
 first-nvme constant disk
 create sector 512 allot
 $010802 find-device constant nvme-device
@@ -45,7 +51,9 @@ T{ disk-read 99999999 1 disk run-command -> false }T
 true-size disk drive drive-sectors !
 T{ marked? -> true }T
 
-\ The driver ends at many moments, while it starts or during a command. The next one works with a new driver.
+\ The driver ends at many moments, while it starts or during a command. The next one works with a new driver. These
+\ are in the kernel already, as loading them would take most of the time.
+nvme-driver stop-server  ' run-nvme-driver nvme-driver server-main !
 : wait-settled { message -- } begin message settled? 0= while help-servers repeat ;
 : cutter ( time -- ) alone cycles + begin schedule-servers drop dup cycles < until drop nvme-driver stop-server ;
 : cut-once { limit | shared message -- flag }
@@ -93,6 +101,10 @@ create victim 8192 allot  victim 4095 + -4096 and constant victim-page  victim-p
   ['] run-nvme-driver with-driver  look-for-faults 0> ;
 T{ go-wild still-right? marked? look-for-faults -> true true true 0 }T
 
+right-main with-driver
+T{ marked? -> true }T
 false disk drive drive-allowed !
 written much free-file  read-again much free-file
 default-words
+forget nvme-words
+forget disk-driver-words

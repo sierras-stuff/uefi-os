@@ -8,7 +8,7 @@ include kernel/system/pci.fs
 
 include kernel/drivers/main.fs
 
-default-words driver-words internals system-words internals
+default-words file-words internals driver-words internals system-words internals
 include kernel/system/keys.fs
 include kernel/system/program.fs
 include kernel/system/schedule.fs
@@ -17,6 +17,8 @@ include kernel/system/iommu.fs
 include kernel/system/intel-iommu.fs
 include kernel/system/amd-iommu.fs
 include kernel/system/devices.fs
+include common/system/program-files.fs
+include kernel/system/driver-files.fs
 include kernel/system/servers.fs
 include kernel/system/sharing.fs
 include kernel/system/messages.fs
@@ -27,9 +29,10 @@ include kernel/system/drives.fs
 include kernel/system/disks.fs
 include common/system/disks.fs
 include kernel/system/power.fs
-include kernel/system/usb-servers.fs
 include kernel/system/forget.fs
 
-default-words driver-words internals system-words internals
+default-words file-words internals driver-words internals system-words internals
 include kernel/system/helpers.fs
 include kernel/system/input.fs
+include kernel/system/drivers.fs
+include kernel/system/usb-servers.fs

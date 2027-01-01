@@ -113,10 +113,11 @@ replaces it completely. The settings are then lost.</p>
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files on the stick. The same program can also <a href="data.html#partition">extract</a> them.</p>
 <p>The OS can read FAT partitions on the other disks of the computer, such as the one that the firmware uses. <a href="words/files.html#disks"><code>disks</code></a> shows their
 names. It does not write to them unless this is permitted with <a href="words/files.html#allow-writing"><code>allow-writing</code></a>. The only supported network card is the virtual one
-of QEMU. If the OS cannot start, it shows the reason on the screen. <a href="words/computer.html#usb"><code>usb</code></a> lists the USB devices that were found.</p>
+of QEMU. If the OS cannot start, it shows the reason on the screen. <a href="words/computer.html#usb"><code>usb</code></a> lists the USB devices that were found, and
+<a href="words/servers.html#drivers"><code>drivers</code></a> the drivers in use.</p>
 <p>Most laptops connect the keyboard, the touchpad and the pointing stick through PS/2. If the pointer does not move, this command
 restarts the PS/2 <a href="devices.html#ps2">driver</a>:</p>
-<pre>ps2-driver stop-server  ps2-driver watch-server</pre>
+<pre>driver ps2 stop-server  driver ps2 watch-server</pre>
 
 <h2>Saving a program</h2>
 <p>The OS remembers each line that defines something. <a href="words/files.html#save"><code>save</code></a> writes these lines to a file, and <a href="words/files.html#load"><code>load</code></a> runs them again.</p>
@@ -256,7 +257,7 @@ ping example.com
 default-words                        everything again</pre>
 <p>The lists of the system are <code>system-words</code>, <code>asm-words</code> (the assembler), <code>driver-words</code>, <code>net-words</code>, <code>see-words</code>,
 <code>file-words</code>, <code>ui-words</code> (widgets), <code>gui-words</code> (the desktop) and <code>app-commands</code> (the commands of applications). All are in
-<code>forth</code>, and all are available after the start. The lists of applications and libraries, such as <code>editor-words</code>, only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
+<code>forth</code>, and all are available after the start. The lists of applications and libraries, such as <code>editor-words</code>, and those of drivers only exist in their processes. Each contains a list called <code>internals</code> with the words that are meant for its own
 use. For example, <code>ui-words internals</code> makes the internal words of the widgets available.</p>
 <p>After <code>only</code>, not even <code>:</code> and comments work until <code>forth</code> is entered. After an error, the available lists are the same as
 before the line that caused it. <a href="words/files.html#new"><code>new</code></a> also restores the default lists, so a program that needs other lists must name them.</p>

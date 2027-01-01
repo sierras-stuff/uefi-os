@@ -69,7 +69,7 @@ state in which the previous file left them. This reveals words that do not clean
 <li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> checks the disks for damage, and checks that the right files are on them and in the
 shared folder. It has its own code for the formats, because the OS could make the same mistake in reading and writing.</li>
 <li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
-missing or has a mistake, and some where the applications or folders that nothing else needs are missing. The OS has to report the problem,
+missing or has a mistake, one where a <a href="servers.html#driver-files">driver file</a> has a mistake, and some where the applications, all drivers, or folders that nothing else needs are missing. The OS has to report the problem,
 or start without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
 <li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs outside of the OS. It simulates the firmware with different monitors, and checks which
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
@@ -146,7 +146,7 @@ with ports and interrupts</td></tr>
 <tr><td><a href="source/tests/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, enlarging it, and its window</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files and a query</td></tr>
 <tr><th>The whole system</th><th></th></tr>
-<tr><td><a href="source/tests/devices.fs.html"><code>devices</code></a></td><td>PCI devices for drivers in user mode: registers, memory, drivers that end, and a card that is told to read forbidden memory</td></tr>
+<tr><td><a href="source/tests/devices.fs.html"><code>devices</code></a></td><td>PCI devices for drivers in user mode: registers, memory, drivers that end, and a card that is told to read forbidden memory, and the list of drivers</td></tr>
 <tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the
 network, and the permissions of its server</td></tr>
 <tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, including those in an unreliable network and with a partner that violates the protocol</td></tr>

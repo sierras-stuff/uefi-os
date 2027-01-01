@@ -16,7 +16,7 @@ create volume-path 64 allot
 \ files has a copy of the list of disks, and gets a new one when it starts.
 10000 constant longest-start
 : await-system ( -- )
-  begin find-system 0<  usb-controllers 0<> and  uptime longest-start < and while
+  begin find-system 0<  usb-count 0<> and  uptime longest-start < and while
     250 ms  find-disks  file-server stop-server
   repeat ;
 await-system show-drives

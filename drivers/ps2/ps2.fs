@@ -1,6 +1,9 @@
 \ The controller for the keyboard and the mouse. This server sets it up, and turns what the two send into
 \ characters and movements.
 
+default-words system-words internals driver-words internals input-words internals
+part ps2-words
+
 $60 constant ps2-data
 $64 constant ps2-status                  \ and commands, for writing
  1 constant output-full  2 constant input-full  $20 constant from-mouse  \ bits of the status
@@ -90,19 +93,11 @@ $fa constant acknowledged     $fe constant send-again    $aa constant reset-done
   settings interrupts-of-both or write-ps2 ;
 
 \ Both devices share one data port, so either interrupt is a reason to look for both.
-: no-ps2? ( -- flag ) ps2-status port-c@ $ff = ;         \ Nothing answers at this port.
 : use-bytes ( -- )
   begin ps2-status port-c@ dup output-full and  over $ff <> and while
     ps2-data port-c@  swap from-mouse and if receive-mouse else receive-key then
   repeat drop ;
 : run-ps2 ( -- )
-  no-ps2? if exit then
   start-ps2  begin use-bytes  wait-interrupt drop again ;
 
-server: ps2-driver run-ps2
-  ps2-data 1 uses-ports  ps2-status 1 uses-ports
-  1 uses-interrupt  12 uses-interrupt
-  uses-input
-ps2-driver watch-server
-
-export ps2-driver
+export run-ps2

@@ -2,17 +2,19 @@
 \ knows about them, starts them, and gives them the devices that they may use. How others talk to them is
 \ in messages.fs.
 \
-\   server: clock-driver run-clock-driver
-\     $70 2 uses-ports
+\   server: file-server run-files
+\     uses-disks
 \
-\ defines one. RUN-CLOCK-DRIVER runs in its process, and usually never ends. Only code of the kernel can say
-\ what a server may use, and only before it starts. What nobody has named stays closed to it.
+\ defines one. RUN-FILES runs in its process, and usually never ends. Only code of the kernel can say
+\ what a server may use, and only before it starts. What nobody has named stays closed to it. Drivers get their
+\ servers from drivers.fs, as their files say.
 
 4 constant max-port-ranges               \ MOST_PORT_RANGES in cpu.h
 4 constant max-irqs
 4 constant max-changes
 structure
   cell: server-main                      \ the word that it runs
+  cell: server-driver                    \ for a driver from a file, what is known about that (driver-files.fs), and otherwise 0
   cell: server-process                   \ or 0
   cell: server-irq-count
   max-irqs cells bytes: server-irqs
@@ -27,6 +29,7 @@ structure
   cell: server-device                    \ the address of its registers, and how many pages these are
   cell: server-device-pages
   cell: server-pci                       \ its PCI device, -1 if the computer has none, or 0
+  cell: server-messages                  \ whether that device causes interrupts
   cell: server-screen                    \ whether it can write to the screen
   cell: server-change-count              \ memory that it waits for, see device-memory.fs
   max-changes 16 * bytes: server-changes
@@ -39,10 +42,11 @@ max-servers server-size table: nth-server
 
 \ The name returns the address of its part of the table, which is the same in every process. The kernel
 \ checks it before using it.
-: server: ( "name" "main" -- )
+: new-server { xt | server -- server }
   server-count max-servers = abort" there are too many servers"
-  server-count nth-server dup constant  '
-  swap server-main !  1 +to server-count ;
+  server-count nth-server to server  server server-size erase
+  xt server server-main !  1 +to server-count  server ;
+: server: ( "name" "main" -- ) server-count nth-server constant  ' new-server drop ;
 : check-server { server -- server }
   server 0 nth-server - server-size /mod 0 server-count within
   swap 0= and 0= abort" that is no server"  server ;
@@ -57,6 +61,7 @@ max-servers server-size table: nth-server
 \ What the last one may use
 : last-server ( -- server )
   server-count 0= abort" there is no server"  server-count 1- nth-server ;
+: drop-last-server ( -- ) last-server drop  -1 +to server-count ;
 : uses-ports ( first count -- )
   last-server { first count server }
   server server-port-count @ max-port-ranges = abort" a server can only have 4 ranges of ports"
@@ -74,6 +79,8 @@ max-servers server-size table: nth-server
 : uses-disks ( -- ) true last-server server-disks ! ;
 \ For a server that does not only wait for messages and interrupts: a word of the kernel, which returns a flag
 : wakes-on ( xt -- ) last-server server-event ! ;
+' uses-input  s" type and point" driver-rights add-name
+' uses-screen s" use the screen" driver-rights add-name
 \ The registers must not be in a page with anything else. A device that writes to memory on its own can
 \ reach all of it, whatever its driver is allowed to do.
 : uses-device ( address bytes -- )
@@ -82,6 +89,12 @@ max-servers server-size table: nth-server
 
 \ A PCI device, such as FIND-DEVICE returns. This gives the server its registers, and lets it have memory for the device.
 : uses-pci ( device -- ) last-server server-pci ! ;
+\ The device may also interrupt, which wakes a server that waits with WAIT-CHANGES.
+: uses-messages ( -- )
+  last-server { server }
+  server server-pci @ 0> 0= abort" only a PCI device sends its interrupts as messages"
+  server server-pci @ connect-device server server-messages ! ;
+' uses-messages s" interrupt by message" driver-rights add-name
 
 : alive? ( process | 0 -- flag ) dup if process-state @ state-free <> then ;
 : give-devices { server process -- }

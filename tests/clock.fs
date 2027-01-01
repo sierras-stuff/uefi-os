@@ -35,6 +35,9 @@ T{ only-servers -> 0 }T
 clock-driver stop-server
 right-main clock-driver server-main !
 T{ time-now nip $21 = time&date good-time? -> false true }T
+\ It also starts if the program at the prompt has used up all the room for parts.
+: fill-parts ( -- n ) part-count  begin part-count max-parts < while forth-list add-part repeat ;
+T{ clock-driver stop-server fill-parts time&date good-time? swap to part-count -> true }T
 first-process @ to before
 
 \ Angles start at the top and go to the right.

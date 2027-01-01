@@ -33,7 +33,7 @@ max-kept kept-size table: nth-kept
 
 structure
   3 +
-  13 bytes: first-mark                   \ that user/drivers/disks.fs looks for
+  13 bytes: first-mark                   \ that drivers of disks look for
   l: first-version
   l: first-area-blocks                   \ of each of the two
   cell: first-blocks                     \ of the whole disk

@@ -1,7 +1,7 @@
 \ Input from the first serial port: the part of the driver that has to be in the kernel. The rest is a
-\ server in user mode (user/drivers/serial.fs). This fetches the characters
+\ server in user mode (drivers/serial/serial.fs). This fetches the characters
 \ during the interrupt and looks for Ctrl-C. While the server does not run, it also does the rest, so that
-\ there is a way to enter commands if the files in user/ could not be loaded, or if a driver fails.
+\ there is a way to enter commands if other files could not be loaded, or if the driver fails.
 \ serial.c starts the port and sends to it, as the kernel reports problems there even without Forth.
 
 $3f8 constant serial-data                \ the first port. The others follow it.

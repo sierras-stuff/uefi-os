@@ -53,7 +53,7 @@ One of them is <a href="words/files.html#read-file"><code>read-file</code></a>, 
 <a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The <a href="data.html">data disk</a> has separate code. The Forth files that the system needs to <a href="boot.html#files">start</a> are read by the firmware.</p>
 <p><strong>Volumes.</strong> <a href="source/src/user/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> examines all disks when a FAT disk is needed for the first time. A disk consists of a
 single volume, or has a partition table. This can be an MBR with up to four partitions, or a GPT, which is the format of UEFI
-(<a href="source/src/user/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
+(<a href="source/src/common/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
 <p><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, stores
 for each cluster the number of the next cluster of the same file. <a href="source/src/user/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows this chain, and reads adjacent clusters in
 a single step. <a href="source/src/user/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>

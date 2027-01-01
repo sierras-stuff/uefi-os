@@ -1,4 +1,4 @@
-\ USB devices: setting them up, hubs, and noticing what was connected or removed. usb-controller.fs has the words that
+\ USB devices: setting them up, hubs, and noticing what was connected or removed. controller.fs has the words that
 \ talk to them.
 
 \ ---- Setting up a device. Its configuration is a list of descriptions, each with its length and type. One for an
@@ -139,7 +139,7 @@
 
 \ ---- Adding and removing devices
 
-\ The words for disks are in usb-disk.fs.
+\ The words for disks are in disk.fs.
 ' drop value use-disk                    \ device --: looks whether there is one
 ' drop value forget-disk                 \ device --: before the device is removed
 : start-reports { endpoint device -- }

@@ -5,7 +5,7 @@
   max-hosts 0 do i nth-host  0 over host-length !  true swap host-outdated ! loop ;
 : set-scale ( n -- )
   alone { scale | before x y buttons }
-  screen 0= abort" there is no screen"
+  graphics-driver 0= abort" there is no screen with a driver"
   scale scale-fits? 0= abort" that scale does not fit the screen"
   scale screen-scale = if exit then
   screen-scale to before  mouse to buttons to y to x

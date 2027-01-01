@@ -1,0 +1,7 @@
+for: pci class $010601
+uses: disk-driver
+load: drivers/sata/sata.fs
+start: run-sata-driver
+does: disks
+disk: a SATA disk
+order: 1

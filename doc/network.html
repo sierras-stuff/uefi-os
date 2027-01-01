@@ -153,8 +153,8 @@ server then requests a new address. All sockets and connections are lost, and an
 set again.</p>
 <table>
 <tr><th>File</th><th>What it does</th></tr>
-<tr><td><a href="source/src/user/net/card.fs.html"><code>src/user/net/card.fs</code></a></td><td>The driver: starts the card, has its queues, and exchanges frames</td></tr>
-<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>Describes the memory that both servers use for this</td></tr>
+<tr><td><a href="source/drivers/virtio-net/virtio-net.fs.html"><code>drivers/virtio-net/virtio-net.fs</code></a></td><td>The driver: starts the card, has its queues, and exchanges frames</td></tr>
+<tr><td><a href="source/src/common/drivers/network-cards.fs.html"><code>src/common/drivers/network-cards.fs</code></a></td><td>Describes the memory that both servers use for this</td></tr>
 <tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames, as the server for the protocols reads and writes them</td></tr>
 <tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>The words that the files below use to write messages</td></tr>
 <tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
@@ -176,16 +176,16 @@ set again.</p>
 </table>
 
 <h2 id="card">The card</h2>
-<p>Only the virtual card of QEMU is supported, called virtio. Its driver, <code>card-driver</code>, is a server that has the card as its <a href="servers.html#pci">PCI device</a>. The card has two queues in the memory of the driver, one for each
-direction. Each queue has a table with the addresses of the memory for 32 frames. <a href="source/src/user/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
-returns it in another, when the frame has been sent or filled. <a href="source/src/user/net/card.fs.html#find-registers"><code>find-registers</code></a> finds the registers, and <a href="source/src/user/net/card.fs.html#start-card"><code>start-card</code></a> sets up the queues.</p>
+<p>Only the virtual card of QEMU is supported, called virtio. Its <a href="servers.html#driver-files">driver</a>, called <code>virtio-net</code>, is a server that has the card as its <a href="servers.html#pci">PCI device</a>. The card has two queues in the memory of the driver, one for each
+direction. Each queue has a table with the addresses of the memory for 32 frames. <a href="source/drivers/virtio-net/virtio-net.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
+returns it in another, when the frame has been sent or filled. <a href="source/drivers/virtio-net/virtio-net.fs.html#find-registers"><code>find-registers</code></a> finds the registers, and <a href="source/drivers/virtio-net/virtio-net.fs.html#start-card"><code>start-card</code></a> sets up the queues.</p>
 <p>The card writes to memory without any checks by the processor, so code that controls these tables could change all memory. The
 <a href="servers.html#iommu">IOMMU</a> prevents this: the card only reaches the queues and the memory of the frames. QEMU only applies the IOMMU to the card if the
-driver accepts a certain feature, which <a href="source/src/user/net/card.fs.html#choose-features"><code>choose-features</code></a> does.</p>
+driver accepts a certain feature, which <a href="source/drivers/virtio-net/virtio-net.fs.html#choose-features"><code>choose-features</code></a> does.</p>
 <p>The driver has only one request, for the memory of the frames, and answers the first server that asks. Both use this memory, so frames do not have to be copied and need no messages. Its first page, called
 the board, has four counts: the frames that have arrived, those that were read, those that are ready to be sent, and those that the card has sent. It also has
 the lengths of the frames. Each side waits with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> until the other one has changed a count, and checks
-all values that it reads there. If the counts make no sense, the driver ends with an error (<a href="source/src/user/net/card.fs.html#check-counts"><code>check-counts</code></a>).</p>
+all values that it reads there. If the counts make no sense, the driver ends with an error (<a href="source/drivers/virtio-net/virtio-net.fs.html#check-counts"><code>check-counts</code></a>).</p>
 <p>The card does not use interrupts. The <a href="servers.html#devices">task for servers</a> checks the rings at least every millisecond, which only requires reading memory.</p>
 <p>A separate process for the card has a cost. Each group of frames causes more switches between processes. A download of 20 MB from the computer that runs QEMU takes 1.5 seconds,
 compared to 1.1 with the card in the kernel. The IOMMU makes no measurable difference in QEMU.</p>

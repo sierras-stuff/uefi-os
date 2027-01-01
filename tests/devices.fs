@@ -1,10 +1,12 @@
 \ PCI devices for drivers in user mode, and the IOMMU. The device here is the network card. The tests also pass
 \ without an IOMMU, and then leave out what only that can do.
 new
-look-inside system-words internals driver-words internals net-words internals
+include drivers/virtio-net/virtio-net.fs
+default-words
+look-inside system-words internals driver-words internals net-words internals virtio-net-words internals
 network-server stop-server  card-driver stop-server
 unit-count 0> constant protected?
-find-card constant card
+card-driver server-pci @ constant card
 : bus-master? ( -- flag ) card 4 pci@ 4 and 0<> ;
 
 \ A driver for tests. It runs the word whose number is in the code, and that one returns a number.
@@ -144,8 +146,11 @@ ask-card
 \ expect: error: only a server can ask for that
 card-driver stop-server
 
-\ The command shows which devices have drivers.
+\ The commands show which devices have drivers.
 cr iommu
+T{ drivers driver virtio-net card-driver = -> true }T
+driver none
+\ expect: error: none is not a driver in use
 : shown cr ." the protocols get a card of their own again" cr ;
 T{ need-network shown -> }T
 \ expect: the protocols get a card of their own again
@@ -155,3 +160,4 @@ card-driver stop-server 50 ms
 \ expect: error: that memory is not shared any more
 T{ need-network card-driver server-process @ 0<> -> true }T
 default-words
+forget virtio-net-words

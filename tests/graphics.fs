@@ -84,7 +84,7 @@ many-frames
 many-frames
 T{ many-frames page -> }T
 
-\ The driver of the screen is a server (user/drivers/graphics.fs). If it ends, the next frame starts it again, with
+\ The driver of the screen is a server (drivers/graphics/graphics.fs). If it ends, the next frame starts it again, with
 \ what was on the canvas. A few page tables can be different then.
 driver-words internals system-words internals
 : green-dot ( -- ) page true canvas $00ff00 300 300 pixel show ;

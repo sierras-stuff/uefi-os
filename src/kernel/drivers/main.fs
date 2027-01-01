@@ -1,6 +1,6 @@
-\ Drivers for the serial port and the screen, what is left of those for input, and starting the other
-\ processors. Those for disks, USB, the clock, the keyboard, the mouse and input from the serial port are in
-\ user/drivers/, and that for the network card is in user/net/.
+\ What drivers need from the kernel: interrupts, the queue of keys, the place of the mouse, and devices that the firmware
+\ no longer uses. Starting the other processors is also here. The drivers themselves are in the folder drivers/, and run in
+\ user mode.
 
 default-words system-words internals
 part driver-words
@@ -11,4 +11,5 @@ include kernel/drivers/shared-loops.fs
 include kernel/drivers/input.fs
 include kernel/drivers/serial.fs
 include kernel/drivers/mouse.fs
-include kernel/drivers/usb.fs
+include kernel/drivers/message-interrupts.fs
+include kernel/drivers/firmware.fs

@@ -1,8 +1,11 @@
-\ What the drivers of disks have in common. Each controller has a server of its own (sata.fs, nvme.fs, usb.fs), which starts it,
+\ What the drivers of disks have in common. Each controller has a server of its own, which starts it,
 \ finds the disks and answers messages about them: the commands of common/system/disks.fs, and DISK-LIST, for which
 \ it looks at the first sector and the partitions of each disk. The kernel does not touch the controllers.
 \
 \ A driver uses the words for disks with a list of its own, which has only its disks.
+
+default-words system-words internals driver-words internals
+part disk-driver-words
 
 0 value own-buffer                       \ for what the driver itself reads
 : nothing-to-store ( -- ) ;

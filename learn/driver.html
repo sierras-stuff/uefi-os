@@ -64,10 +64,11 @@ driver, and then shows how to write a small driver from scratch.</p>
 <li>The driver has been waiting for this. It reads the port, because the port can only hold one code.</li>
 <li>The driver converts the code to a character, and passes it to the kernel.</li>
 </ol>
-<p>The word that converts a code can be tried at the prompt. It belongs to the internal words of the drivers, which are not available by
-default. Entering the names of the wordlists makes them available:</p>
+<p>The word that converts a code can be tried at the prompt. The system does not have this word at the prompt, because each driver is loaded in its own process. The
+first line therefore loads the files that turn codes into characters, and the second makes their internal words available:</p>
 <pre class="session">
-<kbd>driver-words internals</kbd>  ok
+<kbd>include libraries/input/main.fs</kbd>  ok
+<kbd>default-words input-words internals</kbd>  ok
 <kbd>$20 decode-key emit</kbd> d ok
 <kbd>$a0 decode-key .</kbd> 0  ok
 </pre>
@@ -79,14 +80,15 @@ does not type anything, so the result is 0. The left Shift key has the code <cod
 <kbd>default-words</kbd>  ok
 </pre>
 <p>A USB keyboard sends reports in another format. Its driver converts them to the same codes.</p>
-<p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
+<p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/libraries/input/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
 
 <h2>Why the driver has two halves</h2>
 <p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. It should therefore do as little as possible, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel. It only counts the interrupts (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and is the same for many devices. The second half is a program in user mode
-(<a href="../doc/source/src/user/drivers/ps2.fs.html"><code>ps2.fs</code></a>). A mistake there cannot harm the kernel.</p>
+(<a href="../doc/source/drivers/ps2/ps2.fs.html"><code>ps2.fs</code></a>). A mistake there cannot harm the kernel.</p>
 <p>The count needs no lock, because each side only changes its own number: the handler counts the interrupts that have
 arrived, and the other side those that the driver has noticed. The difference shows whether there is work to do.</p>
-<p>The disadvantage is that the driver needs a turn. While a program lets nothing else run, no key arrives, not even Ctrl-C.</p>
+<p>The kernel does not contain the second half. At the start, the system looks for hardware and loads only the drivers that are needed. The file <a href="../doc/source/drivers/ps2/ps2.driver.html"><code>ps2.driver</code></a> says that this one is for the keyboard controller, and which ports and interrupts it may use. <a href="../doc/words/servers.html#drivers"><code>drivers</code></a> lists the drivers of this computer.</p>
+<p>The disadvantage of a driver in user mode is that it needs a turn. While a program lets nothing else run, no key arrives, not even Ctrl-C.</p>
 
 <h2>A driver from scratch</h2>
 <p>The clock from the lesson on <a href="devices.html">devices</a> can do more than store the time. It can also interrupt 1024

@@ -86,7 +86,7 @@ contains the seconds:</p>
 <p>These are hours, minutes and seconds. They only look right in hexadecimal, because the clock stores each decimal digit in four
 separate bits, so 59 is <code>$59</code>. Many devices have such peculiarities, which go back to the time when they were designed. This clock
 dates from 1984.</p>
-<p>Two problems can occur here. Another program could select a different register between the two steps. In addition, the clock can advance while its registers are being read, which can give a wrong time, such as 10:00 at 10:59:59. <a href="../doc/source/src/user/drivers/clock.fs.html"><code>The driver</code></a> handles both problems. <a href="../doc/words/computer.html#time%26date"><code>time&amp;date</code></a> gets the time from it.</p>
+<p>Two problems can occur here. Another program could select a different register between the two steps. In addition, the clock can advance while its registers are being read, which can give a wrong time, such as 10:00 at 10:59:59. <a href="../doc/source/drivers/clock/clock.fs.html"><code>The driver</code></a> handles both problems. <a href="../doc/words/computer.html#time%26date"><code>time&amp;date</code></a> gets the time from it.</p>
 
 <h2>Registers in memory</h2>
 <p>The newer way needs no special instructions. Some addresses belong to a device instead of memory. The best example is the

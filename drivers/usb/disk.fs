@@ -1,4 +1,4 @@
-\ USB disks and sticks. usb.fs runs them like the other disks (disks.fs). Commands are those of SCSI, which describe a request in up to 16 bytes. Each is sent in
+\ USB disks and sticks. usb.fs runs them like the other disks (libraries/disk-driver/disk-driver.fs). Commands are those of SCSI, which describe a request in up to 16 bytes. Each is sent in
 \ three steps: a message with the command, the data in one of the directions, and a message from the device
 \ that tells how it went.
 

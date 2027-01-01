@@ -1,11 +1,12 @@
 \ The canvas and the list of the kernel, which has the desktop. Both are in memory that it shares with the driver of
-\ the screen (user/drivers/graphics.fs). SHOW has the driver draw the list on the canvas, and copy to the screen
+\ the screen (drivers/graphics/graphics.fs). SHOW has the driver draw the list on the canvas, and copy to the screen
 \ what has changed.
 
 \ ---- Drawing without a canvas
 
 : list-request ( -- scale n text length ) screen-scale 1 list-text ;
 : draw-and-wait ( -- )
+  graphics-driver 0= abort" there is no screen with a driver"
   list-text nip if list-request graphics-draw graphics-driver ask-with 2drop drop then  clear-list ;
 ' draw-and-wait to draw-list
 \ For a process, without waiting, as the kernel cannot wait for one process while it works for another.
@@ -25,11 +26,10 @@ true value redraw                        \ whether something else may have chang
 : shared-bytes ( n -- address ) 4095 + 4096 / graphics-driver share-pages ;
 : new-canvas ( scale -- address ) canvas-bytes shared-bytes ;
 : make-list ( -- ) list-bytes shared-bytes list-bytes use-list ;
-make-list
 : canvas ( flag -- )
   alone >bool { flag }
   flag area canvas-pixels @ 0= and if
-    screen 0= abort" there is no screen"  screen-scale new-canvas area canvas-pixels !
+    graphics-driver 0= abort" there is no screen with a driver"  screen-scale new-canvas area canvas-pixels !
   then
   flag canvas-in-use @ <> if clear-list then
   flag canvas-in-use !  true to redraw ; \ Text may have changed the screen.
@@ -80,5 +80,9 @@ make-list
     else command-size l@ +to at then
   repeat
   address from + at from - add-commands ;
+
+\ ---- The driver. If there is none, the computer has no screen, and nothing uses the words above.
+: take-screen ( server -- ) graphics-driver if drop exit then  to graphics-driver make-list ;
+' take-screen s" screen" driver-jobs add-name
 
 export canvas show add-picture

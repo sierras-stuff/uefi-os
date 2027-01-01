@@ -161,12 +161,13 @@ processors: 4
 </table>
 
 <h2>Forth loads itself</h2>
-<p>The kernel in C is small. Most of the OS is text in Forth, in the folder <code>forth</code> of the same disk. The loader reads these files into memory while the firmware still runs, because the drivers for disks are written in Forth, too, and are among these files. A few other files are built into the kernel (<a href="../doc/source/src/kernel/forth/core.asm.html"><code>core.asm</code></a>). The last of them loads <code>load.fs</code>, which includes all others:</p>
+<p>The kernel in C is small. Most of the OS is text in Forth, in the folder <code>forth</code> of the same disk. The loader reads these files into memory while the firmware still runs, because the drivers for disks are written in Forth, too, and are among these files. A few other files are built into the kernel (<a href="../doc/source/src/kernel/forth/core.asm.html"><code>core.asm</code></a>). The last of them loads <code>load.fs</code>, which includes all others, except for applications and drivers:</p>
 <pre class="session">
 <kbd>s" BOOT:forth/load.fs" read-file 2dup 48 min type free-file</kbd> <var>\ What the system loads when it starts, from the</var> ok
 </pre>
 <p>The interpreter processes these files in the same way as typed lines. Even <a href="../doc/words/control.html#if"><code>if</code></a> and <a href="../doc/words/defining.html#constant"><code>constant</code></a> are defined there, in
 <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a>. When all files have been loaded, the desktop starts.</p>
+<p>Each application and each driver is loaded by its own process. The system loads a driver only if the computer has the hardware for it. This happens before <code>disks</code> is printed, as the disks need their driver.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

@@ -1,6 +1,9 @@
 \ The clock that runs while the computer is off. The BIOS of early PCs decided how it is read: through
 \ two ports, one register at a time.
 
+default-words system-words internals driver-words internals
+part clock-driver-words
+
 : clock-register ( n -- n ) $70 port-c!  $71 port-c@ ;
 \ The numbers consist of decimal digits of four bits, unless a bit in register 11 says otherwise.
 : clock-number ( register -- n )
@@ -16,13 +19,5 @@ create clock-parts 9 c, 8 c, 7 c, 4 c, 2 c, 0 c,         \ year, month, day, hou
 \ The answer is the number, whatever the message says.
 : clock-reply ( text length code -- text length time ) drop steady-clock ;
 : run-clock ['] clock-reply serve-messages ;
-server: clock-driver run-clock
-  $70 2 uses-ports
-clock-driver start-server
 
-\ For everybody
-: time&date ( -- seconds minutes hours day month year )
-  0 0 0 clock-driver ask-server nip nip
-  5 0 do dup 63 and swap 6 rshift loop  2000 + ;
-
-export clock-driver time&date
+export run-clock

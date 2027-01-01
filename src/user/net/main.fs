@@ -1,14 +1,13 @@
-\ The network, as two servers in user mode: the driver of the card, and the protocols, from frames up to connections. All
-\ that comes from outside is read here. Whoever uses the network sends messages to the second one (common/net/network.fs).
+\ The network, as a server in user mode, which has the protocols from frames up to connections. All
+\ that comes from outside is read here. Whoever uses the network sends messages to it (common/net/network.fs). It uses the driver of
+\ the network card (common/drivers/network-cards.fs).
 \ All files about the network have one list of words.
 \
 \ Nothing is sent before a word needs the network.
 
-default-words system-words internals
+default-words driver-words internals system-words internals
 part net-words
 
-include common/net/frames.fs
-include user/net/card.fs
 include common/net/requests.fs
 include user/net/messages.fs
 include user/net/frames.fs

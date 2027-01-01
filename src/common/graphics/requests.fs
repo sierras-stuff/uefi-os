@@ -1,4 +1,4 @@
-\ What the kernel asks the driver of the screen (user/drivers/graphics.fs). The answer is 0, or UNSHARED-CANVAS.
+\ What the kernel asks the driver of the screen (drivers/graphics/graphics.fs). The answer is 0, or UNSHARED-CANVAS.
 
 0 enum: graphics-show graphics-draw
 \ GRAPHICS-SHOW draws a list of commands on a canvas and copies that to the screen. The numbers are the address of the

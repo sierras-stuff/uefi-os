@@ -1,4 +1,4 @@
-\ The memory that the driver of the network card (user/net/card.fs) shares with the server for the protocols: rooms for
+\ The memory that the driver of a network card shares with the server for the protocols: rooms for
 \ frames, and a board on which the two tell each other about them. The counts on the board go up forever. The nth frame has
 \ place "n QUEUE-LENGTH mod".
 \

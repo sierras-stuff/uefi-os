@@ -1,0 +1,7 @@
+for: pci class $010802
+uses: disk-driver
+load: drivers/nvme/nvme.fs
+start: run-nvme-driver
+does: disks
+disk: an NVMe disk
+order: 3

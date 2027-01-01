@@ -1,5 +1,5 @@
-\ The driver of a USB controller: starting it, and talking to devices. usb-devices.fs finds what is connected, also behind hubs,
-\ usb-disk.fs uses the disks, and usb.fs is the server. Each controller has one, so everything here is about a single controller.
+\ The driver of a USB controller: starting it, and talking to devices. devices.fs finds what is connected, also behind hubs,
+\ disk.fs uses the disks, and usb.fs is the server. Each controller has one, so everything here is about a single controller.
 \
 \ The driver and the controller share rings in memory. The driver adds requests and rings a bell, which is a register. The
 \ controller answers with events, which are all in one ring. There is a ring for commands to the controller, and one for
@@ -333,15 +333,12 @@ $20000 constant port-changed  $200000 constant port-was-reset  $10 constant port
   main-registers l@ usb-run or interrupt-bit or  main-registers l!
   usb-stopped 0 main-registers 4 + wait-for 0= abort" a USB controller does not start"
   root-ports 1+ 1 ?do port-power i root-port port-write loop ;
-: find-own-controller ( -- entry ) \ in the table of the kernel, of which this process has a copy
-  usb-controllers 0 ?do i usb-controller usb-pci @ own-device = if i usb-controller unloop exit then loop
-  true abort" this server has no USB controller" ;
 : start-controller ( -- )
-  find-own-controller { entry }
-  entry usb-base @ to base-registers  entry usb-registers @ to main-registers
+  own-device 0 device-area dup 0= abort" a USB controller has no registers" to base-registers
+  base-registers c@ base-registers + to main-registers
   base-registers $14 + l@ -4 and base-registers + to bells
   base-registers 4 + l@ 24 rshift to root-ports
   base-registers 16 + l@ 4 and if 64 else 32 then to context-bytes
-  entry usb-messages @ usb-may-interrupt and to interrupt-bit
+  own-server server-messages @ usb-may-interrupt and to interrupt-bit
   base-registers 16 + l@ 1 and 0<> to far-memory?
   reset-controller  start-access  run-controller ;
