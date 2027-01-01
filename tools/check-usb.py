@@ -53,6 +53,11 @@ XHCI = ["-device", "qemu-xhci,id=xhci"]
 
 KEYBOARD = ["-device", "usb-kbd,id=keys"]
 MOUSE = ["-device", "usb-mouse,id=mouse"]
+
+def stick_device(image):
+    return {"driver": "usb-storage", "id": image, "drive": f"{image}-disk", "serial": image}    # QEMU would put the port into the number.
+
+
 NO_OLD_CONTROLLER = "q35,i8042=off"
 
 # What happens at the keyboard and the mouse, after the OS has started. Each step can wait for a line.
@@ -77,11 +82,44 @@ RESTART = [("type", "300 ms driver ps2 dup stop-server watch-server\n"), ("wiggl
            ("type", "mouse 2drop before - .\n"), ("await", "30  ok")]
 BUSY_MOUSE = [*WRITING, *(RESTART * 6)]
 
-# The place of a stick goes to another one. That must not get what was meant for the first.
+# The place of a stick goes to another one, which also has a data disk. That is the one that is used then.
 REMOVED = [("type", "console\n"), ("await", "Type gui"), ("unplug", "stick"), ("pause", 0.6),
            ("plug", {"driver": "usb-storage", "id": "other", "drive": "other"}), ("pause", 1.5),
-           ("type", 's" abc" s" letter" write-file\n'), ("await", "error: "),
-           ("type", "drives .\n"), ("await", "2  ok"), ("type", "usb\n"), ("await", "disk")]
+           ("type", 's" from a stick" s" letter" write-file\n'), ("await", "ok"),
+           ("type", 's" letter" read-file type\n'), ("await", "from a stick ok"),
+           ("type", "drives .\n"), ("await", "3  ok"), ("type", "usb\n"), ("await", "disk")]
+# A stick with files is connected while the OS runs, removed and connected again, also while there is no driver. Each volume keeps its number.
+LATER = [("serial", 'console\n: there? ( name length -- ) [\'] file-exists? catch if 2drop ." gone" else . then ;\n'
+                    'drives . data-drive .\n'), ("await", "1 -1  ok"),
+         ("plug", stick_device("both")), ("pause", 2), ("serial", 's" from a stick" s" letter" write-file disks\n'),
+         ("await", "data: (can be changed)"), ("await", "2:"),
+         ("plug", stick_device("late")), ("pause", 2), ("serial", 's" 3:forth/load.fs" there?\n'), ("await", "-1  ok"),
+         ("serial", 'allow-writing 2:\ns" 2:forth/load.fs" there?\n'), ("await", "-1  ok"),
+         ("unplug", "both"), ("pause", 1), ("serial", "disks\n"), ("await", "3:"),
+         ("serial", 's" 2:forth/load.fs" there? s" 3:forth/load.fs" there?\n'), ("await", "gone-1  ok"),
+         ("serial", 's" letter" read-file\n'), ("await", "error: the data disk was removed"),
+         ("serial", 's" 2:settings.txt" read-file\n'), ("await", "error: that disk was removed"),
+         ("plug", stick_device("both")), ("pause", 2), ("serial", 's" letter" read-file type s" 2:forth/load.fs" there?\n'),
+         ("await", "from a stick-1  ok"), ("serial", "0 drive-writable? 1 drive-writable? 2 drive-writable? . . . drives .\n"), ("await", "-1 0 0 4  ok"),
+         ("serial", "system-words internals driver-words internals driver usb constant usb-driver default-words\n"),
+         # The server ends at this moment, and the next one sees what has changed meanwhile.
+         ("serial", "system-words internals : without-driver usb-driver stop-server 2000 ms usb-driver watch-server 2500 ms ; default-words without-driver\n"),
+         ("pause", .3), ("unplug", "both"), ("pause", 5),
+         ("serial", 's" letter" read-file\n'), ("await", "error: the data disk was removed"), ("serial", "without-driver\n"), ("pause", .3),
+         ("plug", stick_device("both")), ("pause", 5), ("serial", 's" letter" read-file type drives .\n'), ("await", "from a stick4  ok")]
+# A stick is pulled out while the OS writes to it. The command ends with an error, and the files on the stick are complete afterwards, old or new.
+FILL = ("serial", "console\n" + FILES.split("fill-big  ")[0] + "fill-big\n")
+PULLED = [FILL, ("plug", stick_device("both")), ("pause", 2),
+          ("serial", 's" from a stick" s" letter" write-file big 200000 s" big" write-file\n: write-on begin big 200000 s" big" write-file again ;\n'),
+          *[step for n in range(4) for step in (
+              ("serial", "write-on\n"), ("pause", .3 + n / 7), ("unplug", "both"), ("await", "error: "), ("serial", f"1000 {n} + .\n"), ("await", f"100{n}  ok"),
+              ("plug", stick_device("both")), ("pause", 2), ("serial", 's" big" read-file same? .\n'), ("await", "-1  ok"))],
+          ("serial", "disks\n"), ("await", "data: (can be changed)")]
+# Sticks that come and go must not disturb what happens on another disk.
+BESIDE = [FILL, ("serial", ': both-right? big 200000 s" big" write-file s" big" read-file 2dup same? -rot free-file ;\n'
+                           ': write-many 0 swap 0 do both-right? if 1+ then loop ;\n400 write-many .\n'),
+          *[("plug", stick_device("late")), ("pause", 1.3), ("unplug", "late"), ("pause", .7)] * 5, ("await", "400  ok"),
+          ("serial", "drives .\n"), ("await", "3  ok")]
 # While a word lets nothing else run, no driver gets time. Many reports come, more than fit in the ring of events, and all has to work after that.
 ENDLESS = [*WRITING, ("type", ": busy undisturbed uptime 8000 + begin dup uptime < until drop ;\nbusy\n"), ("pause", 0.3),
            *([("move", 1, 0), ("move", -1, 0)] * 600), ("type", "abcdefgh" * 20), ("pause", 3),
@@ -187,6 +225,9 @@ CASES = {
     "busy-mouse": (SATA, BUSY_MOUSE, [READY]),
     "plugging": ([*XHCI, *START], PLUGGING, ["disks: 1", READY]),
     "removed": ([*XHCI, *SATA, *usb("data", "id=stick"), *KEYBOARD], REMOVED, ["disks: 2", READY]),
+    "later": ([*XHCI, *SATA], LATER, ["disks: 1", READY]),
+    "pulled": ([*XHCI, *SATA], PULLED, ["disks: 1", READY]),
+    "beside": ([*XHCI, *SATA, "-device", "ide-hd,drive=data,bus=ide.1"], BESIDE, ["disks: 2", READY]),
     "errors": ([*XHCI, *START], ERRORS, ["disks: 1", READY, "mark 43605  ok", "' refused in-driver . 0  ok", "' described in-driver . 18  ok",
                                          "run-command . 0  ok", "in-driver . mark 5 43605  ok", "in-driver . mark 6 43605  ok"]),
     "endless": ([*XHCI, *START, *KEYBOARD, *MOUSE], ENDLESS, ["disks: 1", READY]),
@@ -321,6 +362,12 @@ def flags_for(name, here, build, command):
         create(here / "other.img", 32)
         flags += ["-drive", f"format=raw,file={here / 'other.img'},if=none,id=other"]
     flags[flags.index("-m") + 1] = f"{MEGABYTES}M"
+    if name in ("later", "pulled", "beside"):
+        for image in ("both", "late"):
+            make_stick(build / "esp", here / f"{image}.img", 32)
+            STICKS[image](here / f"{image}.img")
+            # Unlike a -drive, this stays when the device is removed.
+            flags += ["-blockdev", f"driver=raw,node-name={image}-disk,file.driver=file,file.filename={here / image}.img"]
     memory = f"memory-backend-file,id=memory,size={MEGABYTES}M,mem-path={build / 'usb-tests/memory'},share=off"
     return [*flags, "-object", memory, "-machine", "memory-backend=memory", *devices]
 
@@ -452,7 +499,7 @@ def run(name, build, variables, command):
                         return failure(name, what[0], path)
                     time.sleep(.05)
                 at = found + len(what[0])
-            return None
+            return wrong_files(here) if name == "pulled" else None
         finally:
             process.kill()
             process.wait()

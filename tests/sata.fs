@@ -124,6 +124,16 @@ data-drive constant old-data
 T{ 100 900 tell-part drives known - forget-told -> true 2 }T
 T{ 100 901 tell-part forget-told 33 10 tell-part forget-told 1000 1 tell-part forget-told 100 0 tell-part forget-told -> false false false false }T
 \ allow: error: that partition cannot be used
+\ A removed disk keeps its number for the time when it comes back, also at another port, which the lower half of its place stands for.
+: lose ( place -- ) 0 disk-driver known-disk true swap drive drive-gone ! ;
+T{ $500000001 100 data-mark 0 0 tell $500000001 lose known drive-size known drive-writable? -> 1 0 false }T
+T{ $600000001 50 0 0 0 tell known drive-size $500000002 100 0 0 0 tell known drive-size known drive-writable? forget-told -> 1 0 0 100 false }T
+\ Another disk with a data partition takes the place of a data disk that was removed, and keeps it.
+: change-data ( -- same? same? )
+  -1 to data-drive  $700000001 1000 0 100 500 tell drop data-drive  $700000001 lose
+  $800000001 1000 data-mark 0 0 tell drop data-drive  $700000002 1000 0 100 500 tell drop data-drive
+  old-data to data-drive  over = -rot <> ;
+T{ change-data forget-told -> true true }T
 
 \ If a driver does not work, its disks are gone until it does.
 : fails true abort" this driver does not work" ;

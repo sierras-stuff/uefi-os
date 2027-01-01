@@ -86,6 +86,8 @@ s" kind=text size&gt;100000" ' .name each-found</pre>
 partition must have the type <code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses
 it. The contents are the same as on a
 whole disk. The OS can only write inside of the partition, and the rest of the disk stays protected.</p>
+<p>A data disk on a stick can also be connected later. Its files are then available at once, but <code>startup</code> and the <a href="using.html#app-files">applications</a> on it are only loaded at the start of the system.
+<a href="words/desktop.html#read-applications"><code>read-applications</code></a> loads the applications later.</p>
 <p>If there are several data disks, the OS uses the first one that it finds. It checks SATA disks first, then USB disks, and NVMe
 disks last. A partition of this type is ignored if the mark at its start is missing.</p>
 

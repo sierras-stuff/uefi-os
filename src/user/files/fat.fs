@@ -128,13 +128,26 @@ create partitions 4 cells allot
   loop
   4 0 do partitions i cells + @ ?dup if drive swap try-volume drop then loop ;
 
-\ This happens once, when a FAT disk is first needed. A disk that does not work must not hide the others.
+\ A volume keeps its number until the next start of the system, also when another disk is removed. So each disk has room for as many as it
+\ has had. Those that are not there have no sectors, but still their name, so that no other volume gets that.
+: keep-numbers { disk first | count -- } \ of a disk whose volumes begin with this number
+  volume-count first - to count
+  begin count disk drive drive-volumes @ < while
+    volume-count ['] nth-volume need-entry to volume
+    volume-drive @ disk <> if volume volume-size erase  disk volume-drive ! then
+    0 volume-sectors !  0 fat-copies !  1 +to volume-count  1 +to count
+  repeat ;
+: note-count { disk count -- } count disk drive drive-volumes !  count disk note-volumes ;
+: find-on-drive { disk | first -- }
+  volume-count to first
+  disk here? if disk ['] find-volumes-on catch dup changed-code = if throw then  if drop then then
+  volume-count first - dup disk drive drive-volumes @ > if disk swap note-count else drop then
+  disk first keep-numbers ;
+\ This happens when a FAT disk is first needed, and after a change. A disk that does not work must not hide the others.
 \ If somebody else has written to a disk in the meantime, the whole request begins again (server.fs).
 : find-volumes ( -- )
   volumes-known if exit then  0 to volume-count
-  drives 0 ?do
-    i ['] find-volumes-on catch dup changed-code = if throw then  if drop then
-  loop  true to volumes-known ;
+  drives 0 ?do i find-on-drive loop  true to volumes-known ;
 
 \ The file allocation table. A part of it stays in memory, where FAT-WRITE.FS changes it.
 \ SAVE-WINDOW writes that to all copies of the table.
@@ -361,4 +374,5 @@ create piece-places                      \ of the characters in an entry
     shared-volume? 0= abort" there is no shared folder; begin the name with a disk, as in 1:"
     name length exit
   then
-  name length [char] : split volume-named 0= abort" there is no disk of that name" ;
+  name length [char] : split volume-named 0= abort" there is no disk of that name"
+  volume-sectors @ 0= abort" that disk was removed" ;

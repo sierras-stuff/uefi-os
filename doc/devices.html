@@ -193,10 +193,9 @@ is passed to its driver.</li>
 not work is ignored until it is connected again. There is no delay on computers without an xHCI controller.</p>
 <p><a href="source/drivers/usb/disk.fs.html"><code>drivers/usb/disk.fs</code></a> is the driver for USB disks and sticks. They use SCSI commands. Each command takes three
 transfers: a message with the command, the data, and a message with the result (<a href="source/drivers/usb/disk.fs.html#scsi"><code>scsi</code></a>). After an error, <a href="source/drivers/usb/disk.fs.html#run-usb-disk"><code>run-usb-disk</code></a> tries
-again. Only disks that are connected at the start can be used, because the kernel does not ask for new ones later. A disk that is
-removed while the OS runs causes an error at the next access, even if it is connected again.</p>
-<p>Some disks take a few seconds to respond. If the disk of the system is missing after the start, <a href="source/src/kernel/files/system-disk.fs.html#await-system"><code>await-system</code></a> repeats the search until ten seconds after the start.</p>
-<p>When a controller is started again, all its devices get new numbers. A disk is then recognised by its port, its model and its size
+again. Disks can also be <a href="#hot-plug">connected and removed</a> while the OS runs.</p>
+<p>Some disks take a few seconds to respond. If the disk of the system is missing after the start, <a href="source/src/kernel/files/system-disk.fs.html#await-system"><code>await-system</code></a> waits for it until ten seconds after the start.</p>
+<p>When a controller is started again, all its devices get new numbers. A disk is then recognised by its port, its model, its serial number and its size
 (<a href="source/drivers/usb/disk.fs.html#disk-place"><code>disk-place</code></a>).</p>
 
 <h3 id="usb-input">USB keyboards and mice</h3>
@@ -225,8 +224,18 @@ connected.</p>
 All rings are in its memory. It waits for its controller with <a href="words/servers.html#wait-device"><code>wait-device</code></a>, and with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> if it has
 nothing else to do than to answer messages (<a href="source/drivers/usb/controller.fs.html#use-next-event"><code>use-next-event</code></a>).</p>
 <p>The kernel does two things that a driver is not allowed to do: it takes the controller over from the firmware (<a href="source/src/kernel/drivers/firmware.fs.html"><code>src/kernel/drivers/firmware.fs</code></a>), and permits its interrupts (<a href="source/src/kernel/drivers/message-interrupts.fs.html"><code>src/kernel/drivers/message-interrupts.fs</code></a>). The kernel also has
-the list of disks. If a disk was removed, the server reports this (<a href="source/src/kernel/system/usb-servers.fs.html#lose-disk-for"><code>lose-disk</code></a>), and the disk is
-not used again, even by the next server.</p>
+the list of disks.</p>
+<h3 id="hot-plug">Disks that come and go</h3>
+<p>The driver looks at the ports of the controller four times a second, and at hubs once a second (<a href="source/drivers/usb/usb.fs.html#tend-usb"><code>tend-usb</code></a>). If it finds a disk, it
+describes it to the kernel with <a href="source/src/kernel/system/disks.fs.html#new-disk-for"><code>new-disk</code></a>, and the kernel adds it to its list. If a disk was removed, the driver reports this with
+<a href="source/src/kernel/system/disks.fs.html#lose-disk-for"><code>lose-disk</code></a>. Commands for the disk then cause an error. A command that is running when the disk is pulled out ends as soon as the driver sees at the port that the disk is gone
+(<a href="source/drivers/usb/controller.fs.html#still-there%3F"><code>still-there?</code></a>), as some controllers do not report an error.</p>
+<p>A removed disk keeps its number, and no other disk gets this number. If the same disk is connected again, it has its old number, also at another port. It is recognised by
+its model, serial number and size (<a href="source/src/kernel/system/disks.fs.html#returned-disk"><code>returned-disk</code></a>). A permission from <code>allow-writing</code> ends when the disk is removed.
+If the data disk was removed, names without a disk cause an error until a data disk is connected. This can also be a different one, and it stays the data disk from then on.</p>
+<p>The server for files has a copy of the list. Each change of the list counts as a change of the disks (<a href="words/computer.html#disk-changes"><code>disk-changes</code></a>), so the server gets a new copy before the next request
+(<a href="source/src/user/files/server.fs.html#take-drives"><code>take-drives</code></a>), and the file explorer updates its window. The numbers of the FAT volumes do not change either
+(<a href="source/src/user/files/fat.fs.html#keep-numbers"><code>keep-numbers</code></a>). Otherwise, a name such as <code>3:letter</code> could suddenly refer to a different disk.</p>
 <p>After an error, the server is started again, and its disks, keyboards and mice work again after about half a second.</p>
 
 <h2>Turning off and restarting</h2>

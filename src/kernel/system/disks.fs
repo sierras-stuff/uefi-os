@@ -27,7 +27,20 @@
 4 0 ' refuse-disk service-by drive-write
 1 0 ' refuse-disk service-by drive-flush
 1 1 service drive-writable?
+1 1 service drive-size
 : runs-itself ( xt -- ) forth-code swap >code ! ;      \ In a process, the word is no service any more.
+
+\ The list of disks as it is now, for the server for files. The memory belongs to the process then.
+: drive-list ( -- address drives data-drive shared-drive ) refuse-disk ;
+: drive-list-for { | list -- address n data shared }
+  check-disks  drives drive-bytes * service-memory to list
+  drives 0 ?do i drive  i drive-bytes * list +  drive-bytes move loop
+  list drives drive-bytes * lend drop  drives data-drive shared-drive ;
+0 4 ' drive-list-for service-by drive-list
+\ That server finds the FAT volumes, and the kernel keeps their number for the next one.
+: note-volumes ( count n -- ) refuse-disk ;
+: note-volumes-for ( count n -- ) check-disks  dup drive? if drive drive-volumes ! else 2drop then ;
+2 0 ' note-volumes-for service-by note-volumes
 
 \ ---- Checking a command
 
@@ -60,7 +73,8 @@
     sender process-server @ dup 0= abort" this process is not a server"
     command n rot allow-command ?dup if 0 0 rot exit then
   then
-  sector n on-whole-disk drive drive-place @  dup 0= if failed-code exit then      \ It was removed.
+  n gone? if 0 0 failed-code exit then
+  sector n on-whole-disk drive drive-place @
   address caller device-reaches? 0= if address buffer-bytes 4096 / caller device-may-use then
   uptime disk-patience + caller-server note-busy  0 ;
 5 3 ' begin-command-for service-by begin-command
@@ -82,31 +96,52 @@
   disk-drivers ['] disk-driver-place need-entry !  1 +to disk-drivers ;
 ' add-disk-driver s" disks" driver-jobs add-name
 
-: has-disk? { place server -- flag }
+: known-disk { place server -- n | -1 }
   drives 0 ?do
-    i drive drive-place @ place =  i drive drive-server @ server = and  i partition? 0= and if true unloop exit then
-  loop false ;
-: add-disk-part { first sectors whole | new -- } \ of a disk
+    i drive drive-place @ place =  i drive drive-server @ server = and  i partition? 0= and if i unloop exit then
+  loop -1 ;
+\ The number of a removed disk that has come back, maybe at another port or controller. The upper half of its place says which one it is, and is 0
+\ for disks that always stay.
+: returned-disk { place -- n | -1 }
+  place 32 rshift if
+    drives 0 ?do
+      i drive drive-gone @  i drive drive-place @ 32 rshift place 32 rshift = and if i unloop exit then
+    loop
+  then -1 ;
+: add-entry ( -- n ) drives ['] drive need-entry drive-bytes erase  drives  1 +to drives ;
+\ A partition of a disk. One that was there before the disk was removed keeps its number, too.
+: disk-part { first sectors whole | n -- n }
   first 34 <  sectors 1 < or  first whole drive-size >= or  sectors whole drive-size first - > or
   abort" that partition cannot be used"
-  drives ['] drive need-entry to new  new drive-bytes erase
-  whole 1+ new drive-whole !  first new drive-first !  sectors new drive-sectors !  true new drive-allowed !
-  1 +to drives ;
-: add-disk { item driver | new -- }
-  item found-place @ 0=  item found-place @ driver has-disk? or if exit then
+  -1 to n
+  drives 0 ?do
+    i drive drive-whole @ whole 1+ =  i drive drive-first @ first = and  i drive drive-sectors @ sectors = and if i to n then
+  loop
+  n 0< if add-entry to n  whole 1+ n drive drive-whole !  first n drive drive-first !  sectors n drive drive-sectors ! then
+  true n drive drive-allowed !  n ;
+\ The data disk and the one with the shared folder are the first ones that were found. Another one only takes the place of one that was removed,
+\ or that has come back without its mark.
+: role-free? ( n -- flag ) drive-writable? 0= ;
+: add-disk ( item driver -- )
+  alone { item driver | n shared-free data-free -- }
+  item found-place @ 0= if exit then
+  item found-place @ driver known-disk to n
+  n 0< if item found-place @ returned-disk to n else n gone? 0= if exit then then
   item found-sectors @ 1 < if
     ." There is " driver server-driver @ driver-disk type ."  without sectors of 512 bytes. It is not used." cr exit
   then
-  drives ['] drive need-entry to new  new drive-bytes erase
-  driver new drive-server !
-  item found-place @ new drive-place !  item found-sectors @ new drive-sectors !
-  item found-marks @ 3 and 0<> new drive-allowed !
-  item found-marks @ shared-mark and  shared-drive 0< and if drives to shared-drive then
-  item found-marks @ data-mark and  data-drive 0< and if drives to data-drive then
-  1 +to drives
-  item found-first @  data-drive 0< and if
-    drives  item found-first @ item found-length @ drives 1- add-disk-part  to data-drive
-  then ;
+  \ Before the disk is back, as it can be the one that had this role.
+  shared-drive role-free? to shared-free  data-drive role-free? to data-free
+  n 0< if add-entry to n then
+  driver n drive drive-server !  item found-place @ n drive drive-place !  item found-sectors @ n drive drive-sectors !
+  false n drive drive-gone !  item found-marks @ 3 and 0<> n drive drive-allowed !
+  \ It can have other partitions than before.
+  drives 0 ?do i drive drive-whole @ n 1+ = if false i drive drive-allowed ! then loop
+  1 +to disk-changes
+  shared-free  item found-marks @ shared-mark and 0<> and if n to shared-drive then
+  data-free 0= if exit then
+  item found-marks @ data-mark and if n to data-drive exit then
+  item found-first @ if item found-first @ item found-length @ n disk-part to data-drive then ;
 : add-disks-of { driver | next text -- } \ An answer says with which disk the next one goes on.
   begin
     next 1  here 0 disk-list driver ask-with to next  swap to text
@@ -115,10 +150,28 @@
 \ A driver that does not work is not replaced by anything.
 : try-disks-of { driver -- }
   driver ['] add-disks-of catch if drop ." The driver " driver server-driver @ driver-name count type ."  does not work." cr then ;
-\ Adds those that are not in the list yet. All drivers start at the same time.
+\ Adds those that are not in the list yet. All drivers start at the same time. A driver can offer a disk while the others are still asked.
+\ It has to wait, so that the order of the disks does not depend on the time that they need.
+false value disks-listed  false value disks-waiting
+: list-disks ( -- ) disk-drivers 0 ?do i disk-driver try-disks-of loop ;
 : find-disks ( -- )
   alone disk-drivers 0 ?do i disk-driver start-server loop
-  disk-drivers 0 ?do i disk-driver try-disks-of loop ;
+  list-disks  true to disks-listed
+  disks-waiting if false to disks-waiting list-disks then ;
+
+\ ---- Disks that are connected or removed later. The drivers tell this on their own.
+
+: new-disk ( item -- ) refuse-disk ;
+: new-disk-for ( item -- )
+  caller-device drop
+  found-bytes borrow drop  disks-listed if caller-server add-disk else drop true to disks-waiting then ;
+1 0 ' new-disk-for service-by new-disk
+\ It keeps its number, and no other disk gets commands that were meant for this one.
+: lose-disk ( place -- ) refuse-disk ;
+: lose-disk-for ( place -- )
+  caller-device drop  caller-server known-disk dup 0< if drop exit then
+  true swap drive drive-gone !  1 +to disk-changes ;
+1 0 ' lose-disk-for service-by lose-disk
 : show-drives ( -- )
   ." disks: " 0 drives 0 ?do i partition? 0= if 1+ then loop .
   data-drive 0< 0= if data-drive partition? if ." and a data partition" then then  cr ;

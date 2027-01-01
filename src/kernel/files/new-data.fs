@@ -22,16 +22,14 @@ memory: place-list
 
 : ask-to-format ( -- ) 0 s" " files-format ask-files 2drop drop ;
 : use-place ( place -- )
-  alone { place | before n }
-  drives to before  place place-drive @ to n
-  place place-first @ if
-    place place-first @ place place-sectors @ n  drives to n  add-disk-part
-  then
+  alone { place | n }
+  place place-drive @ to n
+  place place-first @ if place place-first @ place place-sectors @ n disk-part to n then
   finish-files
   n to data-drive  true n drive drive-allowed !
   file-server stop-server                \ It has copies of these values, and gets new ones when it starts.
   ['] ask-to-format catch
-  dup if false n drive drive-allowed !  -1 to data-drive  before to drives  file-server stop-server then
+  dup if false n drive drive-allowed !  -1 to data-drive  file-server stop-server then
   throw ;
 
 : create-data-disk ( "number" "erase" -- )

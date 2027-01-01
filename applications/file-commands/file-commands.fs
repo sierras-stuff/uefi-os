@@ -15,8 +15,8 @@ part file-commands
   volume listed-drive @ drive-writable? if ."  (can be changed)" then cr ;
 : show-disks ( -- )
   cr
-  data-drive 0< 0= if
-    data-drive drive-size 2/ 8 .r ."  KiB  data:"
+  data-drive drive-size ?dup if
+    2/ 8 .r ."  KiB  data:"
     data-drive drive-writable? if ."  (can be changed)" then cr
   then
   ['] .volume each-volume ;

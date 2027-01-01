@@ -6,7 +6,7 @@
 : note-expected { | server -- }
   own-server to server
   drives 0 ?do
-    i drive drive-server @ server = if i drive drive-place @ else 0 then  i ['] expected-place need-entry !
+    i drive drive-server @ server =  i gone? 0= and if i drive drive-place @ else 0 then  i ['] expected-place need-entry !
   loop ;
 : disks-expected? ( -- flag ) false ['] expected-place room-of 0 do i expected-place @ or loop 0<> ;
 : disks-missing? ( -- flag )
@@ -16,9 +16,17 @@
 : await-expected { | start -- }
   uptime to start
   begin look-at-usb  disks-missing?  uptime start - disk-search < and while 20 pause-ms repeat ;
+\ The kernel ignores those that it knows.
+: tell-disks ( -- ) false to disks-untold  drives 0 ?do i drive drive-place @ ?dup if tell-disk then loop ;
+\ What has changed while there was no driver. The kernel knows the other disks. DISKS-LISTED is that of the kernel when this process started.
+: tell-changes ( -- )
+  disks-listed 0= if exit then
+  ['] expected-place room-of 0 do i expected-place @ ?dup if dup own-disk 0< if lose-disk else drop then then loop
+  tell-disks ;
 : begin-usb ( -- )
   note-expected  start-controller  ['] run-usb-disk begin-own-disks
-  disks-expected? if await-expected else settle-usb then ;
+  disks-expected? if await-expected else settle-usb then
+  tell-changes  false to disks-untold ;
 
 \ ---- At work: looking for new devices, and for keyboards and mice whose requests have failed
 
@@ -33,7 +41,9 @@
   ['] usb-device room-of 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
 : tend-usb ( -- )
   uptime ports-seen - port-interval > if look-at-controller repair-inputs  uptime to ports-seen then
-  uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then ;
+  uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then
+  \ A disk can have moved to another port. The kernel has to know first that it was removed from the old one, so this looks at all ports again.
+  disks-untold if look-at-usb tell-disks then ;
 
 \ ---- What the command USB shows
 

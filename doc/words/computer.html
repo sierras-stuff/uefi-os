@@ -282,7 +282,7 @@ error: cannot write to that disk</pre>
 <kbd>: .writable ( -- ) drives 0 ?do i drive-writable? if i . then loop ;</kbd>  ok
 <kbd>.writable</kbd> <var>1</var>  ok</pre>
 <h2 id="disk-changes"><a href="../source/src/kernel/system/drives.fs.html#disk-changes"><code>disk-changes</code></a> <span class="effect"><code>-- n</code></span></h2>
-<p>A number that changes whenever a disk is written to.</p>
+<p>A number that changes whenever a disk is written to, connected or removed.</p>
 <pre class="session"><kbd>disk-changes disk-changes = .</kbd> -1  ok
 <kbd>variable seen</kbd>  ok
 <kbd>: changed? ( -- flag ) disk-changes seen @ &lt;&gt; disk-changes seen ! ;</kbd>  ok

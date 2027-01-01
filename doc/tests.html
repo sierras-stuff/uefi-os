@@ -76,7 +76,7 @@ or start without these parts. On one disk, the OS itself changes <code>load.fs</
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts the OS on simulated computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
 connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
 Some computers have no <a href="data.html#create">data disk</a> at first, and the OS creates one without changing the other disks.
-On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. On one computer, a
+On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. Sticks with files are removed and connected again, also while the OS writes to them or to another disk. On one computer, a
 PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some, the <a href="devices.html#usb-servers">USB driver</a> ends at many moments, or a
 word lets nothing else run until more reports have come than the ring of events can hold. Others restart in each of the possible ways, or have settings that the loader has to
 read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are

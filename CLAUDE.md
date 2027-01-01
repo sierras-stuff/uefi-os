@@ -177,7 +177,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   frame together. Compare every length in a frame with what arrived.
 - Files are the work of a server (`user/files`), and `common/files` has the words for them, in the kernel and in processes. Only the server
   reads FAT and partition tables. Others ask it with `volumes` and `volume-of` (`common/files/volumes.fs`). The server has copies of the list of disks, `data-drive` and
-  `shared-drive`, so a test that changes these has to stop the server. What the server remembers is right until `disk-changes` is another number.
+  `shared-drive`, and gets new ones only after `disk-changes` has changed, so a test that changes these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
 - The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`user/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
@@ -191,6 +191,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Disks are driven by servers (`drivers/sata`, `nvme`, `usb`, with the library `disk-driver` in common), one for each controller. Each finds its disks, and the kernel adds
   them to its list (`find-disks`), in the order of the lines `order:` in the driver files, so that the numbers stay the same. The kernel knows a disk by `drive-place`, which the driver chooses, and which has to be the same after it starts again.
   In a driver, the words for disks use a list with only its own disks. `common/system/disks.fs` sends commands to them, and the kernel checks each one (`kernel/system/disks.fs`).
+  USB disks can come and go: the driver calls `new-disk` and `lose-disk`. A removed disk stays in the list with `drive-gone`, and comes back with the same number. Use `drive-size`, which is 0 then, or `gone?`,
+  and never take `data-drive` or a number below `drives` as proof that the disk is there. FAT volumes keep their numbers, too (`keep-numbers`).
   A driver that is busy for seconds says so with `takes-time`. `tests/sata.fs`, `tests/nvme.fs` and `check-usb.py` test the drivers.
 - A process that waits tries its service again in each `schedule`, which costs time. A server that waits only for a message is `process-quiet` and left out until `post`,
   or until a time. An idle server that uses `ms` is not woken, as nothing calls `schedule` for it. It needs a service that sets `server-wake`.

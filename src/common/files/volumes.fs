@@ -13,10 +13,10 @@
 memory: volume-list
 : volumes ( -- volumes n ) \ They stay there until this is called again.
   listed-volume-size files-volumes volume-list take-list  volume-list memory-at @ swap ;
-: each-volume ( xt -- ) \ xt: volume n --. It must not use files or other servers.
+: each-volume ( xt -- ) \ without those of removed disks. xt: volume n --. It must not use files or other servers.
   alone { xt | volume }
   volumes swap to volume
-  0 ?do volume i xt execute  listed-volume-size +to volume loop ;
+  0 ?do  volume listed-sectors @ if volume i xt execute then  listed-volume-size +to volume loop ;
 : volume-of ( name length -- volume ) \ the one that a name with a disk refers to
   0 -rot files-volume ask-files drop  listed-volume-size <> abort" the server did not describe the disk" ;
 : disk-name { volume n -- text length }

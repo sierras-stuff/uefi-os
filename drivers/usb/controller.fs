@@ -246,6 +246,15 @@ create next-place 16 allot
     1024 swap
   endcase place 16 + l! ;
 
+\ ---- The ports of the controller
+
+: root-port ( port -- address ) 1- 16 * main-registers + $400 + ;
+$e00c200 constant port-settings          \ Writing 1 to most other bits changes something.
+$20000 constant port-changed  $200000 constant port-was-reset  $10 constant port-reset  $200 constant port-power
+: port-write ( bits address -- ) dup l@ port-settings and rot or swap l! ;
+\ Whether the port has had a connection since the device was found. Behind a hub, this only says something about the hub.
+: still-there? ( device -- flag ) dev-root @ root-port l@ port-changed 1 or and 1 = ;
+
 \ ---- Requests to a device
 
 \ After a failure, an endpoint accepts nothing until this. If no answer came, it may still be at work.
@@ -262,11 +271,12 @@ create next-place 16 allot
   then ;
 : ring-bell { endpoint -- }
   endpoint ep-number @  endpoint ep-device @ dev-slot @ 4 * bells +  l! ;
+\ Not every controller reports an error for a device that was pulled out, so this looks at the port, too.
 : await-end { endpoint patience | start -- result }
   uptime to start
   begin endpoint ep-code @ 0< while
     wait-event-briefly
-    uptime start - patience > if 0 exit then
+    uptime start - patience >  endpoint ep-device @ still-there? 0= or if 0 exit then
   repeat endpoint ep-code @ ;
 
 : send-setup { setup length device | endpoint in -- result }
@@ -291,13 +301,6 @@ create next-place 16 allot
   endpoint revive
   endpoint ep-number @ to number
   2 1 0  number 2/  number 1 and if $80 or then  0 endpoint ep-device @ control drop ;
-
-\ ---- The ports of the controller
-
-: root-port ( port -- address ) 1- 16 * main-registers + $400 + ;
-$e00c200 constant port-settings          \ Writing 1 to most other bits changes something.
-$20000 constant port-changed  $200000 constant port-was-reset  $10 constant port-reset  $200 constant port-power
-: port-write ( bits address -- ) dup l@ port-settings and rot or swap l! ;
 
 \ ---- Starting the controller
 

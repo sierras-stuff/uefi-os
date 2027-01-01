@@ -34,4 +34,5 @@
 \ In the server for files, which uses these words itself
 : begin-disks ( -- )
   forget-buffers  buffer-bytes 4096 / pages to drive-buffer
-  ['] drive-read runs-itself  ['] drive-write runs-itself  ['] drive-flush runs-itself ;
+  ['] drive-read runs-itself  ['] drive-write runs-itself  ['] drive-flush runs-itself
+  ['] drive-size runs-itself ;

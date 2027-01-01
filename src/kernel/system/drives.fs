@@ -1,6 +1,6 @@
 \ Disks. The kernel has a list of them and decides which ones can be written. All else is the work of drivers in user mode,
 \ a server for each controller (libraries/disk-driver/disk-driver.fs). They find the disks and tell the kernel. A process has a copy of
-\ this list, as of all variables, from the time when it started.
+\ this list, as of all variables, from the time when it started. The server for files gets a new one after each change.
 \
 \ The data disk, and the one that tools/run-shared.py makes for the shared folder, can be written. All others can only
 \ be read until ALLOW-DRIVE is used, so they cannot be changed by mistake.
@@ -12,11 +12,13 @@
 
 structure
   cell: drive-server                     \ its driver
-  cell: drive-place                      \ a number by which the driver knows it, or 0 if it was removed
+  cell: drive-place                      \ a number by which the driver knows it
   cell: drive-whole                      \ for a part of a disk: the number of that disk, + 1, and otherwise 0
   cell: drive-first                      \ and the sector where it begins
   cell: drive-sectors
   cell: drive-allowed                    \ whether it can be written
+  cell: drive-gone                       \ whether it was removed. It keeps its number, as it can come back.
+  cell: drive-volumes                    \ how many FAT volumes it has had, for their numbers (user/files/fat.fs)
 end-structure drive-bytes
 8 drive-bytes table: drive
 0 value drives                           \ how many there are
@@ -27,6 +29,7 @@ end-structure drive-bytes
 \ The same place on the whole disk
 : on-whole-disk ( sector n -- sector n )
   begin dup partition? while drive dup drive-first @ swap drive-whole @ 1- >r + r> repeat ;
+: gone? ( n -- flag ) 0 swap on-whole-disk nip drive drive-gone @ ;
 : server-of ( n -- server ) 0 swap on-whole-disk nip drive drive-server @ ;
 
 16 4096 * constant buffer-bytes
@@ -78,14 +81,16 @@ end-structure found-bytes
   to used-drive to data-sector to data-bytes to data
   move-data  0 to data ;                 \ for FORGET, an address that stays would be a use
 
-0 value disk-changes                     \ counts whatever is written, for those who remember what they read
+0 value disk-changes                     \ counts whatever is written, and disks that come and go, for those who remember what they read
 
 \ These have the number of a disk. Sizes are in bytes, but the place is that of a sector.
 \ Disks keep what is written in memory of their own at first, and may store it in any order.
 \ It is safe after DRIVE-FLUSH.
 
-: drive-size ( n -- sectors ) dup drive? if drive drive-sectors @ else drop 0 then ;
-: drive-writable? ( n -- flag ) dup drive? if drive drive-allowed @ else drop false then ;
+\ A disk that was removed has the size 0.
+: here? ( n -- flag ) dup drive? if gone? 0= else drop false then ;
+: drive-size ( n -- sectors ) dup here? if drive drive-sectors @ else drop 0 then ;
+: drive-writable? ( n -- flag ) dup here? if drive drive-allowed @ else drop false then ;
 : allow-drive ( n -- ) dup drive? if true swap drive drive-allowed ! else drop then ;
 : try-write ( address bytes sector n -- ok? )
   dup drive-writable? if 1 +to disk-changes disk-write transfer else 2drop 2drop false then ;

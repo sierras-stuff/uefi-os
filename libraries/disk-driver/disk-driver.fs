@@ -16,7 +16,7 @@ part disk-driver-words
 true value far-memory?                   \ whether the controller reaches more than 4 GiB. That of a process can be anywhere.
 : reaches? ( address -- flag ) beyond-32-bits? 0= far-memory? or ;
 : begin-own-disks ( runner -- ) \ when the controller has been reset
-  to disk-runner  ['] own-command to commands-by  ['] drive-read runs-itself
+  to disk-runner  ['] own-command to commands-by  ['] drive-read runs-itself  ['] drive-size runs-itself
   0 to drives
   buffer-bytes 4096 / device-pages dup to own-buffer to drive-buffer
   own-buffer reaches? 0= abort" a controller for disks cannot reach the memory" ;
@@ -56,6 +56,10 @@ disks-at-once found-bytes * buffer: found-disks
     item found-disks - found-bytes / disks-at-once = if found-disks item over - i exit then
     i item describe-disk if found-bytes +to item then
   loop  found-disks item over - 0 ;
+
+\ For a disk that is connected later. The kernel asks for the list only once.
+: tell-disk ( place -- )
+  own-disk dup 0< if drop exit then  found-disks describe-disk if found-disks new-disk then ;
 
 \ ---- Messages
 

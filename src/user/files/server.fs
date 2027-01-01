@@ -199,11 +199,16 @@ create file-words-for
   3 cells * file-words-for +
   dup @ data-after data-name? if cell+ then  cell+ @ execute ;
 
+\ The list of disks is a copy of that in the kernel.
+: take-drives ( -- )
+  drive-list to shared-drive to data-drive to drives { list }
+  drives 0 ?do i drive-bytes * list +  i ['] drive need-entry  drive-bytes move loop
+  list drives drive-bytes * text-pages free-pages ;
 \ If a disk is changed in the middle of a request, that begins again.
 : file-reply { text length code -- text length n }
   text length begin-request
   begin
-    disks-changed? if forget-disks  false to data-ready then
+    disks-changed? if take-drives  forget-disks  false to data-ready  false to volumes-known then
     code ['] do-file-request catch dup 0= if drop exit then
     dup changed-code <> if throw then  2drop
   again ;

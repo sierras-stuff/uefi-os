@@ -60,12 +60,18 @@
   usb-memory 2 + c@ 15 and  usb-memory 12 + c@ ;
 5 constant unknown-command  $3a constant no-medium
 
-\ The kernel knows a disk by a number that follows from its place, its model and its size. This stays the same when the
-\ driver starts again, while the device can get another place in the table.
+\ The kernel knows a disk by a number that stays the same when the driver starts again, while the device can get another place in
+\ the table. The upper half follows from its model, its serial number and its size, so that the kernel recognises a disk that comes back at another
+\ port. Two sticks can be the same in all of this, so the lower half is the port.
+\ Without a serial number, this is the checksum of nothing. Its text begins with the length. $0409 stands for English, as in most devices.
+: serial-sum { device | index -- n }
+  1 18 device read-description if usb-memory 16 + c@ else 0 then to index
+  usb-memory 255 erase
+  index if $80 6 $300 index or $0409 255 device control drop then  usb-memory 255 checksum ;
 3 cells buffer: disk-facts
 : disk-place { device sectors -- n }
-  device dev-name @ disk-facts !  device dev-root @ 20 lshift device dev-route @ or disk-facts cell+ !
-  sectors disk-facts 2 cells + !  disk-facts 3 cells checksum 1 or ;
+  device dev-name @ disk-facts !  device serial-sum disk-facts cell+ !  sectors disk-facts 2 cells + !
+  disk-facts 3 cells checksum 32 lshift  device dev-root @ 20 lshift or  device dev-route @ or ;
 : disk-device { place -- device | 0 }
   ['] usb-device room-of 0 do
     i usb-device  dup dev-used @  over dev-disk @ place = and if unloop exit then  drop
@@ -96,6 +102,7 @@
     device scsi-problem nip no-medium = if false exit then
     100 pause-ms  uptime start - 5000 >
   until false ;
+false value disks-untold                 \ whether the kernel has to be told about a new one
 : add-usb-disk { device | size -- }
   $12 6 new-command  36 scsi-command 4 + c!
   usb-memory 36 for-disk-in device scsi 0= if device scsi-problem 2drop then
@@ -105,7 +112,8 @@
   usb-memory 8 for-disk-in device scsi 0= if exit then
   usb-memory 4 from-big 1+ to size
   usb-memory 4 + 4 from-big sector-bytes <> if exit then
-  device size disk-place device dev-disk !  device dev-disk @ size add-own-disk ;
+  device size disk-place device dev-disk !  device dev-disk @ size add-own-disk
+  true to disks-untold ;
 
 : use-disk-device ( device -- )
   for-disk-in over find-purpose 0<>  for-disk-out 2 pick find-purpose 0<> and  if add-usb-disk else drop then ;

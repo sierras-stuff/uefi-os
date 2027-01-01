@@ -45,7 +45,7 @@
 
 : read-catalog { | first second -- }
   drop-catalog
-  data-drive 0< abort" there is no data disk"
+  data-drive 0< abort" there is no data disk"  data-drive gone? abort" the data disk was removed"
   read-first-block
   0 read-area-header to first  1 read-area-header to second
   first second max to sequence  sequence 0< if bad-data then

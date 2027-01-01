@@ -182,6 +182,8 @@ edit shared:notes.txt                opens the file that is there
 folder 1:                            lists another disk
 copy 1:forth/load.fs                 copies a file from there</pre>
 <p><a href="words/files.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code> or <code>12:</code>.
+A USB stick can be connected at any time and appears in the list after a short time. It can be removed when no command or window is writing to it, as files are stored completely before a
+command ends. It keeps its number until the next start of the OS, also if it is connected again. <code>allow-writing</code> has to be repeated then.
 The data disk has the name <code>data:</code>, which is rarely needed, because names without a disk refer to this one.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS are copied to the folder when QEMU ends, either after <code>shutdown</code> or when its window is closed. Files
@@ -544,7 +546,7 @@ shared loop takes some tenths of a millisecond, so it is only faster than a norm
 <h2>Limits</h2>
 <ul>
 <li>Folders cannot be created or deleted in the OS.</li>
-<li>Disks have to be SATA, <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks with sectors of 512 bytes and must be connected when the OS starts. The only
+<li>Disks have to be SATA, <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks with sectors of 512 bytes. Only USB disks can be connected and removed while the OS runs. The only
 keyboard layout is US.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise, output only goes to the serial port.</li>
 <li>Writing to a wrong address can still crash the kernel, if the kernel uses the memory there.</li>

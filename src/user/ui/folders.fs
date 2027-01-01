@@ -29,5 +29,5 @@ create name-query 256 allot
 : add-volume-entry { volume n -- } volume n disk-name  volume listed-sectors @ sector-bytes * true add-entry ;
 : read-disks ( memory -- n ) \ the names of the disks, as if they were folders
   alone to entries  0 to entry-count
-  data-drive 0< 0= if s" data" data-drive drive-size sector-bytes * true add-entry then
+  data-drive drive-size ?dup if sector-bytes * s" data" rot true add-entry then
   ['] add-volume-entry each-volume  entry-count ;

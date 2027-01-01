@@ -1,13 +1,4 @@
-\ Disks that go away, and what is connected to the USB controllers.
-
-\ A disk was removed. If it is connected again, or another one at its place, that must not get the commands for the first.
-: lose-disk ( place -- ) refuse-disk ;
-: lose-disk-for { place -- }
-  caller-device drop
-  drives 0 ?do
-    i drive drive-server @ caller-server =  i drive drive-place @ place = and if 0 i drive drive-place ! then
-  loop ;
-1 0 ' lose-disk-for service-by lose-disk
+\ What is connected to the USB controllers.
 
 \ The table of devices is in the process of the driver. It answers to USB-SHOW and a number with a line about the device
 \ of this number in its table, which is empty if there is none, and to a number after the last one with -1.
@@ -22,5 +13,5 @@
   alone usb-count 0= if ." There is no USB controller." cr exit then
   usb-count 0 ?do i usb-place @ show-devices loop ;
 
-export lose-disk usb-count
+export usb-count
 forth-list move-words usb

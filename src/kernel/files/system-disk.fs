@@ -12,12 +12,11 @@ create volume-path 64 allot
 : system-volume ( -- n )
   find-system dup 0< abort" the disk that the system started from was not found" ;
 
-\ Some USB disks take several seconds to start, so they can be missing when their driver has looked for disks. The server for
-\ files has a copy of the list of disks, and gets a new one when it starts.
+\ Some USB disks take several seconds to start, so they can be missing when their driver has looked for disks. It adds them later.
 10000 constant longest-start
 : await-system ( -- )
   begin find-system 0<  usb-count 0<> and  uptime longest-start < and while
-    250 ms  find-disks  file-server stop-server
+    250 ms
   repeat ;
 await-system show-drives
 
