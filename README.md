@@ -5,7 +5,7 @@ and Forth as a learning project.
 
 It takes control of the machine from the firmware and starts a graphical desktop. Its command line and its programming language
 are both Forth. Words can also run in user mode. The OS includes a file system, an editor, a hex editor, a file explorer,
-a text-only web page viewer, an assembler and a disassembler. Its files are on a data disk without folders, where they
+a text-only web page viewer, a help window, an assembler and a disassembler. Its files are on a data disk without folders, where they
 have attributes and are found by queries. It also reads and writes FAT disks, exchanges files with the folder
 `shared/` of the computer that runs QEMU, and supports UDP, TCP and DNS.
 

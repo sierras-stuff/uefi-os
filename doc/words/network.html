@@ -148,8 +148,9 @@ download example.com/notes.txt shared:</pre>
 <kbd>mailbox close-udp</kbd>  ok
 <kbd>0 open-udp close-udp</kbd>  ok</pre>
 <h2 id="close-udp"><a href="../source/src/common/net/network.fs.html#close-udp"><code>close-udp</code></a> <span class="effect"><code>socket --</code></span></h2>
+<p>Close a socket. It stays open until then, even after an error.</p>
 <pre class="session"><kbd>5000 open-udp close-udp 5000 open-udp close-udp</kbd>  ok</pre>
-<p>A socket stays open until it is closed, even after an error.</p>
+<p>This word closes the socket in any case:</p>
 <pre class="code">: with-socket ( xt -- )
   0 open-udp { word socket }
   socket word catch  socket close-udp  throw ;</pre>

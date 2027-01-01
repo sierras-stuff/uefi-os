@@ -124,6 +124,8 @@ T{ s" dig gate.test CNAME " s" dig gate.test cn" 0 as? -> 20 false true }T
 T{ s" dig gate.test once-more " s" dig gate.test once-m" 0 as? -> 24 false true }T
 s" download gate.test/page tab-page" remember-line
 T{ s" web gate.test/page " s" web g" 0 as? -> 19 false true }T
+\ An application can have a command that takes the name of a word.
+T{ s" help-window transcript-width " s" help-window transcript-w" 0 as? -> 29 false true }T
 
 \ ---- Wordlists
 T{ s" forget tab-list " s" forget tab-l" 0 as? -> 16 false true }T

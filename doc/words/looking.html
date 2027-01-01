@@ -44,6 +44,7 @@
 <li><a href="#words"><code>words</code></a></li>
 <li><a href="#help"><code>help</code></a></li>
 <li><a href="#help-about"><code>help-about</code></a></li>
+<li><a href="#help-window"><code>help-window</code></a></li>
 <li><a href="#see"><code>see</code></a></li>
 <li><a href="#see-word"><code>see-word</code></a></li>
 <li><a href="#see-text"><code>see-text</code></a></li>
@@ -79,7 +80,7 @@
 <pre class="session"><kbd>words</kbd>
 <var class="lines">desktop-words: internals
 gui-words: read-applications offer-addresses offer-earlier offer-disks offer-files note keep-note open-with start-application runs-text-of? run-text enter-line start transcript-part entered-line lines-entered complete-line unread-key pass-typed typed-key next-window ask-process save-choices reboot shutdown ask answer-question wants-name? question-choices question-text open-question start-desktop run-desktop console gui drop-app process-app command-app window-app open-window opens-with earlier-argument argument-number argument offer-wordlists offer-words offered offer-part offer completes copies-at window-number shown-elsewhere? shows end-windows start-entry entry-name menu-size system-menu applications-menu max-title draw-open-window begin-windows window-used window-asked open-window-number open-count allow-commands open-app internals
-app-commands: web hex-edit discard edit-as edit download internals
+app-commands: web help-window hex-edit discard edit-as edit download internals
 ui-words: save-settings choose-resolution choose-scale set-scale publish draw-with menu-items presses: runs: items: menu-item menu menu-bar ui-demo window window: text-field set-field clear-field field-text field: progress scrollbar slider checkbox button label run-ui close-ui ui-key line frame origin-y origin-x internals
 see-words: see see-word see-text internals
 net-words: dig host ping network receive-tcp send-tcp close-tcp connected? try-open open-tcp receive-udp send-udp close-udp open-udp .address text&gt;address try-address find-address use-address need-network internals
@@ -89,7 +90,7 @@ asm-words: code internals
 <p>With fewer lists available, the list is shorter.</p>
 <pre class="session"><kbd>only words forth default-words</kbd>
 <var class="lines">only: wordlist forget wordlists words default-words export end-wordlist forth only</var>  ok</pre>
-<h2 id="help"><a href="../source/src/kernel/files/help.fs.html#help"><code>help</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="help"><a href="../source/src/common/files/help.fs.html#help"><code>help</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the entry for a word in this reference, or the words about a subject.</p>
 <pre class="session"><kbd>help nip</kbd>
 nip  a b -- b
@@ -104,6 +105,8 @@ nip  a b -- b
  ok
 <kbd>help stack</kbd>
 stack  (a subject)
+
+  Stack.
 
   <var class="lines">dup drop swap over nip tuck rot -rot ?dup pick 2dup 2drop
   2swap 2over depth .s &gt;r r&gt; r@</var>
@@ -122,7 +125,7 @@ subjects
  ok
 <kbd>help no-such-word</kbd>
 error: no-such-word is not in the word reference</pre>
-<h2 id="help-about"><a href="../source/src/kernel/files/help.fs.html#help-about"><code>help-about</code></a> <span class="effect"><code>"text" --</code></span></h2>
+<h2 id="help-about"><a href="../source/src/common/files/help.fs.html#help-about"><code>help-about</code></a> <span class="effect"><code>"text" --</code></span></h2>
 <p>List the words whose names or descriptions contain a text, with the first sentence of each description. The text is the rest of the line.</p>
 <pre class="session"><kbd>help-about remainder</kbd>
 drop              Remove the top item.
@@ -143,6 +146,11 @@ rp@               Top of the return stack.
  ok
 <kbd>help-about zebra</kbd>
 error: zebra is not mentioned in the word reference</pre>
+<h2 id="help-window"><a href="../source/applications/help/help.app.html"><code>help-window</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show the entry for a word in the <a href="../using.html#help">help window</a>. If there is no such entry, the window lists the words whose descriptions mention the text. Without a name, go to the window.</p>
+<pre>help-window nip
+help-window remainder            lists the words that mention it
+help-window                      shows the subjects, or what was shown last</pre>
 <h2 id="see"><a href="../source/src/common/see/see.fs.html#see"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show how a word is defined.</p>
 <pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok

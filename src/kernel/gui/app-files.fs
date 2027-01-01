@@ -2,16 +2,17 @@
 \ commands. The process of a window does the rest.
 
 \ ---- Commands. A line "command: name file" in an application file makes a word for the prompt. After the name come
-\ the arguments, each of which is a file or an address, or "nothing", and then the name of a word that gets them.
+\ the arguments, each of which is a file, an address or a word, or "nothing", and then the name of a word that gets them.
 \
 \ If the application has a window, the word runs in the one that was used last. Without a word, the command opens its
 \ argument with the application. An application without a window always needs a word. That runs in a process of its
 \ own, which ends with the command. The name stays when the application is gone, and then causes an error.
 
-0 enum: no-kind file-kind address-kind nothing-kind
+0 enum: no-kind file-kind address-kind word-kind nothing-kind
 names: argument-kinds
 file-kind s" file" argument-kinds add-name
 address-kind s" address" argument-kinds add-name
+word-kind s" word" argument-kinds add-name
 nothing-kind s" nothing" argument-kinds add-name
 
 31 constant max-command-name
@@ -82,7 +83,11 @@ mail-size buffer: for-process
   word 0= if
     n  command command-name count ['] new-command with-source  newest to word  word command-list move-word
   then
-  0 command argument-kind @ address-kind = if ['] offer-addresses else ['] offer-files then
+  0 command argument-kind @ case
+    address-kind of ['] offer-addresses endof
+    word-kind of ['] offer-words endof
+    ['] offer-files swap
+  endcase
   command command-count @ word add-completer
   changes definition-changes ! ;
 

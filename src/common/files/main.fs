@@ -8,3 +8,4 @@ include common/files/volumes.fs
 include common/files/changes.fs
 include common/files/attributes.fs
 include common/files/commands.fs
+include common/files/help.fs

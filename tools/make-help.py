@@ -3,7 +3,7 @@
 
 An entry begins with a line that is not indented: the name of a word and what it does with the stack. The description
 is indented by two blanks and the examples by four. There is also an entry for each subject, which lists its words, and
-one for all subjects. src/kernel/files/help.fs reads the result.
+one for all subjects. src/common/files/help.fs and applications/help read the result.
 """
 import re
 import sys
@@ -74,8 +74,9 @@ def main():
         ("pre", "\n".join(f"{name:{column}}{page.title}" for name, page in pages.items())),
         ("p", "help-about and a text lists the words whose descriptions mention it. The word words lists everything "
               "that is available, and see shows how a word is defined.")]))
+    # The window for help relies on this: the title comes first, then the words, in the same order as their entries.
     for name, page in pages.items():
-        entries.append(entry(name, [("effect", "(a subject)"), ("p", " ".join(word for word, _ in page.entries))]))
+        entries.append(entry(name, [("effect", "(a subject)"), ("p", page.title + "."), ("p", " ".join(word for word, _ in page.entries))]))
     text = ("\n\n".join(entries) + "\n").translate(REPLACED)
     Path(sys.argv[1]).write_text(text, encoding="ascii")
 

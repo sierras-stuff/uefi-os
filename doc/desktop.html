@@ -38,7 +38,7 @@
 <main>
 <h1>Desktop and widgets</h1>
 <p class="lead">The graphical interface is written in Forth in layers: widgets, the desktop with the Forth
-window, the editor, the hex editor, the file explorer, the page viewer, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
+window, the editor, the hex editor, the file explorer, the page viewer, the help window, and the clock. Each layer has a <a href="forth.html#wordlists">wordlist</a>, and uses the internal words of
 the layers below. Some words named on this page are not in the <a href="words.html">reference</a>. They become available after entering the name of their
 list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
@@ -338,6 +338,15 @@ of this block. A second block contains the number of the link that each characte
 shows the page, or sends another request if the page has moved. The old page stays visible until then, and also after an error.
 The command <code>web</code> runs <a href="source/applications/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
 <p>The page also stays in memory as the server has sent it, so <a href="source/applications/web/window.fs.html#download-page"><code>download-page</code></a> can save it without another request.</p>
+
+<h2 id="help">The help window</h2>
+<p>The text comes from the file <a href="boot.html"><code>help.txt</code></a>, which <a href="words/looking.html#help"><code>help</code></a> prints at the prompt. Both use the words in
+<a href="source/src/common/files/help.fs.html"><code>src/common/files/help.fs</code></a>. When the window opens, its process gets a copy of the text, and <a href="source/applications/help/entries.fs.html#read-entries"><code>read-entries</code></a> notes where each entry begins.</p>
+<p>A list consists of the numbers of entries. <a href="source/applications/help/entries.fs.html#list-matches"><code>list-matches</code></a> looks through all of them again after each key, which takes a few milliseconds in QEMU with KVM. The entries of a subject
+follow each other in the text, so <a href="source/applications/help/entries.fs.html#list-subject"><code>list-subject</code></a> only has to find the first one and count the names.</p>
+<p>The text does not mark its links. <a href="source/applications/help/entries.fs.html#word-around"><code>word-around</code></a> finds the word under the mouse, and <a href="source/applications/help/entries.fs.html#named-entry"><code>named-entry</code></a> checks whether it has an entry.</p>
+<p>The field always has the focus, because the window gets typed text only for searching. <a href="source/applications/help/window.fs.html#help-key"><code>help-key</code></a> takes the keys that move, open and go back, and the field gets the others.
+<a href="source/applications/help/window.fs.html#remember"><code>remember</code></a> notes what the window shows before something else takes its place, and <a href="source/applications/help/window.fs.html#go-back"><code>go-back</code></a> restores it.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a> is a small example of a window with its own process. As boxes are the only shape available, <a href="source/applications/clock/clock.fs.html#disc"><code>disc</code></a> draws a

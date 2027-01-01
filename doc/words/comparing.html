@@ -104,6 +104,7 @@
 <pre class="session"><kbd>: digit? ( n -- flag ) 10 u&lt; ;</kbd>  ok
 <kbd>5 digit? . 10 digit? . -3 digit? .</kbd> -1 0 0  ok</pre>
 <h2 id="u&gt;"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#u%3E"><code>u&gt;</code></a> <span class="effect"><code>a b -- flag</code></span></h2>
+<p>Whether the first number is larger, if both have no signs.</p>
 <pre class="session"><kbd>5 3 u&gt; .</kbd> -1  ok
 <kbd>-1 5 &gt; . -1 5 u&gt; .</kbd> 0 -1  ok
 <kbd>here $1000 u&gt; .</kbd> -1  ok</pre>

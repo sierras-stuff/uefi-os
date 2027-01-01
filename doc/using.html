@@ -52,8 +52,22 @@ the top of the stack. Numbers are decimal unless they start with
 <code>'A'</code> is the code of a character.</p>
 <p><a href="words/looking.html#words"><code>words</code></a> lists the words, <a href="words/looking.html#help"><code>help</code></a> followed by a name describes one of them with examples,
 <a href="words/looking.html#help-about"><code>help-about</code></a> followed by a text lists the words whose descriptions mention it,
-<a href="words/stack.html#.s"><code>.s</code></a> shows the stack, and <a href="words/looking.html#see"><code>see</code></a> shows how a word is defined.
+<a href="words/stack.html#.s"><code>.s</code></a> shows the stack, and <a href="words/looking.html#see"><code>see</code></a> shows how a word is defined. The <a href="#help">help window</a> has the same descriptions.
 Ctrl-C stops a running program. After an error, even an invalid memory access, the prompt returns and the stack is empty.</p>
+
+<h2 id="help">Looking up words</h2>
+<p>Choose Help in the menu, or type <a href="words/looking.html#help-window"><code>help-window</code></a>, with the name of a word if its description should be shown at once. The window contains the
+<a href="words.html">word reference</a>. At first it lists the subjects.</p>
+<p><img src="images/help.png" width="1080" height="674" alt="The help window with the words whose descriptions mention the return stack"></p>
+<table>
+<tr><th>To</th><th>Do this</th></tr>
+<tr><td>Search</td><td>Type a part of a name, or words that the description should contain. The list changes with each key. The word with exactly this name comes first, then other names, and then the descriptions</td></tr>
+<tr><td>Open an entry</td><td>Click it, or choose it with Up, Down, Page Up and Page Down and press Enter</td></tr>
+<tr><td>Open the entry of a word in the text</td><td>Click the word. A line appears below it if it has an entry. This also works in the examples</td></tr>
+<tr><td>Go back</td><td>Esc, or the button Back</td></tr>
+<tr><td>Return to the subjects</td><td>Subjects in the menu Go, or delete the text in the field</td></tr>
+</table>
+<p>If a word of the English text has the same name as a Forth word, such as <code>and</code>, a click opens the entry of the Forth word.</p>
 
 <h2>The desktop</h2>
 <table>
@@ -447,7 +461,7 @@ command: twice file print-twice</pre>
 <pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
 <p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. It can print,
 and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.</p>
-<p>After the name of the command come its arguments. Each is <code>file</code> or <code>address</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
+<p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code> or <code>word</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
 <a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.</p>
 <p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
 all of these:</p>

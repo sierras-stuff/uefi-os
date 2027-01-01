@@ -1,13 +1,13 @@
 \ HELP shows what the word reference says about a word, or which words there are about a subject.
-\ HELP-ABOUT lists the words whose descriptions mention something.
+\ HELP-ABOUT lists the words whose descriptions mention something. The window for the same text is in applications/help.
 \
 \ tools/make-help.py makes forth/help.txt on the disk of the system from the pages in doc/words/. An entry begins
 \ with a line that is not indented and starts with the name. Lines of a description are indented by two blanks, and
 \ those of examples by at least four. The words come first, then the entry SUBJECTS, and then the subjects.
 
 : line-size ( text length -- n ) 10 first-of ;
-: entry-name ( entry length -- name length ) over >r line-size r> tuck swap bl first-of ;
-: entry-size { text length | size -- n } \ of the first entry, up to the line where the next one begins
+: help-name ( entry length -- name length ) over >r line-size r> tuck swap bl first-of ;
+: help-size { text length | size -- n } \ of the first entry, up to the line where the next one begins
   begin
     text length size /string line-size 1+ +to size
     size length < 0= if length exit then
@@ -19,8 +19,8 @@
 \ A name can have two entries, as FILES is both a word and a subject. The one for the word is first.
 : .entries { name size text length | entry found? -- found? }
   begin length 0> while
-    text length entry-size to entry
-    text entry entry-name name size text= if
+    text length help-size to entry
+    text entry help-name name size text= if
       found? 0= if cr true to found? then  text entry type
     then
     text length entry /string to length to text
@@ -30,7 +30,7 @@
   length size - 1+ 0 max 0 ?do text i + size part size text= if true exit then loop false ;
 : example? ( line length -- flag ) 3 > if 2 + c@ bl = else drop false then ;
 : mentions? { entry length part size | line -- flag } \ in the name or the description
-  entry length entry-name part size contains? if true exit then
+  entry length help-name part size contains? if true exit then
   begin
     entry length entry length line-size 1+ length min /string to length to entry
   length while
@@ -48,22 +48,26 @@
 18 constant name-column
 : first-sentence { line size -- line size }
   size 1 ?do line i + 1- c@ [char] . =  line i + c@ bl = and if line i exit then loop  line size ;
-: .shortened { line size room -- } \ whole sentences end with a full stop
-  size room > 0= if line size last-char [char] . = if line size type exit then then
-  line  size room 3 - min  type ." ..." ;
-: .summary { entry length | name-size line size -- }
-  entry length entry-name type
-  entry length entry-name nip to name-size
-  entry length  2dup line-size 2 + over min  /string   \ the description begins after an empty line
-  2dup line-size to size drop to line
-  size if line size example? 0= if
-    name-column name-size - 1 max spaces
-    line size 2 /string first-sentence  transcript-width name-column name-size 1+ max -  .shortened
-  then then cr ;
+create short-line transcript-width 1+ allot
+: shortened { line size room -- text length } \ whole sentences end with a full stop
+  size 0= if line 0 exit then
+  size room > 0= if line size last-char [char] . = if line size exit then then
+  line  size room 3 - min  short-line place-text  s" ..." short-line append-text  short-line count ;
+: .shortened ( line size room -- ) shortened type ;
+: summary-column ( entry length -- n ) help-name nip 1+ name-column max ;
+: after-empty-line ( text length -- rest length ) \ behind the first line and the empty one that follows
+  2dup line-size 2 + over min /string ;
+: summary { entry length | line size -- text length } \ empty if there is no description
+  entry length after-empty-line  2dup line-size to size drop to line
+  size 0=  line size example?  or if line 0 exit then
+  line size 2 /string first-sentence  transcript-width entry length summary-column -  shortened ;
+: .summary { entry length -- }
+  entry length help-name type
+  entry length summary  dup if entry length summary-column entry length help-name nip - spaces then  type cr ;
 : .mentions { query query-size text length | entry found? -- found? }
   begin length 0> while
-    text length entry-size to entry
-    text entry entry-name s" subjects" text= if found? exit then
+    text length help-size to entry
+    text entry help-name s" subjects" text= if found? exit then
     text entry query query-size mentions-all? if
       found? 0= if cr true to found? then  text entry .summary
     then
@@ -71,9 +75,8 @@
   repeat found? ;
 
 \ Runs one of the two words above with the text of the file.
-: in-help { name size xt | text length -- found? }
-  s" help.txt" read-part to length to text
-  name size text length xt execute ;
+: help-text ( -- text length ) s" help.txt" read-part ;
+: in-help ( name size xt -- found? ) >r help-text r> execute ;
 
 : help ( "name" -- ) \ without a name, all subjects
   parse-name dup 0= if 2drop s" subjects" then { name size }

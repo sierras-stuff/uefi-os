@@ -131,7 +131,6 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/files/new-data.fs.html"><code>src/kernel/files/new-data.fs</code></a></td><td>The command that creates a data disk</td></tr>
 <tr><td><a href="source/src/kernel/files/system-disk.fs.html"><code>src/kernel/files/system-disk.fs</code></a></td><td>Finds the disk that the system started from</td></tr>
 <tr><td><a href="source/src/kernel/files/programs.fs.html"><code>src/kernel/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
-<tr><td><a href="source/src/kernel/files/help.fs.html"><code>src/kernel/files/help.fs</code></a></td><td>Contains <code>help</code>, which shows entries of the word reference, and <code>help-about</code>, which searches it</td></tr>
 <tr><td><a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a></td><td>Tasks and processes: loads the files that are not in the kernel, and the drivers</td></tr>
 <tr><td><a href="source/src/kernel/system/tasks.fs.html"><code>src/kernel/system/tasks.fs</code></a></td><td>Listing tasks, waiting</td></tr>
 <tr><td><a href="source/src/kernel/system/keys.fs.html"><code>src/kernel/system/keys.fs</code></a></td><td>Typed keys, and which task gets them</td></tr>
@@ -231,6 +230,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
 <tr><td><a href="source/src/common/files/attributes.fs.html"><code>src/common/files/attributes.fs</code></a></td><td>Attributes and queries, for programs</td></tr>
 <tr><td><a href="source/src/common/files/commands.fs.html"><code>src/common/files/commands.fs</code></a></td><td>The commands for files</td></tr>
+<tr><td><a href="source/src/common/files/help.fs.html"><code>src/common/files/help.fs</code></a></td><td>Contains <code>help</code>, which shows entries of the word reference, and <code>help-about</code>, which searches it. Also finds and reads the entries for the help window</td></tr>
 <tr><td><a href="source/src/common/ui/main.fs.html"><code>src/common/ui/main.fs</code></a></td><td>Interfaces: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/common/ui/widgets.fs.html"><code>src/common/ui/widgets.fs</code></a></td><td>Buttons, sliders and
@@ -306,6 +306,9 @@ similar widgets</td></tr>
 <tr><td><a href="source/applications/hex/clipboard.fs.html"><code>applications/hex/clipboard.fs</code></a></td><td>Hex editor: copying and pasting bytes</td></tr>
 <tr><td><a href="source/applications/hex/find.fs.html"><code>applications/hex/find.fs</code></a></td><td>Hex editor: finding bytes, and going to an offset</td></tr>
 <tr><td><a href="source/applications/hex/window.fs.html"><code>applications/hex/window.fs</code></a></td><td>Hex editor: keys, mouse, menus, dialogs and the window</td></tr>
+<tr><td><a href="source/applications/help/main.fs.html"><code>applications/help/main.fs</code></a></td><td>Help window: its wordlist and its files. Its application file is <a href="source/applications/help/help.app.html"><code>help.app</code></a></td></tr>
+<tr><td><a href="source/applications/help/entries.fs.html"><code>applications/help/entries.fs</code></a></td><td>Help window: the entries of the word reference, lists of them, searching, and the rows of an entry</td></tr>
+<tr><td><a href="source/applications/help/window.fs.html"><code>applications/help/window.fs</code></a></td><td>Help window: what it shows, going back, keys, mouse and drawing</td></tr>
 <tr><td><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
 <tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
 <tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
@@ -364,7 +367,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a></td><td>Types the examples in the lessons and the word reference into the OS and compares the output</td></tr>
 <tr><td><code>learn/*.html</code></td><td>The <a href="../learn/index.html">lessons</a>, and the part of their style that these pages do not need</td></tr>
 <tr><td><a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a></td><td>Creates the disk that the OS starts from</td></tr>
-<tr><td><a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a></td><td>Makes the text for <code>help</code> from the word reference</td></tr>
+<tr><td><a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a></td><td>Makes the text for <code>help</code> and the help window from the word reference</td></tr>
 <tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
 <tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>

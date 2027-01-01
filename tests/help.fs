@@ -52,7 +52,7 @@ s" " sample place-text
 s" paint  n --" sample-line  s" " sample-line  s"   Choose a colour. It is for" sample-line
 s"   the next box." sample-line  s" " sample-line  s"     7 paint draw-it" sample-line
 s" " sample-line  s" subjects" sample-line  s" " sample-line  s"   Nothing" sample-line
-: sample-size ( -- n ) sample count entry-size ;
+: sample-size ( -- n ) sample count help-size ;
 : in-sample? ( text length -- flag ) { text size } sample 1+ sample-size text size mentions-all? ;
 T{ sample 1+ sample-size + 8 s" subjects" text= -> true }T
 \ Names and all lines of the description count. Examples do not.

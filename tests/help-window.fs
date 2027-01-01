@@ -1,0 +1,143 @@
+\ The help window. Its words run here in the kernel, so that the tests can use its variables. The end is about the
+\ process that a window really has.
+new
+include applications/help/main.fs
+default-words
+help-window-words internals current-wordlist forth constant window-list
+: look-at-help definition-changes @ look-inside system-words internals window-list enter-wordlist definition-changes ! ;
+look-at-help
+begin-help
+: listed? ( n text length -- flag ) rot dup listed-count < if nth-listed nth-name text= else drop 2drop false then ;
+: shown? ( text length -- flag ) shown-entry 0< if 2drop false else shown-entry nth-name text= then ;
+: looks-for ( text length -- ) search-field set-field search ;
+: keys ( key -- ) help-key drop ;
+
+\ All entries are found, in the order of the reference. At first, the window lists the subjects.
+T{ word-count 400 > word-count nth-name s" subjects" text= 0 nth-name s" dup" text= -> true true true }T
+T{ listed-count entry-count word-count - 1- = shows-list? 0 s" stack" listed? 1 s" arithmetic" listed? -> true true true true }T
+T{ s" dup" entry-of s" DUP" entry-of s" no-such-word" entry-of s" files" entry-of word-count < -> 0 0 -1 true }T
+\ The entries of a subject are those that it names, which relies on their order.
+: names-match? { subject | text length name size good -- flag }
+  true to good  subject list-subject
+  subject nth-entry after-empty-line after-empty-line to length to text
+  listed-count 0 ?do
+    text length next-name to size to name to length to text
+    i name size listed? 0= if false to good then
+  loop  text length next-name nip nip nip 0=  listed-count 0>  and good and ;
+: all-match? ( -- flag ) true entry-count word-count 1+ do i names-match? and loop ;
+T{ all-match? -> true }T
+
+\ Searching. The word with that name comes first, then other names, and then the descriptions. Capitals make no difference.
+s" DUP" looks-for
+T{ 0 s" dup" listed? 1 s" ?dup" listed? 2 s" 2dup" listed? listed-count 3 > -> true true true true }T
+s" stack return" looks-for
+T{ listed-count 0> 0 s" >r" listed? say-state nip 0> -> true true true }T
+s" zebra" looks-for
+T{ listed-count chosen say-state s" Nothing mentions that." text= -> 0 0 true }T
+key-enter keys  key-down keys
+T{ shown-entry chosen -> -1 0 }T
+\ Blanks behind the text do not matter, and an empty text leads to the subjects.
+s"   " looks-for
+T{ 0 s" stack" listed? -> true }T
+
+\ It is fast enough for a search with each key.
+: search-time ( text length -- ms ) uptime >r list-matches uptime r> - ;
+T{ s" the e" search-time 1000 < -> true }T
+
+\ The keys choose an entry and open it. Nothing leaves the list, and the chosen row stays visible.
+begin-help
+: chosen-visible? ( -- flag ) chosen top-row @ dup visible-rows + within ;
+key-up keys T{ chosen -> 0 }T
+key-down keys key-down keys T{ chosen -> 2 }T
+key-page-down keys key-page-down keys T{ chosen listed-count 1- = chosen-visible? -> true true }T
+s" e" looks-for
+key-page-down keys key-page-down keys T{ chosen visible-rows 2 - 2* = chosen-visible? top-row @ 0> -> true true true }T
+: to-the-end ( -- ) 100 0 do key-page-down keys loop ;
+to-the-end T{ chosen listed-count 1- = chosen-visible? -> true true }T
+T{ char x help-key -> false }T
+
+\ From the subjects to a subject, to a word, and back. Each step has the same row as before.
+begin-help
+key-down keys key-enter keys
+T{ s" arithmetic" shown? shows-list? 0 s" +" listed? -> true true true }T
+key-down keys key-enter keys
+T{ s" -" shown? shows-list? row-count 3 > -> true false true }T
+key-escape keys T{ s" arithmetic" shown? chosen -> true 1 }T
+key-escape keys T{ shown-entry chosen listed-count entry-count word-count - 1- = -> -1 1 true }T
+key-escape keys T{ past-count shown-entry -> 0 -1 }T
+\ Typing in an entry searches. Going back shows the entry again, and only that first change of the text counts as a step.
+s" nip" open-help
+s" r" looks-for s" ro" looks-for s" rot" looks-for
+T{ shown-entry 0 s" rot" listed? past-count -> -1 true 2 }T
+key-enter keys T{ s" rot" shown? past-count -> true 3 }T
+key-escape keys T{ search-field field-text s" rot" text= shown-entry 0 s" rot" listed? -> true -1 true }T
+key-escape keys T{ s" nip" shown? search-field field-text nip -> true 0 }T
+show-subjects T{ shown-entry past-count -> -1 2 }T
+show-subjects T{ past-count -> 2 }T
+\ There is no limit to the steps.
+: many-steps ( -- ) 100 0 do i show-entry loop  99 0 do go-back loop ;
+begin-help many-steps T{ shown-entry past-count -> 0 1 }T
+
+\ A command opens an entry. What has none is looked for, and the same one again is no step.
+begin-help s" swap" open-help s" SWAP" open-help
+T{ s" swap" shown? past-count -> true 1 }T
+s" remainder" open-help
+T{ shown-entry 0 s" drop" listed? search-field field-text s" remainder" text= -> -1 true true }T
+
+\ Lines that are too long go on in the next row, and no rows at the end are empty. Examples have another background.
+create sample 200 allot
+: sample-line ( text length -- ) sample append-text 10 sample append-char ;
+s" " sample place-text
+s" paint  n --" sample-line  s" " sample-line  s"   Like dup." sample-line  s" " sample-line
+: long-example ( -- ) s"     " sample append-text  100 0 do [char] 0 i 10 mod + sample append-char loop  10 sample append-char ;
+long-example s" " sample-line s" " sample-line
+sample count lay-out
+T{ row-count 4 nth-row row-length @ 5 nth-row row-length @ 5 nth-row row-text @ c@ -> 6 64 40 char 0 }T
+T{ 0 nth-row row-example? @ 2 nth-row row-example? @ 4 nth-row row-example? @ 5 nth-row row-example? @ -> false false true true }T
+\ The word under the mouse, in a text, at the ends and between words
+: part ( column -- text length ) >r s" ab  cde f" r> word-around ;
+T{ 0 part s" ab" text= 1 part s" ab" text= 2 part nip 5 part s" cde" text= 8 part s" f" text= 9 part nip 70 part nip -> true true 0 true true 0 0 }T
+T{ s" dup." named-entry s" dup," named-entry s" dup;" named-entry s" ." named-entry nth-name s" ." text= s" " named-entry -> 0 0 -1 true -1 }T
+
+\ The mouse. A click on a row opens it, and one on a word of an entry opens that, except for the shown word itself.
+true canvas
+begin-help
+: draw ( -- ) draw-help-window no-window 0 to ui-key ;
+: mouse-at ( column row -- ) \ in the text of the window
+  line-height * help-y + help-frame window-y @ + title-height + 5 + to mouse-y
+  text-width 16 + help-frame window-x @ + 5 + to mouse-x ;
+: click ( column row -- ) \ The first frame finds out which window is under the mouse.
+  mouse-at  draw  help-frame to top-window  help-frame to press-window  mouse-x to press-x mouse-y to press-y
+  true to mouse-released  draw-help-window  false to mouse-released no-window ;
+search-field to focus
+3 2 click T{ s" comparing" shown? -> true }T
+3 0 click T{ s" =" shown? -> true }T
+s" nip" open-help
+0 0 click T{ s" nip" shown? -> true }T
+\ The first example is "1 2 nip .s drop".
+12 4 click T{ s" .s" shown? -> true }T
+go-back 14 2 click T{ s" nip" shown? -> true }T
+\ Below the text, there is nothing.
+go-back 30 20 click T{ s" =" shown? -> true }T
+\ The stack is as before, in all kinds of pictures.
+T{ draw s" over" open-help draw s" stack" looks-for draw s" zebra" looks-for draw -> }T
+0 to focus false canvas page
+
+\ The process of a window. A command opens it, and an entry in it.
+true in-desktop ! help-window nip
+false in-desktop !
+\ The window has its own copy of all this. AT-HELP runs a text there, and returns what that leaves.
+: program ( -- program ) s" Help" check-application entry-word @ ;
+create order 200 allot
+: at-help ( text length n -- results )
+  >r s" help-window-words internals " order place-text order append-text
+  order count program last-window window-process mail 2 r> ['] evaluate program last-window window-process in-process ;
+T{ s" shown-entry entry-count" 2 at-help entry-count = swap nth-name s" nip" text= -> true true }T
+\ The next word opens in the same window.
+true in-desktop ! help-window swap
+false in-desktop !
+T{ program window-count s" shown-entry past-count" 2 at-help swap nth-name s" swap" text= -> 1 2 true }T
+: close-all ( -- ) place-room 0 do i nth-place program window-of? if i nth-place close-window then loop ;
+close-all
+T{ program window-count -> 0 }T
+0 to focus
