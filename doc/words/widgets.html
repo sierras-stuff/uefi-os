@@ -145,14 +145,14 @@ items: apple-items
 <pre class="session"><kbd>' named-window open-window</kbd>  ok</pre>
 <h2 id="resizable"><a href="../source/src/common/ui/windows.fs.html#resizable"><code>resizable</code></a> <span class="effect"><code>width height window --</code></span></h2>
 <p>Let the mouse change the size of a window, which never becomes smaller than this width and height.</p>
-<p>It has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged.</p>
+<p>It has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged, and a double click on the title lets it fill the screen.</p>
 <pre class="code">500 300 300 160 window: paper-frame
 : paper-window ( -- )
   200 120 paper-frame resizable
   s" Paper" paper-frame window
   s" Drag the corner" 20 20 label ;</pre>
 <pre class="session"><kbd>' paper-window open-window</kbd>  ok</pre>
-<p>A direction with 0 keeps its size. This window only changes its height.</p>
+<p>A direction with 0 keeps its size. This window only changes its height, also after a double click.</p>
 <pre class="code">: strip-window ( -- )
   0 120 paper-frame resizable  s" Strip" paper-frame window ;</pre>
 <pre class="session"><kbd>' strip-window open-window</kbd>  ok</pre>

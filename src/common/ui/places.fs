@@ -3,6 +3,7 @@
 \
 \   applications/clock/clock.app: 200 120 360 400
 \
+\ If the window filled the screen, the word "maximised" follows, and the numbers are what it had before.
 \ The process of an application reads its line when it starts, and writes a new one after its window has been moved
 \ or resized (windows.fs). Without the file or the line, the window appears where the program puts it.
 
@@ -15,7 +16,7 @@
 : take-place ( text length -- flag )
   window-size 0 do
     next-name text>n 0= if 2drop false unloop exit then  saved-place i + !
-  8 +loop 2drop true ;
+  8 +loop  next-name s" maximised" text= to saved-maximised?  2drop true ;
 : find-place-line { text length app size | line line-length -- found? }
   begin length while
     text length 10 split to line-length to line  to length to text
@@ -45,7 +46,8 @@ create line-end 10 c,
     places-file read-file to length to text  text length app size keep-other-lines  text length free-file
   else s" # Where the windows of applications were last. Without a line, they have their normal place." add-to-lines end-place-line then
   app size add-to-lines  s" :" add-to-lines
-  window-size 0 do s"  " add-to-lines  saved-place i + @ n>text add-to-lines 8 +loop  end-place-line
+  window-size 0 do s"  " add-to-lines  saved-place i + @ n>text add-to-lines 8 +loop
+  saved-maximised? if s"  maximised" add-to-lines then  end-place-line
   place-lines memory-at @ place-lines-length places-file write-file ;
 
 \ An error is printed, but the application works without its place.
@@ -54,6 +56,7 @@ create line-end 10 c,
   main-disk? if ['] read-place catch if 2drop then else 2drop then ;
 : save-place ( app length -- ) \ if the user has changed it
   place-changed? 0= if 2drop exit then  false to place-changed?
-  remembered-window saved-place window-size move
+  remembered-window maximised? to saved-maximised?
+  remembered-window saved-maximised? if window-normal then  saved-place window-size move
   main-disk? if places-file can-change? else false then
   if ['] write-place catch if 2drop then else 2drop then ;

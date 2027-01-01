@@ -54,8 +54,16 @@ T{ written s" # notes|b.app: 5 6 7 8|a.app: 140 140 260 200|" lines-are? -> true
 \ A click on the title, or moving another window, changes nothing.
 one 150 150 take let-go  T{ place-changed? -> false }T
 two 110 110 take 210 210 move-to let-go  T{ two window-x @ place-changed? -> 200 false }T
+\ For a window that fills the screen, the file has the place that it will return to.
+one change-maximised frame-of-one
+T{ written s" # notes|b.app: 5 6 7 8|a.app: 140 140 260 200 maximised|" lines-are? -> true }T
+one change-maximised one normal  recalled? drop frame-of-one
+T{ one maximised? one window-width @ one window-height @ -> true screen-width 200 }T
+one change-maximised frame-of-one
+T{ one place-of place-changed? -> 140 140 260 200 true }T
+T{ written s" # notes|b.app: 5 6 7 8|a.app: 140 140 260 200|" lines-are? -> true }T
 \ The first line of a new file explains it.
-delete windows.txt
+delete windows.txt  -1000 +to title-pressed    \ no double click
 one 150 150 take 160 150 move-to let-go
 T{ written over c@ -rot s" a.app: 150 140 260 200" contains? -> char # true }T
 0 to remembered-window  no-window

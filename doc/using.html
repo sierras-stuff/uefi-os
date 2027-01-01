@@ -83,14 +83,15 @@ nothing to add</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Change the size of a window</td><td>Drag its right edge, its bottom edge, or the corner between them, which has a mark. This works for the editor, the file explorer, the page viewer and the help window. The Forth window and the hex editor only change
 their height, because the length of their lines is fixed</td></tr>
+<tr><td>Let a window fill the screen, and return it to its place</td><td>Double-click its title. This works for the same windows. The Forth window and the hex editor then have the full height</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
 <tr><td>Go to the next window of an application, such as the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
 <a href="words/computer.html#reboot"><code>reboot</code></a>. If there is unsaved work, the OS asks what to do with it. Cancel or Esc keeps the system running</td></tr>
 </table>
-<p id="places">Windows of applications appear where they were the last time, also after a restart. The file <code>windows.txt</code> on the data disk, or in the shared folder if there is no data disk, has a line with the place and the size for each application. It is written
-when the mouse lets go of a window that it has moved or resized. Without such a disk, or if it cannot be changed, windows have their normal place at each start. <code>delete windows.txt</code> also returns to the normal places, from the next start of each application.</p>
+<p id="places">Windows of applications appear where they were the last time, also after a restart. The file <code>windows.txt</code> on the data disk, or in the shared folder if there is no data disk, has a line with the place and the size for each application, and says whether the window filled the screen. It is written
+when the mouse lets go of a window that it has moved or resized, and after a double click on the title. Without such a disk, or if it cannot be changed, windows have their normal place at each start. <code>delete windows.txt</code> also returns to the normal places, from the next start of each application.</p>
 <p>If the mouse does not move the pointer, click in the QEMU window first. Ctrl-Alt-G releases
 the mouse again.</p>
 <p>The desktop keeps working while a command runs. Text typed in the Forth window goes to that command, and whatever the command

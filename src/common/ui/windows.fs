@@ -5,14 +5,18 @@
 80 constant seen-width                   \ at least so much of a title can be reached
 0 value dragged  0 value drag-x  0 value drag-y
 
-structure                                \ all that a window consists of
+structure                                \ the place of a window, and its size
   cell: window-x
   cell: window-y
   cell: window-width
   cell: window-height
 end-structure window-size
+\ After these, it has the same values once more: while it fills the screen, those that it will return to. The width is 0
+\ there at other times.
+: window-normal ( window -- address ) window-size + ;
 : window: ( x y width height "name" -- )
-  create 2swap swap , , swap , , ;
+  create 2swap swap , , swap , ,  here window-size dup allot erase ;
+: maximised? ( window -- flag ) window-normal window-width @ 0<> ;
 
 : window-rect ( window -- )
   >r  r@ window-x @  r@ window-y @  r@ window-width @  r> window-height @  rect! ;
@@ -22,6 +26,7 @@ end-structure window-size
 0 value remembered-window                \ or -1 before that one has been drawn, or 0 if none is remembered
 0 value window-shift                     \ several windows of an application do not cover each other
 create saved-place window-size allot  false value place-saved?
+false value saved-maximised?             \ Then the place is the one to return to.
 create place-before window-size allot  false value gripped    \ when the mouse took the window
 false value place-changed?
 : first-place { window wide? high? -- } \ The flags say which sizes can change.
@@ -32,7 +37,8 @@ false value place-changed?
     wide? if saved-place window-width @ window window-width ! then
     high? if saved-place window-height @ window window-height ! then
   then
-  window-shift window window-x +!  window-shift window window-y +! ;
+  window-shift window window-x +!  window-shift window window-y +!
+  place-saved? saved-maximised? and  wide? high? or 0<> and if window window window-normal window-size move then ;
 : note-grip ( window -- )
   dup remembered-window = if place-before window-size move  true to gripped else drop then ;
 : note-release ( -- )
@@ -42,7 +48,7 @@ false value place-changed?
 : drag-window ( window -- )
   dup false false first-place
   dup window-rect title-height to rh
-  mouse-pressed hover? and if
+  mouse-pressed hover? and  over maximised? 0= and if
     dup note-grip  dup to dragged  mouse-x rx - to drag-x  mouse-y ry - to drag-y
   then
   mouse-down 0= if 0 to dragged  note-release then
@@ -61,6 +67,8 @@ false value place-changed?
 
 6 constant edge-size                     \ how near to the edge the mouse has to be
 16 constant corner-size
+500 constant double-click-ms
+8 constant click-distance                \ The mouse can move a little between the two clicks.
 1 constant right-edge  2 constant bottom-edge      \ The corner is both.
 0 value sized-window                     \ the one that WINDOW draws next with a mark at the corner, or 0
 0 value hot-edges                        \ those that the mouse would move, or moves now
@@ -85,8 +93,32 @@ false value place-changed?
     mouse-y drag-y + window window-y @ -  least-height  screen-height window window-y @ -  fit-between  window window-height !
     window window-y @ window window-height @ + 1- to press-y
   then ;
+
+\ A double click on the title makes a window fill the screen, or returns it to its place. RESIZABLE sets the size again
+\ in each frame while it is maximised, as the size of the screen can change.
+0 value title-pressed  0 value title-x  0 value title-y    \ when and where the mouse has pressed a title
+: title-hover? ( window -- flag ) \ without the x
+  dup to current-window  window-rect  title-height to rh  rw title-height - to rw  hover? ;
+: double-press? { window | again? -- flag }
+  mouse-pressed window title-hover? and 0= if false exit then
+  uptime title-pressed - double-click-ms <
+  mouse-x title-x - abs click-distance < and  mouse-y title-y - abs click-distance < and to again?
+  again? if 0 else uptime then to title-pressed  mouse-x to title-x  mouse-y to title-y  again? ;
+: change-maximised { window -- }
+  window maximised? if
+    window window-normal window window-size move  0 window window-normal window-width !
+  else window window window-normal window-size move then
+  \ Another part of the window is under the mouse now, and must not react to this click.
+  false to mouse-pressed  -1 to press-x  -1 to press-y
+  0 to dragged  window remembered-window = if true to place-changed? then ;
+: fill-screen { wide? high? window -- }
+  wide? if 0 window window-x !  screen-width window window-width ! then
+  high? if top-edge window window-y !  screen-height top-edge - window window-height ! then ;
+
 : resizable { least-width least-height window | edges -- }
   window least-width least-height first-place
+  least-width least-height or if window double-press? if window change-maximised then then
+  window maximised? if  least-width least-height window fill-screen  0 to hot-edges  exit then
   least-width if window window-width @ least-width screen-width fit-between window window-width ! then
   least-height if window window-height @ least-height screen-height top-edge - fit-between window window-height ! then
   window edges-here

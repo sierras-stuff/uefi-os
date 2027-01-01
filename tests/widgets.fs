@@ -57,6 +57,36 @@ T{ 160 120 edge-at wide drag-window wide window-x @ size-of drop-edge -> 110 300
 T{ 397 250 to mouse-y to mouse-x only-height hot-edges 395 295 to mouse-y to mouse-x only-height hot-edges -> 0 2 }T
 \ If the screen becomes smaller, so does the window. An edge that was not taken does not move with the mouse.
 T{ 9999 wide window-width ! 9999 wide window-height ! 0 0 edge-at size-of -> screen-width screen-height top-edge - }T
+\ A double click on the title makes the window fill the screen, and another one returns it to its place. Nothing else
+\ of the window reacts to that click.
+100 100 300 200 window: full
+: full-frame ( -- ) 200 150 full resizable  full drag-window ;
+: press-at ( x y -- ) 2dup to press-y to press-x to mouse-y to mouse-x  true to mouse-down true to mouse-pressed full-frame ;
+: let-go ( -- ) false to mouse-pressed false to mouse-down full-frame ;
+: double-click ( x y -- ) 2dup press-at let-go press-at ;
+: long-ago ( -- ) -1000 +to title-pressed ;
+: full-place ( -- x y width height ) full window-x @ full window-y @ full window-width @ full window-height @ ;
+: fills? ( -- flag ) full-place screen-height top-edge - = swap screen-width = and swap top-edge = and swap 0= and ;
+full to top-window
+long-ago
+T{ 150 110 double-click mouse-pressed press-x fills? let-go fills? -> false -1 true true }T
+\ Then neither the title nor an edge can be dragged, and the window follows the size of the screen.
+T{ 150 top-edge 10 + press-at false to mouse-pressed 300 to mouse-x 300 to mouse-y full-frame fills? dragged let-go -> true 0 }T
+T{ screen-width 2 - 300 press-at hot-edges dragged let-go -> 0 0 }T
+T{ 7 full window-width ! full-frame fills? long-ago -> true }T
+T{ 150 top-edge 10 + double-click full-place let-go full-place -> 100 100 300 200 100 100 300 200 }T
+\ Two clicks at different times or places are no double click, and neither are two on the x or below the title.
+long-ago T{ 150 110 press-at let-go long-ago 150 110 press-at let-go full maximised? -> false }T
+long-ago T{ 150 110 press-at let-go 170 110 press-at let-go full maximised? -> false }T
+long-ago T{ 390 110 double-click let-go 200 200 double-click let-go full maximised? -> false }T
+\ With a fixed width, only the height changes. A window of a fixed size stays as it is.
+long-ago 150 110 press-at let-go
+: press-fixed ( least-height -- ) true to mouse-pressed 0 swap full resizable false to mouse-pressed ;
+T{ 150 press-fixed full-place -> 100 top-edge 300 screen-height top-edge - }T
+long-ago top-edge 10 + to mouse-y
+T{ 150 press-fixed 150 press-fixed full-place -> 100 100 300 200 }T
+long-ago 110 to mouse-y  T{ 0 press-fixed 0 press-fixed full maximised? -> false }T
+long-ago no-window
 \ A title that is too long ends before the x.
 0 to top-window  w window-width @ 100 w window-width !
 : long-title ( -- ) s" a title that is too long for it" w window ;

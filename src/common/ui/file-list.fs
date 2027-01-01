@@ -156,7 +156,6 @@ create fx-file max-path 1+ allot
 
 : fx-height ( -- n ) fx-rows line-height * ;
 
-500 constant double-click-ms
 0 value last-click
 false value fx-open-next                 \ open the entry after drawing
 : click-entry ( -- )
