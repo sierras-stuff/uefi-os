@@ -1,5 +1,5 @@
-\ Files as programs use them, in the kernel and in processes, and the commands that show them. FAT.FS, which
-\ knows the format of the disks, is in the kernel, and has begun this part of the dictionary.
+\ Files as programs use them, in the kernel and in processes, and the commands that show them. This part of the
+\ dictionary begins in kernel/files/boot.fs.
 
 default-words system-words internals file-words internals
 

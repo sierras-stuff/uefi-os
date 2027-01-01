@@ -9,7 +9,7 @@
  * to be there before anything in Forth can run, or while it cannot: reading and
  * defining words, errors, and switching between tasks. This one has the outer
  * interpreter, which reads the source text. The rest is in Forth: a small part
- * in the kernel, from core.fs on, which then loads all others from the disk. */
+ * in the kernel, from core.fs on, which then loads all others. The loader has put them in memory. */
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -23,6 +23,7 @@
 extern const char core_start[], core_end[];
 
 const struct framebuffer *display;  /* for words/ */
+const struct boot_file *boot_files; /* for boot.fs */
 
 cell in_desktop;
 cell canvas_in_use;
@@ -153,6 +154,7 @@ void *require_pages(cell count)
 void forth_start(const struct boot_info *info)
 {
     display = &info->fb;
+    boot_files = info->files;
     tasks_init();
     code_init();
     wordlists_init();

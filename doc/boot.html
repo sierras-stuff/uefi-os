@@ -54,6 +54,7 @@ Second, the PE file must declare that it can be moved. For this reason,
 <a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a>. It fills in <a href="source/src/kernel/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
 <ol>
 <li><a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> reads <a href="using.html#settings"><code>settings.txt</code></a> from the disk that the loader was started from, if the file exists.</li>
+<li><a href="source/src/kernel/boot/files.c.html#read_files"><code>read_files</code></a> reads the <a href="#files">Forth files</a> from the same disk.</li>
 <li><a href="source/src/kernel/boot/screen.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
 screen's memory, and <a href="display.html#large">chooses the resolution</a>. Without a usable display, the kernel works over the serial port.</li>
 <li><a href="source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> records the address of the ACPI tables, which describe the hardware.</li>
@@ -86,18 +87,18 @@ are written in Forth, which come from two places (see <a href="#files">below</a>
 loaded, the step is skipped.</p>
 
 <h2 id="files">Where the Forth files are</h2>
-<p>Most Forth files are on the same disk as the kernel, in the folder <code>forth</code>. The OS reads them with its own disk drivers. These
-drivers are written in Forth as well, so the kernel itself has to contain a few files as text. <a href="source/src/kernel/forth/core.asm.html"><code>src/kernel/forth/core.asm</code></a> lists
-them. They define the basic words, wordlists and numbers, and the drivers for PCI, SATA, USB, NVMe and FAT. Later, <a href="devices.html#disk-servers">servers</a> take over the disks.</p>
-<p>The last of them, <a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a>, loads the others:</p>
-<ol>
-<li><a href="source/src/kernel/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows which disk
-it started from, but identifies disks in a different way than the OS.</li>
-<li>It then loads <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, which includes the <code>main.fs</code> of each folder with <a href="source/src/kernel/files/boot.fs.html#include"><code>include</code></a>. Each <code>main.fs</code> chooses the
+<p>Most Forth files are on the same disk as the kernel, in the folder <code>forth</code>. <a href="source/src/kernel/boot/files.c.html#read_files"><code>read_files</code></a>
+reads all of them into memory with the help of the firmware, so the kernel needs no driver for disks to start. Each file becomes
+a <a href="source/src/kernel/boot/boot.h.html#struct-boot_file"><code>struct boot_file</code></a> in a list, with its path and its contents.</p>
+<p>A few files are part of the kernel itself. <a href="source/src/kernel/forth/core.asm.html"><code>src/kernel/forth/core.asm</code></a> lists
+them. They define the basic words, wordlists and numbers. The last of them, <a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a>,
+loads <a href="source/src/load.fs.html"><code>src/load.fs</code></a>, which includes the <code>main.fs</code> of each folder with <a href="source/src/kernel/files/boot.fs.html#include"><code>include</code></a>.
+This word looks for the file in the list. Each <code>main.fs</code> chooses the
 <a href="forth.html#wordlists">wordlists</a> for its folder and includes the other files there. The order matters, because a file can only use words that were
 defined before it. For this reason, <a href="source/src/common/language/main.fs.html"><code>src/common/language/main.fs</code></a> includes the assembler between two of its own files, and
-<a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> does the same with the drivers.</li>
-</ol>
+<a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> does the same with the drivers.</p>
+<p>The files stay in memory, so <code>include</code> also works later. It then returns the text from the start, even if the file
+on the disk has changed.</p>
 <p>Most of the Forth code can therefore be changed by replacing these files. <code>make</code> copies them to <code>build/esp/forth</code>, and
 <a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
 <p>The folder also has the file <code>help.txt</code>, which <a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a> makes from the pages of the
@@ -116,10 +117,10 @@ change in <code>src/</code>.</p>
 error. If the prompt has already been loaded (<a href="source/src/kernel/system/program.fs.html"><code>src/kernel/system/program.fs</code></a>), it starts with the words that are available.
 Otherwise, the system halts and shows the message on the screen.</p>
 <h3>Which disks work</h3>
-<p>The OS must be able to read the disk that it starts from with its own drivers. This has to be a <a href="devices.html#disks">SATA, USB or NVMe disk</a> with
-an MBR partition table, a GPT, or no partitions. A USB disk may need some seconds to respond, so the OS keeps looking for it for
-up to ten seconds. The firmware may be able to start the kernel from other disks, such as NVMe disks with sectors of 4096 bytes.
-In that case, the kernel does not find its files.</p>
+<p>The OS starts from any disk that the firmware can start it from, as the firmware reads all files that are needed.
+Afterwards, the OS uses its own <a href="devices.html#disks">drivers</a> for SATA, USB and NVMe disks. A disk that they do not support, such as an
+NVMe disk with sectors of 4096 bytes, is missing from the list of <a href="words/files.html#disks"><code>disks</code></a>. If the OS has started from such a disk, the words that read or change
+files of the system, such as <a href="words/looking.html#help"><code>help</code></a> and <code>save-settings</code>, report that the disk was not found.</p>
 </main>
 </body>
 </html>

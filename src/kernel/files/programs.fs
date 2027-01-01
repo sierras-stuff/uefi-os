@@ -58,10 +58,7 @@ false value all-saved                    \ before loading
   all-saved if program-text nip to saved-length then ;
 
 \ Runs the file called "startup", if there is one, when the system starts.
-: with-server ( path length -- text length true | false )
-  2dup file-exists? if read-file true else 2drop false then ;
 : run-startup ( -- )
-  ['] with-server to reads-part          \ for INCLUDE; the kernel reads no more FAT disks from here on
   data-drive 0< if shared-volume? 0= if exit then then
   \ A disk that is damaged must not keep the system from starting.
   s" startup" ['] file-exists? catch if 2drop false then 0= if exit then

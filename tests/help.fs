@@ -12,7 +12,7 @@ help NIP
 system-words internals file-words internals
 : described? ( name length -- flag )
   s" help.txt" read-part { name size text length }
-  true capture  name size text length .entries  false capture  text length free-file ;
+  true capture  name size text length .entries  false capture ;
 T{ s" dup" described? s" du" described? s" dupp" described? -> true false false }T
 \ Names with characters that mean something else in Forth or in a web page, and those of the last entries
 T{ s" \" described? s" (" described? s" >=" described? s" 2dup" described? -> true true true true }T

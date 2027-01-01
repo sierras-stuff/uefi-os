@@ -7,6 +7,7 @@
 
 struct efi_memory_descriptor;    /* efi.h */
 struct efi_boot_services;
+struct efi_file;
 
 /* What the user wants, from settings.txt. 0 leaves the choice to the loader. */
 struct screen_settings {
@@ -37,6 +38,15 @@ struct framebuffer {
     struct { uint32_t width, height; } resolutions[MAX_RESOLUTIONS];    /* the largest first */
 };
 
+/* A file of the folder forth. TEXT has its path in that folder, as in "user/clock.fs", and then its
+ * contents. Forth uses these (boot.fs). */
+struct boot_file {
+    struct boot_file *next;
+    uint64_t name_length;
+    uint64_t size;
+    char text[];
+};
+
 /* Everything the kernel learns from the firmware before taking over. */
 struct boot_info {
     struct framebuffer fb;
@@ -44,6 +54,7 @@ struct boot_info {
     uint64_t memory_map_size;
     uint64_t descriptor_size;
     const void *acpi;           /* ACPI root pointer, or NULL */
+    struct boot_file *files;    /* a list */
 };
 
 /* Returns an entry of the memory map, or NULL past the end. */
@@ -63,7 +74,11 @@ void find_framebuffer(struct efi_boot_services *bs, struct framebuffer *fb);
 
 /* settings.c */
 void parse_settings(const char *text, uint64_t size, struct screen_settings *settings);
-void read_settings(void *image, struct efi_boot_services *bs, struct screen_settings *settings);
+void read_settings(struct efi_file *disk, struct screen_settings *settings);
+
+/* files.c */
+struct efi_file *open_own_disk(void *image, struct efi_boot_services *bs);  /* NULL if there is none */
+void read_files(struct efi_file *disk, struct efi_boot_services *bs, struct boot_file **files);
 
 /* entry.asm */
 _Noreturn void enter_kernel(const struct boot_info *info);

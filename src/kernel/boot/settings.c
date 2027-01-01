@@ -67,25 +67,17 @@ void parse_settings(const char *text, uint64_t size, struct screen_settings *set
     }
 }
 
-void read_settings(efi_handle image, struct efi_boot_services *bs, struct screen_settings *settings)
+void read_settings(struct efi_file *disk, struct screen_settings *settings)
 {
-    static const struct efi_guid image_guid = EFI_LOADED_IMAGE_GUID, files_guid = EFI_FILE_SYSTEM_GUID;
     static char text[4096];
-    struct efi_loaded_image *loaded;
-    struct efi_file_system *files;
-    struct efi_file *folder, *file;
+    struct efi_file *file;
     uint64_t size = sizeof(text);
 
-    if (bs->handle_protocol(image, &image_guid, (void **)&loaded) != EFI_SUCCESS ||
-        bs->handle_protocol(loaded->device, &files_guid, (void **)&files) != EFI_SUCCESS ||
-        files->open_volume(files, &folder) != EFI_SUCCESS)
+    if (disk->open(disk, &file, u"\\settings.txt", EFI_FILE_READ, 0) != EFI_SUCCESS)
         return;
-    if (folder->open(folder, &file, u"\\settings.txt", EFI_FILE_READ, 0) == EFI_SUCCESS) {
-        if (file->read(file, &size, text) == EFI_SUCCESS) {
-            settings->found = true;
-            parse_settings(text, size, settings);
-        }
-        file->close(file);
+    if (file->read(file, &size, text) == EFI_SUCCESS) {
+        settings->found = true;
+        parse_settings(text, size, settings);
     }
-    folder->close(folder);
+    file->close(file);
 }

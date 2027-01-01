@@ -7,11 +7,7 @@
 \ volume: for each one, the table has the number of the next. The entries of the table
 \ have 12, 16 or 32 bits, depending on how many clusters there are.
 \
-\ This is a part of the kernel, because most of Forth is itself on such a disk. BOOT.FS loads it. After
-\ that, all files are the work of a server, which has a copy of these words in user mode
-\ (user/files/server.fs).
-
-default-words part file-words
+\ All files are the work of a server, which has a copy of these words in user mode (user/files/server.fs).
 
 \ Memory for a file
 : file-pages ( bytes -- n ) 4095 + 4096 / 1 max ;

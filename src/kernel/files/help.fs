@@ -73,9 +73,7 @@
 \ Runs one of the two words above with the text of the file.
 : in-help { name size xt | text length -- found? }
   s" help.txt" read-part to length to text
-  name size text length xt catch
-  dup if nip nip nip nip then            \ after an error, there are four numbers below its code
-  text length free-file throw ;
+  name size text length xt execute ;
 
 : help ( "name" -- ) \ without a name, all subjects
   parse-name dup 0= if 2drop s" subjects" then { name size }

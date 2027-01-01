@@ -43,7 +43,7 @@ __?SECT?__
 section .text
 
 ; State of the interpreter (see internal.h)
-EXTERN task, main_task, key_task, ui_task, display
+EXTERN task, main_task, key_task, ui_task, display, boot_files
 EXTERN call_handler, first_process, in_desktop, canvas_in_use, program_length, program_finished, code_area
 
 ; Functions in the C files of this folder

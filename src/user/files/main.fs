@@ -3,6 +3,7 @@
 
 default-words system-words internals driver-words internals file-words internals
 
+include common/files/fat.fs
 include common/files/requests.fs
 include common/files/names.fs
 include user/files/fat-write.fs

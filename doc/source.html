@@ -72,6 +72,7 @@ which each one only needs those before it.</p>
 <tr><td><a href="source/src/kernel/boot/boot.c.html"><code>src/kernel/boot/boot.c</code></a></td><td><code>efi_main</code>: collects information and leaves the firmware</td></tr>
 <tr><td><a href="source/src/kernel/boot/screen.c.html"><code>src/kernel/boot/screen.c</code></a></td><td>Choosing the resolution, and how much to enlarge everything</td></tr>
 <tr><td><a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a></td><td>Reading <code>settings.txt</code></td></tr>
+<tr><td><a href="source/src/kernel/boot/files.c.html"><code>src/kernel/boot/files.c</code></a></td><td>Reading the Forth files into memory with the help of the firmware</td></tr>
 <tr><td><a href="source/src/kernel/boot/boot.h.html"><code>src/kernel/boot/boot.h</code></a></td><td>The information that the loader passes to the kernel</td></tr>
 <tr><td><a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a></td><td>The parts of the UEFI specification that are used</td></tr>
 <tr><td><a href="source/src/kernel/boot/kernel.c.html"><code>src/kernel/boot/kernel.c</code></a></td><td><code>kernel_main</code>: starts everything else</td></tr>
@@ -121,10 +122,11 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/processes.asm.html"><code>src/kernel/forth/words/processes.asm</code></a></td><td>Processes</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/compiling.asm.html"><code>src/kernel/forth/words/compiling.asm</code></a></td><td>Words that compiled definitions consist of, such as jumps and literals</td></tr>
 <tr><td><a href="source/src/kernel/forth/words/source.asm.html"><code>src/kernel/forth/words/source.asm</code></a></td><td>Reading source text</td></tr>
-<tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads the other Forth files from the disk</td></tr>
+<tr><td><a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a></td><td>Loads the other Forth files, which are in memory</td></tr>
 <tr><td><a href="source/src/kernel/files/main.fs.html"><code>src/kernel/files/main.fs</code></a></td><td>Loads the next files</td></tr>
 <tr><td><a href="source/src/kernel/files/allow.fs.html"><code>src/kernel/files/allow.fs</code></a></td><td>Which disks can be written</td></tr>
 <tr><td><a href="source/src/kernel/files/new-data.fs.html"><code>src/kernel/files/new-data.fs</code></a></td><td>Creating a data disk</td></tr>
+<tr><td><a href="source/src/kernel/files/system-disk.fs.html"><code>src/kernel/files/system-disk.fs</code></a></td><td>Finds the disk that the system started from</td></tr>
 <tr><td><a href="source/src/kernel/files/programs.fs.html"><code>src/kernel/files/programs.fs</code></a></td><td>Saving and loading programs</td></tr>
 <tr><td><a href="source/src/kernel/files/help.fs.html"><code>src/kernel/files/help.fs</code></a></td><td>Contains <code>help</code>, which shows entries of the word reference, and <code>help-about</code>, which searches it</td></tr>
 <tr><td><a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a></td><td>Tasks and processes: loads the files that are not in the kernel, and the drivers</td></tr>

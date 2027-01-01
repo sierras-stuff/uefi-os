@@ -36,9 +36,7 @@ create settings-text 256 allot
   settings-text count 2swap write-file ;
 
 \ The disk of the system is protected, except while this writes to it.
-create settings-path 32 allot
-: settings-name ( -- text length )
-  s" 0:settings.txt" settings-path place-text  system-volume [char] 1 + settings-path 1+ c!  settings-path count ;
+: settings-name ( -- text length ) system-volume s" settings.txt" on-volume ;
 : save-settings ( -- )
   { | allowed before }
   settings-name fat-path 2drop  volume-drive @ drive drive-allowed to allowed  allowed @ to before

@@ -50,9 +50,8 @@ One of them is <a href="words/files.html#read-file"><code>read-file</code></a>, 
 
 <h2>FAT disks</h2>
 <p><a href="source/src/common/files/fat.fs.html"><code>src/common/files/fat.fs</code></a> reads the format, and
-<a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The <a href="data.html">data disk</a> has separate code. The kernel uses a copy of the
-first file, with its own variables, to load the rest of Forth when the system <a href="boot.html#files">starts</a>. After that, the kernel no longer reads FAT
-disks itself, and even <a href="words/files.html#include"><code>include</code></a> asks the server.</p>
+<a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a> changes it. Both run in the server. The <a href="data.html">data disk</a> has separate code. The kernel also
+has a copy of the first file, with its own variables, and uses it only to list the volumes. The Forth files that the system needs to <a href="boot.html#files">start</a> are read by the firmware.</p>
 <p><strong>Volumes.</strong> <a href="source/src/common/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> examines all disks when a FAT disk is needed for the first time. A disk consists of a
 single volume, or has a partition table. This can be an MBR with up to four partitions, or a GPT, which is the format of UEFI
 (<a href="source/src/kernel/system/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>

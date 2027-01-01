@@ -54,9 +54,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
   except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of the drivers, between their own files.
-- Only the `.fs` files in `core.asm` are in the kernel: what it takes to read a FAT disk. `kernel/files/boot.fs`
-  loads the others from the disk it started from, `build/boot.img`, where `make` puts them. Keep the first group small. Its
-  files cannot use words of the second, such as `wordlist`, `ms` and `key`.
+- Only the `.fs` files in `core.asm` are in the kernel. The loader reads the others into memory with the firmware (`boot/files.c`), from the folder `forth` of
+  the disk it started from, `build/boot.img`, where `make` puts them. `kernel/files/boot.fs` loads them. Its files cannot use words that come later, such as `ms` and `key`.
 - Includes start from `src/kernel/`: `"memory/paging.h"`.
 
 ## Constraints
@@ -80,6 +79,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   reported. So a word must read even an item that it only drops.
 - `struct word`, `struct wordlist` and `struct task` in `internal.h` must match the
   offsets in `words/macros.asm`, `first.fs`, `common/language/wordlists.fs` and `kernel/system/tasks.fs`.
+- New code goes in user mode if at all possible: in a server, a process or an application. The kernel has only what needs its rights, such as interrupts and page tables,
+  and no second version of a driver for the case that the server fails. The system may crash then.
 - New code goes in Forth if it can. C is for what runs before Forth, in interrupts and
   faults. What handles every pixel is machine code, in Forth files. Forth that must not stop halfway begins
   with `undisturbed`.

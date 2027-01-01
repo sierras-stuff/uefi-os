@@ -64,7 +64,8 @@ struct efi_boot_services {
                                         uint64_t *key,
                                         uint64_t *descriptor_size,
                                         uint32_t *descriptor_version);
-    void *allocate_pool, *free_pool;
+    efi_status (EFIAPI *allocate_pool)(uint32_t type, uint64_t size, void **memory);
+    void *free_pool;
     void *create_event, *set_timer, *wait_for_event;
     void *signal_event, *close_event, *check_event;
     void *install_protocol, *reinstall_protocol, *uninstall_protocol;
@@ -162,6 +163,7 @@ struct efi_edid {
     { 0x964e5b22, 0x6459, 0x11d2, \
       { 0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
 #define EFI_FILE_READ 1
+#define EFI_FILE_DIRECTORY 0x10
 
 struct efi_loaded_image {
     uint32_t revision;
@@ -179,11 +181,22 @@ struct efi_file {
     efi_status (EFIAPI *read)(struct efi_file *self, uint64_t *size, void *data);
 };
 
+struct efi_file_info {
+    uint64_t size;              /* of this structure and the name */
+    uint64_t file_size, size_on_disk;
+    uint8_t times[3][16];
+    uint64_t attribute;
+    char16_t name[];
+};
+
 struct efi_file_system {
     uint64_t revision;
     efi_status (EFIAPI *open_volume)(struct efi_file_system *self, struct efi_file **folder);
 };
 
+_Static_assert(__builtin_offsetof(struct efi_boot_services,
+                                  allocate_pool) == 64, "layout");
+_Static_assert(__builtin_offsetof(struct efi_file_info, name) == 80, "layout");
 _Static_assert(__builtin_offsetof(struct efi_boot_services,
                                   handle_protocol) == 152, "layout");
 _Static_assert(__builtin_offsetof(struct efi_boot_services,

@@ -33,12 +33,12 @@ T{ s" 2:empty" sum-of nip -> 0 }T
 \ The disk that the OS started from has the kernel. Programs for UEFI start with MZ.
 T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
 
-\ Most of Forth comes from that disk when the system starts. INCLUDE can load such a file again.
+\ The loader has read the files of Forth from that disk. INCLUDE can load such a file again.
 \ If it cannot, it says where the error is, and nothing of the file stays open.
 file-words internals
 T{ system-volume -> 0 }T
 include nothing.fs
-\ expect: error: nothing.fs is not on the disk of the system
+\ expect: error: nothing.fs is not in the folder forth
 create wrong 10 c, char 1 c, 10 c, 10 c, char n c, char o c, char ! c, 10 c, char 2 c,
 : tell-line ( text length -- ) 2dup ['] evaluate catch drop 2drop false to place-told s" some.fs" tell-place ;
 wrong 9 tell-line

@@ -3,6 +3,14 @@
 
 default-words system-words internals
 include kernel/system/tasks.fs
+include kernel/system/pci.fs
+include kernel/system/drives.fs
+include kernel/system/partitions.fs
+include kernel/system/sata.fs
+include kernel/system/usb.fs
+include kernel/system/usb-devices.fs
+include kernel/system/usb-disk.fs
+include kernel/system/nvme.fs
 
 include kernel/drivers/main.fs
 
