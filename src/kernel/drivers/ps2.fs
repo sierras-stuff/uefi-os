@@ -13,7 +13,7 @@ $e0 constant extended-code               \ comes before the codes of some keys, 
 
 2048 constant kept-size                  \ two for each: the byte, and its source. All have to fit in an ANSWER.
 \ The source is FALSE for the older keyboard, TRUE for the older mouse, and otherwise one of these.
-1 constant usb-mouse  64 constant usb-keyboards          \ plus the number of the device
+1 constant usb-mouse  64 constant usb-keyboards          \ plus the place in the table of these
 kept-size buffer: kept
 variable kept-in  0 kept-in !            \ count up forever. Only the interrupt writes this one,
 variable kept-out  0 kept-out !          \ and only the driver this one.

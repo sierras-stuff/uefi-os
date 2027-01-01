@@ -1,5 +1,5 @@
 \ USB keyboards and mice. They send reports: a keyboard which keys are held, and a mouse how far it has moved.
-\ system/usb.fs has found them. The controller asks each for its next report, and causes an interrupt when there
+\ system/usb-devices.fs finds them. The controller asks each for its next report, and causes an interrupt when there
 \ is one.
 \
 \ As for older keyboards (ps2.fs), the interrupt only looks for Ctrl-C and keeps the report. The driver in user
@@ -33,13 +33,6 @@ $11 constant either-control              \ in the first byte
   then
   state @ c-hidden = if 0 place c! then ;
 
-2048 constant c-state                    \ The buffer of a keyboard has this cell here.
-: device-number ( endpoint -- n ) ep-device @ 0 usb-device - device-bytes / ;
-: keep-keys { report endpoint -- }
-  report 2 + c@ 1 = if exit then         \ More keys are held than the keyboard can tell apart.
-  report  endpoint ep-buffer @ c-state +  check-ctrl-c
-  report report-size  endpoint device-number usb-keyboards +  keep-report ;
-
 \ Bytes for the buttons, the movement right and down, and that of the wheel, which some mice do not have. A mouse
 \ that moves while nothing takes the reports must leave room for keys.
 4 constant movement-size
@@ -50,47 +43,97 @@ create movement-report movement-size allot
   report movement-report length movement-size min move
   movement-report movement-size usb-mouse keep-report ;
 
-\ ---- Reports
+\ ---- The ring of a keyboard or a mouse. Its requests never end, as the last one leads back to the first and all of them
+\ stay valid. So the device can always send its next report, even while its driver gets no time. The page with the ring and
+\ the reports belongs to the kernel, and is never freed. An interrupt could still look at it.
 
-: ask-report { endpoint -- }
-  -1 endpoint ep-code !
-  endpoint ep-buffer @  endpoint ep-packet @ 1024 min  1 >type tell-me or 4 or  endpoint ep-ring put-request
-  endpoint ring-bell ;
-\ This runs in the interrupt, where it cannot wait. So the task below has to repair what failed.
-: use-report { endpoint | report length -- }
-  endpoint ep-code @ dup succeeded <> swap was-short <> and if 1 endpoint ep-failures +! exit then
-  0 endpoint ep-failures !
-  endpoint ep-buffer @ to report  endpoint ep-packet @ 1024 min endpoint ep-left @ - to length
-  endpoint ep-purpose @ for-keyboard = if
-    length report-size < 0= if report endpoint keep-keys then
+16 constant max-inputs
+structure
+  cell: input-page                       \ a ring, and after it the reports
+  cell: input-controller                 \ or 0 if it is not used
+  cell: input-purpose
+  cell: input-packet                     \ the size of a report
+  cell: input-c                          \ see CHECK-CTRL-C
+end-structure input-bytes
+max-inputs input-bytes table: usb-input
+1024 constant reports-start
+: report-count ( input -- n ) 4096 reports-start - swap input-packet @ 1 max / 31 min ;
+: report-place ( n input -- address ) tuck input-packet @ *  reports-start +  swap input-page @ + ;
+: unused-input ( -- input )
+  max-inputs 0 do i usb-input input-controller @ 0= if i usb-input unloop exit then loop
+  true abort" there are too many USB keyboards and mice" ;
+: new-input { packet purpose controller | input place -- input }
+  unused-input to input
+  packet 1 max 1024 min input input-packet !  purpose input input-purpose !  c-released input input-c !
+  input input-page @ 0= if 1 kernel-pages input input-page ! then
+  input input-page @ 4096 erase
+  input report-count 0 do
+    i input input-page @ trb to place
+    i input report-place place trb-address !  input input-packet @ place trb-status l!
+    1 >type tell-me or 4 or 1 or place trb-control l!
+  loop
+  input report-count input input-page @ trb to place
+  input input-page @ place trb-address !  6 >type 1 or place trb-control l!
+  controller input input-controller !  input ;
+
+: keep-keys { report input -- }
+  report 2 + c@ 1 = if exit then         \ More keys are held than the keyboard can tell apart.
+  report  input input-c  check-ctrl-c
+  report report-size  input 0 usb-input - input-bytes / usb-keyboards +  keep-report ;
+: keep-input { report length input -- }
+  input input-purpose @ for-keyboard = if
+    length report-size < if exit then  report input keep-keys
   else report length keep-movement then
-  wake-driver
-  endpoint ask-report ;
+  wake-driver ;
+\ If a keyboard is removed while keys are held, they are released. An empty report says so.
+create no-keys report-size allot  no-keys report-size erase
+: drop-input { input -- }
+  interrupts-off
+  input input-purpose @ for-keyboard = if no-keys input keep-keys  wake-driver then
+  0 input input-controller !
+  interrupts-on ;
 
+: input-with { address controller | input -- input | 0 } \ whose ring has this request
+  max-inputs 0 do
+    i usb-input to input
+    input input-controller @ controller =  address input input-page @ -  input report-count 16 * u<  and
+    if input exit then
+  loop 0 ;
+\ This is for each event, in the interrupt. What failed is left for the driver, which can wait.
+: take-report { event controller | input n -- taken? }
+  event trb-control l@ 10 rshift 63 and 32 <> if false exit then
+  event trb-address @ controller input-with to input  input 0= if false exit then
+  event trb-status l@ 24 rshift dup succeeded <> swap was-short <> and if false exit then
+  event trb-address @ input input-page @ - 16 / to n
+  n input report-place  input input-packet @ event trb-status l@ $ffffff and -  input keep-input  true ;
+: sort-event { event controller -- }
+  event controller take-report 0= if event controller use-event then ;
+
+\ ---- What their driver does
+
+: kernel-input-ring { endpoint -- }
+  endpoint ep-packet @ endpoint ep-purpose @ endpoint ep-device @ dev-controller @ new-input input-page @
+  endpoint ep-ring ring-memory !  0 endpoint ep-ring ring-index !  1 endpoint ep-ring ring-cycle ! ;
+: drop-kernel-ring { endpoint | input -- }
+  max-inputs 0 do
+    i usb-input to input
+    input input-controller @ 0<>  input input-page @ endpoint ep-ring ring-memory @ = and if input drop-input then
+  loop ;
 : start-reports { endpoint device -- }
-  1 new-pages endpoint ep-buffer !
   $21 11 0 endpoint ep-interface @ 0 device control drop           \ the simple kind of report
   $21 10 0 endpoint ep-interface @ 0 device control drop           \ and only after a change
-  ['] use-report endpoint ep-handler !
-  interrupts-off  endpoint ask-report  interrupts-on ;
-: input? ( endpoint -- flag ) ep-purpose @ dup for-keyboard = swap for-mouse = or ;
+  endpoint ring-bell ;
 : use-input-device { device -- }
   device dev-endpoints @ 0 ?do
     i device >endpoint input? if i device >endpoint device start-reports then
   loop ;
-
 : repair-input ( device -- )
   undisturbed { device -- }
   device dev-endpoints @ 0 ?do
     i device >endpoint  dup input? if dup ep-failures @ else 0 then
-    if dup recover  0 over ep-failures !  interrupts-off dup ask-report interrupts-on then drop
+    if dup recover  0 over ep-failures !  dup ring-bell then drop
   loop ;
-\ If a keyboard is removed while keys are held, they are released. An empty report says so.
-create no-keys report-size allot  no-keys report-size erase
-: release-keys { device | endpoint -- }
-  for-keyboard device find-purpose to endpoint
-  endpoint 0= if exit then  endpoint ep-buffer @ 0= if exit then
-  interrupts-off  no-keys endpoint keep-keys  wake-driver  interrupts-on ;
+: use-any-device ( device -- ) dup use-disk-device use-input-device ;
 
 \ ---- The interrupt. PCI cards send it as a message: they write to an address of the interrupt controller. What to write is
 \ in their settings, or for the newer variant in a table in their memory.
@@ -129,18 +172,17 @@ create no-keys report-size allot  no-keys report-size erase
 
 : usb-interrupt ( -- )
   usb-controllers 0 ?do
-    i usb-controller
-    8 over usb-registers @ 4 + l!  3 over usb-interrupter @ l!    \ This one has been noticed.
-    dup use-events  events-seen
+    i usb-controller dup usb-listens @ if
+      8 over usb-registers @ 4 + l!  3 over usb-interrupter @ l!    \ This one has been noticed.
+      dup new-event? if true over usb-heard ! then
+      dup use-events  events-seen
+    else drop then
   loop ;
 : poll-safely ( -- ) interrupts-off poll-usb interrupts-on ;
-false value usb-needs-polling            \ if a controller cannot interrupt
-: allow-interrupts ( -- )
+: connect-messages ( -- )
   ['] usb-interrupt usb-irq cells irq-words + !  usb-irq (connect-interrupt) { vector }
   usb-controllers 0 ?do
-    vector i usb-controller usb-pci @ connect-message if
-      2 i usb-controller usb-interrupter @ bits-on  4 i usb-controller usb-registers @ bits-on
-    else true to usb-needs-polling then
+    vector i usb-controller usb-pci @ connect-message i usb-controller usb-messages !
   loop ;
 
 \ ---- A task looks for new devices, and does what an interrupt cannot do.
@@ -150,21 +192,28 @@ false value usb-needs-polling            \ if a controller cannot interrupt
 : repair-inputs ( -- )
   max-devices 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
 : tend-usb ( -- )
-  usb-needs-polling if poll-safely then
   uptime ports-seen - port-interval > if look-at-controllers repair-inputs  uptime to ports-seen then
   uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then ;
-: run-usb ( -- ) begin ['] tend-usb catch drop  usb-pause ms again ;
+0 value usb-task
+: run-usb ( -- ) begin poll-safely  ['] tend-usb catch drop  usb-pause ms again ;
 
-: use-any-device ( device -- ) dup use-disk-device use-input-device ;
-: forget-any-device ( device -- ) dup forget-disk release-keys ;
+' sort-event to event-user
+' poll-safely to usb-poller
+' kernel-input-ring to input-ring
+' drop-kernel-ring to drop-input-ring
+' use-any-device to use-device
+
+\ Starts a controller again in the kernel. Its disks keep their numbers. The task must not find them in between, as it
+\ does not look for disks.
+: restart-controller ( controller -- )
+  undisturbed dup reset-controller dup forget-controller run-controller
+  false to adds-disks  true to accepts-disks  settle-usb  false to accepts-disks ;
+: drive-usb ( controller -- )
+  restart-controller  usb-task 0= if ['] run-usb start-task to usb-task then ;
 : start-usb-input ( -- )
-  ['] poll-safely to usb-poller
-  ['] use-any-device to use-device  ['] forget-any-device to forget-device
-  allow-interrupts
-  max-devices 0 do i usb-device dup dev-slot @ if use-input-device else drop then loop
-  ['] run-usb start-task drop ;
-: start-if-needed ( -- ) usb-controllers if start-usb-input then ;
-start-if-needed
+  usb-controllers if connect-messages then
+  usb-controllers 0 ?do i usb-controller drive-usb loop ;
+start-usb-input
 
 \ ---- What is connected
 

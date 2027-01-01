@@ -117,15 +117,13 @@ T{ right-main restart-driver 1000 ms type-abc typed-text s" aaBc" text= -> true 
 \ USB keyboards and mice. FROM-USB passes on a report of a keyboard, as the interrupt does. Its bytes are in hexadecimal:
 \ those for Shift and Ctrl, an unused one, and the numbers of the keys that are held, where 04 is a.
 create usb-bytes 8 allot
-create usb-page 4096 allot  usb-page 4096 erase
-create test-keyboard endpoint-bytes allot  test-keyboard endpoint-bytes erase
-usb-page test-keyboard ep-buffer !
-: use-keyboard ( n -- ) usb-device test-keyboard ep-device ! ;
+0 value test-keyboard
+: use-keyboard ( n -- ) usb-input to test-keyboard ;
 : pass-on ( -- ) interrupts-off usb-bytes test-keyboard keep-keys wake-driver interrupts-on ;
 : from-usb ( text length -- ) usb-bytes 8 erase
   8 0 do dup 0> if next-code usb-bytes i + c! 3 /string then loop  2drop  pass-on 5 ms ;
 : none-held s" 00" from-usb ;
-max-devices 1- use-keyboard
+max-inputs 1- use-keyboard
 \ a, then b with Shift while a is still held, then only c
 : usb-abc s" 00 00 04" from-usb s" 02 00 04 05" from-usb s" 00 00 06" from-usb none-held ;
 T{ usb-abc typed-text s" aBc" text= -> true }T read
@@ -136,8 +134,8 @@ T{ too-many typed-text s" ab" text= -> true }T read
 \ until: read
 \ What one keyboard holds does not change when another sends a report.
 : two-keyboards
-  s" 00 00 04" from-usb  max-devices 2 - use-keyboard s" 00 00 05" from-usb none-held
-  max-devices 1- use-keyboard s" 00 00 04 06" from-usb none-held ;
+  s" 00 00 04" from-usb  max-inputs 2 - use-keyboard s" 00 00 05" from-usb none-held
+  max-inputs 1- use-keyboard s" 00 00 04 06" from-usb none-held ;
 T{ two-keyboards typed-text s" abc" text= -> true }T read
 \ until: read
 \ Keys such as the arrows have two codes. The driver repeats a key after half a second, until it is released.

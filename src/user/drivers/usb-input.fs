@@ -39,9 +39,9 @@ $39 constant caps-lock-number            \ Repeating it would turn it on and off
   repeated-key >key-code true press-code  uptime repeat-interval + to repeat-time ;
 
 \ A report says which keys are held. What has changed follows from the one before.
-max-devices report-size * buffer: held-keys
-held-keys max-devices report-size * erase
-: held-before ( device -- report ) report-size * held-keys + ;
+max-inputs report-size * buffer: held-keys
+held-keys max-inputs report-size * erase
+: held-before ( keyboard -- report ) report-size * held-keys + ;
 : held? { key report -- flag } report report-size + report 2 + ?do i c@ key = if true exit then loop false ;
 : change-modifiers { new old -- }
   8 0 do

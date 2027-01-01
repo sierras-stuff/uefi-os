@@ -88,7 +88,7 @@ $fa constant acknowledged     $fe constant send-again    $aa constant reset-done
 
 : use-byte ( address -- bytes ) \ how many it has used
   dup 1+ c@ { source }
-  source usb-mouse =  source usb-keyboards - max-devices u<  or if source use-report-from exit then
+  source usb-mouse =  source usb-keyboards - max-inputs u<  or if source use-report-from exit then
   c@ source if receive-mouse else receive-key then  2 ;
 : use-bytes ( text length -- ) bounds ?do i use-byte +loop ;
 \ Without such a controller, there are still the reports of USB devices (usb-input.fs).

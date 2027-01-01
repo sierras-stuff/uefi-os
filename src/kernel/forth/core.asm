@@ -14,6 +14,7 @@ core_start:
     incbin "src/kernel/system/partitions.fs"
     incbin "src/kernel/system/sata.fs"
     incbin "src/kernel/system/usb.fs"
+    incbin "src/kernel/system/usb-devices.fs"
     incbin "src/kernel/system/usb-disk.fs"
     incbin "src/kernel/system/nvme.fs"
     incbin "src/common/files/fat.fs"
