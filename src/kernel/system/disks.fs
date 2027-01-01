@@ -50,14 +50,6 @@
 \ right. ADDRESS is a buffer that the sender shares with it, and which the controller can reach after this. The result
 \ has the place on the whole disk, and the number by which the driver knows that.
 
-\ A server counts as working until this time, and so does one that waits for it. Otherwise it would seem to hang.
-: note-busy { time server | message sender -- }
-  time server server-worked !
-  server server-process @ message-taken oldest-to to message
-  message 0= if server server-process @ message-sent oldest-to to message then
-  message 0= if exit then
-  message message-from @ to sender
-  sender process-exists? if sender process-server @ ?dup if time swap server-worked ! then then ;
 : begin-command ( command sector count n address -- sector place status ) refuse-disk ;
 : begin-command-for { command sector count n address | sender -- sector place status }
   caller-device drop  current-message message-from @ to sender

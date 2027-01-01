@@ -50,6 +50,8 @@ max-servers server-size table: nth-server
 \ Each item has an address and the last value of the 32 bits there.
 : changes? ( items bytes -- flag ) bounds ?do i @ l@ i cell+ l@ <> if true unloop exit then 16 +loop false ;
 : server-changes? ( server -- flag ) dup server-changes swap server-change-count @ 16 * changes? ;
+: process-changes? ( process -- flag ) process-server @ dup if server-changes? then ;
+' process-changes? to changed-for
 
 \ What the last one may use
 : last-server ( -- server )

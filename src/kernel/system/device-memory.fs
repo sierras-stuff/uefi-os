@@ -18,22 +18,43 @@
 : device-pages-sender-for ( n -- address ) sender-server new-device-pages ;
 1 1 ' device-pages-sender-for service-by device-pages-for-sender
 
+\ A server counts as working until this time, and so does one that waits for it. Otherwise it would seem to hang.
+: note-busy { time server | message sender -- }
+  time server server-worked !
+  server server-process @ message-taken oldest-to to message
+  message 0= if server server-process @ message-sent oldest-to to message then
+  message 0= if exit then
+  message message-from @ to sender
+  sender process-exists? if sender process-server @ ?dup if time swap server-worked ! then then ;
+
 \ Waits for a change in memory (see CHANGES? in servers.fs), for a message, or until this time. Returns whether there is
 \ a message. The memory has to be from DEVICE-PAGES or SHARE-PAGES.
 : wait-changes ( items bytes time -- message? ) true abort" only a server can wait for changes" ;
 : check-items ( items bytes -- )
   bounds ?do  i @ 3 and  i @ 4 caller has-shared? 0=  or abort" that memory is not shared any more"  16 +loop ;
-: wait-changes-for { items bytes time | server -- message? }
+\ The same for a driver in the middle of something, which waits only for its device. It does not count as one that hangs.
+: wait-device ( items bytes time -- ) wait-changes ;
+: wait-for-changes { items bytes time messages? | server -- message? }
   caller-server to server  0 server server-change-count !  0 server server-wake !
   bytes max-changes 16 * u>  bytes 15 and or abort" a server can only wait for 4 changes"
-  caller drop-old
+  messages? if caller drop-old else caller-device drop  uptime server note-busy then
   items bytes borrow drop to items  items bytes check-items
-  message?-for if true exit then
+  messages? if message?-for if true exit then then
   items bytes changes?  uptime time < 0= or if false exit then
   need-server-task
   items server server-changes bytes move  bytes 16 / server server-change-count !
-  time 1 max server server-wake !  not-yet ;
+  time 1 max dup server server-wake !  caller process-quiet !  not-yet ;
+: wait-changes-for ( items bytes time -- message? ) true wait-for-changes ;
+: wait-device-for ( items bytes time -- ) false wait-for-changes drop ;
 3 1 ' wait-changes-for service-by wait-changes
+3 0 ' wait-device-for service-by wait-device
+\ The memory may have come from a process that ends. Those who wait for a change there have to notice that.
+: wake-waiting { process | server -- }
+  server-count 0 ?do
+    i nth-server to server
+    server server-change-count @ 0<>  server server-process @ 0<> and if false server server-process @ process-quiet ! then
+  loop ;
+' wake-waiting when-process-ends
 
 \ ---- Showing the devices of drivers, and what the IOMMU has kept away
 
@@ -54,4 +75,4 @@
   loop
   max-devices-used 0 do i nth-used used-by @ if i nth-used .used then loop ;
 
-export device-pages device-pages-for-sender wait-changes iommu
+export device-pages device-pages-for-sender wait-changes wait-device iommu

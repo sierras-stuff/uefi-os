@@ -60,37 +60,33 @@ driver, and then shows how to write a small driver from scratch.</p>
 <ol>
 <li>The keyboard sends the number of the key, called its scan code. It has no information about letters.</li>
 <li>The keyboard controller puts the code in port <code>$60</code> and raises interrupt 1.</li>
-<li>The processor runs the handler, which reads the port immediately, because the port can only hold one code.</li>
-<li>The handler puts the code in a queue and returns.</li>
-<li>Later, the driver takes the code from the queue and converts it to a character.</li>
+<li>The processor runs the handler in the kernel, which counts the interrupt and returns.</li>
+<li>The driver has been waiting for this. It reads the port, because the port can only hold one code.</li>
+<li>The driver converts the code to a character, and passes it to the kernel.</li>
 </ol>
-<p>The contents of this queue can be displayed. The queue belongs to the internal words of the drivers, which are not available by
+<p>The word that converts a code can be tried at the prompt. It belongs to the internal words of the drivers, which are not available by
 default. Entering the names of the wordlists makes them available:</p>
 <pre class="session">
 <kbd>driver-words internals</kbd>  ok
-<kbd>kept  kept-in @ 2047 and 32 - 0 max +  32 dump</kbd>
-<var>...</var>
+<kbd>$20 decode-key emit</kbd> d ok
+<kbd>$a0 decode-key .</kbd> 0  ok
+</pre>
+<p><code>$20</code> means that the key D was pressed, and <code>$a0</code> that it was released, because the code for releasing a key is the code of the key plus <code>$80</code>. Releasing a key
+does not type anything, so the result is 0. The left Shift key has the code <code>$2a</code>:</p>
+<pre class="session">
+<kbd>$2a decode-key .  $20 decode-key emit</kbd> 0 D ok
+<kbd>$aa decode-key .  $20 decode-key emit</kbd> 0 d ok
 <kbd>default-words</kbd>  ok
 </pre>
-<p><code>kept</code> is the queue, and <code>kept-in</code> counts the bytes that were added to it. The queue has 2048 bytes, and after its end, it
-continues at the beginning, so <code>2047 and</code> converts the count to a position. In the window of QEMU, the result looks like this
-after typing <code>dump</code> and Enter:</p>
-<pre>
-20 00 a0 00 16 00 96 00 32 00 b2 00 19 00 99 00
-1c 00
-</pre>
-<p>There are two bytes for each code. The second one is <code>00</code> for the keyboard and <code>ff</code> for the mouse. <code>20</code> means that the key D
-was pressed, and <code>a0</code> that it was released, because the code for releasing a key is the code of the key plus <code>$80</code>. The last code,
-<code>1c</code>, is the Enter key, which has not been released yet. The serial port does not send key codes, so the queue stays empty if the
-commands are typed there. A USB keyboard sends reports in another format, which the queue
-holds with other numbers as the second byte.</p>
+<p>A USB keyboard sends reports in another format. Its driver converts them to the same codes.</p>
 <p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
 
 <h2>Why the driver has two halves</h2>
-<p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. It should therefore do as little as possible: fetch the data that would otherwise be lost, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel (<a href="../doc/source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>), and the second is a program in user mode
-(<a href="../doc/source/src/user/drivers/ps2.fs.html"><code>ps2.fs</code></a>). A mistake in the second half cannot harm the kernel.</p>
-<p>The queue between them needs no lock, because each side only changes its own counter: the handler counts the bytes that it has
-added, and the driver counts the bytes that it has removed. The difference is the number of waiting bytes.</p>
+<p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. It should therefore do as little as possible, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel. It only counts the interrupts (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and is the same for many devices. The second half is a program in user mode
+(<a href="../doc/source/src/user/drivers/ps2.fs.html"><code>ps2.fs</code></a>). A mistake there cannot harm the kernel.</p>
+<p>The count needs no lock, because each side only changes its own number: the handler counts the interrupts that have
+arrived, and the other side those that the driver has noticed. The difference shows whether there is work to do.</p>
+<p>The disadvantage is that the driver needs a turn. While a program lets nothing else run, no key arrives, not even Ctrl-C.</p>
 
 <h2>A driver from scratch</h2>
 <p>The clock from the lesson on <a href="devices.html">devices</a> can do more than store the time. It can also interrupt 1024

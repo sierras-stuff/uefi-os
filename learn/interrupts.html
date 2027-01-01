@@ -206,7 +206,9 @@ end-code
 error: invalid opcode
 </pre>
 <p>After <code>int3</code>, the kernel prints a line and returns, and the word continues. After <code>ud2</code>, returning would lead to the same instruction again. The kernel therefore changes the address on the stack before it returns, and <code>iretq</code> "returns" to the code that prints the error and shows the prompt (<a href="../doc/source/src/kernel/cpu/cpu.c.html#recover"><code>recover</code></a>).</p>
-<p>Ctrl-C works in the same way. The timer also interrupts endless loops, and its handler checks whether Ctrl-C was pressed:</p>
+<p>Ctrl-C works in the same way. The timer also interrupts endless loops, and its handler checks whether Ctrl-C was pressed. The
+driver of the keyboard is a program as well, and needs some time to notice the key. <a href="../doc/words/processes.html#safely"><code>safely</code></a> therefore runs the loop in a process, next to which others can
+continue:</p>
 <pre class="code">
 code endless
 .again:
@@ -214,10 +216,11 @@ code endless
 end-code
 </pre>
 <pre class="session">
-<kbd>endless</kbd>
+<kbd>safely endless</kbd>
 <kbd class="key">Ctrl-C</kbd>
 stopped
 </pre>
+<p>Without <code>safely</code>, the loop would not let the driver run. Only Ctrl-C over the serial port could stop it, because the kernel reads that port itself.</p>
 
 <h2>When the handler fails</h2>
 <p>A handler needs a stack. If the exception was caused by a full stack, storing data there would cause another exception. For this reason, the entries in the table select separate stacks that are reserved for this purpose. <a href="../doc/source/src/kernel/cpu/cpu.c.html#stack_for"><code>stack_for</code></a> chooses the stack for each vector.</p>

@@ -127,8 +127,9 @@ through a service. In this case, its interrupts stay off until it waits for the 
 read the responses itself.</p>
 <p><strong>Other events.</strong> <a href="words/servers.html#wakes-on"><code>wakes-on</code></a> is for servers that wait for more than messages and interrupts. It names a word of
 the kernel that returns whether there is work to do. For a time, <a href="words/servers.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> is
-sufficient: the driver for keyboards uses it to repeat a key. <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> waits until a value in shared memory or in the
-memory of a device changes. The servers for the <a href="network.html#server">network</a> wait for frames in this way.</p>
+sufficient. <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> waits until a value in shared memory or in the
+memory of a device changes. The servers for the <a href="network.html#server">network</a> wait for frames in this way, and the
+drivers of <a href="devices.html#usb-servers">USB controllers</a> for events.</p>
 <p>Processes only continue while some word calls <code>schedule</code>, and at the text prompt, no word does. For servers with an interrupt,
 <a href="words/servers.html#watch-server"><code>watch-server</code></a> starts a task that calls it when an interrupt or a message has arrived (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts
 this task as well.</p>
@@ -193,21 +194,20 @@ the desktop, which is also a process. A request takes about 13 microseconds.</p>
 server: ps2-driver run-ps2
   ps2-data 1 uses-ports  ps2-status 1 uses-ports
   1 uses-interrupt  12 uses-interrupt
-  ' collect-ps2 collects
   uses-input
 ps2-driver watch-server
 </pre>
-<p>After each interrupt, it takes the bytes that <code>collect-ps2</code> has stored, and calls <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. Only servers
+<p>After each interrupt, it reads the bytes from the port, and calls <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. Only servers
 with <a href="words/servers.html#uses-input"><code>uses-input</code></a> may call these two. Otherwise, any process could type commands at the prompt, which run in the kernel. While a
 Forth command is running, it takes about a millisecond until a key is processed.
-<a href="devices.html#ps2">Devices</a> describes the two parts of the driver.</p>
-<p>If the driver hangs or fails, Ctrl-C still works, because the kernel checks for it separately. This restarts a driver that hangs:</p>
+<a href="devices.html#ps2">Devices</a> describes the driver. USB keyboards and mice belong to the <a href="devices.html#usb-servers">driver of their controller</a>.</p>
+<p>Ctrl-C is a key like others for these drivers, so it does not work while they hang. This restarts a driver that hangs:</p>
 <pre>
 ps2-driver stop-server  ps2-driver watch-server
 </pre>
-<p>It has to be entered over the serial port, as the keyboard does not work in this case.</p>
-<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a>, works in the same way. It uses no ports, because the
-kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. A server that hangs has not ended, so
+<p>It has to be entered over the serial port or with a USB keyboard, as the PS/2 keyboard does not work in this case.</p>
+<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a>, is different. It uses no ports, because the
+kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. It also checks them for Ctrl-C, so that this works while no server can run. A server that hangs has not ended, so
 <code>serial-driver stop-server</code> then has to be entered with the keyboard.</p>
 
 <h2 id="shared">Shared memory</h2>
@@ -235,8 +235,8 @@ answer. A server that has to continue on its own needs a service with a time, su
 interrupts that belong to others. The kernel does not use the ability of an IOMMU to prevent this.</p>
 <p>Servers receive no <a href="processes.html#signals">signals</a>, so they are not
 asked before the computer is turned off.</p>
-<p>The keyboard interrupts are off while the driver sets up the controller. If the driver hangs during this time, Ctrl-C only
-works over the serial port.</p>
+<p>A server gets no time while a word lets nothing else run. An endless loop in machine code in the kernel can therefore only be stopped with Ctrl-C over
+the serial port. In a process that other tasks do not have to wait for, such as that of <a href="words/processes.html#safely"><code>safely</code></a>, the keyboard can stop it as well.</p>
 </main>
 </body>
 </html>

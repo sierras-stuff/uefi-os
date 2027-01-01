@@ -267,7 +267,8 @@ before the line that caused it. <a href="words/files.html#new"><code>new</code><
 <p><a href="words/tasks.html#start-task"><code>start-task</code></a> leaves a number that identifies the task. <a href="words/tasks.html#stop-task"><code>stop-task</code></a> takes this number and ends the task early, and <a href="words/tasks.html#tasks"><code>tasks</code></a> lists
 all tasks with their numbers. An error only ends the task in which it occurs.</p>
 <p><strong>Ctrl-C</strong> normally stops the command that was entered at the prompt. If another task has not let anything else
-run for half a second, Ctrl-C stops that task instead.</p>
+run for half a second, Ctrl-C stops that task instead. The keyboard has a driver in user mode, which also needs time. During a word that begins with <code>alone</code>, or an endless loop in
+machine code, Ctrl-C therefore only works over the serial port.</p>
 <p><strong>Shared variables.</strong> If several tasks change the same variables, begin the words that do this with <a href="words/tasks.html#alone"><code>alone</code></a>. No
 other task runs until such a word ends, so keep it short:</p>
 <pre>variable apples  variable pears

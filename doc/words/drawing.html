@@ -54,7 +54,6 @@
 <li><a href="#mouse"><code>mouse</code></a></li>
 <li><a href="#mouse-wheel"><code>mouse-wheel</code></a></li>
 <li><a href="#move-mouse"><code>move-mouse</code></a></li>
-<li><a href="#take-input"><code>take-input</code></a></li>
 <li><a href="#received-text"><code>received-text</code></a></li>
 <li><a href="#type-serial"><code>type-serial</code></a></li>
 <li><a href="#serial-driver"><code>serial-driver</code></a></li>
@@ -156,14 +155,6 @@
 <kbd>: to-corner ( -- ) screen-width negate screen-height negate 0 0 move-mouse ;</kbd>  ok
 <kbd>to-corner mouse . . .</kbd> 0 0 0  ok
 <kbd>30 20 0 0 move-mouse mouse drop . .</kbd> 20 30  ok</pre>
-<h2 id="take-input"><a href="../source/src/kernel/system/input.fs.html#take-input"><code>take-input</code></a> <span class="effect"><code>-- text length</code></span></h2>
-<p>For the driver: the bytes that keyboards and mice have sent. Each is followed by a byte that shows <a href="../devices.html#usb-input">its source</a>.</p>
-<pre class="session"><kbd>take-input</kbd>
-error: only the driver can take these</pre>
-<p>In the driver, the bytes come in pairs. This is a simplified form of its loop.</p>
-<pre>: use-bytes ( text length -- )
-  bounds ?do i c@  i 1+ c@ if receive-mouse else receive-key then 2 +loop ;
-: run-driver ( -- ) begin wait-interrupt drop  take-input use-bytes again ;</pre>
 <h2 id="received-text"><a href="../source/src/kernel/system/input.fs.html#received-text"><code>received-text</code></a> <span class="effect"><code>-- text length</code></span></h2>
 <p>For the driver: a copy of the characters that the serial port has received, at most as many as can be typed. Waits if there is no room.</p>
 <pre class="session"><kbd>received-text</kbd>

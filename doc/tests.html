@@ -77,8 +77,8 @@ or start without these parts. On one disk, the OS itself changes <code>load.fs</
 connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
 Some computers have no <a href="data.html#create">data disk</a> at first, and the OS creates one without changing the other disks.
 On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. On one computer, a
-PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some, the <a href="devices.html#usb-servers">USB driver</a> ends at many moments, or Ctrl-C
-has to stop an endless loop after more reports than any queue can hold. Others restart in each of the possible ways, or have settings that the loader has to
+PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some, the <a href="devices.html#usb-servers">USB driver</a> ends at many moments, or a
+word lets nothing else run until more reports have come than the ring of events can hold. Others restart in each of the possible ways, or have settings that the loader has to
 read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are
 slow to start, that need a hub to translate for them, or that send wrong answers, so these cases are not tested.</li>
 <li>Finally, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> runs the examples of the lessons and the word reference, as described <a href="#lessons">below</a>.</li>

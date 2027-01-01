@@ -3,6 +3,10 @@
 \ A key sends its code when it is pressed, and the code + 128 when it is released. $e0 comes before
 \ the codes of keys that the first keyboards did not have.
 
+$1d constant control-key
+$e0 constant extended-code
+128 constant released                    \ added to the code of a key
+
 : keys: ( "characters" -- ) parse-name  here over allot  swap move ;
 create plain-keys                        \ the characters by code, from 0
   0 c, 27 c, keys: 1234567890-=

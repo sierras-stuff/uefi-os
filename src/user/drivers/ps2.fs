@@ -1,5 +1,9 @@
 \ The controller for the keyboard and the mouse. This server sets it up, and turns what the two send into
-\ characters and movements. The kernel fetches the bytes (kernel/drivers/ps2.fs says why).
+\ characters and movements.
+
+$60 constant ps2-data
+$64 constant ps2-status                  \ and commands, for writing
+ 1 constant output-full  2 constant input-full  $20 constant from-mouse  \ bits of the status
 
 \ The controller is slow, and the devices are slower. These wait, but not forever.
 250 constant answer-patience             \ milliseconds
@@ -74,32 +78,30 @@ $fa constant acknowledged     $fe constant send-again    $aa constant reset-done
 %01000000 constant first-codes           \ the scan codes of the first PCs
 
 \ Only one device is on at a time until both are ready. The mouse comes last: what it sends after its last answer is
-\ the start of a message, and stays in the controller until the kernel fetches it.
+\ the start of a message, and stays in the controller until USE-BYTES.
 : write-ps2 ( settings -- ) write-settings command-ps2  ps2-data send-ps2 ;
 : read-ps2 ( -- settings )
   read-settings command-ps2  0 answer-patience answer-ps2  dup 0< if drop 0 then ;
 : start-ps2 ( -- )
-  ps2-status port-c@ $ff = if exit then                  \ Nothing answers at this port.
   keyboard-off command-ps2  mouse-off command-ps2  skip-bytes
   read-ps2  first-codes or  [ both-off interrupts-of-both or ] literal invert and { settings }
   settings both-off or write-ps2
   start-keyboard  start-mouse
   settings interrupts-of-both or write-ps2 ;
 
-: use-byte ( address -- bytes ) \ how many it has used
-  dup 1+ c@ { source }
-  source usb-mouse =  source usb-keyboards - max-inputs u<  or if source use-report-from exit then
-  c@ source if receive-mouse else receive-key then  2 ;
-: use-bytes ( text length -- ) bounds ?do i use-byte +loop ;
-\ Without such a controller, there are still the reports of USB devices (usb-input.fs).
-: wait-for-input ( -- ) repeated-key if repeat-time wait-interrupt-until else wait-interrupt then drop ;
+\ Both devices share one data port, so either interrupt is a reason to look for both.
+: no-ps2? ( -- flag ) ps2-status port-c@ $ff = ;         \ Nothing answers at this port.
+: use-bytes ( -- )
+  begin ps2-status port-c@ dup output-full and  over $ff <> and while
+    ps2-data port-c@  swap from-mouse and if receive-mouse else receive-key then
+  repeat drop ;
 : run-ps2 ( -- )
-  start-ps2  begin wait-for-input  take-input use-bytes  repeat-key again ;
+  no-ps2? if exit then
+  start-ps2  begin use-bytes  wait-interrupt drop again ;
 
 server: ps2-driver run-ps2
   ps2-data 1 uses-ports  ps2-status 1 uses-ports
   1 uses-interrupt  12 uses-interrupt
-  ' collect-ps2 collects
   uses-input
 ps2-driver watch-server
 

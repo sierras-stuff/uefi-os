@@ -1,5 +1,4 @@
-\ The drivers of USB controllers, a server for each. Besides messages, they wait for events of their controller, which the
-\ kernel passes on (kernel/system/usb-servers.fs).
+\ The drivers of USB controllers, a server for each. Besides messages, they wait for events of their controller.
 
 \ ---- Starting. If the driver has started again, the kernel knows some disks already, and the process has a copy of that list.
 
@@ -70,14 +69,14 @@ create expected-places max-drives cells allot            \ of these disks, and o
   again ;
 : run-usb-driver ( -- ) begin-usb ['] usb-reply attend-usb ;
 
-server: usb-driver   run-usb-driver
-server: usb-driver-2 run-usb-driver
-server: usb-driver-3 run-usb-driver
-server: usb-driver-4 run-usb-driver
-server: usb-driver-5 run-usb-driver
-server: usb-driver-6 run-usb-driver
-server: usb-driver-7 run-usb-driver
-server: usb-driver-8 run-usb-driver
+server: usb-driver   run-usb-driver  uses-input
+server: usb-driver-2 run-usb-driver  uses-input
+server: usb-driver-3 run-usb-driver  uses-input
+server: usb-driver-4 run-usb-driver  uses-input
+server: usb-driver-5 run-usb-driver  uses-input
+server: usb-driver-6 run-usb-driver  uses-input
+server: usb-driver-7 run-usb-driver  uses-input
+server: usb-driver-8 run-usb-driver  uses-input
 create usb-drivers  usb-driver , usb-driver-2 , usb-driver-3 , usb-driver-4 ,
   usb-driver-5 , usb-driver-6 , usb-driver-7 , usb-driver-8 ,      \ MAX-CONTROLLERS of them
 

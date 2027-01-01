@@ -62,7 +62,12 @@ false value only-servers
   process process-not-yet @ if state-waiting process process-state ! exit then
   uptime process process-since !  state-ready process process-state ! ;
 \ Most servers wait for a message nearly all of the time, so they are left out until there is one, or until their time.
-: quiet? ( process -- flag ) process-quiet @ dup 0> if uptime > else 0<> then ;
+\ A change in memory that it waits for also ends this.
+: no-changes ( process -- flag ) drop false ;
+' no-changes value changed-for          \ process -- flag: servers.fs sets this
+: quiet? ( process -- flag )
+  dup process-quiet @ dup 0> if uptime > else 0<> then
+  if changed-for execute 0= else drop false then ;
 : attend-waiting ( -- )
   first-process @ begin dup while
     dup process-state @ state-waiting =  over quiet? 0= and if dup may-go-on? if dup attend then then

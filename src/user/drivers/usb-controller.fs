@@ -1,10 +1,10 @@
 \ The driver of a USB controller: starting it, and talking to devices. usb-devices.fs finds what is connected, also behind hubs,
 \ usb-disk.fs uses the disks, and usb.fs is the server. Each controller has one, so everything here is about a single controller.
 \
-\ The driver and the controller share rings in memory (kernel/drivers/usb.fs). The driver adds requests and
-\ rings a bell, which is a register. The controller answers with events, which the kernel passes on. There is a ring
-\ for commands to the controller, and one for each endpoint of a device, which is a channel for data in
-\ one direction. Endpoint 1 is for control, in both directions, and every device has it.
+\ The driver and the controller share rings in memory. The driver adds requests and rings a bell, which is a register. The
+\ controller answers with events, which are all in one ring. There is a ring for commands to the controller, and one for
+\ each endpoint of a device, which is a channel for data in one direction. Endpoint 1 is for control, in both directions, and
+\ every device has it.
 
 \ ---- Memory for the controller. It takes 32 pages at a time, as most requests are for a single one. Free pages form a list.
 
@@ -16,8 +16,32 @@
   spare-page dup @ to spare-page  dup 4096 erase ;
 : take-pages ( n -- address ) dup 1 = if drop take-page else device-pages then ;
 
-\ ---- Rings. The last request is a link to the start.
+\ Some controllers only keep the lower half until the upper half is written.
+: usb-address! ( n address -- ) 2dup l!  swap 32 rshift swap 4 + l! ;
 
+\ ---- Rings: pages with requests of 16 bytes, or with events. Each has an address, 32 bits with its state, and 32 bits with its type
+\ and flags. Its lowest bit tells whether it is new. What that is changes each time the ring starts again.
+
+256 constant ring-length
+structure
+  cell: ring-memory
+  cell: ring-index                       \ where the next one goes, or comes from
+  cell: ring-cycle                       \ what is new
+end-structure ring-bytes
+0 offset: trb-address  8 offset: trb-status  12 offset: trb-control
+: trb ( n memory -- address ) swap 16 * + ;
+: >type ( n -- bits ) 10 lshift ;
+: trb-type ( address -- n ) trb-control l@ 10 rshift 63 and ;
+: trb-result ( address -- n ) trb-status l@ 24 rshift ;
+$20 constant tell-me                     \ in the flags: cause an event at the end
+32 constant request-ended  33 constant command-ended     \ types of events
+1 constant succeeded  6 constant stalled  13 constant was-short    \ results. 0 means that none came.
+
+: start-ring { ring -- }
+  ring ring-memory @ 4096 erase  0 ring ring-index !  1 ring ring-cycle ! ;
+: ring-place ( ring -- address ) dup ring-index @ swap ring-memory @ trb ;
+
+\ In a ring for requests, the last one is a link to the start.
 : new-ring ( ring -- ) take-page over ring-memory !  start-ring ;
 : put-request { address status control ring | place -- }
   ring ring-place to place
@@ -45,6 +69,7 @@ create commands ring-bytes allot
 0 value command-result                   \ or -1
 0 value command-slot
 
+0 enum: for-control for-disk-in for-disk-out for-keyboard for-mouse    \ what an endpoint is good for
 48 constant max-devices
 6 constant max-endpoints
 structure
@@ -60,6 +85,7 @@ structure
   cell: ep-code                          \ how the last request ended, or -1
   cell: ep-left                          \ how many bytes it has not used
   cell: ep-failures                      \ for keyboards and mice, whose requests nobody waits for
+  report-size bytes: ep-held             \ the last report of a keyboard
 end-structure endpoint-bytes
 structure
   cell: dev-used
@@ -82,7 +108,6 @@ end-structure device-bytes
 1 enum: full-speed low-speed high-speed super-speed
 : >endpoint ( n device -- endpoint ) dev-table swap endpoint-bytes * + ;
 
-
 : input? ( endpoint -- flag ) ep-purpose @ for-keyboard < 0= ;
 
 max-devices device-bytes table: usb-device
@@ -94,6 +119,29 @@ max-devices device-bytes table: usb-device
 
 0 value usb-memory                       \ for what goes to devices and comes from them, and is short
 0 value input-context                    \ for what the controller has to know about a device
+
+\ ---- Keyboards and mice. The requests in their rings never end, as the last one leads back to the first and all of them
+\ stay valid. So the device can always send its next report, even while this driver is busy. The ring and the reports share a page.
+
+1024 constant reports-start
+: report-count ( endpoint -- n ) 4096 reports-start - swap ep-packet @ 1 max / 31 min ;
+: report-place ( n endpoint -- address ) tuck ep-packet @ *  reports-start +  swap ep-ring ring-memory @ + ;
+: start-input-ring { endpoint | memory place -- }
+  endpoint ep-ring new-ring  endpoint ep-ring ring-memory @ to memory
+  endpoint report-count 0 do
+    i memory trb to place
+    i endpoint report-place place trb-address !  endpoint ep-packet @ place trb-status l!
+    1 >type tell-me or 4 or 1 or place trb-control l!
+  loop
+  endpoint report-count memory trb to place
+  memory place trb-address !  6 >type 1 or place trb-control l! ;
+: use-report { event endpoint | n length -- }
+  event trb-address @ endpoint ep-ring ring-memory @ - 16 / to n
+  n endpoint report-count u< 0= if exit then
+  endpoint ep-packet @ endpoint ep-left @ - to length
+  n endpoint report-place
+  endpoint ep-purpose @ for-mouse = if length use-movement exit then
+  length report-size < if drop else endpoint ep-held use-keys then ;
 
 \ ---- Events
 
@@ -111,17 +159,49 @@ max-devices device-bytes table: usb-device
   control 16 rshift 31 and  control 24 rshift  find-endpoint to endpoint
   endpoint 0= if exit then
   event trb-status l@ $ffffff and endpoint ep-left !  event trb-result endpoint ep-code !
-  endpoint input? if 1 endpoint ep-failures +! then ;
+  endpoint input? 0= if exit then
+  endpoint ep-code @ dup succeeded = swap was-short = or if event endpoint use-report else 1 endpoint ep-failures +! then ;
 : note-command { event -- } \ An old one no longer matters.
   event trb-address @ asked-command <> if exit then
   event trb-control l@ 24 rshift to command-slot  event trb-result to command-result ;
+
+create events ring-bytes allot
+0 value interrupter                      \ the registers for events
+: new-event? ( -- flag ) events ring-place trb-control l@ 1 and  events ring-cycle @ = ;
+\ Tells the controller how far this is. Bit 3 allows the next interrupt.
+: events-seen ( -- ) events ring-place 8 or  interrupter 24 + usb-address! ;
+: start-events { | table -- }
+  base-registers $18 + l@ -32 and base-registers + 32 + to interrupter
+  events new-ring  take-page to table    \ It tells the controller where the ring is.
+  events ring-memory @ table !  ring-length table 8 + l!
+  200 interrupter 4 + l!                 \ at most one interrupt in 50 microseconds
+  1 interrupter 8 + l!
+  events-seen  table interrupter 16 + usb-address!
+  interrupt-bit if 2 interrupter bits-on then ;
+
 create new-event 16 allot
-: use-next-event ( time messages? -- message? )
-  next-usb-event { address rest kind }
-  kind 1 = if
-    address new-event !  rest new-event cell+ !
-    new-event trb-type request-ended = if new-event note-request else new-event note-command then
-  then  kind 0< ;
+: take-event ( -- )
+  events ring-place new-event 16 move  1 events ring-index +!
+  events ring-index @ ring-length = if 0 events ring-index !  events ring-cycle @ 1 xor events ring-cycle ! then ;
+: use-events ( -- )
+  new-event? 0= if exit then
+  8 main-registers 4 + l!  interrupt-bit if 3 interrupter l! then    \ This interrupt has been noticed.
+  begin new-event? while
+    take-event  new-event trb-type case
+      request-ended of new-event note-request endof
+      command-ended of new-event note-command endof
+    endcase                              \ The driver looks at the ports itself.
+  repeat events-seen ;
+\ Waits for an event, or until this time. If MESSAGES? is true, a message ends this, too. A change in the place of the next
+\ event means that it is there.
+create next-place 16 allot
+: use-next-event { time messages? -- message? }
+  repeat-key  new-event? if use-events false exit then
+  events ring-place trb-control  dup next-place !  l@ next-place cell+ !
+  new-event? if use-events false exit then                 \ It came before its place was looked at.
+  repeated-key if repeat-time time min to time then
+  next-place 16 time messages? if wait-changes else wait-device false then
+  use-events ;
 : wait-event-briefly ( -- ) uptime 10 + false use-next-event drop ;
 \ With MS, nothing would wake a server that nobody waits for.
 : pause-ms ( n -- ) uptime + begin dup uptime > while dup false use-next-event drop repeat drop ;
@@ -249,7 +329,7 @@ $20000 constant port-changed  $200000 constant port-was-reset  $10 constant port
   base-registers 4 + l@ 255 and max-devices min  main-registers $38 + l!
   give-memory
   commands new-ring  commands ring-memory @ 1 or  main-registers $18 + usb-address!
-  begin-usb-events
+  start-events
   main-registers l@ usb-run or interrupt-bit or  main-registers l!
   usb-stopped 0 main-registers 4 + wait-for 0= abort" a USB controller does not start"
   root-ports 1+ 1 ?do port-power i root-port port-write loop ;

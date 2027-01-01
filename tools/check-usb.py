@@ -82,10 +82,10 @@ REMOVED = [("type", "console\n"), ("await", "Type gui"), ("unplug", "stick"), ("
            ("plug", {"driver": "usb-storage", "id": "other", "drive": "other"}), ("pause", 1.5),
            ("type", 's" abc" s" letter" write-file\n'), ("await", "error: "),
            ("type", "drives .\n"), ("await", "2  ok"), ("type", "usb\n"), ("await", "disk")]
-# While a word of machine code runs, no driver gets time. Many reports come, more than fit in any queue, and Ctrl-C has to work after that.
-ENDLESS = [*WRITING, ("type", "code endless .again: jmp .again end-code\nendless\n"), ("pause", 0.3),
-           *([("move", 1, 0), ("move", -1, 0)] * 600), ("type", "abcdefgh" * 20), ("press", "ctrl", "c"), ("await", "stopped"),
-           ("pause", 0.3), ("type", "\n6 7 * .\n"), ("await", "42  ok")]
+# While a word lets nothing else run, no driver gets time. Many reports come, more than fit in the ring of events, and all has to work after that.
+ENDLESS = [*WRITING, ("type", ": busy undisturbed uptime 8000 + begin dup uptime < until drop ;\nbusy\n"), ("pause", 0.3),
+           *([("move", 1, 0), ("move", -1, 0)] * 600), ("type", "abcdefgh" * 20), ("pause", 3),
+           ("type", "\n6 7 * .\n"), ("await", "42  ok")]
 # The driver ends, and the next one finds the keyboard and the mouse again.
 AGAIN = [*WRITING, ("type", "system-words internals driver-words internals\n: end usb-driver server-process @ end-process 2500 ms ;\nend\n"), ("pause", 3),
          ("type", "default-words\n"), *INPUT[len(WRITING):]]
@@ -320,7 +320,7 @@ def flags_for(name, here, build, command):
 class Remote:
     """Controls QEMU, for what a person does with the computer"""
     KEYS = {" ": "spc", '"': "shift apostrophe", "\n": "ret", ";": "semicolon", "-": "minus", ".": "dot", "+": "shift equal", ":": "shift semicolon",
-            "*": "shift 8", "=": "equal", "'": "apostrophe", "@": "shift 2"}
+            "*": "shift 8", "=": "equal", "<": "shift comma", "'": "apostrophe", "@": "shift 2"}
 
     def __init__(self, path):
         self.socket = socket.socket(socket.AF_UNIX)

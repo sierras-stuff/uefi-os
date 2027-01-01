@@ -4,23 +4,18 @@
 : check-input ( -- )
   caller-server server-input @ 0= abort" this server is no driver for input" ;
 
-\ Interrupts add to the queue, too, while the serial port has no driver. Ctrl-C has been looked at before
-\ (kernel/drivers/ps2.fs and serial.fs), so here it is a character.
+\ Interrupts add to the queue, too, while the serial port has no driver, and look for Ctrl-C before that
+\ (kernel/drivers/serial.fs). So here it is a character.
 : type-key ( char -- ) undisturbed interrupts-off put-typed interrupts-on ;
-: type-key-for ( char -- ) check-input type-key ;
+\ From a driver, Ctrl-C stops a command. It only arrives if the driver gets some time, so it cannot stop a word that lets
+\ nothing else run, such as an endless loop in machine code.
+: note-ctrl-c ( -- character? ) undisturbed interrupts-off press-ctrl-c interrupts-on ;
+: type-key-for ( char -- )
+  check-input  dup ctrl-c = if note-ctrl-c 0= if drop exit then then  type-key ;
 1 0 ' type-key-for service-by type-key
 
 : move-mouse-for ( right down buttons turned -- ) check-input move-mouse ;
 4 0 ' move-mouse-for service-by move-mouse
-
-\ The bytes that keyboards and mice have sent. Each is followed by its source (kernel/drivers/ps2.fs).
-: take-input ( -- text length ) true abort" only the driver can take these" ;
-kept-size buffer: taken-bytes
-: take-input-for ( -- address length )
-  check-input  kept-count { length }
-  length 0 ?do kept-out @ i + kept-place c@  taken-bytes i + c! loop
-  length kept-out +!  taken-bytes length answer ;
-0 2 ' take-input-for service-by take-input
 
 \ The serial port. Its driver gets a copy of the characters, but only as many as there is room for in the queue
 \ of keys. They are removed when it hands over the keys for them. So nothing is lost if the driver is
@@ -50,4 +45,4 @@ received-size buffer: received-copy
   held-back @ if false held-back ! serial-irq irq-now then ;
 3 0 ' type-serial-for service-by type-serial
 
-export type-key take-input received-text type-serial
+export type-key received-text type-serial

@@ -39,7 +39,7 @@ T{ 100 100 0 mouse!  $4a 5 3 0 message  mouse -> 100 100 2 }T
 T{ 100 100 0 mouse!  0 receive-mouse  $08 5 3 0 message  mouse -> 105 97 0 }T
 
 \ The whole way: the controller can be told to act as if a device had sent a byte. That causes an
-\ interrupt, where the kernel fetches it, and the driver in user mode does the rest.
+\ interrupt, and the driver in user mode does the rest.
 : tell-ps2 ( byte command -- )
   begin $64 port-c@ 3 and while repeat $64 port-c!  begin $64 port-c@ 2 and while repeat $60 port-c!  5 ms ;
 : from-key ( code -- ) $d2 tell-ps2 ;
@@ -55,9 +55,9 @@ T{ type-abc typed-text s" aBc" text= -> true }T read
 : move-now $08 from-mouse-now 7 from-mouse-now 0 from-mouse-now 1 from-mouse-now ;
 T{ 100 100 0 mouse! mouse-wheel drop move-now 50 ms mouse mouse-wheel -> 107 100 0 1 }T
 
-\ What is typed while nothing else can run is not lost, and comes in order.
-: busy alone uptime 100 + begin type-abc uptime over > until drop ;
-T{ busy typed-text 3 / swap 3 s" aBc" text= swap 1 > -> true true }T read
+\ While nothing else can run, what is typed waits in the controller.
+: busy alone $1e from-key 200 ms typed? ;
+T{ busy $9e from-key typed-text s" a" text= -> false true }T read
 \ until: read
 \ A process that waits for a key with IN-PROCESS gets one, although no task can run.
 : next-key ( -- char ) key ;
@@ -65,14 +65,23 @@ T{ busy typed-text 3 / swap 3 s" aBc" text= swap 1 > -> true true }T read
 T{ $1e press-key ask-key -> 97 }T read
 \ until: read
 
-\ Ctrl-C from the keyboard stops machine code, and also works while the driver hangs. The c is not typed.
+\ Ctrl-C from the keyboard stops Forth, and machine code in a process that SCHEDULE runs. The c is
+\ not typed.
 code endless-code .again: jmp .again end-code
 : press-stop $1d from-key $2e from-key ;
 : release-stop $ae from-key $9d from-key ;
-: stuck cr ." stuck" cr press-stop endless-code ;
+: stuck cr ." stuck" cr press-stop begin again ;
 stuck
 \ until: stuck
 \ until: stopped
+release-stop
+: press-later 100 ms press-stop ;
+process constant stuck-process
+: stuck-there ['] press-later start-task drop  0 0 ['] endless-code stuck-process start-in-process  stuck-process wait-for-process ;
+cr .( stuck there) cr stuck-there
+\ until: stuck there
+\ until: stopped
+stuck-process end-process
 release-stop
 T{ typed-text nip -> 0 }T read
 \ until: read
@@ -89,8 +98,8 @@ does-not-copy
 \ until: stopped
 0 takes-ctrl-c ! release-stop
 
-\ A driver that fails is started again after a second. One that hangs still leaves Ctrl-C.
-: fails-now 44 throw ; 
+\ A driver that fails is started again after a second.
+: fails-now 44 throw ;
 ps2-driver server-main @ constant right-main
 : restart-driver ( xt -- ) ps2-driver server-main !  ps2-driver stop-server  ps2-driver watch-server ;
 T{ ' fails-now restart-driver 50 ms ps2-driver server-process @ alive? -> false }T
@@ -98,32 +107,26 @@ right-main ps2-driver server-main !
 T{ 1500 ms type-abc typed-text s" aBc" text= -> true }T read
 \ until: read
 : hangs-later wait-interrupt drop begin again ;
-' hangs-later restart-driver  50 ms  $1e press-key  50 ms  stuck
-\ until: stuck
-\ until: stopped
-release-stop
-\ The next driver gets what the last one has not taken.
-T{ right-main restart-driver 1000 ms type-abc typed-text s" aaBc" text= -> true }T read
+\ One that hangs takes no keys. The next one begins with the devices as they are.
+' hangs-later restart-driver  50 ms  $1e from-key
+T{ 50 ms key? -> false }T read
 \ until: read
-\ Nobody else can type or take what was typed.
+T{ right-main restart-driver 1000 ms type-abc typed-text s" aBc" text= -> true }T read
+\ until: read
+\ Nobody else can type.
 : types-key [char] x type-key ;
 : in-new ( xt -- ) 0 0 rot process >r r@ ['] in-process catch r> end-process throw ;
 ' types-key in-new
 \ expect: error: this process is not a server
-: takes-bytes take-input 2drop ;
-' takes-bytes in-new
-\ expect: error: this process is not a server
-
-\ USB keyboards and mice. FROM-USB passes on a report of a keyboard, as the interrupt does. Its bytes are in hexadecimal:
+\ USB keyboards and mice. FROM-USB uses a report of a keyboard, as their driver does. Its bytes are in hexadecimal:
 \ those for Shift and Ctrl, an unused one, and the numbers of the keys that are held, where 04 is a.
 create usb-bytes 8 allot
-0 value test-keyboard
-: use-keyboard ( n -- ) usb-input to test-keyboard ;
-: pass-on ( -- ) interrupts-off usb-bytes test-keyboard keep-keys wake-driver interrupts-on ;
+create held-by-one 8 allot  held-by-one 8 erase
+create held-by-two 8 allot  held-by-two 8 erase
+held-by-one value test-keyboard
 : from-usb ( text length -- ) usb-bytes 8 erase
-  8 0 do dup 0> if next-code usb-bytes i + c! 3 /string then loop  2drop  pass-on 5 ms ;
+  8 0 do dup 0> if next-code usb-bytes i + c! 3 /string then loop  2drop  usb-bytes test-keyboard use-keys ;
 : none-held s" 00" from-usb ;
-max-inputs 1- use-keyboard
 \ a, then b with Shift while a is still held, then only c
 : usb-abc s" 00 00 04" from-usb s" 02 00 04 05" from-usb s" 00 00 06" from-usb none-held ;
 T{ usb-abc typed-text s" aBc" text= -> true }T read
@@ -134,35 +137,27 @@ T{ too-many typed-text s" ab" text= -> true }T read
 \ until: read
 \ What one keyboard holds does not change when another sends a report.
 : two-keyboards
-  s" 00 00 04" from-usb  max-inputs 2 - use-keyboard s" 00 00 05" from-usb none-held
-  max-inputs 1- use-keyboard s" 00 00 04 06" from-usb none-held ;
+  s" 00 00 04" from-usb  held-by-two to test-keyboard s" 00 00 05" from-usb none-held
+  held-by-one to test-keyboard s" 00 00 04 06" from-usb none-held ;
 T{ two-keyboards typed-text s" abc" text= -> true }T read
 \ until: read
 \ Keys such as the arrows have two codes. The driver repeats a key after half a second, until it is released.
-: hold-left s" 00 00 50" from-usb 700 ms none-held ;
+: hold ( ms -- ) uptime + begin repeat-key 1 ms dup uptime < until drop ;
+: hold-left s" 00 00 50" from-usb 700 hold none-held 100 hold ;
 T{ hold-left typed-text over c@ 2 = swap 4 12 within rot drop 100 ms key? -> true true false }T read
 \ until: read
-\ Ctrl-C stops machine code. The c is not typed, even if other keys follow before it is released.
-: stop-from-usb cr ." stuck" cr usb-bytes 8 erase 1 usb-bytes c! 6 usb-bytes 2 + c! pass-on endless-code ;
-stop-from-usb
-\ until: stuck
-\ until: stopped
-T{ s" 00 00 06 07" from-usb none-held typed-text s" d" text= -> true }T read
+\ Ctrl-C does not repeat, as it would stop the next commands, too.
+: hold-stop s" 01 00 06" from-usb 700 hold none-held ;
+T{ hold-stop typed-text swap c@ -> 1 3 }T read
 \ until: read
-\ As a character, it goes to the driver.
-: usb-copies true takes-ctrl-c ! s" 10 00 06" from-usb none-held 20 ms key 0 takes-ctrl-c ! ;
-T{ usb-copies -> 3 }T read
+\ The keys of a keyboard that is removed are released.
+T{ s" 00 00 04" from-usb repeated-key held-by-one release-all repeated-key typed-text s" a" text= -> 4 0 true }T read
 \ until: read
 \ The mouse. Its wheel counts in the other direction, and some have none.
 : from-usb-mouse ( buttons right down wheel length -- )
-  >r usb-bytes 3 + c! usb-bytes 2 + c! usb-bytes 1+ c! usb-bytes c!
-  interrupts-off usb-bytes r> keep-movement wake-driver interrupts-on ;
-T{ 100 100 0 mouse! mouse-wheel drop 1 5 -3 -1 4 from-usb-mouse 20 ms mouse mouse-wheel -> 105 97 1 1 }T
-T{ 100 100 0 mouse! 0 -5 3 9 3 from-usb-mouse 20 ms mouse mouse-wheel -> 95 103 0 0 }T
-\ While nothing takes the reports, there is still room for keys.
-: many-moves undisturbed 2000 0 do 0 0 0 0 4 from-usb-mouse loop  usb-bytes 8 erase 4 usb-bytes 2 + c! pass-on ;
-T{ many-moves none-held typed-text s" a" text= -> true }T read
-\ until: read
+  >r usb-bytes 3 + c! usb-bytes 2 + c! usb-bytes 1+ c! usb-bytes c!  usb-bytes r> use-movement ;
+T{ 100 100 0 mouse! mouse-wheel drop 1 5 -3 -1 4 from-usb-mouse mouse mouse-wheel -> 105 97 1 1 }T
+T{ 100 100 0 mouse! 0 -5 3 9 3 from-usb-mouse mouse mouse-wheel -> 95 103 0 0 }T
 old-mouse mouse-state !
 
 \ The serial port. Its driver in user mode is at work, and the kernel only fetches.
@@ -193,7 +188,7 @@ read-late constant kernel-length
 \ until: busy
 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
 T{ kernel-length dup in-order? -> 380 true }T
-\ Ctrl-C stops machine code in both cases.
+\ Ctrl-C from the serial port stops machine code in both cases, as the kernel looks for it.
 cr .( waiting) cr endless-code
 \ until: waiting
 \ press: ctrl-c

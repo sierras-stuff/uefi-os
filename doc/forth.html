@@ -272,7 +272,7 @@ compiling a definition (<a href="source/src/kernel/system/forget.fs.html#others-
 <p><a href="source/src/kernel/forth/task.c.html#every_millisecond"><code>every_millisecond</code></a> decides which task Ctrl-C applies to, and sets <a href="source/src/kernel/forth/task.c.html#stop_running"><code>stop_running</code></a>. This is normally the first task, which gets
 the next turn. If the running task has not let it run after half a second, the running task is stopped instead.</p>
 <p>Built-in words are never stopped in the middle. Words written with <code>code</code> can be stopped, because they may
-contain an endless loop. A definition in Forth can be protected with <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, which works like <code>alone</code> and uses a second
+contain an endless loop. Ctrl-C then has to come from the <a href="devices.html#serial">serial port</a>, because the driver of the keyboard gets no time. A definition in Forth can be protected with <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, which works like <code>alone</code> and uses a second
 counter in the task. <a href="source/src/kernel/forth/errors.c.html#check_interrupted"><code>check_interrupted</code></a> does nothing while this counter is not 0, and machine code is not stopped during that
 time either. <code>forget</code> and the
 words that move others between lists begin with <code>undisturbed</code>, because the dictionary would be inconsistent if Ctrl-C stopped them halfway.</p>

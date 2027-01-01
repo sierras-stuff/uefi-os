@@ -75,12 +75,11 @@ code, and has converted it to a letter with the help of a table.</p>
 <table>
 <tr><th></th><th>What happens</th><th>Lesson</th></tr>
 <tr><td>1</td><td>The keyboard sends a code, and the controller raises an interrupt</td><td><a href="devices.html">Devices</a></td></tr>
-<tr><td>2</td><td>The processor interrupts the current program, even if it is a process, and runs a handler in the kernel. <a href="../doc/source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a> puts the code in a queue</td>
+<tr><td>2</td><td>The processor interrupts the current program, even if it is a process, and runs a handler in the kernel. <a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a> counts the interrupt</td>
 <td><a href="interrupts.html">Interrupts</a></td></tr>
-<tr><td>3</td><td>The driver runs in a process that is waiting for the interrupt. It continues, and fetches the code with a system
-call</td><td><a href="servers.html">Servers</a></td></tr>
+<tr><td>3</td><td>The driver runs in a process that is waiting for the interrupt. It continues, and reads the code from the port</td><td><a href="servers.html">Servers</a></td></tr>
 <tr><td>4</td><td><a href="../doc/source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a> looks up the letter, and keeps track of the Shift key</td><td><a href="driver.html">A driver</a></td></tr>
-<tr><td>5</td><td><a href="../doc/words/text.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a second queue</td><td><a
+<tr><td>5</td><td><a href="../doc/words/text.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a queue</td><td><a
 href="user-mode.html">User mode</a></td></tr>
 <tr><td>6</td><td>The task of the desktop finds the letter there, and begins a new picture</td><td><a href="tasks.html">Taking turns</a></td></tr>
 </table>
@@ -178,14 +177,13 @@ built in the same way, from small parts that each do one task and pass on the re
 <ol class="exercises">
 <li>At which of the 14 steps does the letter move between the kernel and user mode, and in which direction?
 <details><summary>Answer</summary>
-<p>At step 3, it moves from the kernel to the driver, and at step 5 back to the kernel. At step 7, it moves to the editor, and at
+<p>At step 3, the driver reads it from the port without the kernel, and at step 5, it moves to the kernel. At step 7, it moves to the editor, and at
 step 11, it returns as part of a picture. If a process was running when the key was pressed, the processor also switches to the
 kernel at step 2, but this does not involve the letter.</p></details></li>
 <li>What would still work if the editor were stuck in an endless loop? What if the keyboard driver were?
 <details><summary>Answer</summary>
 <p>If the editor hangs, only its window stops responding. The desktop shows its last picture and a message in the title. If the
-driver hangs, no more letters arrive. Ctrl-C still works, because the kernel checks for it in the interrupt, before the driver
-gets the code.</p></details></li>
+driver hangs, no more letters arrive, and neither does Ctrl-C. Everything else continues, and another keyboard with its own driver would still work.</p></details></li>
 <li>Use <code>from-keyboard</code> to type a capital K. The left Shift key has the code <code>$2a</code>.
 <details><summary>Answer</summary>
 <pre class="code">

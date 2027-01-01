@@ -56,8 +56,9 @@ its offset, and the name of a variable for its address: <code>inc qword [count]<
 <li>The assembler supports instructions for whole numbers and for the system. There are none for floating point, SSE or AVX,
 because the kernel does not save the registers that they use.</li>
 <li>Several instructions can share a line. <code>;</code> and <code>\</code> start a comment.</li>
-<li>A bad memory access or a division by zero is reported as in Forth. Ctrl-C stops the code, unless it has turned
-interrupts off with <code>cli</code>.</li>
+<li>A bad memory access or a division by zero is reported as in Forth. Ctrl-C over the serial port stops the code, unless it has turned
+interrupts off with <code>cli</code>. Ctrl-C from the keyboard has to wait until the code returns. With <a href="words/processes.html#safely"><code>safely</code></a>, the code runs in a process, and both can
+stop it.</li>
 </ul>
 
 <h2>How the assembler works</h2>

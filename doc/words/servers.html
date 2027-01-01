@@ -75,6 +75,7 @@
 <li><a href="#device-pages"><code>device-pages</code></a></li>
 <li><a href="#device-pages-for-sender"><code>device-pages-for-sender</code></a></li>
 <li><a href="#wait-changes"><code>wait-changes</code></a></li>
+<li><a href="#wait-device"><code>wait-device</code></a></li>
 <li><a href="#iommu"><code>iommu</code></a></li>
 </ul>
 <pre class="code">: reply ( text length code -- text length code )
@@ -118,7 +119,7 @@ server: my-driver run-driver
   serial-irq uses-interrupt
   ' collect-serial collects</pre>
 <h2 id="uses-input"><a href="../source/src/kernel/system/servers.fs.html#uses-input"><code>uses-input</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Permit the server to use <a href="text.html#type-key"><code>type-key</code></a>, <a href="drawing.html#move-mouse"><code>move-mouse</code></a>, <a href="drawing.html#take-input"><code>take-input</code></a>, <a href="drawing.html#received-text"><code>received-text</code></a> and <a href="drawing.html#type-serial"><code>type-serial</code></a>.</p>
+<p>Permit the server to use <a href="text.html#type-key"><code>type-key</code></a>, <a href="drawing.html#move-mouse"><code>move-mouse</code></a>, <a href="drawing.html#received-text"><code>received-text</code></a> and <a href="drawing.html#type-serial"><code>type-serial</code></a>.</p>
 <pre class="code">: typist ( text length code -- text length code ) dup type-key ;
 : run-typist ( -- ) ['] typist serve-messages ;</pre>
 <pre class="session"><kbd>server: no-typist run-typist</kbd>  ok
@@ -338,6 +339,12 @@ server: waiter run-waiter
 <pre class="session"><kbd>1 waiter share-pages to room</kbd>  ok
 <kbd>' change-soon start-task drop here 0 room waiter ask-server . 2drop</kbd> 77  ok</pre>
 <p>A server with a device that causes no interrupts can wait for it in this way. The memory is checked at least every millisecond.</p>
+<h2 id="wait-device"><a href="../source/src/kernel/system/device-memory.fs.html#wait-device"><code>wait-device</code></a> <span class="effect"><code>items bytes time --</code></span></h2>
+<p>In a driver: like <a href="#wait-changes"><code>wait-changes</code></a>, but a message does not end it. This is for a driver that has given its device a task and needs the result before it can answer. It does not count as a driver that hangs
+during this time.</p>
+<p>This word waits until the device changes a number that was 0 before, for a second at most. The address has to be from <a href="#device-pages"><code>device-pages</code></a>:</p>
+<pre class="code">create awaited 2 cells allot
+: await-result ( address -- ) awaited !  0 awaited 8 + !  awaited 16 uptime 1000 + wait-device ;</pre>
 <h2 id="iommu"><a href="../source/src/kernel/system/device-memory.fs.html#iommu"><code>iommu</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Show the units of the IOMMU, which devices belong to drivers in user mode, and which accesses to memory have been blocked since the last time.</p>
 <pre class="session"><kbd>iommu</kbd>

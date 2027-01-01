@@ -1,8 +1,7 @@
-\ Reports of USB keyboards and mice. The kernel keeps them in the queue of the older devices
-\ (kernel/drivers/usb-input.fs), and the driver in ps2.fs takes them from there.
+\ Reports of USB keyboards and mice: a keyboard sends which keys are held, and a mouse how far it has moved. usb-controller.fs
+\ gets them from the devices.
 \
-\ The numbers of keys are changed to the codes of older keyboards. So keyboard.fs handles both kinds, and Shift on
-\ one keyboard also counts for another.
+\ The numbers of keys are changed to the codes of older keyboards. So keyboard.fs handles both kinds.
 
 \ ---- Keys
 
@@ -34,14 +33,15 @@ create modifier-codes                    \ the keys that have a bit each, in the
 500 constant repeat-delay  33 constant repeat-interval   \ milliseconds
 0 value repeated-key  0 value repeat-time
 $39 constant caps-lock-number            \ Repeating it would turn it on and off.
+6 constant c-number                      \ With Ctrl, it would stop the next commands, too.
+: repeats? ( key -- flag ) dup caps-lock-number <>  swap c-number <> control @ 0= or  and ;
 : repeat-key ( -- )
   repeated-key 0= if exit then  uptime repeat-time < if exit then
   repeated-key >key-code true press-code  uptime repeat-interval + to repeat-time ;
 
 \ A report says which keys are held. What has changed follows from the one before.
-max-inputs report-size * buffer: held-keys
-held-keys max-inputs report-size * erase
-: held-before ( keyboard -- report ) report-size * held-keys + ;
+\ The first byte has the modifiers, the second is unused, and the numbers of up to six keys follow.
+8 constant report-size
 : held? { key report -- flag } report report-size + report 2 + ?do i c@ key = if true exit then loop false ;
 : change-modifiers { new old -- }
   8 0 do
@@ -60,24 +60,24 @@ held-keys max-inputs report-size * erase
     new i + c@ to key
     key first-key < 0=  key old held? 0= and if
       key >key-code true press-code
-      key caps-lock-number <> if key to repeated-key  uptime repeat-delay + to repeat-time then
+      key repeats? if key to repeated-key  uptime repeat-delay + to repeat-time then
     then
   loop ;
+1 constant too-many
 : use-keys { new old -- }
+  new 2 + c@ too-many = if exit then     \ More keys are held than the keyboard can tell apart.
   new old change-modifiers  new old change-keys  new old report-size move ;
+\ If a keyboard is removed while keys are held, they are released. An empty report says so.
+create no-keys report-size allot  no-keys report-size erase
+: release-all ( old -- ) no-keys swap use-keys ;
 
 \ ---- The mouse
 
 : signed-byte ( address -- n ) c@ dup 127 > if 256 - then ;
-: use-movement { report -- } \ The wheel counts up.
-  report 1+ signed-byte  report 2 + signed-byte  report c@ 7 and  report 3 + signed-byte negate  move-mouse ;
-
-\ ---- What the queue has: each byte is followed by its source
-
-report-size buffer: usb-report
-: gather ( address length -- ) 0 ?do dup i 2* + c@ usb-report i + c! loop drop ;
-: use-report-from { address source -- bytes }
-  source usb-mouse = if
-    address movement-size gather  usb-report use-movement  movement-size 2* exit
-  then
-  address report-size gather  usb-report source usb-keyboards - held-before use-keys  report-size 2* ;
+\ Bytes for the buttons, the movement right and down, and that of the wheel, which some mice do not have
+4 constant movement-size
+movement-size buffer: moved
+: use-movement { report length -- } \ The wheel counts up.
+  length 3 < if exit then
+  moved movement-size erase  report moved length movement-size min move
+  moved 1+ signed-byte  moved 2 + signed-byte  moved c@ 7 and  moved 3 + signed-byte negate  move-mouse ;

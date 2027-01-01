@@ -151,8 +151,7 @@ error: the process has no such memory
 <li>What happens if <code>safely</code> runs a word that divides by zero, or a word that never ends?
 <details><summary>Answer</summary>
 <p>The division causes an exception, which the kernel passes back to the program, so that the program can report it. The endless
-loop has to be stopped with Ctrl-C. The kernel handles this key in an interrupt, so it works regardless of what the program
-does:</p>
+loop has to be stopped with Ctrl-C. The program cannot prevent this, as the timer interrupts it regularly, and the driver of the keyboard runs in between:</p>
 <pre class="code">
 : divide 1 0 / . ;
 code endless

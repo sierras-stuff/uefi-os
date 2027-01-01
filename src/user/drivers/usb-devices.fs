@@ -18,13 +18,9 @@
 : exponent ( n -- n ) 0 begin over 1 > while 1+ swap 2/ swap repeat nip ;
 : interval { n device -- n } \ as a power of 2, in eighths of a millisecond
   device dev-speed @ high-speed < if n 8 * exponent 3 max 10 min else n 1- 0 max 15 min then ;
-\ The ring of a keyboard or a mouse belongs to the kernel (kernel/drivers/usb-input.fs).
-: take-input-ring { endpoint -- }
-  endpoint ep-packet @ endpoint ep-purpose @ new-usb-input endpoint ep-ring ring-memory !
-  0 endpoint ep-ring ring-index !  1 endpoint ep-ring ring-cycle ! ;
 : drop-ring { endpoint | memory -- }
   endpoint ep-ring ring-memory @ to memory  memory 0= if exit then
-  memory  endpoint input? if drop-usb-input else keep-page then ;
+  endpoint ep-held release-all  memory keep-page ;
 : note-endpoint { text device | in kind endpoint purpose -- }
   text 2 + c@ $80 and to in  text 3 + c@ 3 and to kind  purpose-here to purpose
   purpose 0= if exit then
@@ -38,7 +34,7 @@
   kind in if 4 + then endpoint ep-type !
   text 4 + w@ $7ff and endpoint ep-packet !
   kind 3 = if text 6 + c@ device interval endpoint ep-interval ! then
-  endpoint dup input? if take-input-ring else ep-ring new-ring then  1 device dev-endpoints +! ;
+  endpoint dup input? if start-input-ring else ep-ring new-ring then  1 device dev-endpoints +! ;
 : note-burst { text device -- } \ a device with USB 3 has this after an endpoint
   purpose-here 0<>  device dev-endpoints @ 1 > and if
     text 2 + c@  device dev-endpoints @ 1- device >endpoint ep-burst !

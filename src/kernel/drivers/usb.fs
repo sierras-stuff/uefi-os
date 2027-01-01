@@ -1,50 +1,14 @@
-\ What the kernel does for USB. All else is in user mode: a server for each controller (user/drivers/usb.fs).
-\ The controllers are of the kind called xHCI, which computers have had since about 2012.
-\
-\ A controller notes all that happens in one ring in memory, also the reports of keyboards and mice. Ctrl-C has to work while a
-\ word runs that lets no server go on. So that ring belongs to the kernel, which looks at it during the interrupt (usb-input.fs).
-
-\ Some controllers only keep the lower half until the upper half is written.
-: usb-address! ( n address -- ) 2dup l!  swap 32 rshift swap 4 + l! ;
-
-\ ---- Rings: pages with requests of 16 bytes, or with events. Each has an address, 32 bits with its state, and 32 bits with its type
-\ and flags. Its lowest bit tells whether it is new. What that is changes each time the ring starts again.
-
-256 constant ring-length
-structure
-  cell: ring-memory
-  cell: ring-index                       \ where the next one goes, or comes from
-  cell: ring-cycle                       \ what is new
-end-structure ring-bytes
-0 offset: trb-address  8 offset: trb-status  12 offset: trb-control
-: trb ( n memory -- address ) swap 16 * + ;
-: >type ( n -- bits ) 10 lshift ;
-: trb-type ( address -- n ) trb-control l@ 10 rshift 63 and ;
-: trb-result ( address -- n ) trb-status l@ 24 rshift ;
-$20 constant tell-me                     \ in the flags: cause an event at the end
-32 constant request-ended  33 constant command-ended     \ types of events
-1 constant succeeded  6 constant stalled  13 constant was-short    \ results. 0 means that none came.
-
-: start-ring { ring -- }
-  ring ring-memory @ 4096 erase  0 ring ring-index !  1 ring ring-cycle ! ;
-: ring-place ( ring -- address ) dup ring-index @ swap ring-memory @ trb ;
-
-\ ---- The controllers
+\ What the kernel does for USB: it finds the controllers, takes them from the firmware, and lets them interrupt. All else is the
+\ work of a server for each controller (user/drivers/usb.fs). They are of the kind called xHCI, which computers have had since
+\ about 2012.
 
 8 constant max-controllers
 structure
   cell: usb-pci                          \ its number as a PCI device
   cell: usb-base                         \ registers that say what it can do
   cell: usb-registers                    \ the main ones
-  cell: usb-interrupter                  \ those for events
-  ring-bytes bytes: usb-events
-  cell: usb-event-table                  \ tells the controller where that ring is
-  cell: usb-listens                      \ whether the driver has started it
   cell: usb-messages                     \ whether it can interrupt
-  cell: usb-heard                        \ whether it has
   cell: usb-server                       \ its driver
-  cell: usb-kept                         \ a page with events for the driver
-  cell: usb-kept-in  cell: usb-kept-out  \ how many have come and gone
 end-structure controller-bytes
 max-controllers controller-bytes table: usb-controller
 0 value usb-controllers
@@ -78,7 +42,6 @@ max-controllers controller-bytes table: usb-controller
   device take-ports  device enable-device  base $10000 map-device drop
   base controller usb-base !
   base c@ base + to registers  registers controller usb-registers !
-  base $18 + l@ -32 and base + 32 + controller usb-interrupter !
   base take-over
   device 4 pci@ $fffb and  device 4 pci! ;                 \ It no longer uses the memory of the firmware.
 : find-controllers { | device -- }
@@ -90,30 +53,51 @@ max-controllers controller-bytes table: usb-controller
     then
   repeat ;
 
-\ ---- The ring for events
+\ ---- Interrupts. PCI cards send them as messages: they write to an address of the interrupt controller. What to write is in
+\ their settings, or for the newer variant in a table in their memory. Only the kernel can set this, as such a message can
+\ have the number of any interrupt.
+\
+\ The interrupt itself has nothing to do. It ends the pause of the processor, so that SCHEDULE looks at once whether the
+\ driver can go on. Without it, that happens at the next one of the timer.
 
-: new-event? ( controller -- flag )
-  usb-events dup ring-place trb-control l@ 1 and  swap ring-cycle @ = ;
-\ Tells the controller how far this is. Bit 3 allows the next interrupt.
-: events-seen ( controller -- )
-  dup usb-events ring-place 8 or  swap usb-interrupter @ 24 + usb-address! ;
-\ The memory of this ring is never freed, and stays the same when the controller starts again.
-2 constant event-pages
-: event-memory { controller -- address }
-  controller usb-events ring-memory @ 0= if
-    event-pages pages dup 0= abort" there is no memory for USB"
-    dup controller usb-events ring-memory !  4096 + controller usb-event-table !
-  then controller usb-events ring-memory @ ;
-\ The controller looks at this memory at once.
-: start-events { controller | events table -- }
-  controller usb-events to events  events start-ring
-  controller usb-event-table @ to table  events ring-memory @ table !  ring-length table 8 + l!
-  200 controller usb-interrupter @ 4 + l!                  \ at most one interrupt in 50 microseconds
-  1 controller usb-interrupter @ 8 + l!
-  controller events-seen
-  table controller usb-interrupter @ 16 + usb-address!
-  controller usb-messages @ if 2 controller usb-interrupter @ bits-on then
-  true controller usb-listens ! ;
+13 constant usb-irq
+5 constant message-kind  $11 constant message-table-kind
+: find-ability { kind device | place -- place | 0 } \ in a list that starts at $34
+  device 4 pci@ $100000 and 0= if 0 exit then
+  device $34 pci@ 252 and to place
+  48 0 do
+    place 0= if 0 exit then
+    device place pci@ 255 and kind = if place exit then
+    device place pci@ 8 rshift 252 and to place
+  loop 0 ;
+: message-address ( -- n ) this-cpu 12 lshift $fee00000 or ;
+: use-message { vector device place | control -- }
+  device place pci@ to control
+  message-address device place 4 + pci!
+  control $800000 and if                 \ The address has 64 bits.
+    0 device place 8 + pci!  vector device place 12 + pci!
+  else vector device place 8 + pci! then
+  control $700000 invert and $10000 or  device place pci! ;
+: use-message-table { vector device place | entry -- }
+  device place 4 + pci@ to entry
+  device entry 7 and device-area entry -8 and +  16 map-device to entry
+  device place pci@ $c0000000 or  device place pci!        \ on, but nothing is sent yet
+  message-address entry l!  0 entry 4 + l!  vector entry 8 + l!  0 entry 12 + l!
+  device place pci@ $40000000 invert and  device place pci! ;
+: connect-message { vector device | place -- ok? }
+  message-kind device find-ability to place
+  place if vector device place use-message else
+    message-table-kind device find-ability to place
+    place 0= if false exit then  vector device place use-message-table
+  then
+  device 4 pci@ $ffff and $400 or  device 4 pci!  true ;   \ not over a wire as well
 
-find-controllers
+: connect-messages ( -- )
+  ['] ignore-irq usb-irq cells irq-words + !  usb-irq (connect-interrupt) { vector }
+  usb-controllers 0 ?do
+    vector i usb-controller usb-pci @ connect-message i usb-controller usb-messages !
+  loop ;
+: start-messages ( -- ) usb-controllers if connect-messages then ;
+
+find-controllers start-messages
 export usb-controllers

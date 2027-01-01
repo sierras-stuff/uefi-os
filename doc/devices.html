@@ -80,14 +80,15 @@ type over the serial port.</p>
 Which task reads the characters is decided by the <a href="forth.html#tasks">tasks</a>
 (<a href="source/src/kernel/system/keys.fs.html#key%3F"><code>key?</code></a>), and
 <a href="words/text.html#take-typed"><code>take-typed</code></a> returns the next one.</p>
-<p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no program reads the queue. The editor uses Ctrl-C for copying, and sets
+<p>Ctrl-C sets <a href="source/src/kernel/forth/task.c.html#input_interrupted"><code>input_interrupted</code></a>, so it works even if no program reads the queue. A driver in user mode has to pass it on (<a href="source/src/kernel/system/input.fs.html#note-ctrl-c"><code>note-ctrl-c</code></a>). It therefore cannot
+stop a word that lets nothing else run, such as an endless loop in machine code, unless it is typed over the <a href="#serial">serial port</a>. The editor uses Ctrl-C for copying, and sets
 <a href="words/desktop.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, so that it is put in the queue like other keys. If it has not been read after half a second, the next Ctrl-C
 interrupts again
 (<a href="source/src/kernel/drivers/input.fs.html#ctrl-c-is-character%3F"><code>ctrl-c-is-character?</code></a>).</p>
 
 <h3 id="ps2">Keyboard and mouse</h3>
-<p>One controller serves both, and its driver has two parts. Most of it is a <a href="servers.html#input">server in user mode</a>,
-<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, if there is one, and passes each byte that arrives to the code for the keyboard or the mouse
+<p>One controller serves both. Its driver is a <a href="servers.html#input">server in user mode</a>,
+<a href="source/src/user/drivers/ps2.fs.html"><code>src/user/drivers/ps2.fs</code></a>. It sets up the controller, if there is one. After each interrupt, it reads the bytes that have arrived, and passes each to the code for the keyboard or the mouse
 (<a href="source/src/user/drivers/ps2.fs.html#use-bytes"><code>use-bytes</code></a>).</p>
 <p><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a> turns the codes of keys into characters (<a href="source/src/user/drivers/keyboard.fs.html#decode-key"><code>decode-key</code></a>).
 Keys such as the arrows become control characters, listed in <a href="source/src/user/drivers/keyboard.fs.html#editing-keys"><code>editing-keys</code></a>. Most are the
@@ -100,15 +101,13 @@ moving it. This also applies to the pointing stick of a laptop, which acts as a 
 stop (<a href="source/src/user/drivers/ps2.fs.html#prepare-mouse"><code>prepare-mouse</code></a>), and skips all bytes that are not the answer to a command
 (<a href="source/src/user/drivers/ps2.fs.html#acknowledged%3F"><code>acknowledged?</code></a>). A mouse that does not answer is reset. In every case, the last command tells it to report movements again. The
 keyboard stores keys that are pressed during this time.</p>
-<p>The other part is in the kernel. A server cannot run while a word blocks everything else, such as an endless loop in machine
-code, but Ctrl-C has to stop such a word as well. <a href="source/src/kernel/drivers/ps2.fs.html"><code>src/kernel/drivers/ps2.fs</code></a> therefore fetches the bytes during the interrupt
-(<a href="source/src/kernel/drivers/ps2.fs.html#collect-ps2"><code>collect-ps2</code></a>) and checks them for Ctrl-C. It stores up to 1024 bytes until the server requests them. Keys that are pressed during
-such a loop appear after it has ended.</p>
+<p>While a word lets nothing else run, the server cannot read the port. The controller only holds one byte, and the devices store a few more. Further keys and movements
+are lost.</p>
 <p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. The position and
 the buttons are in one cell, so <a href="words/drawing.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
 
 <h3 id="serial">The serial port</h3>
-<p>The driver for input from the first serial port has two parts as well. The server <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a> turns the
+<p>The driver for input from the first serial port has two parts. The server <a href="source/src/user/drivers/serial.fs.html"><code>src/user/drivers/serial.fs</code></a> turns the
 characters that a terminal sends into keys. A terminal sends 13 for Enter and 127 for Backspace, for example. In the kernel,
 <a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a> fetches the characters during the interrupt and checks them for Ctrl-C
 (<a href="source/src/kernel/drivers/serial.fs.html#collect-serial"><code>collect-serial</code></a>).</p>
@@ -176,8 +175,8 @@ speeds. Older types of controllers are not supported.</p>
 <p>The driver and the controller share <strong>rings</strong> in memory. <a href="source/src/user/drivers/usb-controller.fs.html#put-request"><code>put-request</code></a> adds a request to a ring, and writing to a
 register of the controller, called doorbell, announces it. There is a ring for commands to the controller, and one for each
 endpoint of
-a device, which is a channel for data. The controller answers with events in another ring, which the <a href="#usb-servers">kernel</a>
-reads (<a href="source/src/kernel/drivers/usb-input.fs.html#use-events"><code>use-events</code></a>). Each entry has a bit that shows whether it is new. The meaning of this bit is reversed whenever the ring
+a device, which is a channel for data. The controller answers with events in another ring
+(<a href="source/src/user/drivers/usb-controller.fs.html#use-events"><code>use-events</code></a>). Each entry has a bit that shows whether it is new. The meaning of this bit is reversed whenever the ring
 starts again from the beginning, so old entries do not have to be erased.</p>
 <p>When the system starts, the kernel takes each controller over from the firmware (<a href="source/src/kernel/drivers/usb.fs.html#take-over"><code>take-over</code></a>). The driver resets it
 (<a href="source/src/user/drivers/usb-controller.fs.html#start-controller"><code>start-controller</code></a>). In
@@ -202,20 +201,20 @@ removed while the OS runs causes an error at the next access, even if it is conn
 (<a href="source/src/user/drivers/usb-disk.fs.html#disk-place"><code>disk-place</code></a>).</p>
 
 <h3 id="usb-input">USB keyboards and mice</h3>
-<p><a href="source/src/kernel/drivers/usb-input.fs.html"><code>src/kernel/drivers/usb-input.fs</code></a> requests a report from each of these devices. The device answers when something has changed.
-During the interrupt, the kernel only checks the report for Ctrl-C and puts it in the queue of the <a href="#ps2">PS/2 driver</a>
-(<a href="source/src/kernel/drivers/usb-input.fs.html#keep-keys"><code>keep-keys</code></a>, <a href="source/src/kernel/drivers/usb-input.fs.html#keep-movement"><code>keep-movement</code></a>). The server takes it from there, which also works without a PS/2 controller.</p>
-<p>The requests for reports are in a ring that never ends: the last one leads back to the first, and all of them stay valid
-(<a href="source/src/kernel/drivers/usb-input.fs.html#new-input"><code>new-input</code></a>). The device can therefore always send its next report, even while nothing else runs.</p>
-<p>The part in user mode is <a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a>. A keyboard sends the numbers of all keys that are held down, so
+<p>The driver of the controller requests a report from each of these devices. The device answers when something has changed.
+The requests are in a ring that never ends: the last one leads back to the first, and all of them stay valid
+(<a href="source/src/user/drivers/usb-controller.fs.html#start-input-ring"><code>start-input-ring</code></a>). The device can therefore always send its next report, even while the driver is busy.</p>
+<p><a href="source/src/user/drivers/usb-input.fs.html"><code>src/user/drivers/usb-input.fs</code></a> processes the reports. A keyboard sends the numbers of all keys that are held down, so
 <a href="source/src/user/drivers/usb-input.fs.html#change-keys"><code>change-keys</code></a> compares each report with the previous one from the same keyboard. The numbers are converted to the codes of PS/2
-keyboards, and from this point on, both types of keyboards are handled in the same way. The driver also repeats keys that are held down
+keyboards, and from this point on, both types of keyboards are handled by the same code. Each server has its own copy of it, so Shift on a PS/2
+keyboard does not affect a USB keyboard. The driver also repeats keys that are held down
 (<a href="source/src/user/drivers/usb-input.fs.html#repeat-key"><code>repeat-key</code></a>), which PS/2 keyboards do themselves. <a href="source/src/user/drivers/usb-input.fs.html#use-movement"><code>use-movement</code></a> moves the mouse.</p>
 <p>The controller causes an interrupt after a report. It may be connected to the I/O APIC, but the information about this is in
-AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/usb-input.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
-which all PCI Express devices support. A controller without this feature is checked every ten milliseconds.</p>
-<p>The server of the controller (<a href="source/src/user/drivers/usb.fs.html#attend-usb"><code>attend-usb</code></a>) does the work that is not possible in an interrupt. It restores devices after errors, and looks
-for new devices (<a href="source/src/user/drivers/usb.fs.html#tend-usb"><code>tend-usb</code></a>). It checks the ports of the controllers four times a second, and those of hubs once a
+AML programs, which the OS cannot run. Instead, <a href="source/src/kernel/drivers/usb.fs.html#connect-message"><code>connect-message</code></a> tells the controller to write to an address of the local APIC,
+which all PCI Express devices support. The kernel has to do this, because such a write can cause any interrupt.
+The interrupt only ends the pause of the processor, so that the driver continues at once. For a controller without this feature, the kernel looks for new events every millisecond.</p>
+<p>The server of the controller (<a href="source/src/user/drivers/usb.fs.html#attend-usb"><code>attend-usb</code></a>) also restores devices after errors, and looks
+for new ones (<a href="source/src/user/drivers/usb.fs.html#tend-usb"><code>tend-usb</code></a>). It checks the ports of the controllers four times a second, and those of hubs once a
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but
@@ -224,18 +223,11 @@ connected.</p>
 
 <h3 id="usb-servers">What the kernel does for USB</h3>
 <p>Hubs, disks, keyboards and mice of one controller belong to the same server (<a href="source/src/user/drivers/usb.fs.html"><code>src/user/drivers/usb.fs</code></a>).
-The part of the kernel is in <a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a> and <a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a>. Ctrl-C has to
-work while a word runs that lets no server continue, such as an endless loop in machine code. The kernel therefore keeps three things in its own
-memory:</p>
-<ul>
-<li><strong>The ring of events.</strong> The kernel reads it during the interrupt, and keeps the events for the server
-(<a href="source/src/kernel/system/usb-servers.fs.html#keep-event"><code>keep-event</code></a>), which gets them from the service
-<a href="source/src/kernel/system/usb-servers.fs.html#next-usb-event-for"><code>next-usb-event</code></a>.</li>
-<li><strong>The rings and reports of keyboards and mice.</strong> The server only tells the controller where they are. Reports do not pass through it, so
-a keyboard continues to work while the server is busy, and Ctrl-C while it hangs.</li>
-<li><strong>The list of disks.</strong> If a disk was removed, the server reports this (<a href="source/src/kernel/system/usb-servers.fs.html#lose-disk-for"><code>lose-disk</code></a>), and the disk is
-not used again, even by the next server.</li>
-</ul>
+All rings are in its memory. It waits for its controller with <a href="words/servers.html#wait-device"><code>wait-device</code></a>, and with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> if it has
+nothing else to do than to answer messages (<a href="source/src/user/drivers/usb-controller.fs.html#use-next-event"><code>use-next-event</code></a>).</p>
+<p><a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a> finds the controllers, takes them over from the firmware, and permits their interrupts. The kernel also has
+the list of disks. If a disk was removed, the server reports this (<a href="source/src/kernel/system/usb-servers.fs.html#lose-disk-for"><code>lose-disk</code></a>), and the disk is
+not used again, even by the next server.</p>
 <p>After an error, the server is started again, and its disks, keyboards and mice work again after about half a second.</p>
 
 <h2>Turning off and restarting</h2>

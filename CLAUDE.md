@@ -90,8 +90,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A driver should be a server in user mode if it can (`kernel/system/servers.fs`, `doc/servers.html`): `server:` defines it, lines such as `uses-ports` say
   what it may use, and others call `ask-server`. A service must not wait. It says `not-yet`, before it has changed anything, and runs again later.
   While a word of the kernel waits for a server, only servers go on, not services for other processes (`help-servers`).
-  A server gets no time during an endless loop in machine code. What cannot wait that long is a word of the kernel, named with `collects`, that runs
-  in the interrupt, as in `kernel/drivers/ps2.fs`: it fetches the bytes and looks for Ctrl-C. `watch-server` starts a driver again after errors.
+  A server gets no time during an endless loop in machine code. That is acceptable, and Ctrl-C from the keyboard
+  does not have to work then. Only the serial port has a word of the kernel, named with `collects`, that runs in the interrupt and looks for Ctrl-C. `watch-server` starts a driver again after errors.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
@@ -129,7 +129,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
 - USB: each controller has a server (`user/drivers/usb.fs`, `usb-controller.fs`, `usb-devices.fs`, `usb-disk.fs`). It waits for its device with `pause-ms` or
-  `use-next-event`. The kernel (`kernel/drivers/usb.fs`, `usb-input.fs`, `kernel/system/usb-servers.fs`) keeps the ring of events, and the rings and reports of keyboards and mice, for Ctrl-C.
+  `use-next-event`, and has all rings, also those for keyboards and mice. The kernel only finds the controllers and permits their interrupts (`kernel/drivers/usb.fs`).
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
 - The controller may look at memory as soon as a register has its address, so `device-may-use` comes first. Errors are printed even if they are caught, so a word that only looks for something returns a number.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed

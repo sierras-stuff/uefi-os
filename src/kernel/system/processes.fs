@@ -215,15 +215,14 @@ false value asked-name
     process-next @
   repeat drop ;
 
-\ Runs a word that is not trusted. It can print, and cannot change anything outside.
-: safely ( "name" -- )
-  ' process >r  0 0 rot r@ ['] in-process catch  r> end-process  throw ;
-
-\ The same for a word that can take long, or wait. Other tasks go on, such as the one that draws the desktop.
+\ Runs a word in a process of its own. It can take long, or wait. Other tasks go on, such as the one that draws the desktop,
+\ and the drivers, so Ctrl-C can stop it.
 : run-and-wait { xt helper -- }
   0 0 xt helper start-in-process  helper wait-for-process  helper finish-process ;
 : run-apart ( xt -- )
   process { xt helper }  xt helper ['] run-and-wait catch  dup if nip nip then  helper end-process  throw ;
+\ The same for a word that is not trusted. It can print, and cannot change anything outside.
+: safely ( "name" -- ) ' run-apart ;
 
 export process in-process start-in-process safely run-apart service service-by not-yet no-service
 export borrow lend answer mail check-mail mail-size

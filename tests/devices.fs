@@ -23,10 +23,11 @@ create victim 4096 allot  victim 4096 char v fill
 \ The card gets a frame to send, and the place for its answer is in the kernel.
 : begin-card find-registers reset-card board-pages device-pages to board start-access start-card ;
 : send-one 100 0 board send-length ! 1 send-written 50 ms ;
+: waits-for-time 1 device-pages here ! 0 here 8 + !  uptime  here 16 uptime 50 + wait-device  uptime swap - ;
 : sends-own begin-card send-one look-at-card gone ;
 : reads-victim begin-card victim 0 send-queue slot-of slot-address ! send-one look-at-card gone ;
 create test-words ' own-card , ' own-vendor , ' other-setting , ' no-setting , ' far-setting , ' two-pages ,
-' gives-back , ' wait-for-none , ' wait-for-foreign , ' sends-own , ' reads-victim ,
+' gives-back , ' wait-for-none , ' wait-for-foreign , ' sends-own , ' reads-victim , ' waits-for-time ,
 : test-reply ( text length code -- text length n ) nip nip cells test-words + @ execute here 0 rot ;
 : run-test-driver ['] test-reply serve-messages ;
 server: test-driver run-test-driver
@@ -66,6 +67,11 @@ T{ test-driver stop-server used-by-driver used-by-driver 2drop used-by-driver ->
 \ expect: error: a server can only wait for 4 changes
 8 ask-driver
 \ expect: error: that memory is not shared any more
+
+\ WAIT-DEVICE ends at its time, although another message is waiting, which would end WAIT-CHANGES.
+: ask-soon ( -- ) 10 ms 0 ask-driver drop ;
+T{ ' ask-soon start-task drop  11 ask-driver 50 100 within -> true }T
+20 ms
 
 \ Only a driver can do any of this.
 : in-user ( i*x in out xt -- j*x ) process >r r@ ['] in-process catch  r> end-process throw ;

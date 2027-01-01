@@ -91,7 +91,7 @@ reason, and <a href="source/src/kernel/forth/process.c.html#attend_process"><cod
 <p>The kernel passes an exception back to the process, which reports it with the same code that the kernel uses
 (<a href="source/src/kernel/forth/process.c.html#report_exception"><code>report_exception</code></a>). <code>catch</code> therefore works as usual. If the process causes a second exception before it has reported the first,
 its copy of the system must be damaged, and the kernel ends the process.
-Ctrl-C can stop a process at any point, even in a loop in machine code.
+Ctrl-C can stop a process at any point, even in a loop in machine code. With <code>in-process</code>, no driver gets any time to receive this key, so it has to come over the serial port.
 A call (<code>int 48</code>) requests a service, or reports that the word has ended.</p>
 <p>A process is not a <a href="forth.html#tasks">task</a>. With <code>in-process</code>, a task waits until the word has ended, and no other task runs in the meantime.</p>
 
@@ -191,7 +191,7 @@ desktop.</p>
 <p>No process ends before all have agreed. Choosing Cancel, even in the last question, therefore leaves everything unchanged,
 except that some texts may have been saved.
 If a process fails or hangs instead of answering, the command reports this and stops. If the command is repeated, it ignores that
-process. Ctrl-C stops a process that hangs.
+process. Ctrl-C over the serial port stops a process that hangs.
 A window that closes sends <a href="words/processes.html#close-signal"><code>close-signal</code></a> to its process in the same way (<a href="source/src/kernel/gui/stop.fs.html#ask-process"><code>ask-process</code></a>).
 A process can also ask a question without a signal. In that case, the desktop shows the question as soon as possible, and ignores the flag of the
 second word. This is one of the <a href="desktop.html#services">services for applications</a>.</p>
