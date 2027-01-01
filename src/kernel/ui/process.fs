@@ -56,11 +56,6 @@ variable passing
   0 0 ['] new-picture process in-process ;
 : draw-picture-of ( xt -- ) clear-picture execute ;
 
-5 0 service box
-: draw-text-for ( text length colour x y -- )
-  >r >r >r borrow r> r> r> draw-text ;
-5 0 ' draw-text-for service-by draw-text
-
 \ For a window that has more to do than to wait for the next input
 0 0 service frame-soon
 

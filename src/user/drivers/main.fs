@@ -2,6 +2,7 @@
 \ drivers in the kernel. They start here, so that nothing has to wait for them later.
 
 default-words system-words internals driver-words internals
+include user/drivers/graphics.fs
 include user/drivers/clock.fs
 include user/drivers/keyboard.fs
 include user/drivers/mouse.fs

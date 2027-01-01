@@ -136,9 +136,9 @@ enough, and measuring shows whether this is the case.</p>
 <table>
 <tr><th></th><th>What happens</th><th>Lesson</th></tr>
 <tr><td>10</td><td>The editor goes through the visible lines, and <a href="../doc/words/drawing.html#draw-text"><code>draw-text</code></a> adds each to a list of the process</td><td><a href="graphics.html">Graphics</a></td></tr>
-<tr><td>11</td><td>The kernel copies the list, and <a href="../doc/source/src/kernel/drivers/graphics.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks it, because the kernel does not trust processes</td><td><a href="user-mode.html">User mode</a></td></tr>
-<tr><td>12</td><td>All processors draw strips of the picture in memory, from the back to the front</td><td><a href="windows.html">Windows</a></td></tr>
-<tr><td>13</td><td>Each processor compares its strip with the contents of the screen, and writes the pixels that have
+<tr><td>11</td><td>The kernel copies the list, and <a href="../doc/source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks it, because the kernel does not trust processes</td><td><a href="user-mode.html">User mode</a></td></tr>
+<tr><td>12</td><td>The <a href="../doc/display.html#driver">driver of the screen</a> and its helpers on other processors draw strips of the picture in memory, from the back to the front</td><td><a href="windows.html">Windows</a></td></tr>
+<tr><td>13</td><td>Each of them compares its strip with the contents of the screen, and writes the pixels that have
 changed</td><td><a href="speed.html">Speed</a></td></tr>
 <tr><td>14</td><td>The graphics card sends its memory to the monitor, 60 times per second or more</td><td><a href="devices.html">Devices</a></td></tr>
 </table>

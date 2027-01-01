@@ -21,14 +21,16 @@ T{ screen-scale screen-width -> usual usual-width }T
 : red-corner page true canvas $ff00ff screen-width 1- screen-height 1- pixel show ;
 : seen-corner ( n -- flag ) full-width over / screen-scale * drop screen-width screen-scale * swap - screen-height screen-scale * 1- real $ff00ff = ;
 T{ red-corner 1 seen-corner usual seen-corner usual 1+ seen-corner -> true true false }T
+\ The driver gives back the old canvas when it gets the next frame, and may keep a few page tables.
 pages-free value free-before
+: all-free? ( -- flag ) show free-before pages-free - abs 20 < ;
 T{ larger set-scale screen-width screen-height -> full-width larger / full-height larger / }T
 T{ red-corner 1 seen-corner larger seen-corner larger 1+ seen-corner -> true true false }T
 T{ true canvas $00ff00 0 0 1 1 box show larger 1- 0 real larger 0 real = -> false }T
-T{ usual set-scale screen-width screen-height pages-free free-before = -> usual-width usual-height true }T
+T{ usual set-scale screen-width screen-height all-free? -> usual-width usual-height true }T
 \ It can change often, while others draw as well.
 : many-scales 40 0 do larger set-scale $123456 0 0 screen-width screen-height box show usual set-scale $654321 0 0 screen-width screen-height box show loop ;
-T{ many-scales pages-free free-before = 100 100 real -> true $654321 }T
+T{ many-scales all-free? 100 100 real -> true $654321 }T
 false canvas page
 
 \ The pointer stays at the same place of the screen, and windows can still be reached.

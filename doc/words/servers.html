@@ -49,6 +49,7 @@
 <li><a href="#uses-disks"><code>uses-disks</code></a></li>
 <li><a href="#wakes-on"><code>wakes-on</code></a></li>
 <li><a href="#uses-device"><code>uses-device</code></a></li>
+<li><a href="#uses-screen"><code>uses-screen</code></a></li>
 <li><a href="#uses-pci"><code>uses-pci</code></a></li>
 <li><a href="#ask-server"><code>ask-server</code></a></li>
 <li><a href="#tell-server"><code>tell-server</code></a></li>
@@ -149,6 +150,13 @@ server: alarm run-alarm
 : run-version ( -- ) ['] version serve-messages ;</pre>
 <pre class="session"><kbd>server: reader run-version $fec00000 4096 uses-device</kbd>  ok
 <kbd>here 0 0 reader ask-server nip nip 0&gt; .</kbd> -1  ok</pre>
+<h2 id="uses-screen"><a href="../source/src/kernel/system/servers.fs.html#uses-screen"><code>uses-screen</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Permit the newest server to write to the memory of the <a href="drawing.html#screen">screen</a>. In the other processes, this memory does not exist.</p>
+<pre class="session"><kbd>: first-pixel ( text length code -- text length n ) drop screen l@ $ffffff and ;</kbd>  ok
+<kbd>: run-looker ( -- ) ['] first-pixel serve-messages ;</kbd>  ok
+<kbd>server: looker run-looker uses-screen</kbd>  ok
+<kbd>$123456 screen l! 0 0 0 looker ask-server hex . decimal 2drop</kbd> 123456  ok
+<kbd>looker stop-server</kbd>  ok</pre>
 <h2 id="uses-pci"><a href="../source/src/kernel/system/servers.fs.html#uses-pci"><code>uses-pci</code></a> <span class="effect"><code>device --</code></span></h2>
 <p>Give the newest server a PCI device: its registers, its settings, and the right to get memory that the device can reach. The value -1 means that the computer has no such device, and then the server starts without one.</p>
 <p>This is how the driver of the network card begins. Two servers cannot have the same device, so the example is only shown.</p>

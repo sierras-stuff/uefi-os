@@ -200,7 +200,7 @@ href="processors.html">processors</a>, and only writes pixels to the screen that
 simple processors for this kind of work, and can calculate many pixels at the same time.</p>
 
 <h2>Flicker</h2>
-<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words/drawing.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words/drawing.html#show"><code>show</code></a> copies the picture. <a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
+<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words/drawing.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words/drawing.html#show"><code>show</code></a> copies the picture. The work is done by the <a href="../doc/display.html#driver">driver of the screen</a>, a process of its own. Its word <a href="../doc/source/src/user/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

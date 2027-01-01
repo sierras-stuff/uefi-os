@@ -27,6 +27,7 @@ structure
   cell: server-device                    \ the address of its registers, and how many pages these are
   cell: server-device-pages
   cell: server-pci                       \ its PCI device, -1 if the computer has none, or 0
+  cell: server-screen                    \ whether it can write to the screen
   cell: server-change-count              \ memory that it waits for, see device-memory.fs
   max-changes 16 * bytes: server-changes
   cell: server-port-count
@@ -69,6 +70,7 @@ max-servers server-size table: nth-server
 \ This word runs in the kernel, during the interrupt. It must be short, like any that CONNECT-IRQ gets.
 : collects ( xt -- ) last-server server-collector ! ;
 : uses-input ( -- ) true last-server server-input ! ;
+: uses-screen ( -- ) true last-server server-screen ! ;
 : uses-disks ( -- ) true last-server server-disks ! ;
 \ For a server that does not only wait for messages and interrupts: a word of the kernel, which returns a flag
 : wakes-on ( xt -- ) last-server server-event ! ;
@@ -87,6 +89,7 @@ max-servers server-size table: nth-server
     server server-ports i 16 * + dup @ swap cell+ @  i process allow-ports
   loop
   server server-device-pages @ ?dup if server server-device @ swap process allow-device then
+  server server-screen @ if process allow-screen then
   server server-pci @ dup 0> if process give-device else drop then
   server server-irq-count @ 0 ?do
     server server-collector @  server server-irqs i cells + @  keep-irq
@@ -140,5 +143,5 @@ max-servers server-size table: nth-server
 0 1 ' wait-interrupt-for service-by wait-interrupt
 1 1 ' wait-interrupt-until-for service-by wait-interrupt-until
 
-export server: uses-ports uses-interrupt collects uses-input uses-disks uses-device uses-pci
+export server: uses-ports uses-interrupt collects uses-input uses-screen uses-disks uses-device uses-pci
 export wakes-on start-server stop-server interrupts wait-interrupt wait-interrupt-until

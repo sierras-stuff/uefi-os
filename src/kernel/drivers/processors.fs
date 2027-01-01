@@ -202,20 +202,6 @@ max-found cells buffer: found-words
   n init-request request  10 ms
   n  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
 
-\ ---- Work that several do together. Whoever has nothing else to do helps, and a request from
-\ RUN-ON comes before the next one of these. The word has to return at once when nothing is left to
-\ do, as a processor may come late. It has no stacks for Forth, so it has to be in machine code.
-
-7 constant max-helpers                   \ Waking more would take longer than what they save.
-: idle? { n -- flag }
-  n running? if n processor processor-memory @ memory-work @ 0= else false then ;
-: ask-for-help { xt | helpers -- }
-  xt shared-word !  1 shared-requests +!
-  processor-total 1 ?do
-    helpers max-helpers = if leave then
-    i idle? if i wake-request request  1 +to helpers then
-  loop ;
-
 \ For FORGET: one of the three stacks of a processor that is working. Nothing says where they end
 \ now, so this is all of their memory.
 : processor-stack { n stack | memory -- address end }

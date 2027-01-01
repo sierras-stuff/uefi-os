@@ -190,7 +190,7 @@ end-code
 <p>Caches always store lines of 64 bytes instead of single bytes. For this reason, the chain uses one place in every 64 bytes.
 Reading the neighbours of a byte that was just read takes nearly no additional time. Memory is therefore read fastest in order,
 and the processor even fetches the next lines in advance.</p>
-<p>Programs are faster if they finish the work on one area of memory before they continue with the next. The desktop is therefore drawn in strips of 48 rows. Each strip is drawn completely, from the background to the pointer. Such a strip fits in the second cache, but the whole picture does not (<a href="../doc/source/src/kernel/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>).</p>
+<p>Programs are faster if they finish the work on one area of memory before they continue with the next. The desktop is therefore drawn in strips of 48 rows. Each strip is drawn completely, from the background to the pointer. Such a strip fits in the second cache, but the whole picture does not (<a href="../doc/source/src/user/drivers/graphics.fs.html#draw-strips"><code>draw-strips</code></a>).</p>
 
 <h2>Predicting jumps</h2>
 <p>To work ahead, the processor has to know which instruction comes next. At a conditional jump, this depends on a result that is

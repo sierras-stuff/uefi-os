@@ -46,9 +46,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   variables. Words of `user/` and `common/` cannot reach the memory of the kernel. A file in `user/` may end with
   the words that start its process, which run in the kernel.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
-  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks, processes, servers and disks; `files`;
+  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the canvas; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the desktop, and its services for applications.
-- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net` and `files`.
+- `src/common`: `language`, `system` (talking to servers), `graphics` (drawing), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net` and `files`.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
   Code that several of them need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application or library:
   what the system needs itself is generic and stays in `src/`.
@@ -106,7 +106,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
 - Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
-  so it cannot use their addresses. Tests that look inside an application `include` it into the kernel first, after its libraries. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
+  so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-system-words`). Tests that look inside an application `include` it into the kernel first, after its libraries. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
@@ -117,13 +117,14 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   (`kernel/drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
-- On the canvas, `box` and `draw-text` only add to a list. `show` draws it on all processors (`ask-for-help`), so the machine code
-  for that can only use registers and the rows it has taken.
+- The driver of the screen is a server (`user/drivers/graphics.fs`), and shares the canvas and the list of the kernel (`kernel/graphics/canvas.fs`). `box` and `draw-text`
+  only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
+  Without a canvas, each command is a message, about 35 microseconds. `draw-together` sends many at once.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
-  the framebuffer may know the difference: `graphics.fs`, `console.c`, and tests with `at`.
+  the framebuffer may know the difference: `user/drivers/graphics.fs`, `console.c`, and tests with `at`.
 - `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
   them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). The offsets of `struct framebuffer` are also in
-  `functions.fs`, `graphics.fs` and `kernel/ui/settings.fs`.
+  `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
@@ -178,5 +179,6 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   defined before `test-network`, and `normal-network` comes last (`tests/tester.fs`).
 - `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
+- Before a commit, run `make test` once in one piece: files can disturb later ones, which runs of some of them do not show.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
   and with `MEMORY=6G`. After changes to processors or processes, also test with `PROCESSORS=1`.

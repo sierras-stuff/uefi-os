@@ -1,14 +1,15 @@
 \ Messages to servers that consist of numbers, 8 bytes each, and a text after them. The code of the message
 \ says what is wanted. Each server has a list of its codes, such as common/net/requests.fs.
 
-create request-buffer mail-size allot    \ one for all tasks, so only POST-WITH uses it
-: post-with ( i*x n text length kind server -- message ) \ with N numbers and a text
-  alone { n text length kind server | size }
+create request-buffer mail-size allot    \ one for all tasks, so it is sent at once
+: make-request ( i*x n text length -- text length ) \ with N numbers and a text
+  alone { n text length | size }
   n cells length + to size
   size mail-size > abort" that text is too long"
   text request-buffer n cells + length move
   begin n while  -1 +to n  n cells request-buffer + !  repeat
-  request-buffer size kind server true post-message ;
+  request-buffer size ;
+: post-with ( i*x n text length kind server -- message ) alone >r >r make-request r> r> true post-message ;
 : ask-with ( i*x n text length kind server -- text length code ) post-with await-answer ;
 
 \ How a server reads them

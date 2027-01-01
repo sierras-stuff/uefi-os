@@ -41,13 +41,15 @@ $b8d0e8 value selection-colour
 0 value line-x  0 value line-y           \ where it starts
 0 value line-dx  0 value line-dy         \ how far it goes
 0 value line-steps
+: line-pixels ( colour -- colour )
+  line-steps 1+ 0 do
+    dup  line-dx i * line-steps / line-x +  line-dy i * line-steps / line-y +  pixel
+  loop ;
 : line    ( colour x1 y1 x2 y2 -- )
   alone 2swap to line-y to line-x
   line-y - to line-dy  line-x - to line-dx
   line-dx abs line-dy abs max 1 max to line-steps
-  line-steps 1+ 0 do
-    dup  line-dx i * line-steps / line-x +  line-dy i * line-steps / line-y +  pixel
-  loop drop ;
+  ['] line-pixels draw-together drop ;
 
 \ Windows can overlap, and only the one on top may react to the mouse. Which one
 \ that is follows from the previous frame: the last to be drawn there. 0 stands

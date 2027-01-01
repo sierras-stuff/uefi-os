@@ -22,7 +22,7 @@
 /* core.asm */
 extern const char core_start[], core_end[];
 
-const struct framebuffer *display;  /* for words/ */
+const struct framebuffer *display;
 const struct boot_file *boot_files; /* for boot.fs */
 
 cell in_desktop;

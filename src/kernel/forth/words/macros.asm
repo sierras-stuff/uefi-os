@@ -60,14 +60,13 @@ EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process
 EXTERN w_new_helper, w_start_helper, w_copy_rows
 EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, w_copy_to_process, w_copy_from_process
-EXTERN w_process_pages, w_process_code, w_write_code, w_code_pages, w_put_code, w_free_process_pages, w_allow_ports, w_allow_device, w_share_pages, w_unshare_pages
+EXTERN w_process_pages, w_process_code, w_write_code, w_code_pages, w_put_code, w_free_process_pages, w_allow_ports, w_allow_device, w_allow_screen, w_share_pages, w_unshare_pages
 
 ; Functions elsewhere in the kernel
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase, console_set_scale
 EXTERN transcript_line, transcript_count
 EXTERN font_glyphs, serial_present, apic_id, apic_send
 EXTERN processors_prepare, processors_finish, processor_new, processor_reset, starting_processor
-EXTERN shared_word, shared_requests
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available
 EXTERN map_device, acpi_find_table, memmove
 

@@ -71,11 +71,6 @@ void processor_main(struct processor *processor);
 /* The one that is being started */
 struct processor *starting_processor;
 
-/* The word for the work that they do together, and how often it was asked for. It must return at
- * once when nothing is left to do, since a processor may come late. */
-struct word *volatile shared_word;
-volatile uint64_t shared_requests;
-
 static uint64_t first_id;       /* The number of the first processor */
 
 uint64_t processors_prepare(void)
@@ -188,24 +183,15 @@ static void finish(struct processor *p)
 
 static _Noreturn void work(struct processor *p)
 {
-    uint64_t seen = shared_requests;
-
     for (;;) {
         interrupts_off();
-        while (!p->work && shared_requests == seen) {
+        while (!p->work) {
             wait_for_interrupt();
             interrupts_off();
         }
         forget_translations();
-        if (p->work) {
-            p->sp = execute_elsewhere(p->work, p->sp, p->return_top);
-            finish(p);
-        } else {
-            seen = shared_requests;
-            /* It gets no stacks, as they can have results that nobody has taken yet. So this has
-             * to be machine code. */
-            execute_elsewhere(shared_word, NULL, NULL);
-        }
+        p->sp = execute_elsewhere(p->work, p->sp, p->return_top);
+        finish(p);
     }
 }
 

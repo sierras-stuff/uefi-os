@@ -647,7 +647,20 @@ WORD(w_allow_device)
     struct process *p = checked(pop());
     ucell count = pop(), address = pop();
 
-    if (address % PAGE_SIZE || !space_map_device(p->space, address, count))
+    if (address % PAGE_SIZE || !space_map_device(p->space, address, count, SPACE_DEVICE))
+        fail("the process has other memory there");
+}
+
+/* ALLOW-SCREEN ( process -- ) lets it write to the memory of the screen, if there is a screen. */
+WORD(w_allow_screen)
+{
+    struct process *p = checked(pop());
+    uint64_t start = (uint64_t)display->pixels;
+    uint64_t end = start + (uint64_t)display->stride * display->full_height * 4;
+    uint64_t first = start & ~(PAGE_SIZE - 1);
+
+    if (start && !space_map_device(p->space, first, (end - first + PAGE_SIZE - 1) / PAGE_SIZE,
+                                   SPACE_SCREEN))
         fail("the process has other memory there");
 }
 

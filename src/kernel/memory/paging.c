@@ -229,6 +229,7 @@ static uint64_t flags_for(enum space_use use)
     case SPACE_GIVEN:     return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED | GIVEN;
     case SPACE_SHARED:    return PRESENT | USER | WRITABLE | NO_EXECUTE;
     case SPACE_DEVICE:    return PRESENT | USER | WRITABLE | NO_EXECUTE | UNCACHED;
+    case SPACE_SCREEN:    return PRESENT | USER | WRITABLE | NO_EXECUTE | COMBINED;
     }
     return 0;
 }
@@ -373,11 +374,11 @@ void space_unmap(uint64_t *space, const void *address, uint64_t count)
     }
 }
 
-bool space_map_device(uint64_t *space, uint64_t address, uint64_t count)
+bool space_map_device(uint64_t *space, uint64_t address, uint64_t count, enum space_use use)
 {
     if (!is_unused(space, (const uint8_t *)address, count))
         return false;
-    space_map(space, (void *)address, (void *)address, count, SPACE_DEVICE);
+    space_map(space, (void *)address, (void *)address, count, use);
     return true;
 }
 

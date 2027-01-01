@@ -58,8 +58,4 @@ struct processor *helper_new(uint64_t *space);
 /* Where its stack for machine code begins, whatever the process has written there */
 uint64_t helper_stack_top(const struct processor *helper);
 
-/* What they all work on together. processors.fs sets these. */
-extern struct word *volatile shared_word;
-extern volatile uint64_t shared_requests;
-
 #endif

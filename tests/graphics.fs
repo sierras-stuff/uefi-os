@@ -57,7 +57,7 @@ create words-shown 64 allot  words-shown 64 char ~ fill  s" The quick {brown} fo
 : see-rows ( -- ) screen-height 0 do i row-sum i cells rows-seen + ! loop ;
 : same-rows? { | same -- flag } true to same
   screen-height 0 do i no-pointer? if i row-sum i cells rows-seen + @ <> if false to same then then loop same ;
-: both-ways { n s d | -- flag } n s scene d dots see-rows  true canvas n s scene d dots show same-rows? false canvas ;
+: both-ways { n s d | -- flag } n s scene d ['] dots draw-together see-rows  true canvas n s scene d dots show same-rows? false canvas ;
 T{ 100 1 0 both-ways 300 2 10 both-ways 5 3 20000 both-ways 0 4 0 both-ways page -> true true true true }T
 T{ true canvas 50 5 scene show 50 6 scene show false canvas 50 6 scene see-rows true canvas 50 6 scene show same-rows? false canvas page -> true }T
 
@@ -79,4 +79,39 @@ code until-told .wait: cmp qword [told], 0 je .wait ret end-code
   several? if 1 processor-working?  1 told !  1 processor-results 5 = and else true then ;
 T{ with-busy 700 row-sum false canvas page $123456 0 700 screen-width 1 box 700 row-sum = page -> true true }T
 \ Thousands of frames, to see that every strip is counted
-T{ true canvas : many-frames 3000 0 do i 0 0 screen-width 100 box show loop ; many-frames false canvas page -> }T
+: many-frames ( -- ) true canvas 1000 0 do i 0 0 screen-width 100 box show loop false canvas ;
+many-frames
+many-frames
+T{ many-frames page -> }T
+
+\ The driver of the screen is a server (user/drivers/graphics.fs). If it ends, the next frame starts it again, with
+\ what was on the canvas. A few page tables can be different then.
+driver-words internals system-words internals
+: green-dot ( -- ) page true canvas $00ff00 300 300 pixel show ;
+T{ green-dot graphics-driver stop-server $0000ff 301 300 pixel show 300 300 at 301 300 at false canvas page -> $00ff00 $0000ff }T
+T{ page graphics-driver stop-server $00ff00 300 300 pixel 300 300 at page -> $00ff00 }T
+: driver-ends ( -- ) graphics-driver stop-server green-dot false canvas ;
+driver-ends  pages-free value free-before
+T{ driver-ends driver-ends driver-ends free-before pages-free - abs 20 < page -> true }T
+\ A process cannot use the screen itself, as only messages of the kernel count.
+: ask-screen ( -- ) 1 1 here 0 graphics-draw graphics-driver ask-with ;
+safely ask-screen
+\ expect: error: only the kernel can use the screen
+: write-screen ( -- ) 0 screen l! ;
+safely write-screen
+\ expect some error
+\ BOX and DRAW-TEXT work there. They do not wait until something is on the screen.
+: three-boxes ( -- ) 3 0 do $00ff00 300 i 10 * 300 + 5 5 box loop  s" Forth?" $ffcc00 100 600 draw-text ;
+: wait-for-screen ( -- ) 1 1 here 0 graphics-draw graphics-driver ask-with 2drop drop ;
+page safely three-boxes
+T{ wait-for-screen 302 302 at 302 322 at 305 322 at $00ff00 = -> $00ff00 $00ff00 false }T
+s" Forth?" $ffcc00 400 600 draw-text
+T{ 100 600 400 600 96 16 same-as -> true }T
+page
+\ DRAW-TOGETHER does the same as the word alone, with fewer messages, also in a process or after an error.
+: row-of ( n y -- ) { n y } n 0 do $00ff00 i y pixel loop ;
+T{ message-count 200 100 ' row-of draw-together message-count swap - 10 < 199 100 at 200 100 at $00ff00 = page -> true $00ff00 false }T
+: fails-late ( -- ) $00ff00 300 300 pixel 5 throw ;
+T{ ' fails-late ' draw-together catch nip 300 300 at $00ff00 301 300 pixel 301 300 at page -> 5 $00ff00 $00ff00 }T
+: three-together ( -- ) ['] three-boxes draw-together ;
+T{ ' three-together run-apart wait-for-screen 302 322 at page -> $00ff00 }T

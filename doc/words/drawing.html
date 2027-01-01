@@ -46,6 +46,7 @@
 <li><a href="#box"><code>box</code></a></li>
 <li><a href="#frame"><code>frame</code></a></li>
 <li><a href="#draw-text"><code>draw-text</code></a></li>
+<li><a href="#draw-together"><code>draw-together</code></a></li>
 <li><a href="#draw-image"><code>draw-image</code></a></li>
 <li><a href="#colour%3Epixel"><code>colour&gt;pixel</code></a></li>
 <li><a href="#canvas"><code>canvas</code></a></li>
@@ -65,7 +66,7 @@
 <li><a href="#set-scale"><code>set-scale</code></a></li>
 <li><a href="#scale-fits%3F"><code>scale-fits?</code></a></li>
 </ul>
-<h2 id="pixel"><a href="../source/src/kernel/drivers/graphics.fs.html#pixel"><code>pixel</code></a> <span class="effect"><code>colour x y --</code></span></h2>
+<h2 id="pixel"><a href="../source/src/common/graphics/drawing.fs.html#pixel"><code>pixel</code></a> <span class="effect"><code>colour x y --</code></span></h2>
 <p>Draw one pixel.</p>
 <pre class="session"><kbd>$ff0000 100 200 pixel</kbd>  ok
 <kbd>: slope ( -- ) 100 0 do $00ff00 i 200 + i 2/ 200 + pixel loop ;</kbd>  ok
@@ -79,7 +80,7 @@
 <kbd>fan</kbd>  ok
 <kbd>: triangle ( -- ) $00ffff 100 300 200 300 line $00ffff 200 300 150 220 line $00ffff 150 220 100 300 line ;</kbd>  ok
 <kbd>triangle</kbd>  ok</pre>
-<h2 id="box"><a href="../source/src/kernel/drivers/graphics.fs.html#box"><code>box</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
+<h2 id="box"><a href="../source/src/common/graphics/drawing.fs.html#box"><code>box</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
 <p>A filled rectangle.</p>
 <pre class="session"><kbd>$3060a0 50 50 200 100 box</kbd>  ok
 <kbd>: stripes ( -- ) 5 0 do $ffffff 300 i 20 * 50 + 100 10 box loop ;</kbd>  ok
@@ -90,12 +91,19 @@
 <pre class="session"><kbd>$ffffff 48 48 204 104 frame</kbd>  ok
 <kbd>: nested ( -- ) 5 0 do $ff00ff 400 i 6 * + 60 i 6 * + 100 i 12 * - 80 i 12 * - frame loop ;</kbd>  ok
 <kbd>nested</kbd>  ok</pre>
-<h2 id="draw-text"><a href="../source/src/kernel/drivers/graphics.fs.html#draw-text"><code>draw-text</code></a> <span class="effect"><code>text length colour x y --</code></span></h2>
+<h2 id="draw-text"><a href="../source/src/common/graphics/drawing.fs.html#draw-text"><code>draw-text</code></a> <span class="effect"><code>text length colour x y --</code></span></h2>
 <p>Characters are 16 pixels wide and high.</p>
 <pre class="session"><kbd>s" Hello" $ffffff 60 80 draw-text</kbd>  ok
 <kbd>: shadow-text ( text length x y -- ) { t n x y } t n $404040 x 2 + y 2 + draw-text t n $ffff00 x y draw-text ;</kbd>  ok
 <kbd>s" Shadow" 100 300 shadow-text</kbd>  ok</pre>
-<h2 id="draw-image"><a href="../source/src/kernel/drivers/graphics.fs.html#draw-image"><code>draw-image</code></a> <span class="effect"><code>address row x y width height --</code></span></h2>
+<h2 id="draw-together"><a href="../source/src/common/graphics/drawing.fs.html#draw-together"><code>draw-together</code></a> <span class="effect"><code>i*x xt -- j*x</code></span></h2>
+<p>Run a word that draws many small parts, such as single pixels. Without a <a href="#canvas">canvas</a>, each part is otherwise a message to the <a href="../display.html#driver">driver of the screen</a>. This word sends them in groups.</p>
+<pre class="session"><kbd>: dots ( n -- ) 0 do $00ff00 i 20 mod 300 + i 20 / 200 + pixel loop ;</kbd>  ok
+<kbd>400 ' dots draw-together</kbd>  ok
+<kbd>: shades ( -- ) 256 0 do i i 300 + 250 1 20 box loop ;</kbd>  ok
+<kbd>: shaded ( -- ) ['] shades draw-together ;</kbd>  ok
+<kbd>shaded page</kbd>  ok</pre>
+<h2 id="draw-image"><a href="../source/src/common/graphics/pictures.fs.html#draw-image"><code>draw-image</code></a> <span class="effect"><code>address row x y width height --</code></span></h2>
 <p>Draw pixels from memory in a window. <code>row</code> is the number of pixels from the start of one row to the next. Each pixel has 4 bytes.</p>
 <pre class="code">create picture 16 16 * 4 * allot
 : make-picture ( -- )
@@ -108,14 +116,14 @@
   s" Picture" picture-frame window
   picture 16  origin-x 20 + origin-y 20 + 16 16 draw-image ;</pre>
 <pre>' picture-window open-window</pre>
-<h2 id="colour&gt;pixel"><a href="../source/src/kernel/drivers/graphics.fs.html#colour%3Epixel"><code>colour&gt;pixel</code></a> <span class="effect"><code>colour -- pixel</code></span></h2>
+<h2 id="colour&gt;pixel"><a href="../source/src/common/graphics/pictures.fs.html#colour%3Epixel"><code>colour&gt;pixel</code></a> <span class="effect"><code>colour -- pixel</code></span></h2>
 <p>The number that stands for a colour in such an image.</p>
 <pre class="session"><kbd>$ff8000 colour&gt;pixel hex . decimal</kbd> <var>ff8000</var>  ok
 <kbd>create row 8 4 * allot</kbd>  ok
 <kbd>: fill-row ( colour -- ) colour&gt;pixel 8 0 do dup row i 4 * + l! loop drop ;</kbd>  ok
 <kbd>$00ff00 fill-row row l@ row 4 + l@ = .</kbd> -1  ok</pre>
-<h2 id="canvas"><a href="../source/src/kernel/drivers/graphics.fs.html#canvas"><code>canvas</code></a> <span class="effect"><code>flag --</code></span></h2>
-<p>Choose whether to draw in memory or directly on the screen.</p>
+<h2 id="canvas"><a href="../source/src/kernel/graphics/canvas.fs.html#canvas"><code>canvas</code></a> <span class="effect"><code>flag --</code></span></h2>
+<p>Choose whether to draw in memory or directly on the screen. In memory is much faster for pictures that consist of many parts.</p>
 <p>An animation without flicker draws each picture in memory first, and <a href="#show"><code>show</code></a> makes it visible.</p>
 <pre class="code">: move-box ( -- )
   true canvas
@@ -125,12 +133,12 @@
   false canvas ;</pre>
 <pre class="session"><kbd>move-box page</kbd>  ok
 <kbd>true canvas canvas? . false canvas canvas? .</kbd> -1 0  ok</pre>
-<h2 id="canvas?"><a href="../source/src/kernel/drivers/graphics.fs.html#canvas%3F"><code>canvas?</code></a> <span class="effect"><code>-- flag</code></span></h2>
+<h2 id="canvas?"><a href="../source/src/common/graphics/drawing.fs.html#canvas%3F"><code>canvas?</code></a> <span class="effect"><code>-- flag</code></span></h2>
 <p>Whether drawing goes to memory.</p>
 <pre class="session"><kbd>canvas? .</kbd> 0  ok
 <kbd>: .target ( -- ) canvas? if ." memory" else ." the screen" then ;</kbd>  ok
 <kbd>.target</kbd> the screen ok</pre>
-<h2 id="show"><a href="../source/src/kernel/drivers/graphics.fs.html#show"><code>show</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="show"><a href="../source/src/kernel/graphics/canvas.fs.html#show"><code>show</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Copy the picture in memory to the screen.</p>
 <pre class="session"><kbd>: draw-both ( -- ) true canvas $ff0000 0 0 50 50 box $0000ff 50 0 50 50 box show false canvas ;</kbd>  ok
 <kbd>draw-both page</kbd>  ok
@@ -205,7 +213,7 @@ error: only the driver can type these</pre>
 <pre>2 set-scale</pre>
 <pre class="session"><kbd>100 set-scale</kbd>
 error: that scale does not fit the screen</pre>
-<h2 id="scale-fits?"><a href="../source/src/kernel/drivers/graphics.fs.html#scale-fits%3F"><code>scale-fits?</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<h2 id="scale-fits?"><a href="../source/src/common/graphics/drawing.fs.html#scale-fits%3F"><code>scale-fits?</code></a> <span class="effect"><code>n -- flag</code></span></h2>
 <p>Whether <code>set-scale</code> accepts n.</p>
 <pre class="session"><kbd>1 scale-fits? . 100 scale-fits? .</kbd> -1 0  ok
 <kbd>: largest-scale ( -- n ) 1 begin dup 1+ scale-fits? while 1+ repeat ;</kbd>  ok

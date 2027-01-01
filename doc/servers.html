@@ -110,6 +110,8 @@ server: ticker run-ticker
 of a process just before it runs, and they are closed again afterwards. <code>port-c@</code> and the other words for ports then work as in
 the kernel, without a system call.</p>
 <p><strong>Registers in memory.</strong> <a href="source/src/kernel/forth/process.c.html#w_allow_device"><code>w_allow_device</code></a> adds the pages to the page tables of the process, uncached and at the same address.</p>
+<p><strong>The screen.</strong> <a href="words/servers.html#uses-screen"><code>uses-screen</code></a> does the same with the memory of the screen, for the <a href="display.html#driver">driver of the screen</a>. The processor collects what is written there, so
+this is faster than for registers.</p>
 <p><strong>Disks.</strong> <a href="words/servers.html#uses-disks"><code>uses-disks</code></a> allows the server for <a href="files.html#server">files</a> to read and write sectors. The <a href="devices.html#disks">drivers of the disks</a> are servers, too,
 and the kernel decides which disks can be written to.</p>
 <p><strong>Interrupts.</strong> A process cannot run inside an interrupt handler. The kernel therefore only counts the interrupts

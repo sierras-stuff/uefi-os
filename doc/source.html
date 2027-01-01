@@ -98,7 +98,6 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/drivers/serial.fs.html"><code>src/kernel/drivers/serial.fs</code></a></td><td>Input from the serial port: fetching the characters, Ctrl-C, and the whole work while its server is not running</td></tr>
 <tr><td><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a></td><td>Position, buttons and wheel of the mouse</td></tr>
 <tr><td><a href="source/src/kernel/drivers/usb.fs.html"><code>src/kernel/drivers/usb.fs</code></a></td><td>USB controllers: finding them, taking them over from the firmware, and their interrupts</td></tr>
-<tr><td><a href="source/src/kernel/drivers/graphics.fs.html"><code>src/kernel/drivers/graphics.fs</code></a></td><td>Drawing, canvas, mouse pointer</td></tr>
 <tr><td><a href="source/src/kernel/display/console.c.html"><code>src/kernel/display/console.c</code></a>, <a href="source/src/kernel/display/console.h.html"><code>src/kernel/display/console.h</code></a></td><td>Text output, <code>kprintf</code>, <code>panic</code></td></tr>
 <tr><td><a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>, <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a></td><td>Recent text output</td></tr>
 <tr><td><a href="source/src/kernel/display/font.c.html"><code>src/kernel/display/font.c</code></a>, <a href="source/src/kernel/display/font.h.html"><code>src/kernel/display/font.h</code></a></td><td>The font</td></tr>
@@ -153,6 +152,8 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/disks.fs.html"><code>src/kernel/system/disks.fs</code></a></td><td>Adds the disks that the drivers have found, and checks the commands for them</td></tr>
 <tr><td><a href="source/src/kernel/system/input.fs.html"><code>src/kernel/system/input.fs</code></a></td><td>Services of the kernel for the driver of the keyboard and the mouse</td></tr>
 <tr><td><a href="source/src/kernel/system/forget.fs.html"><code>src/kernel/system/forget.fs</code></a></td><td>Removing wordlists, except for words in use</td></tr>
+<tr><td><a href="source/src/kernel/graphics/main.fs.html"><code>src/kernel/graphics/main.fs</code></a></td><td>The kernel's side of drawing: loads the next file</td></tr>
+<tr><td><a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a></td><td>The canvas, and what the kernel asks the driver of the screen</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
 <tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>Values that both sides of a window in a process share</td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
@@ -190,6 +191,10 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
+<tr><td><a href="source/src/common/graphics/main.fs.html"><code>src/common/graphics/main.fs</code></a></td><td>Drawing: loads the next files</td></tr>
+<tr><td><a href="source/src/common/graphics/drawing.fs.html"><code>src/common/graphics/drawing.fs</code></a></td><td>Boxes and texts, the list of them, and painting it</td></tr>
+<tr><td><a href="source/src/common/graphics/pictures.fs.html"><code>src/common/graphics/pictures.fs</code></a></td><td>Pictures of windows, and images</td></tr>
+<tr><td><a href="source/src/common/graphics/requests.fs.html"><code>src/common/graphics/requests.fs</code></a></td><td>The list of requests to the driver of the screen</td></tr>
 <tr><td><a href="source/src/common/net/main.fs.html"><code>src/common/net/main.fs</code></a></td><td>The network for programs: loads the files</td></tr>
 <tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>The memory that the kernel and the server share</td></tr>
 <tr><td><a href="source/src/common/net/requests.fs.html"><code>src/common/net/requests.fs</code></a></td><td>The list of requests to the server</td></tr>
@@ -256,6 +261,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/net/connect.fs.html"><code>src/user/net/connect.fs</code></a></td><td>Connections: requests of programs</td></tr>
 <tr><td><a href="source/src/user/net/server.fs.html"><code>src/user/net/server.fs</code></a></td><td>Requests, and the loop of the server</td></tr>
 <tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>Drivers in user mode: loads their files</td></tr>
+<tr><td><a href="source/src/user/drivers/graphics.fs.html"><code>src/user/drivers/graphics.fs</code></a></td><td>The screen: frames, the mouse pointer, and drawing without a canvas</td></tr>
 <tr><td><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a></td><td>The time of day and the date</td></tr>
 <tr><td><a href="source/src/user/drivers/keyboard.fs.html"><code>src/user/drivers/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
 <tr><td><a href="source/src/user/drivers/mouse.fs.html"><code>src/user/drivers/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
