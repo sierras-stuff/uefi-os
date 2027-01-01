@@ -177,7 +177,7 @@ unit 0: on
 <code>make run IOMMU=</code> leaves it out. Everything works as before then, but the
 driver has to be trusted to use the right addresses. This is also the case on a computer with an AMD processor if other devices, or the
 bridge in front of them, use the same number as the device for their accesses, as an entry would then apply to all of them.</p>
-<p>The IOMMU has only been tested in QEMU. It is used for accesses to memory only: interrupts that a device sends as a message are not checked. Memory that the
+<p>The IOMMU of AMD computers works on a real computer, and the kind of Intel has only been tested in QEMU. The IOMMU is used for accesses to memory only: interrupts that a device sends as a message are not checked. Memory that the
 firmware reserves for a device is not taken into account when that device gets a driver in user mode.</p>
 
 <h2 id="clock">The clock</h2>
