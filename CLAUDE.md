@@ -109,6 +109,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   included into the kernel (`tests/tester.fs`) have other variables.
 - A window that the mouse can resize calls `resizable` before `window` in each frame, and then counts its rows and columns from `window-width` and `window-height` (`fit-editor`), which are values and never constants.
   Nothing may be drawn with the old size. Kernel tests share these values with later ones, so they set the size back.
+- The process of an application remembers the place of the window that it draws first (`common/ui/places.fs`), in `windows.txt` on the main disk. So a word that prepares a window has no effect on its place if there is a line for it.
+  A test that drags a window of an application has to delete this file.
 - Windows of processes (`kernel/ui/hosts.fs`: applications, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   They must not wait: for the network, they use `try-address`, `try-open` and `connected?`, and ask for the next frame with `frame-soon`.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.

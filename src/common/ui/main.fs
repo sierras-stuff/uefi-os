@@ -18,4 +18,5 @@ include common/ui/file-list.fs
 
 \ This one looks through the wordlists.
 default-words system-words internals file-words internals ui-words internals
+include common/ui/places.fs
 include common/ui/app-files.fs

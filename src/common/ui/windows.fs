@@ -17,12 +17,35 @@ end-structure window-size
 : window-rect ( window -- )
   >r  r@ window-x @  r@ window-y @  r@ window-width @  r> window-height @  rect! ;
 
+\ The place of the first window that the process of an application draws is remembered (places.fs). What RESIZABLE and
+\ WINDOW do with it comes before the window is drawn for the first time.
+0 value remembered-window                \ or -1 before that one has been drawn, or 0 if none is remembered
+0 value window-shift                     \ several windows of an application do not cover each other
+create saved-place window-size allot  false value place-saved?
+create place-before window-size allot  false value gripped    \ when the mouse took the window
+false value place-changed?
+: first-place { window wide? high? -- } \ The flags say which sizes can change.
+  remembered-window -1 <> if exit then
+  window to remembered-window
+  place-saved? if
+    saved-place window-x @ window window-x !  saved-place window-y @ window window-y !
+    wide? if saved-place window-width @ window window-width ! then
+    high? if saved-place window-height @ window window-height ! then
+  then
+  window-shift window window-x +!  window-shift window window-y +! ;
+: note-grip ( window -- )
+  dup remembered-window = if place-before window-size move  true to gripped else drop then ;
+: note-release ( -- )
+  gripped 0= if exit then  false to gripped
+  window-size 0 do remembered-window i + @ place-before i + @ <> if true to place-changed? then 8 +loop ;
+
 : drag-window ( window -- )
+  dup false false first-place
   dup window-rect title-height to rh
   mouse-pressed hover? and if
-    dup to dragged  mouse-x rx - to drag-x  mouse-y ry - to drag-y
+    dup note-grip  dup to dragged  mouse-x rx - to drag-x  mouse-y ry - to drag-y
   then
-  mouse-down 0= if 0 to dragged then
+  mouse-down 0= if 0 to dragged  note-release then
   dup dragged = if
     mouse-x drag-x - over window-x !  mouse-y drag-y - over window-y !
     \ The place of the press moves along, or it could soon be on a widget of the window.
@@ -63,11 +86,13 @@ end-structure window-size
     window window-y @ window window-height @ + 1- to press-y
   then ;
 : resizable { least-width least-height window | edges -- }
+  window least-width least-height first-place
   least-width if window window-width @ least-width screen-width fit-between window window-width ! then
   least-height if window window-height @ least-height screen-height top-edge - fit-between window window-height ! then
   window edges-here
   least-width if right-edge else 0 then  least-height if bottom-edge else 0 then  or and to edges
   mouse-pressed edges and if
+    window note-grip
     window edges + to dragged
     window window-x @ window window-width @ + mouse-x - to drag-x
     window window-y @ window window-height @ + mouse-y - to drag-y

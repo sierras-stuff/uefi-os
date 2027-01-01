@@ -161,7 +161,7 @@ error: there is no application of that name</pre>
 <p>In the process of a window: whether another window of the same application shows this.</p>
 <pre class="code">: check-other ( name length -- ) shown-elsewhere? abort" another window has that file" ;</pre>
 <h2 id="window-number"><a href="../source/src/kernel/gui/app-windows.fs.html#window-number"><code>window-number</code></a> <span class="effect"><code>-- n</code></span></h2>
-<p>In the process of a window: its number among the windows of the application, from 0. Its title or its place can depend on it.</p>
+<p>In the process of a window: its number among the windows of the application, from 0. Its title can depend on it, for example. The <a href="../desktop.html#places">place</a> does already.</p>
 <pre class="code">: show-number ( -- ) window-number n&gt;text 20 20 label ;</pre>
 <h2 id="copies-at"><a href="../source/src/kernel/gui/app-windows.fs.html#copies-at"><code>copies-at</code></a> <span class="effect"><code>focus --</code></span></h2>
 <p>In the process of a window: while this has the <a href="widgets.html#text-field">focus</a> and no command runs, Ctrl-C is a key like others. The editor uses it to copy.</p>

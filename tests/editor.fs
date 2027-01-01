@@ -536,6 +536,7 @@ drop false to mouse-down mouse-frame
 no-window false canvas page
 close-all
 delete first
+delete windows.txt
 delete second
 0 to focus
 

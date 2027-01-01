@@ -254,7 +254,7 @@ create hx-title 80 allot
 \ ---- What the application file names
 
 : show-hex ( -- )
-  hx-init  0 to hx-dialog  hex-frame begin-document
+  hx-init  0 to hx-dialog  begin-document
   hex-frame copies-at  ['] draw-hex draw-with  hex-frame to focus ;
 : open-bytes ( name length -- ) doc-open  hex-frame to focus ;
 

@@ -73,6 +73,14 @@ as <a href="source/applications/editor/window.fs.html#fit-editor"><code>fit-edit
 <p><code>resizable</code> comes first so that a frame never has an old size in one place and a new one in another. It also keeps the window within the screen, which can become smaller when the <a href="words/drawing.html#set-scale">scale</a> changes.
 While an edge is dragged, the place where the button was pressed moves with it. So the button never seems to have been pressed on a widget that the edge has passed.</p>
 
+<h3 id="places">Places of windows</h3>
+<p>The process of an application remembers the place of its window without any work for the program. <a href="source/src/common/ui/places.fs.html#recall-place"><code>recall-place</code></a> reads it from the file <code>windows.txt</code> before the program prepares its window, and <a href="source/src/common/ui/windows.fs.html#first-place"><code>first-place</code></a>
+uses it when <code>resizable</code> or <code>window</code> is called for the first time. That window is the one that is remembered, so dialogs always appear in their own place. The size is only used in the directions in which the mouse can change it.</p>
+<p>When the mouse lets go of the window, <a href="source/src/common/ui/windows.fs.html#note-release"><code>note-release</code></a> compares it with what it was when the mouse took it. <a href="source/src/common/ui/places.fs.html#save-place"><code>save-place</code></a> then writes the file at the end of the frame. So a window that was only moved because the screen became smaller
+keeps its place in the file, and nothing is lost when the computer is turned off. The line of the application is replaced, and all others stay as they are.</p>
+<p>If an application has several windows, each of them appears a little higher and further left than the one before (<a href="source/src/common/ui/app-files.fs.html#set-window-number"><code>set-window-number</code></a>), and the one that was changed last decides about the next start. Windows of
+<a href="words/desktop.html#open-window"><code>open-window</code></a> are not remembered, as they belong to no application.</p>
+
 <h2>The desktop</h2>
 <p>The desktop is one interface that draws all the others. It has two parts. The kernel has the open windows, the applications and the open question, in <code>src/kernel/gui/</code>. <a href="source/src/kernel/gui/apps.fs.html#app"><code>app</code></a> is a table of words that each draw a window. <a href="words/desktop.html#open-window"><code>open-window</code></a> adds one.
 The desktop itself, in <code>src/user/desktop/</code>, has the order of the windows, the menu bar and the dialogs. <a href="source/src/user/desktop/frame.fs.html#draw-desktop"><code>draw-desktop</code></a> draws a frame.</p>

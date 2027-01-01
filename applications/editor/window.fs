@@ -121,7 +121,7 @@ items: search-items
 \ ---- What the application file names
 
 : show-editor ( -- )
-  ed-init  editor-frame begin-document
+  ed-init  begin-document
   editor-frame copies-at  ['] draw-editor draw-with  editor-frame to focus ;
 : open-text ( name length -- ) doc-open  editor-frame to focus ;
 

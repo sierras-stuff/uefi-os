@@ -84,7 +84,7 @@ window-place: a-window
   program window-count program program-windows @ >=
   abort" that application cannot have more windows; close one"
   free-place to xt  xt >body to place  program free-number to number
-  program new-process to new
+  program new-process to new  number 1 0 ['] set-window-number new in-process
   xt ['] app-window new add-window
   place place-size erase  program place place-program !  number place place-number !  xt ;
 : show-place ( xt -- ) \ with the keys where they were the last time

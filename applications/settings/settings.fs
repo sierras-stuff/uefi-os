@@ -70,7 +70,7 @@ items: settings-file-items
     s" " rot
   endcase 5 row ;
 
-\ After a change of the scale, all of the window has to be on the screen, so that it can be undone.
+\ At the start and after a change of the scale, all of the window has to be on the screen, so that the scale can be changed back.
 0 value width-before
 : stay-visible ( -- )
   screen-width width-before = if exit then  screen-width to width-before
@@ -79,7 +79,7 @@ items: settings-file-items
 
 19 constant save-key                     \ Ctrl-S
 : settings-window ( -- )
-  stay-visible  s" Settings" settings-frame window
+  s" Settings" settings-frame window  stay-visible
   mouse-pressed press-window settings-frame = and if settings-frame to focus then
   focus settings-frame =  ui-key save-key = and if 0 to ui-key  keep-settings then
   show-values draw-settings-menus ;

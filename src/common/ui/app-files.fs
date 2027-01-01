@@ -28,10 +28,12 @@ create own-app-file max-path 1+ allot    \ which file describes it
 \ Applications and libraries can also be on the main disk. Their text stays in memory as long as the process.
 ' read-file to user-reader  ' file-exists? to user-file?
 : load-program ( -- ) own-app-file count program-part ['] words-for-applications load-described ;
+\ The kernel tells the process of a window its number, so that each is a little higher and further left than the one before.
+: set-window-number ( n -- ) -20 * to window-shift ;
 : load-app ( -- )
-  load-program  s" start:" run-key
+  load-program  own-app-file count recall-place  s" start:" run-key
   app-drawer 0= abort" the application has not said what draws its window"  focus to app-focus ;
-: app-window ( -- ) app-drawer 0= if load-app then  app-drawer execute ;
+: app-window ( -- ) app-drawer 0= if load-app then  app-drawer execute  own-app-file count save-place ;
 : need-app ( -- ) app-drawer 0= if load-app then ;
 \ The word can choose what gets the keys.
 : open-in-app ( text length -- ) need-app  app-focus to focus  s" opens:" run-key  focus to app-focus ;

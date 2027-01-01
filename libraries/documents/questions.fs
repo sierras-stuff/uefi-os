@@ -53,9 +53,7 @@ create doc-question 240 allot
 ' name-dialog-here to ask-name
 
 \ The word that prepares the window calls this.
-: begin-document ( window -- )
-  \ Each window is a little higher and further left than the one before.
-  window-number -20 * dup 2 pick window-x +!  swap window-y +!
+: begin-document ( -- )
   -1 to told-state  tell-state ;
 
 export key-save key-open open-dialog-here name-dialog-here begin-document
