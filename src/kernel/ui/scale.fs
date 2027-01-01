@@ -2,7 +2,7 @@
 
 \ A picture for the larger screen could go over the edges of the smaller one.
 : forget-pictures ( -- )
-  max-hosts 0 do i nth-host  0 over host-length !  true swap host-outdated ! loop ;
+  ['] nth-host room-of 0 do i nth-host  0 over host-length !  true swap host-outdated ! loop ;
 : set-scale ( n -- )
   alone { scale | before x y buttons }
   graphics-driver 0= abort" there is no screen with a driver"

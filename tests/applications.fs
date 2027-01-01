@@ -99,7 +99,7 @@ own last-window window-process constant newest
 T{ s" fig" open-own window-process newest = own window-count -> true 3 }T
 s" apple" open-own
 \ expect: error: that application cannot have more windows; close one
-: numbers ( -- n ) 0 max-places 0 do i nth-place dup own window-of? if >body place-number @ 1 swap lshift or else drop then loop ;
+: numbers ( -- n ) 0 place-room 0 do i nth-place dup own window-of? if >body place-number @ 1 swap lshift or else drop then loop ;
 T{ numbers -> 7 }T
 T{ s" plum" open-own close-window numbers own window-count -> 5 2 }T
 \ The next one gets the number that is free.
@@ -111,7 +111,7 @@ T{ own-tell Hello passed-key -> char H }T
 own-stop
 \ expect: error: that is all
 T{ s" own-show" command-list find-in 0<> s" edit" command-list find-in 0<> definition-changes @ read-applications definition-changes @ = -> true true true }T
-: close-own ( -- ) max-places 0 do i nth-place own window-of? if i nth-place close-window then loop ;
+: close-own ( -- ) place-room 0 do i nth-place own window-of? if i nth-place close-window then loop ;
 close-own
 own-tell Hello
 \ expect: error: no window of this application is open
@@ -253,7 +253,13 @@ read-applications
 \ expect: error: an application needs a name of 1 to 24 characters
 \ expect: no-title.app is left out of the menu
 start Broken
-T{ s" Broken" host-of-app dup begin-hosts host-process @ wait-for-process ' show-host catch nip 0<> s" Broken" listed? -> true true }T
+\ The first picture can be late on a slow computer, and the error then comes with a later one.
+: show-until-error { host | code -- flag }
+  100 0 do
+    host ['] show-host catch dup to code  if drop leave then
+    begin-hosts host host-process @ wait-for-process
+  loop code 0<> ;
+T{ s" Broken" host-of-app show-until-error s" Broken" listed? -> true true }T
 \ expect: error: there is no file of that name
 s" Broken" window-of close-window
 lines: title: Broken

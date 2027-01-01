@@ -5,14 +5,12 @@
 \ For the schedule, each is a process that has an owner. It has no variables of its own, not even a task, and
 \ cannot use services. So it never has to wait, and it can go on whatever the kernel is doing.
 
-31 constant most-helpers                 \ for one process
-: helpers-wanted ( -- n ) processor-count 1- most-helpers min ;
 variable telling
 : tell-caller ( n address -- ) swap telling !  telling swap 8 caller copy-to-process ;
 : tell-helper { n helper -- } helper process-helper @  n processor processor-memory  tell-caller ;
 \ With a single processor, a process has the table all the same, with nobody in it but itself.
 : helpers-for-caller ( -- )
-  helpers-wanted { wanted }
+  processor-count 1- { wanted }
   wanted 1+ 1 ?do
     i caller helper ?dup 0= if caller new-helper then  i swap tell-helper
   loop

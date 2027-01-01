@@ -15,17 +15,15 @@ address-kind s" address" argument-kinds add-name
 nothing-kind s" nothing" argument-kinds add-name
 
 31 constant max-command-name
-4 constant max-command-arguments
 structure
   cell: command-program                  \ or 0
   cell: command-count                    \ how many arguments it has
-  max-command-arguments cells bytes: command-kinds
+  memory-size bytes: command-kinds       \ a number for each
   max-command-name 1+ bytes: command-name
   max-command-name 1+ bytes: command-action        \ the word in the process, or empty
 end-structure command-size
-32 constant max-commands
-max-commands command-size table: nth-command
-: argument-kind ( n command -- address ) command-kinds swap cells + ;
+32 command-size table: nth-command
+: argument-kind ( n command -- address ) command-kinds memory-at @ swap cells + ;
 
 \ The name of the word and the arguments share one piece of mail. Each is a counted text.
 mail-size buffer: for-process
@@ -90,25 +88,25 @@ mail-size buffer: for-process
 
 : command-place { name length | free -- n } \ A name keeps its place, as the word has the number.
   -1 to free
-  max-commands 0 do
+  ['] nth-command room-of 0 do
     i nth-command command-name count name length text= if i exit then
     free 0<  i nth-command command-name c@ 0= and if i to free then
   loop
-  free 0< abort" there are too many commands"  free ;
+  free 0< if ['] nth-command room-of else free then ;
 0 value reading-program                  \ the one whose file is read
 : check-command-name ( name length -- name length )
   dup 1 max-command-name 1+ within 0= abort" a command needs a name of 1 to 31 characters"
   2dup system-word? abort" a command has the name of a word of the system" ;
 : take-kinds { line length command | name size kind -- line length } \ as many as there are
-  0 command command-count !
+  0 command command-count !  no-kind  8 command command-kinds need-memory !
   begin
     line length next-name to size to name 2drop
     name size argument-kinds find-name
   while
     to kind  name size + line - line length rot /string to length to line
     kind nothing-kind <> if
-      command command-count @ max-command-arguments = abort" a command has at most 4 arguments"
-      kind command command-count @ command argument-kind !  1 command command-count +!
+      kind  command command-count @ 1+ cells command command-kinds need-memory drop
+      command command-count @ command argument-kind !  1 command command-count +!
     then
   repeat line length ;
 : check-command { command -- } \ what has to be there depends on the kind of application
@@ -118,7 +116,7 @@ mail-size buffer: for-process
 : note-command { line length | name size n command -- }
   line length next-name to size to name  to length to line
   name size check-command-name 2drop
-  name size command-place to n  n nth-command to command
+  name size command-place to n  n ['] nth-command need-entry to command
   command command-program @ dup 0<> swap reading-program <> and abort" another application has that command"
   line length command take-kinds  next-name max-command-name min command command-action place-text
   nip abort" a command has a name, its arguments and the name of a word"
@@ -126,9 +124,9 @@ mail-size buffer: for-process
   name size command command-name place-text  reading-program command command-program !
   n define-command ;
 : has-command? { program -- flag }
-  max-commands 0 do i nth-command command-program @ program = if true exit then loop false ;
+  ['] nth-command room-of 0 do i nth-command command-program @ program = if true exit then loop false ;
 : forget-commands ( program | 0 -- ) \ of this one, or all
-  max-commands 0 do
+  ['] nth-command room-of 0 do
     dup 0=  over i nth-command command-program @ = or if 0 i nth-command command-program ! then
   loop drop ;
 
@@ -139,12 +137,12 @@ mail-size buffer: for-process
   program program-system @ system? =  program program-file count name length text= and ;
 : note-app { name length system? | free program -- } \ One that is known keeps its place, as it may have windows.
   name length app-file? 0= if exit then
-  max-applications 0 do
+  ['] nth-program room-of 0 do
     i nth-program to program
     name length system? program same-program? if exit then
     free 0= program program-file c@ 0= and if program to free then
   loop
-  free 0= abort" there are too many application files"
+  free 0= if ['] nth-program another-entry to free then
   system? free program-system !  name length free program-file place-text ;
 : note-disk-app ( name length size folder? -- ) nip if 2drop else false note-app then ;
 : note-all-apps { | file -- }
@@ -156,7 +154,8 @@ mail-size buffer: for-process
 
 : windows-line ( text length -- n ) \ 1 if there is none
   s" windows:" value-of-key dup 0= if 2drop 1 exit then
-  text>n 0= if 0 then  dup 1 max-places 1+ within 0= abort" an application can have 1 to 24 windows" ;
+  2dup s" any" text= if 2drop any-number exit then
+  text>n 0= if 0 then  dup 1 < abort" the line windows: needs a number from 1 on, or any" ;
 \ Returns the title, which stays in memory until the next one is read.
 : read-program { program | text length -- title length }
   program to reading-program
@@ -178,7 +177,7 @@ mail-size buffer: for-process
     n application entry-word @ program = if n application-title unregister else 1 +to n then
   repeat ;
 : free-programs ( -- ) \ those without a window
-  max-applications 0 do
+  ['] nth-program room-of 0 do
     i nth-program dup leave-menu  dup window-count if drop else 0 swap program-file c! then
   loop ;
 : leave-out ( program -- )
@@ -186,7 +185,7 @@ mail-size buffer: for-process
 \ Reads all application files again. One that cannot be used is left out, and the error has been printed.
 : read-applications ( -- )
   alone free-programs  0 forget-commands  ['] note-all-apps catch drop
-  max-applications 0 do
+  ['] nth-program room-of 0 do
     i nth-program dup program-file c@ if
       ['] register-program catch if i nth-program leave-out drop then
     else drop then

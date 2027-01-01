@@ -108,7 +108,7 @@ T{ sector 512 0 0 drive-read sector 510 + w@ look-for-faults -> $aa55 0 }T
 \ What the driver tells about its disks. The ones that the kernel knows already are not added again.
 0 value known  drives to known
 T{ find-disks drives known = -> true }T
-T{ here 0 disk-list sata-driver ask-server rot drop swap found-bytes mod -> 0 0 }T
+T{ 0 1 here 0 disk-list sata-driver ask-with rot drop swap found-bytes mod -> 0 0 }T
 \ The kernel does not believe all of it. A partition has to be on its disk, and a disk needs a number and a size.
 found-bytes buffer: told
 : tell { place sectors marks first length -- added }

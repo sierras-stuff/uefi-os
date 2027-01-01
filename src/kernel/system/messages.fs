@@ -1,5 +1,5 @@
 \ Messages: how processes and the kernel talk to servers. A message has a text of up to 2048 bytes and a
-\ code, which says what it is about, and so does its answer. The kernel keeps messages in memory that only
+\ code, which says what it is about, and so does its answer. The kernel keeps the texts in memory that only
 \ it can reach, so nobody can change one on its way.
 \
 \ The words for others are ASK-SERVER and TELL-SERVER, in common/system/servers.fs.
@@ -14,18 +14,16 @@ structure
   cell: message-number                   \ They are counted, so that the oldest comes first.
   cell: message-since                    \ when it was sent
   cell: message-wanted                   \ whether somebody waits for an answer
-  mail-size bytes: message-text
+  cell: message-page                     \ for the text, or 0. It stays for the next message.
 end-structure message-bytes
-32 constant max-messages
-8 constant max-unread                    \ from one sender
-max-messages message-bytes * 4096 / 1+ pages constant messages
-messages max-messages message-bytes * erase
+32 message-bytes table: nth-message  stays-in-kernel
+: message-text ( message -- address ) message-page @ ;
+8 constant waiting-after                 \ A process that has sent so many that nobody has read has to wait.
 0 value message-count
-: nth-message ( n -- message ) message-bytes * messages + ;
 
 : free-message ( message -- ) message-free swap message-state ! ;
 : oldest-to { process state | message found -- message | 0 }
-  max-messages 0 do
+  ['] nth-message room-of 0 do
     i nth-message to message
     message message-state @ state =  message message-to @ process = and if
       found 0= if message to found then
@@ -33,7 +31,7 @@ messages max-messages message-bytes * erase
     then
   loop found ;
 : unread-from { sender -- n }
-  0 max-messages 0 do
+  0 ['] nth-message room-of 0 do
     i nth-message dup message-state @ message-sent =  swap message-from @ sender = and if 1+ then
   loop ;
 
@@ -43,19 +41,26 @@ messages max-messages message-bytes * erase
   dup message-state @ message-taken =  over message-to @ 0<> and
   if false swap message-wanted ! else free-message then ;
 : free-place ( -- message | 0 )
-  max-messages 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
+  ['] nth-message room-of 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
 \ Those of tasks that were stopped while they waited, or after they read the answer
 : free-lost ( -- )
-  max-messages 0 do
+  ['] nth-message room-of 0 do
     i nth-message dup message-from @ dup process-exists? swap task-exists? or
     if drop else forget-message then
   loop ;
 \ The answer that a task has read stays until it sends the next message.
 : free-read { sender -- }
-  max-messages 0 do
+  ['] nth-message room-of 0 do
     i nth-message dup message-state @ message-kept =  over message-from @ sender = and
     if free-message else drop then
   loop ;
+
+\ One with a page, or 0 without memory for that
+: new-message ( -- message | 0 )
+  free-place  dup 0= if drop free-lost free-place then
+  dup 0= if drop ['] nth-message another-entry then { message }
+  message message-page @ 0= if 1 pages message message-page ! then
+  message message-page @ if message else 0 then ;
 
 \ ---- Sending. This returns 0 if there is no room for now.
 
@@ -63,10 +68,9 @@ messages max-messages message-bytes * erase
   length 0 mail-size 1+ within 0= abort" that message is too long"
   server start-server
   server server-process @ sender = abort" a server cannot ask itself"
-  sender free-read  sender unread-from max-unread = if 0 exit then
-  free-place to message
-  message 0= if free-lost free-place to message then
-  message 0= if 0 exit then
+  sender free-read
+  sender process-exists? if sender unread-from waiting-after = if 0 exit then then
+  new-message to message  message 0= if 0 exit then
   sender message message-from !  server server-process @ message message-to !
   false server server-process @ process-quiet !
   kind message message-code !  wanted message message-wanted !
@@ -158,13 +162,13 @@ end-code
 
 : post-message ( text length code server wanted? -- message )
   alone check-kernel-stack  dup 0= if need-server-task then
-  this-task post dup 0= abort" too many messages are waiting" ;
+  this-task post dup 0= abort" there is not enough memory for a message" ;
 
 \ ---- For processes. Each waits for one answer at a time. When it asks again, for example after
 \ Ctrl-C, the old message is of no use.
 
 : forget-asked { process | message -- }
-  max-messages 0 do
+  ['] nth-message room-of 0 do
     i nth-message to message
     message message-from @ process =  message message-state @ message-free <> and
     message message-wanted @ and if message forget-message then
@@ -175,8 +179,7 @@ end-code
   address length check-mail borrow  kind server wanted caller post
   dup 0= if drop not-yet then ;
 : check-message { message -- message }
-  message messages - message-bytes /mod 0 max-messages within  swap 0= and
-  if message message-from @ caller =  message message-state @ message-free <> and else false then
+  message ['] nth-message entry-number 0< 0= if message message-from @ caller =  message message-state @ message-free <> and else false then
   0= abort" there is no such message"  message ;
 : await-answer-for ( message -- address length code )
   check-message dup settled? 0= if check-patience not-yet then
@@ -245,7 +248,7 @@ end-code
 0 1 ' wait-event-for service-by wait-event
 
 : drop-messages { process | message -- } \ of a process that ends
-  max-messages 0 do
+  ['] nth-message room-of 0 do
     i nth-message to message
     message message-state @ message-free <> if
       message message-to @ process = if

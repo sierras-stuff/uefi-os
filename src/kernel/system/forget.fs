@@ -149,6 +149,26 @@ false value found                        \ a word that has yet to be searched
   n processor-working? if 3 0 do n i processor-stack search loop then ;
 : search-processors ( -- ) processor-total 1 ?do i search-processor loop ;
 
+\ The blocks of tables (common/language/tables.fs). Those of a forgotten table only count once that is in use.
+: search-block ( block -- ) dup block-header +  over block-pages @ 4096 * rot + search ;
+: forgotten? ( word -- flag ) \ whether it is in a forgotten list
+  first-forgotten begin dup while  2dup in-list? if 2drop true exit then  list-sibling @ repeat nip ;
+: search-blocks ( -- )
+  all-blocks @ begin dup while
+    dup block-table @ forgotten? 0= if dup search-block then  block-link @
+  repeat drop ;
+: search-blocks-of { table -- }
+  all-blocks @ begin dup while
+    dup block-table @ table = if dup search-block then  block-link @
+  repeat drop ;
+: free-blocks-of { table | link -- }
+  all-blocks to link
+  begin link @ while
+    link @ block-table @ table = if
+      link @ dup block-link @ link !  dup block-pages @ free-pages
+    else link @ block-link to link then
+  repeat ;
+
 : search-lists ( -- ) \ those that are left
   0 begin next-wordlist dup while
     dup root-list in-branch? if
@@ -159,7 +179,7 @@ false value found                        \ a word that has yet to be searched
 : search-word { word -- } \ without the link to another word, which is not a use
   searched-flag word set-flags
   word >does @ false check-address
-  word >body  word word-start word word-size +  search  word search-code ;
+  word >body  word word-start word word-size +  search  word search-code  word search-blocks-of ;
 : search-found ( -- )
   begin found while
     false to found
@@ -177,7 +197,7 @@ false value found                        \ a word that has yet to be searched
   begin dup @ ?dup while                 \ link word
     dup word-flags in-use-flag and if
       dup >flags dup l@ in-use-flag searched-flag or invert and swap l!  nip
-    else @ over ! then
+    else dup free-blocks-of  @ over ! then
   repeat drop ;
 
 create pages-used list-pages allot       \ whether something is in use on each
@@ -214,7 +234,7 @@ create pages-used list-pages allot       \ whether something is in use on each
   find-range  highest 0= if exit then
   true to found                          \ there may be some from a search that failed
   search-tasks 0= if exit then           \ keep everything for now
-  search-processors search-lists search-found sweep ;
+  search-processors search-lists search-blocks search-found sweep ;
 
 \ ---- Taking a branch out of the tree. Its lists become siblings of the outermost one.
 

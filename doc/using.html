@@ -308,7 +308,7 @@ parent folder. From the outermost folder, it opens the list of all disks. A type
 Find. The list then shows the matching files of the data disk. Up shows all files again.</p>
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo can go back to the state in which the file was opened, even if it has been saved since.</p>
-<p>Every file has its own window, and up to 8 can be open. <code>edit</code> with the name of an open file brings its window to the front.
+<p>Every file has its own window. <code>edit</code> with the name of an open file brings its window to the front.
 Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications and the Forth window. Editor in
 the menu Applications starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
 saved.</p>
@@ -406,7 +406,7 @@ start: start-counter</pre>
 <tr><td><code>start:</code></td><td>The word that starts the program. It calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a>. Without this line, the application has no window</td></tr>
 <tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters. Only for an application with a window</td></tr>
 <tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
-<tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one</td></tr>
+<tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>
 <tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
 <tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>
 </table>
@@ -419,7 +419,7 @@ command: twice file print-twice</pre>
 <pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
 <p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. It can print,
 and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.</p>
-<p>After the name of the command come its arguments, which are up to 4 times <code>file</code> or <code>address</code>, or else <code>nothing</code>. They also decide what Tab
+<p>After the name of the command come its arguments. Each is <code>file</code> or <code>address</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
 <a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.</p>
 <p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
 all of these:</p>
@@ -427,7 +427,7 @@ all of these:</p>
 load: applications/editor/main.fs
 start: show-editor
 opens: open-text
-windows: 8
+windows: any
 may: run commands
 command: edit file
 command: edit-as file ed-rename

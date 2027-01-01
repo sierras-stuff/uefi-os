@@ -7,6 +7,7 @@ global core_end:data hidden
 core_start:
     incbin "src/common/language/first.fs"
     incbin "src/common/language/core.fs"
+    incbin "src/common/language/tables.fs"
     incbin "src/common/language/wordlists.fs"
     incbin "src/common/language/numbers.fs"
     incbin "src/kernel/files/boot.fs"

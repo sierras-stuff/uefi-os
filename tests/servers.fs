@@ -53,12 +53,12 @@ T{ uptime 5 ask-echo uptime rot - 100 150 within -> 105 true }T
 process constant one  process constant two
 T{ 1000 1 1 ' many one start-in-process 2000 1 1 ' many two start-in-process 3000 many one results two results -> 0 0 0 }T
 
-\ TELL-SERVER does not wait. The messages arrive in their order. If there are too many, a process waits.
+\ TELL-SERVER does not wait. The messages arrive in their order. If many are unread, a process waits.
 : tell-many ( n -- ) 0 ?do here 0 10 echo tell-server loop ;
 T{ 4 ask-echo 100 1 0 ' tell-many in-user 4 ask-echo swap - -> 101 }T
+\ The kernel can send any number without waiting.
 : tell-at-once alone tell-many ;
-9 tell-at-once
-\ expect: error: too many messages are waiting
+T{ 4 ask-echo 100 tell-at-once 4 ask-echo swap - -> 101 }T
 \ They also arrive while nothing asks for them.
 T{ 200 ms echo server-process @ message-sent oldest-to -> 0 }T
 
@@ -98,7 +98,7 @@ here 0 1 short-lived ask-server
 \ expect: ends
 \ expect: error: the server has ended
 \ No message is left over.
-: messages-left ( -- n ) 0 max-messages 0 do i nth-message message-state @ dup message-free <> swap message-kept <> and if 1+ then loop ;
+: messages-left ( -- n ) 0 ['] nth-message room-of 0 do i nth-message message-state @ dup message-free <> swap message-kept <> and if 1+ then loop ;
 T{ messages-left -> 0 }T
 
 \ What others give as a server or a message is checked.
@@ -106,7 +106,7 @@ here 0 1 12345 ask-server
 \ expect: error: that is no server
 here 0 1 echo 8 + ask-server
 \ expect: error: that is no server
-: false-message messages 8 + await-answer 2drop drop ;
+: false-message 0 nth-message 8 + await-answer 2drop drop ;
 0 0 ' false-message in-user
 \ expect: error: there is no such message
 : no-server wait-message 2drop drop ;
@@ -125,7 +125,7 @@ server: adder run-adder
 T{ use-shared -> 8192 7 }T
 T{ 0 2 ' use-shared in-user -> 8192 7 }T
 \ It is gone when the process that made it has ended and the server has looked for its next message.
-: shared-count ( -- n ) 0 max-shared 0 do i nth-shared shared-address @ if 1+ then loop ;
+: shared-count ( -- n ) 0 ['] nth-shared room-of 0 do i nth-shared shared-address @ if 1+ then loop ;
 shared-count constant shared-before      \ for the driver of the disks
 : only-share 2 adder share-pages drop ;
 \ ALONE keeps out the task that lets servers go on, as this server would look too early.
@@ -134,8 +134,12 @@ T{ count-after-end -> 1 }T
 T{ here 0 here adder ask-server 2drop drop  here 0 here adder ask-server 2drop drop  shared-count shared-before - -> 0 }T
 here unshare-memory
 \ expect: error: that memory is not shared
-70000 adder share-pages
-\ expect: error: that is too much shared memory
+pages-free 1+ adder share-pages
+\ expect: error: there is not enough memory
+\ There can be any number of blocks.
+: share-many { n -- } n 0 do 1 adder share-pages loop  n 0 do unshare-memory loop ;
+: ask-often ( n -- ) 0 do here 0 here adder ask-server 2drop drop loop ;
+T{ 300 share-many  4 ask-often  shared-count shared-before - -> 0 }T
 
 \ A driver: the clock that runs while the computer is off causes 1024 interrupts per second. Nobody
 \ else can use its ports.
@@ -150,7 +154,9 @@ variable ticks
   code 4 = if $fec00000 l@ drop then
   here 0 ticks @ ;
 : run-ticker begin wait-event ?dup if more-ticks then message? if ['] ticks-reply serve-message then again ;
-server: ticker run-ticker  $70 2 uses-ports  8 uses-interrupt  $fec00000 4096 uses-device
+\ A server can have any number of ranges of ports.
+: more-ports 20 0 do $84 1 uses-ports loop ;
+server: ticker run-ticker  more-ports  $70 2 uses-ports  8 uses-interrupt  $fec00000 4096 uses-device
 : ticks-now ( code -- n ) >r here 0 r> ticker ask-server nip nip ;
 T{ 0 ticks-now 1 ticks-now -> 0 0 }T
 T{ 300 ms 0 ticks-now 100 > -> true }T

@@ -10,14 +10,12 @@
 
 \ ---- Which completer a command has
 
-8 constant most-arguments
-48 constant max-completers
 structure
   cell: completed-word
   cell: word-completer
   cell: word-arguments                   \ how many arguments it is for
 end-structure completer-size
-max-completers completer-size table: nth-completer
+64 completer-size table: nth-completer
 0 value completer-count
 
 : completer-of { word -- completer | 0 }
@@ -33,12 +31,11 @@ max-completers completer-size table: nth-completer
   repeat ;
 : add-completer ( xt count word -- ) \ A count of 0 only removes the completer.
   alone { xt count word }
-  count 0 most-arguments 1+ within 0= abort" a completer is for at most 8 arguments"
+  count 0< abort" a completer needs the number of arguments"
   word remove-completers
   part-of-program
   count 0= if exit then
-  completer-count max-completers = abort" there are too many completers"
-  word completer-count nth-completer completed-word !
+  word completer-count ['] nth-completer need-entry completed-word !
   xt completer-count nth-completer word-completer !
   count completer-count nth-completer word-arguments !  1 +to completer-count ;
 : completes ( xt count "name" -- ) ' add-completer ;
@@ -90,17 +87,16 @@ false value token-complete?              \ whether something follows, if only a 
 0 value line-completer                   \ of the command in whose arguments the cursor is, or 0
 0 value argument-number                  \ from 0
 0 value argument-start  0 value argument-length  false value argument-quoted?
-create arguments most-arguments 2* cells allot
-: >argument ( n -- address ) 2* cells arguments + ;
+8 16 table: >argument                    \ n -- address
 : argument ( -- text length ) argument-start argument-length ;     \ as far as it has been typed
 : earlier-argument ( n -- text length )
   dup argument-number u< if >argument dup @ swap cell+ @ else drop s" " then ;
 : keep-argument { text length n completer -- } \ COMPLETER is not used here.
-  completer drop  text n >argument !  length n >argument cell+ ! ;
+  completer drop  text n ['] >argument need-entry !  length n >argument cell+ ! ;
 
-\ What has been offered is listed if there is nothing to add. Without room, it only counts.
-8192 constant offers-size
-offers-size buffer: offers
+\ What has been offered is listed if there is nothing to add.
+memory: offered-texts
+: offers ( -- address ) offered-texts memory-at @ ;
 0 value offers-used
 0 value offered                          \ how many
 create common-text 256 allot             \ the start that all have
@@ -121,7 +117,7 @@ false value more-follows?                \ whether the last one is only the firs
     common-text 1+ text  common-text c@ length min  same-start common-text c!
   then
   more? to more-follows?  1 +to offered
-  offers-used length + 1+ offers-size > if exit then
+  offers-used length + 1+ offered-texts need-memory drop
   text length offers offers-used + place-text  length 1+ +to offers-used ;
 : offer      ( text length -- ) false add-offer ;
 : offer-part ( text length -- ) true add-offer ;           \ No space follows it, as for a folder.

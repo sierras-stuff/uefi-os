@@ -35,8 +35,8 @@ $400 constant amd-coherent               \ It looks into the caches of the proce
   unit if
     block c@ unit unit-entry @ c@ > if block unit unit-entry ! then exit
   then
-  unit-count max-units =  registers amd-control @ -1 = or if exit then       \ All bits: there is nothing.
-  unit-count nth-unit to unit
+  registers amd-control @ -1 = if exit then       \ All bits: there is nothing.
+  unit-count ['] nth-unit need-entry to unit
   registers unit unit-registers !  block unit unit-entry !  1 +to unit-count ;
 : find-amd { | table end -- }
   s" IVRS" drop 0 acpi-table to table  table 0= if exit then

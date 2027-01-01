@@ -95,19 +95,16 @@ forth-list list-parent @ constant root-list              \ ONLY
 \ INTERNALS with all others. PART makes both, and what follows goes into the inner one until
 \ EXPORT moves it. DEFAULT-WORDS makes all parts available, but not what is internal.
 
-20 constant max-parts                    \ The search order needs room for other lists, too.
-create parts max-parts 1+ cells allot
+32 8 table: >part                        \ n -- address
 0 value part-count
-: >part ( n -- address ) cells parts + ;
-: add-part ( list -- )
-  part-count max-parts = abort" there are too many parts"
-  part-count >part !  1 +to part-count ;
+: add-part ( list -- ) part-count ['] >part need-entry !  1 +to part-count ;
 : drop-part { list | kept -- } \ if it is one
   0 to kept
   part-count 0 ?do
-    i >part @  dup list = if drop else kept >part !  1 +to kept then
+    i >part @  0 i >part !               \ so that FORGET can free its words
+    dup list = if drop else kept >part !  1 +to kept then
   loop
-  kept to part-count  0 kept >part ! ;   \ so that FORGET can free its words
+  kept to part-count ;
 : part ( "name" -- )
   forth-list enter-wordlist  new-wordlist  current-wordlist add-part
   s" internals" make-wordlist ;
@@ -127,7 +124,9 @@ system-list move-words list-here list-end list-start list-parent list-child list
 system-list move-words list-freed list-header list-pages >code >does >flags word-start hidden-flag
 system-list move-words forth-list root-list in-branch? check-no-definition link-to find-in
 system-list move-words wordlist-name? unlink-word make-wordlist new-wordlist move-word
-system-list move-words max-parts parts part-count >part add-part drop-part
+system-list move-words part-count >part add-part drop-part
+system-list move-words blocks-per-table table-size table-first table-room table-private table-blocks table-header memory-pages memory-mode
+system-list move-words block-link block-pages block-table block-private block-header all-blocks grow-table user-mode
 system-list list-parent @ move-words part next-name
 root-list move-words end-wordlist export default-words
 system-list move-words move-words

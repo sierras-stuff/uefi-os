@@ -54,4 +54,4 @@ new
 
 \ A length that makes no sense
 here -5 add-to-program
-\ expect: error: the program is too long to be saved
+\ expect: error: a text cannot have a negative length

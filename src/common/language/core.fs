@@ -71,9 +71,6 @@
 : l:            ( offset "name" -- offset ) 4 bytes: ;           \ for L@
 : cell:         ( offset "name" -- offset ) 8 bytes: ;
 : end-structure ( offset "name" -- ) constant ;
-\ Many of one size, all 0 at first. The name takes a number and gives the address of that one.
-: table: ( n size "name" -- )
-  2dup (table:)  *  here over allot align  swap erase ;
 
 \ Characters and texts
 

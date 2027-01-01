@@ -62,6 +62,15 @@
 <li><a href="#offset%3A"><code>offset:</code></a></li>
 <li><a href="#part-of%3A"><code>part-of:</code></a></li>
 <li><a href="#table%3A"><code>table:</code></a></li>
+<li><a href="#need-entry"><code>need-entry</code></a></li>
+<li><a href="#another-entry"><code>another-entry</code></a></li>
+<li><a href="#room-of"><code>room-of</code></a></li>
+<li><a href="#entry-number"><code>entry-number</code></a></li>
+<li><a href="#stays-in-kernel"><code>stays-in-kernel</code></a></li>
+<li><a href="#memory%3A"><code>memory:</code></a></li>
+<li><a href="#need-memory"><code>need-memory</code></a></li>
+<li><a href="#memory-at"><code>memory-at</code></a></li>
+<li><a href="#memory-room"><code>memory-room</code></a></li>
 <li><a href="#enum%3A"><code>enum:</code></a></li>
 <li><a href="#more-names%3F"><code>more-names?</code></a></li>
 <li><a href="#here"><code>here</code></a></li>
@@ -219,12 +228,64 @@ end-structure person-size</pre>
 <kbd>0 shape part-of: width 8 shape part-of: height</kbd>  ok
 <kbd>: area ( -- n ) width @ height @ * ;</kbd>  ok
 <kbd>square shape ! area . wide shape ! area .</kbd> 25 100  ok</pre>
-<h2 id="table:"><a href="../source/src/common/language/core.fs.html#table%3A"><code>table:</code></a> <span class="effect"><code>n size &quot;name&quot; --</code></span></h2>
-<p>Reserve memory for n structures of the given size, filled with zeros. The name takes a number and returns the address of the structure with this number.</p>
+<h2 id="table:"><a href="../source/src/common/language/tables.fs.html#table%3A"><code>table:</code></a> <span class="effect"><code>n size &quot;name&quot; --</code></span></h2>
+<p>Define a table of structures of the given size, filled with zeros. The name takes a number and returns the address of the structure with this number.
+There is room for n of them at first. <a href="#need-entry"><code>need-entry</code></a> makes the table larger when it needs more.</p>
 <pre class="session"><kbd>5 16 table: room</kbd>  ok
 <kbd>0 room 1 room - .</kbd> -16  ok
 <kbd>42 3 room ! 3 room @ .</kbd> 42  ok
 <kbd>4 room @ .</kbd> 0  ok</pre>
+<p>A number without a structure returns the address 0, which causes an error when it is used.</p>
+<pre class="session"><kbd>5 room .</kbd> 0  ok</pre>
+<h2 id="need-entry"><a href="../source/src/common/language/tables.fs.html#need-entry"><code>need-entry</code></a> <span class="effect"><code>n table -- address</code></span></h2>
+<p>Return the address of the structure with this number. If the table, given by its execution token, has no room for it, it grows first.
+Structures that are already there keep their contents and their addresses.</p>
+<pre class="session"><kbd>2 16 table: nth-guest 7 1 nth-guest !</kbd>  ok
+<kbd>100 ' nth-guest need-entry 100 nth-guest = .</kbd> -1  ok
+<kbd>1 nth-guest @ .</kbd> 7  ok</pre>
+<p>A word for the next free number can add any number of entries.</p>
+<pre class="session"><kbd>3 8 table: nth-score 0 value score-count</kbd>  ok
+<kbd>: add-score ( n -- ) score-count ['] nth-score need-entry ! 1 +to score-count ;</kbd>  ok
+<kbd>: fill-scores ( -- ) 50 0 do i 10 * add-score loop ;</kbd>  ok
+<kbd>fill-scores 49 nth-score @ . score-count .</kbd> 490 50  ok</pre>
+<h2 id="another-entry"><a href="../source/src/common/language/tables.fs.html#another-entry"><code>another-entry</code></a> <span class="effect"><code>table -- address</code></span></h2>
+<p>Make a table larger and return the address of the first new structure. This is for tables in which structures become free again, when a search has found none that is free.</p>
+<pre class="session"><kbd>2 8 table: nth-seat</kbd>  ok
+<kbd>: free-seat ( -- address ) ['] nth-seat room-of 0 do i nth-seat @ 0= if i nth-seat unloop exit then loop ['] nth-seat another-entry ;</kbd>  ok
+<kbd>5 free-seat ! 6 free-seat ! 7 free-seat ! 2 nth-seat @ .</kbd> 7  ok
+<kbd>0 1 nth-seat ! 8 free-seat ! 1 nth-seat @ .</kbd> 8  ok</pre>
+<h2 id="room-of"><a href="../source/src/common/language/tables.fs.html#room-of"><code>room-of</code></a> <span class="effect"><code>table -- n</code></span></h2>
+<p>For how many structures a table has room now.</p>
+<pre class="session"><kbd>6 8 table: nth-box ' nth-box room-of .</kbd> 6  ok
+<kbd>6 ' nth-box need-entry drop ' nth-box room-of 6 &gt; .</kbd> -1  ok</pre>
+<h2 id="entry-number"><a href="../source/src/common/language/tables.fs.html#entry-number"><code>entry-number</code></a> <span class="effect"><code>address table -- n | -1</code></span></h2>
+<p>The number of the structure at an address, or -1 if the address is not that of a structure in this table.</p>
+<pre class="session"><kbd>4 24 table: nth-card 2 nth-card ' nth-card entry-number .</kbd> 2  ok
+<kbd>2 nth-card 1+ ' nth-card entry-number .</kbd> -1  ok
+<kbd>here ' nth-card entry-number .</kbd> -1  ok</pre>
+<h2 id="stays-in-kernel"><a href="../source/src/common/language/tables.fs.html#stays-in-kernel"><code>stays-in-kernel</code></a> <span class="effect"><code>--</code></span></h2>
+<p>The table that was defined last is not copied to <a href="../processes.html">processes</a> when it grows. This saves time for large tables that only the kernel uses.</p>
+<pre class="session"><kbd>100 64 table: nth-reading stays-in-kernel</kbd>  ok
+<kbd>1000 ' nth-reading need-entry drop ' nth-reading room-of 1000 &gt; .</kbd> -1  ok</pre>
+<h2 id="memory:"><a href="../source/src/common/language/tables.fs.html#memory%3A"><code>memory:</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
+<p>Define a name for memory whose size can grow. It has none at first. To use it as a part of a structure, reserve <code>memory-size</code> bytes with <a href="#bytes%3A"><code>bytes:</code></a>.</p>
+<pre class="session"><kbd>memory: letters letters memory-room .</kbd> 0  ok
+<kbd>5 letters need-memory 5 char x fill</kbd>  ok
+<kbd>letters memory-at @ 5 type</kbd> xxxxx ok</pre>
+<h2 id="need-memory"><a href="../source/src/common/language/tables.fs.html#need-memory"><code>need-memory</code></a> <span class="effect"><code>bytes memory -- address</code></span></h2>
+<p>Return the address of memory with at least this many bytes. If there are fewer, more memory is taken, and the contents move there.
+An address from before is then no longer valid.</p>
+<pre class="session"><kbd>memory: notes s" apple" notes need-memory 5 s" apple" drop -rot move</kbd>  ok
+<kbd>100000 notes need-memory 5 type</kbd> apple ok
+<kbd>notes memory-room 100000 &lt; .</kbd> 0  ok</pre>
+<h2 id="memory-at"><a href="../source/src/common/language/tables.fs.html#memory-at"><code>memory-at</code></a> <span class="effect"><code>memory -- address</code></span></h2>
+<p>The variable with the address of memory that was defined with <a href="#memory%3A"><code>memory:</code></a>.</p>
+<pre class="session"><kbd>memory: jar 10 jar need-memory jar memory-at @ = .</kbd> -1  ok
+<kbd>12345 jar memory-at @ ! jar memory-at @ @ .</kbd> 12345  ok</pre>
+<h2 id="memory-room"><a href="../source/src/common/language/tables.fs.html#memory-room"><code>memory-room</code></a> <span class="effect"><code>memory -- bytes</code></span></h2>
+<p>How many bytes there are now. Memory consists of whole <a href="memory.html#pages">pages</a>, so this can be more than was requested. In a new process, it is 0, as the process cannot reach the memory of the kernel.</p>
+<pre class="session"><kbd>memory: cellar 10 cellar need-memory drop cellar memory-room .</kbd> 4096  ok
+<kbd>5000 cellar need-memory drop cellar memory-room .</kbd> 8192  ok</pre>
 <h2 id="enum:"><a href="../source/src/common/language/core.fs.html#enum%3A"><code>enum:</code></a> <span class="effect"><code>n &quot;names&quot; --</code></span></h2>
 <p>Define a constant for each name on the line, with consecutive numbers starting at n.</p>
 <pre class="session"><kbd>0 enum: north east south west</kbd>  ok

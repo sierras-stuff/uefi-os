@@ -258,13 +258,45 @@ run_part:
     dpush rax
     ret
 
-; Takes a number, and gives the address of that structure in a table.
+; Takes a number, and gives the address of that entry of a table (common/language/tables.fs). The body has
+; the size of an entry, how many are in the table itself, the room with all blocks, whether these are private, and where the blocks are.
+; The address is 0 if there is no such entry.
+TABLE_SIZE      equ WORD_BODY
+TABLE_FIRST     equ WORD_BODY + 8
+TABLE_BLOCKS    equ WORD_BODY + 32
+MOST_BLOCKS     equ 24
+TABLE_ENTRIES   equ TABLE_BLOCKS + 8 * MOST_BLOCKS
+BLOCK_ENTRIES   equ 32
 global run_table:function hidden
 run_table:
     mov rax, [rbp]
-    imul rax, [rdi + WORD_BODY]
-    lea rax, [rax + rdi + WORD_BODY + 16]
+    cmp rax, [rdi + TABLE_FIRST]
+    jae .in_block
+    imul rax, [rdi + TABLE_SIZE]
+    lea rax, [rax + rdi + TABLE_ENTRIES]
     mov [rbp], rax
+    ret
+.in_block:
+    ; Block n, from 1, has 2^n times as many as the table, and 2^n - 1 times as many come before it.
+    xor edx, edx
+    div qword [rdi + TABLE_FIRST]
+    inc rax
+    bsr rcx, rax
+    jz .none
+    cmp rcx, MOST_BLOCKS
+    ja .none
+    btr rax, rcx
+    imul rax, [rdi + TABLE_FIRST]
+    add rax, rdx
+    imul rax, [rdi + TABLE_SIZE]
+    mov rcx, [rdi + TABLE_BLOCKS - 8 + rcx * 8]
+    test rcx, rcx
+    jz .none
+    lea rax, [rax + rcx + BLOCK_ENTRIES]
+    mov [rbp], rax
+    ret
+.none:
+    mov qword [rbp], 0
     ret
 
 ; Enters the wordlist that the word is the name of.

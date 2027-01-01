@@ -16,12 +16,11 @@
 9 constant big-processor-entry
 4 offset: big-entry-id     8 offset: big-entry-enabled
 
-1024 constant max-processors
 structure
   cell: processor-id                     \ its number for the interrupt controllers
   cell: processor-memory                 \ struct processor in processors.c, or 0
 end-structure processor-size
-max-processors processor-size table: processor
+64 processor-size table: processor
 0 value processor-total                  \ how many there are. Number 0 is the one that runs this.
 
 \ The parts of the memory. The two stacks are like those of Forth.
@@ -48,8 +47,8 @@ max-processors processor-size table: processor
 
 : known? ( id -- flag ) false processor-total 0 ?do over i processor processor-id @ = or loop nip ;
 : add-processor ( id -- )
-  dup known?  processor-total max-processors = or if drop exit then
-  processor-total processor processor-id !  1 +to processor-total ;
+  dup known? if drop exit then
+  processor-total ['] processor need-entry processor-id !  1 +to processor-total ;
 : add-entry ( entry -- )
   dup entry-type c@ case
     processor-entry of
@@ -103,18 +102,16 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 
 \ A definition can if all that it uses can. Each definition that has been found is on this list
 \ once, and what it uses is looked at when it is its turn.
-2000 constant max-found
-max-found cells buffer: found-words
+512 8 table: found-word
 0 value found-count
 : found? { xt -- flag }
-  found-count 0 ?do i cells found-words + @ xt = if true unloop exit then loop false ;
+  found-count 0 ?do i found-word @ xt = if true unloop exit then loop false ;
 : check-word { xt -- }
   xt word-flags first-flag and if
     xt word-name s" only works on the first processor" error-about then
   xt word-kind dup kind-forth = swap kind-does = or 0= if exit then
   xt found? if exit then
-  found-count max-found = abort" that word uses too many others"
-  xt found-words found-count cells + !  1 +to found-count ;
+  xt  found-count ['] found-word need-entry !  1 +to found-count ;
 
 : jump? ( xt -- flag ) \ whether the cell after it is an address in the definition
   case
@@ -129,10 +126,10 @@ max-found cells buffer: found-words
     item @ ['] exit = item @ ['] (exit-locals) = or  item last < 0= and 0=
   while item item-size +to item repeat ;
 : check-support ( xt -- ) \ causes an error if another processor cannot run the word
-  dup word-flags 2 and abort" that word only works in a definition"
+  alone  dup word-flags 2 and abort" that word only works in a definition"
   0 to found-count  check-word
   0 begin dup found-count < while
-    dup cells found-words + @
+    dup found-word @
     dup word-kind kind-does = if >does @ else >body then check-items  1+
   repeat drop ;
 
@@ -147,7 +144,7 @@ max-found cells buffer: found-words
 : processor-working? ( n -- flag )
   other-processor dup memory-word @ 0<> swap memory-work @ 0<> and ;
 
-256 constant max-arguments
+stack-bytes 16 / constant max-arguments    \ They take half of the stack at most.
 \ The system uses a processor for processes while it has nothing else to do (kernel/system/schedule.fs).
 \ Such work ends soon after an interrupt, and nobody wants results from it.
 : free-processor? { n | memory -- flag }

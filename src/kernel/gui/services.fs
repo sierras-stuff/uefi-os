@@ -74,7 +74,7 @@ create run-title max-path 1+ allot
 \ Ctrl-W goes through the windows of all applications that have a file, and then to the Forth window.
 : window-after { xt | seen this -- xt | 0 } \ the first one for 0
   xt 0= to seen
-  max-places 0 do
+  place-room 0 do
     i nth-place to this
     seen if this own-host if this exit then then
     this xt = if true to seen then
@@ -104,20 +104,18 @@ structure
   32 bytes: note-name
   max-note bytes: note-text
 end-structure note-size
-16 constant max-notes
-max-notes note-size table: nth-note
+16 note-size table: nth-note  stays-in-kernel
 0 value notes-written
 : find-note { name length -- note | 0 }
-  max-notes 0 do
+  ['] nth-note room-of 0 do
     i nth-note dup note-stamp @ if dup note-name count name length text= if unloop exit then then drop
   loop 0 ;
-: oldest-note { | found -- note } \ or a free place
-  0 nth-note to found
-  max-notes 1 do i nth-note note-stamp @ found note-stamp @ < if i nth-note to found then loop  found ;
+: free-note ( -- note )
+  ['] nth-note room-of 0 do i nth-note note-stamp @ 0= if i nth-note unloop exit then loop  ['] nth-note another-entry ;
 : keep-note { text length name name-length | note -- }
   name-length 1 32 within 0= abort" a note needs a name of 1 to 31 characters"
   length max-note > abort" that is too long for a note"
-  name name-length find-note dup 0= if drop oldest-note then to note
+  name name-length find-note dup 0= if drop free-note then to note
   1 +to notes-written  notes-written note note-stamp !
   name name-length note note-name place-text  text note note-text length move  length note note-length ! ;
 : note ( name length -- text length ) \ empty if there is none

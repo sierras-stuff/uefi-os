@@ -3,10 +3,11 @@
 \ copied to the process before it draws a window, and some of it back afterwards. The kernel only
 \ compares and adds these numbers, so wrong ones are harmless.
 
-: both ( "name" -- ) ' >body , ;
+64 8 table: shared-place                 \ n -- address: where the address of this value is
+0 value shared-count
+: add-shared ( address -- ) shared-count ['] shared-place need-entry !  1 +to shared-count ;
+: both ( "name" -- ) ' >body add-shared ;
 6 constant changeable-count              \ the first ones, which a window can change
-64 constant max-shared-values
-create shared-values
   both focus  both dragged  both drag-x  both drag-y  both press-x  both press-y
   both ui-key  both top-so-far  both closed  both current-window
   both mouse-x  both mouse-y  both mouse-down  both mouse-pressed
@@ -17,18 +18,16 @@ create shared-values
   both pressed-colour  both accent-colour  both selection-colour
   both disk-changes  both data-drive
   both screen-width  both screen-height  both screen-scale
-  area area-width ,  area area-height ,  \ what BOX and DRAW-TEXT cut off
-here shared-values - 8 /
-max-shared-values over - cells allot  dup constant system-values  value shared-count
+  area area-width add-shared  area area-height add-shared  \ what BOX and DRAW-TEXT cut off
+shared-count constant system-values
 \ Applications add those of their own that change in the kernel. A process only gets them.
 : publish ( "name" -- ) \ of a VALUE
   part-of-program  ' { new }
   shared-count system-values ?do
-    new  i cells shared-values + @ 0 >body -  replaces? if new >body  i cells shared-values + !  unloop exit then
+    new  i shared-place @ 0 >body -  replaces? if new >body  i shared-place !  unloop exit then
   loop
-  shared-count max-shared-values = abort" too many values are published"
-  new >body  shared-count cells shared-values + !  1 +to shared-count ;
-: shared-value ( n -- address ) cells shared-values + @ ;
+  new >body add-shared ;
+: shared-value ( n -- address ) shared-place @ ;
 
 \ One value of the process, by the address that it has in both
 variable passing
@@ -41,7 +40,7 @@ variable passing
 : has-shared? { n process -- flag }
   n system-values < if true exit then
   n ['] shared-count >body process get-value < 0= if false exit then
-  n cells shared-values + process get-value  n shared-value = ;
+  n shared-place process get-value  n shared-value = ;
 : share-values { process -- }
   shared-count 0 ?do
     i process has-shared? if i shared-value dup 8 process copy-to-process then

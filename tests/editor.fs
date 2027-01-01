@@ -308,7 +308,7 @@ create order 200 allot
   s" editor-words internals " order place-text  text length order append-text
   order count current-process mail  2 out ['] evaluate current-process in-process ;
 : open ( name length -- ) s" Editor" open-with ;
-: close-all ( -- ) max-places 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
+: close-all ( -- ) place-room 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
 : ed-fetch ( address length -- text length ) current-process from-process ;
 : ed-job ( -- ) s" ed-run" 0 at-editor run-job ;
 create key-order 40 allot
@@ -435,14 +435,13 @@ delete zeros
 s" Editor" start-application loaded
 T{ open-count s" third" open open-count -> 3 3 }T
 T{ s" data:third" open open-count -> 3 }T
-\ There is an end to it.
-: many-names ( -- ) 8 0 do i n>text open loop ;
+\ There can be any number of them.
+: many-names ( -- ) 12 0 do i n>text open loop ;
 many-names
-\ expect: error: that application cannot have more windows; close one
-T{ open-count -> 8 }T
+T{ open-count -> 15 }T
 \ Ctrl-W goes through all of them.
 : steps ( -- n ) 0 0 window-after begin ?dup while window-after swap 1+ swap repeat ;
-T{ steps -> 8 }T
+T{ steps -> 15 }T
 \ The system asks about each one that has changed.
 with-first show-place  s" 1" keys-there
 cr processes-ready? .

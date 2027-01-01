@@ -51,7 +51,8 @@ struct process {
     struct process *owner;      /* The process that this helps, whose space it uses, or NULL */
     struct processor *helper;   /* Then the memory of the helper, which the owner can change */
     cell quiet;                 /* Only for Forth: whether it waits for nothing but a message or a time */
-    struct port_range ports[MOST_PORT_RANGES];
+    struct port_range *ports;   /* in PORT_PAGES pages, or NULL */
+    uint64_t port_count, port_pages;
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
     bool recovering;            /* It has not reported its last exception yet. */
@@ -145,8 +146,13 @@ static void copy_in(struct process *p, const void *address, void *to, cell lengt
                  sizeof(new_value)); \
     } while (0)
 
+struct table_block *table_blocks;
+
 static bool copy_dictionary(struct process *p)
 {
+    for (const struct table_block *b = table_blocks; b; b = b->next)
+        if (!b->in_kernel && !space_copy_pages(p->space, b, b->pages))
+            return false;
     for (struct wordlist *l = NULL; (l = next_wordlist(l));) {
         uint8_t *first = (uint8_t *)((uint64_t)l->start & -PAGE_SIZE);
         uint64_t count = (l->here - first + PAGE_SIZE - 1) / PAGE_SIZE + SPARE_PAGES;
@@ -220,6 +226,8 @@ static bool fill_process(struct process *p)
 
 static void free_process(struct process *p)
 {
+    if (p->ports)
+        pages_free(p->ports, p->port_pages);
     if (p->space && !p->owner)
         space_free(p->space);
     pages_free(p, 1);
@@ -393,7 +401,7 @@ static cell run(struct process *p)
     cell code;
 
     do {
-        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, NULL, false);
+        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->port_count, NULL, false);
     } while (!attend_process(p, &exit, &code));
     return code;
 }
@@ -551,7 +559,7 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
 /* Any processor can call this. It returns when something interrupts the process. */
 void process_run_slice(struct process *p)
 {
-    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->helper, true);
+    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->port_count, p->helper, true);
     /* From then on, the first processor uses the rest, so the compiler must not move this up. */
     __asm__ volatile("" : : : "memory");
     p->state = PROCESS_STOPPED;
@@ -630,15 +638,28 @@ WORD(w_write_code)
         fail("the process has no memory for code there");
 }
 
-/* ALLOW-PORTS ( first count n process -- ) lets a process use ports. N is the number of the range. */
+/* ALLOW-PORTS ( first count process -- ) lets a process use these ports, besides those that it can use already. */
 WORD(w_allow_ports)
 {
     struct process *p = checked(pop());
-    ucell n = pop(), count = pop(), first = pop();
+    ucell count = pop(), first = pop();
 
-    if (n >= MOST_PORT_RANGES || first > 0xffff || count > 0xffff || first + count > 0x10000)
+    if (first > 0xffff || count > 0xffff || first + count > 0x10000)
         fail("there are no such ports");
-    p->ports[n] = (struct port_range){ first, count };
+    if (p->port_count == p->port_pages * (PAGE_SIZE / sizeof(*p->ports))) {
+        uint64_t pages = p->port_pages ? 2 * p->port_pages : 1;
+        struct port_range *more = pages_alloc(pages);
+
+        if (!more)
+            fail("there is not enough memory");
+        if (p->ports) {
+            memcpy(more, p->ports, p->port_count * sizeof(*more));
+            pages_free(p->ports, p->port_pages);
+        }
+        p->ports = more;
+        p->port_pages = pages;
+    }
+    p->ports[p->port_count++] = (struct port_range){ first, count };
 }
 
 /* ALLOW-DEVICE ( address n process -- ) lets it use pages with registers of a device. */

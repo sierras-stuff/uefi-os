@@ -28,13 +28,11 @@ delete game
 drop-app Nobody
 \ expect: error: there is no application of that name
 look-inside
-: too-many max-applications 1+ 0 do ['] dup ['] execute i n>text register loop ;
-too-many
-\ expect: error: there are too many applications
-T{ application-count max-applications = -> true }T
-: drop-numbers max-applications 0 do i n>text title? if i n>text unregister then loop ;
-drop-numbers
-T{ s" 3" title? s" Forth" title? s" Snake" title? -> false true true }T
+\ There can be any number of them. Those that are left keep their places.
+: many-more 100 0 do ['] snake ['] execute i n>text register loop ;
+: drop-numbers 100 0 do i n>text unregister loop ;
+application-count constant count-before
+T{ many-more application-count count-before - s" 99" title? s" 50" find-application s" 49" find-application - -> 100 true 1 }T
 
 \ The menu, without a mouse: MOUSE! says where it was pressed and where it is now. The
 \ first frame after a press only notes what is under the mouse.
@@ -43,7 +41,7 @@ true canvas
 : frame-with ( pressed? released? -- ) to mouse-released to mouse-pressed draw-menu-bar false to mouse-pressed false to mouse-released ;
 : on-bar applications to top-window applications to press-window ;
 : press-bar on-bar 20 10 20 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar menu-open applications = press-bar menu-open -> true 0 }T
+T{ press-bar menu-open ' application = press-bar menu-open -> true 0 }T
 \ Letting go on an entry starts it. A window opens, or comes to the top.
 : choose ( title length -- ) press-bar find-application row-height * bar-height + 5 + 20 swap 2dup mouse! false true frame-with ;
 0 to raise-word
@@ -53,16 +51,25 @@ T{ raise-word ' snake = menu-open raised -> true 0 raised }T
 press-bar
 0 to press-window 600 400 600 400 mouse! true false frame-with
 T{ menu-open -> 0 }T
+\ With too many entries for one column, the menu has another one beside it.
+: choose-right ( title length -- )
+  press-bar find-application menu-rows /mod menu-width * 20 + swap row-height * bar-height + 5 + 2dup mouse! false true frame-with ;
+T{ press-bar menu-count menu-rows > menu-open 0<> -> true true }T
+on-bar  0 to press-window 600 400 600 400 mouse! true false frame-with
+snakes @ constant snakes-before
+T{ s" 99" choose-right menu-open snakes @ snakes-before - -> 0 100 }T
+T{ drop-numbers application-count count-before = s" 3" title? s" Forth" title? s" Snake" title? -> true false true true }T
+
 \ The second menu turns the computer off or restarts it. Pressing the other title goes
 \ from one menu to the other.
 : press-system on-bar 240 10 240 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar press-system menu-open 0 system-entry = menu-count -> true 2 }T
+T{ press-bar press-system menu-open ' system-entry = menu-count -> true 2 }T
 : choose-system ( row -- ) row-height * bar-height + 5 + 240 swap 2dup mouse! false true frame-with ;
 T{ 0 choose-system menu-open job @ ' run-started = started ' reboot = -> 0 true true }T
 0 job !
 T{ press-system 1 choose-system started ' shutdown = -> true }T
 0 job !
-T{ press-system press-bar menu-open applications = press-bar menu-open -> true 0 }T
+T{ press-system press-bar menu-open ' application = press-bar menu-open -> true 0 }T
 \ With unsaved work, it asks. 3 is Cancel.
 : unsaved ;
 cr started execute

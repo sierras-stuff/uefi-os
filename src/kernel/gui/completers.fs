@@ -36,7 +36,7 @@ create offered-setting 256 allot
   offered-setting count offer-part ;
 : offer-settings ( -- )
   argument-number if 0 earlier-argument ['] offer-attribute each-attribute else offer-files then ;
-' offer-settings most-arguments completes set
+' offer-settings any-number completes set
 
 \ ---- Earlier lines. This offers what was the same argument of a command with the same completer.
 
@@ -45,9 +45,8 @@ create offered-setting 256 allot
   if offer else 2drop then ;
 : offer-earlier ( -- )
   line-completer 0= if exit then
-  history-count history-size - 0 max { oldest | n }
-  history-count to n
-  begin n oldest > while
+  history-count { n }
+  begin n while
     -1 +to n
     n history-line ['] offer-same scan-line   \ N and the completer of the last argument
     over if swap token token-length 2swap offer-same else 2drop then

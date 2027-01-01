@@ -305,9 +305,10 @@ static bool recover(struct interrupt_frame *f, uint64_t address)
     return true;
 }
 
-static void open_ports(struct cpu_tables *t, const struct port_range *ranges, bool open)
+static void open_ports(struct cpu_tables *t, const struct port_range *ranges, uint64_t count,
+                       bool open)
 {
-    for (int i = 0; i < MOST_PORT_RANGES; i++)
+    for (uint64_t i = 0; i < count; i++)
         for (uint32_t n = 0; n < ranges[i].count; n++) {
             uint16_t port = ranges[i].first + n;
             uint8_t bit = 1 << port % 8;
@@ -320,7 +321,8 @@ static void open_ports(struct cpu_tables *t, const struct port_range *ranges, bo
 }
 
 struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space,
-                                   const struct port_range *ports, const void *mark, bool once)
+                                   const struct port_range *ports, uint64_t port_count,
+                                   const void *mark, bool once)
 {
     struct cpu_tables *t = current_tables();
     bool first = t == &first_tables;
@@ -340,9 +342,9 @@ struct user_exit cpu_run_user_mode(struct interrupt_frame *f, uint64_t *space,
         __asm__ volatile("mov %0, %%gs" : : "r"(OTHER_PROCESSOR_MARK));
         write_msr(MSR_GS_BASE, (uint64_t)mark);
     }
-    open_ports(t, ports, true);
+    open_ports(t, ports, port_count, true);
     enter_user_mode(&t->user_frame, t->user_tables, &t->kernel_sp);
-    open_ports(t, ports, false);
+    open_ports(t, ports, port_count, false);
     *f = t->user_frame;
     if (first)                  /* On the others, they are only on while there is no work. */
         interrupts_on();

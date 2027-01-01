@@ -25,7 +25,6 @@
   alone { place | before n }
   drives to before  place place-drive @ to n
   place place-first @ if
-    drives max-drives = abort" there are too many disks"
     place place-first @ place place-sectors @ n  drives to n  add-disk-part
   then
   finish-files

@@ -81,8 +81,7 @@ struct user_exit {
     uint64_t address;           /* For page faults */
 };
 
-/* Ports of devices. A count of 0 means none. */
-enum { MOST_PORT_RANGES = 4 };
+/* Ports of devices */
 struct port_range {
     uint16_t first, count;
 };
@@ -93,10 +92,11 @@ struct port_range {
  * for the condition of cpu_set_stoppable_code(). With ONCE, and always on other processors, any
  * interrupt ends it. The frame then has its registers.
  *
- * It can use the ports in MOST_PORT_RANGES ranges, and no others. MARK is the address that a helper of a
+ * It can use the ports in these ranges, and no others. MARK is the address that a helper of a
  * process gets in gs, with the mark of other processors in fs, or NULL. */
 struct user_exit cpu_run_user_mode(struct interrupt_frame *frame, uint64_t *space,
-                                   const struct port_range *ports, const void *mark, bool once);
+                                   const struct port_range *ports, uint64_t port_count,
+                                   const void *mark, bool once);
 
 /* The stack on which fault handlers run. A process has one at the same address. */
 extern uint8_t recovery_stack[RECOVERY_STACK_SIZE];

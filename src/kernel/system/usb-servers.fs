@@ -11,17 +11,16 @@
 
 \ The table of devices is in the process of the driver. It answers to USB-SHOW and a number with a line about the device
 \ of this number in its table, which is empty if there is none, and to a number after the last one with -1.
-8 constant max-usb
-max-usb cells buffer: usb-list
+4 8 table: usb-place
 0 value usb-count
-: add-usb ( server -- ) usb-count max-usb = if drop exit then  usb-count cells usb-list + !  1 +to usb-count ;
+: add-usb ( server -- ) usb-count ['] usb-place need-entry !  1 +to usb-count ;
 ' add-usb s" usb devices" driver-jobs add-name
 
 : show-devices { server | n -- }
   begin n 1  here 0 usb-show server ask-with 0< 0= while  dup if type cr else 2drop then  1 +to n repeat 2drop ;
 : usb ( -- )
   alone usb-count 0= if ." There is no USB controller." cr exit then
-  usb-count 0 ?do i cells usb-list + @ show-devices loop ;
+  usb-count 0 ?do i usb-place @ show-devices loop ;
 
 export lose-disk usb-count
 forth-list move-words usb

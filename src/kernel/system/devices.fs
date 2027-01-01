@@ -2,17 +2,16 @@
 \ that both got for this (device-memory.fs). If there is an IOMMU, the kernel makes sure of the latter. Without one, the
 \ driver has to be right about the addresses that it gives to the device.
 
-24 constant max-devices-used
 structure
   cell: used-device                      \ as in pci.fs
   cell: used-by                          \ a process, or 0
   cell: used-unit                        \ the IOMMU, or 0
   cell: used-pages                       \ its table of pages, or 0
 end-structure used-size
-max-devices-used used-size table: nth-used
+8 used-size table: nth-used
 
 : device-of { process -- used | 0 }
-  process if max-devices-used 0 do i nth-used used-by @ process = if i nth-used exit then loop then  0 ;
+  process if ['] nth-used room-of 0 do i nth-used used-by @ process = if i nth-used exit then loop then  0 ;
 
 \ ---- Its registers. Each device has up to six areas.
 
@@ -54,11 +53,11 @@ max-devices-used used-size table: nth-used
 \ ---- Giving a device to a process, and taking it away
 
 : find-unused ( -- used )
-  max-devices-used 0 do i nth-used used-by @ 0= if i nth-used unloop exit then loop
-  true abort" too many drivers use devices" ;
-: used-number ( used -- n ) 0 nth-used - used-size / 2 + ;         \ for the IOMMU, where 1 stands for all others
+  ['] nth-used room-of 0 do i nth-used used-by @ 0= if i nth-used unloop exit then loop
+  ['] nth-used another-entry ;
+: used-number ( used -- n ) ['] nth-used entry-number 2 + ;   \ for the IOMMU, where 1 stands for all others
 : give-device { device process | used unit -- }
-  max-devices-used 0 do
+  ['] nth-used room-of 0 do
     i nth-used used-by @ 0<>  i nth-used used-device @ device = and abort" another driver has that device"
   loop
   find-unused to used

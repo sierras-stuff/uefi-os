@@ -103,7 +103,7 @@ T{ 1 1 1 ' add one-now in-process -> 101 }T
 ' tell-kernel run-in-one
 \ expect: error: the process has no such memory
 ' tell-too-much run-in-one
-\ expect: error: that text is too long for a service
+\ expect: error: there is not enough memory
 ' free-other run-in-one
 \ expect: error: those pages are not allocated
 ' free-stack run-in-one

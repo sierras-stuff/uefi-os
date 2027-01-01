@@ -10,7 +10,6 @@
 
 \ ---- What is known about each disk
 
-9 constant max-drives                    \ a name of a file has one digit for it
 structure
   cell: drive-server                     \ its driver
   cell: drive-place                      \ a number by which the driver knows it, or 0 if it was removed
@@ -19,7 +18,7 @@ structure
   cell: drive-sectors
   cell: drive-allowed                    \ whether it can be written
 end-structure drive-bytes
-max-drives drive-bytes table: drive
+8 drive-bytes table: drive
 0 value drives                           \ how many there are
 -1 value data-drive                      \ the number of the one that user/files/data.fs uses
 -1 value shared-drive                    \ the number of the one with the shared folder

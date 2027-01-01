@@ -67,7 +67,7 @@ contents. The drawing words, such as <a href="words/drawing.html#box"><code>box<
 <a href="words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="words/widgets.html#origin-y"><code>origin-y</code></a>.</p>
 
 <h2>The desktop</h2>
-<p>The folder <code>src/kernel/gui/</code> contains one interface that draws all the others. <a href="source/src/kernel/gui/apps.fs.html#apps"><code>apps</code></a> is a list of words that each draw a
+<p>The folder <code>src/kernel/gui/</code> contains one interface that draws all the others. <a href="source/src/kernel/gui/apps.fs.html#app"><code>app</code></a> is a table of words that each draw a
 window, ordered from the bottom to the top. <a href="words/desktop.html#open-window"><code>open-window</code></a> adds one.</p>
 <p><a href="source/src/kernel/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words/errors.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
 the stack are removed.
@@ -114,7 +114,8 @@ open until the process has agreed
 (<a href="source/src/kernel/gui/menu.fs.html#start-command"><code>start-command</code></a>), so the word cannot start while another command is running.</p>
 <p><a href="source/src/kernel/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
 below it do not react to the mouse. Windows cannot be dragged behind it
-(<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
+(<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>). A menu with more entries than fit below each other has several columns
+(<a href="source/src/kernel/gui/menu.fs.html#menu-rows"><code>menu-rows</code></a>).</p>
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
@@ -178,7 +179,7 @@ If Ctrl-C is pressed while no command runs, the kernel calls <code>run-desktop</
 size. There is no list of lines that would have to be updated. Lines are found by searching for line ends
 (<a href="source/applications/editor/text.fs.html#line-start"><code>line-start</code></a>, <a href="source/applications/editor/text.fs.html#next-line"><code>next-line</code></a>). The selection lies between the cursor and the place where selecting began (<a href="source/applications/editor/text.fs.html#selection"><code>selection</code></a>).</p>
 <h3 id="editor-process">One process for each text</h3>
-<p>Every open text has a window with a <a href="processes.html">process</a> of its own, as the application file <a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a> permits 8 <a href="#app-files">windows</a>. The process contains the
+<p>Every open text has a window with a <a href="processes.html">process</a> of its own, as the application file <a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a> permits any number of <a href="#app-files">windows</a>. The process contains the
 text and all variables, so the words of the editor only have to handle a single text. An error in one process cannot damage anything else.</p>
 <p><a href="source/applications/editor/files.fs.html#tell-state"><code>tell-state</code></a> tells the desktop which file the window has, and whether it is empty. It also asks for a <a href="processes.html#signals">signal</a> as long as there are changes that
 are not saved. To open another file, the editor calls <a href="words/desktop.html#open-with"><code>open-with</code></a> with its own name, as the file explorer does.</p>

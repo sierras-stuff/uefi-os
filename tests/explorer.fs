@@ -131,7 +131,7 @@ T{ s" 2:" path? fx-count 0> -> true true }T
 \ Opening a file shows it in the editor. What is not text stays out of it.
 s" kind.txt" choose  enter-key
 : editor ( -- program ) s" Editor" check-application entry-word @ ;
-: close-editors ( -- ) max-places 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
+: close-editors ( -- ) place-room 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
 T{ s" 2:kind.txt" editor window-showing editor last-window = editor window-count -> true 1 }T
 s" 1:efi/boot" go-to enter-key
 \ expect: error: that file is too large to edit

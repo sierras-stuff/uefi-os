@@ -87,8 +87,8 @@ completer-count constant count-before
 ' offer-colours 1 completes paint
 T{ completer-count count-before - -> 1 }T
 ' offer-colours 0 completes paint
-' offer-colours 9 completes paint
-\ expect: error: a completer is for at most 8 arguments
+' offer-colours -1 completes paint
+\ expect: error: a completer needs the number of arguments
 \ If the field has no room, nothing changes.
 create long-line 200 allot  long-line 200 bl fill
 s" once-m" long-line 192 + swap move

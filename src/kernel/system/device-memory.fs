@@ -37,13 +37,13 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
 : wait-device ( items bytes time -- ) wait-changes ;
 : wait-for-changes { items bytes time messages? | server -- message? }
   caller-server to server  0 server server-change-count !  0 server server-wake !
-  bytes max-changes 16 * u>  bytes 15 and or abort" a server can only wait for 4 changes"
+  bytes 0<  bytes 15 and or abort" each change to wait for needs an address and a number"
   messages? if caller drop-old else caller-device drop  uptime server note-busy then
   items bytes borrow drop to items  items bytes check-items
   messages? if message?-for if true exit then then
   items bytes changes?  uptime time < 0= or if false exit then
   need-server-task
-  items server server-changes bytes move  bytes 16 / server server-change-count !
+  items  bytes server server-changes need-memory  bytes move  bytes 16 / server server-change-count !
   time 1 max dup server server-wake !  caller process-quiet !  not-yet ;
 : wait-changes-for ( items bytes time -- message? ) true wait-for-changes ;
 : wait-device-for ( items bytes time -- ) false wait-for-changes drop ;
@@ -76,6 +76,6 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
     i nth-unit usable-unit? 0= if ." , cannot be used" then cr
     i nth-unit ['] .fault each-fault
   loop
-  max-devices-used 0 do i nth-used used-by @ if i nth-used .used then loop ;
+  ['] nth-used room-of 0 do i nth-used used-by @ if i nth-used .used then loop ;
 
 export device-pages device-pages-for-sender wait-changes wait-device whenever iommu

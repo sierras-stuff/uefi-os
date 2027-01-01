@@ -4,10 +4,9 @@
 \ sender shares with the driver. The data goes directly from the disk to that buffer. The kernel checks each command
 \ (kernel/system/disks.fs). The answer is 0, or a code such as FAILED-CODE.
 
-create served-buffers max-servers cells allot            \ what each driver shares with this process, or 0
-: served-buffer ( server -- address ) 0 nth-server - server-size / cells served-buffers + ;
-: forget-buffers ( -- ) served-buffers max-servers cells erase ;
-forget-buffers
+32 8 table: nth-buffer                   \ what each driver shares with this process, or 0
+: served-buffer ( server -- address ) ['] nth-server entry-number  ['] nth-buffer need-entry ;
+: forget-buffers ( -- ) ['] nth-buffer room-of 0 do 0 i nth-buffer ! loop ;
 : share-buffer { server | new old -- }
   buffer-bytes 4096 / server share-pages to new
   \ All data is in this buffer from now on. If there are several drivers, the data of all but one is copied.

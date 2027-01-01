@@ -20,7 +20,10 @@ create victim 4096 allot  victim 4096 char v fill
 : far-setting own-device 256 pci@ ;
 : two-pages 2 device-pages dup to spare  dup 8192 bounds do i c@ or loop 255 and 0= ;
 : gives-back spare unshare-memory 0 ;
-: wait-for-none 5 0 do here i 16 * + 8 0 fill loop here 80 0 wait-changes ;
+create many-items 300 16 * allot
+: waits-for-many \ 300 numbers that do not change
+  1 device-pages { page }  300 0 do  page i 4 * +  many-items i 16 * +  !  0 many-items i 16 * + 8 + !  loop
+  uptime  many-items 4800 uptime 50 + wait-device  uptime swap - ;
 : wait-for-foreign victim here ! 0 here 8 + ! here 16 0 wait-changes ;
 \ The card gets a frame to send, and the place for its answer is in the kernel.
 : begin-card find-registers reset-card board-pages device-pages to board start-access start-card ;
@@ -29,7 +32,7 @@ create victim 4096 allot  victim 4096 char v fill
 : sends-own begin-card send-one look-at-card gone ;
 : reads-victim begin-card victim 0 send-queue slot-of slot-address ! send-one look-at-card gone ;
 create test-words ' own-card , ' own-vendor , ' other-setting , ' no-setting , ' far-setting , ' two-pages ,
-' gives-back , ' wait-for-none , ' wait-for-foreign , ' sends-own , ' reads-victim , ' waits-for-time ,
+' gives-back , ' waits-for-many , ' wait-for-foreign , ' sends-own , ' reads-victim , ' waits-for-time ,
 : test-reply ( text length code -- text length n ) nip nip cells test-words + @ execute here 0 rot ;
 : run-test-driver ['] test-reply serve-messages ;
 server: test-driver run-test-driver
@@ -64,9 +67,8 @@ T{ 5 ask-driver 6 ask-driver -> true 0 }T
 : used-by-driver ( -- n ) pages-free 9 ask-driver drop test-driver stop-server pages-free - ;
 T{ test-driver stop-server used-by-driver used-by-driver 2drop used-by-driver -> 0 }T
 
-\ Waiting for a change only works with memory that is shared.
-7 ask-driver
-\ expect: error: a server can only wait for 4 changes
+\ A driver can wait for any number of changes, but only in memory that is shared.
+T{ 7 ask-driver 50 80 within -> true }T
 8 ask-driver
 \ expect: error: that memory is not shared any more
 

@@ -266,6 +266,15 @@ void compile_word(struct word *w);
 
 void code_init(void);
 enum { CODE_AREA_PAGES = 256 };             /* CODE-AREA-SIZE in functions.fs */
+/* Memory for more entries of a table. common/language/tables.fs makes these blocks, and knows this, too. */
+struct table_block {
+    struct table_block *next;
+    uint64_t pages;
+    struct word *table;
+    uint64_t in_kernel;         /* Processes get no copy. */
+};
+extern struct table_block *table_blocks;        /* of all tables */
+
 extern uint8_t *code_area;                  /* All machine code of the user is here. */
 
 /* Gives back the blocks for machine code that have no word of the list. */

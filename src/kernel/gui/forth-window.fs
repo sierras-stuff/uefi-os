@@ -20,21 +20,18 @@
 200 constant max-line
 max-line field: command
 command to command-field
-16 constant history-size
-create history history-size max-line cell+ * allot
+16 max-line cell+ table: history-entry  stays-in-kernel   \ the length, and the line
 0 value history-count                    \ lines entered so far
 0 value history-at                       \ the one now in the field
 
-: history-entry ( n -- address )
-  history-size mod max-line cell+ * history + ;
 : history-line ( n -- text length ) history-entry dup cell+ swap @ ;
 
 : remember ( text length -- )
-  history-count history-entry 2dup ! cell+ swap move
+  history-count ['] history-entry need-entry 2dup ! cell+ swap move
   1 +to history-count  history-count to history-at ;
 
 : recall ( n -- )
-  history-count history-size - 0 max max  history-count min  to history-at
+  0 max  history-count min  to history-at
   history-at history-count = if command clear-field
   else history-at history-line command set-field then ;
 

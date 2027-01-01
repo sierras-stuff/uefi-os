@@ -4,17 +4,15 @@
 \ file. Lines of a definition count only once that is finished. THROW, in errors.c, takes
 \ those back that do not.
 
-256 4096 * constant program-size
-program-size 4096 / pages constant program-start
+memory: program-memory
 false value line-is-in-program           \ LOAD has already added it
 
-: program-text  ( -- text length ) program-start program-finished @ ;
+: program-text  ( -- text length ) program-memory memory-at @ program-finished @ ;
 : clear-program ( -- ) 0 program-length !  0 program-finished ! ;
 : extend-program ( text length -- ) \ which is only what the user enters in the first task
   this-task first-task <> if 2drop exit then
-  dup 0 program-size program-length @ - 1+ within 0=
-  abort" the program is too long to be saved"
-  tuck  program-start program-length @ + swap move  program-length +! ;
+  dup 0< abort" a text cannot have a negative length"
+  tuck  dup program-length @ + program-memory need-memory  program-length @ + swap move  program-length +! ;
 : add-to-program ( text length -- ) extend-program  true to line-is-in-program ;
 
 \ Runs a line from a prompt, and adds it to the program if it belongs there.

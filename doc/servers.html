@@ -63,7 +63,7 @@ whether that process still exists. A server that cannot answer a request yet mus
 requests. The <a href="network.html#server">network</a> server shows how to avoid this.</p>
 
 <h2 id="messages">Messages</h2>
-<p><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a> keeps the messages in memory that only the kernel can reach. Each has up to 2048 bytes of text.
+<p><a href="source/src/kernel/system/messages.fs.html"><code>src/kernel/system/messages.fs</code></a> keeps the messages in a <a href="forth.html#tables">table</a> that only the kernel can reach. Each has up to 2048 bytes of text.
 The server gets a copy, so the message cannot change while the server reads it, and no address of the kernel is revealed. Servers
 and messages that a process names are checked first (<a href="source/src/kernel/system/servers.fs.html#check-server"><code>check-server</code></a>, <a href="source/src/kernel/system/messages.fs.html#check-message"><code>check-message</code></a>).</p>
 <table>
@@ -73,8 +73,8 @@ and messages that a process names are checked first (<a href="source/src/kernel/
 <tr><td><code>message-answered</code>, <code>message-refused</code></td><td>There is an answer or an error, which the sender can read</td></tr>
 <tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. It stays until the next message of that task</td></tr>
 </table>
-<p>There is room for 32 messages, and each sender can have up to 8 unread ones. If a process tries to send more, it has to wait.
-In the kernel, this is an error.
+<p>If 8 messages of a process are unread, it has to wait before it can send another one, so a sender that is faster than the server cannot fill the memory.
+The kernel never has to wait to send a message.
 An answer may take at most 5 seconds, because the desktop would freeze if the kernel had to wait forever. After that, the kernel ends the server
 (<a href="source/src/kernel/system/messages.fs.html#check-patience"><code>check-patience</code></a>). Each disk access restarts this time limit, as a large file can take longer.
 If the kernel stack is nearly full, <code>ask-server</code> refuses to wait (<a href="source/src/kernel/system/messages.fs.html#check-kernel-stack"><code>check-kernel-stack</code></a>), because an overflow would then look like

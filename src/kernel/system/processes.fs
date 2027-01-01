@@ -15,14 +15,12 @@ structure
   cell: service-in                       \ how many numbers that takes
   cell: service-out                      \ and how many it returns
 end-structure service-size
-128 constant max-services
-max-services service-size table: nth-service
+128 service-size table: nth-service
 0 value service-count
 
 : add-service ( in out xt word -- )
   alone { in out xt word | new }
-  service-count max-services = abort" there are too many services"
-  service-count nth-service to new
+  service-count ['] nth-service need-entry to new
   word new service-word !  xt new service-does !
   in new service-in !  out new service-out !  1 +to service-count ;
 \ The kernel runs the word itself. That is only right for one that takes no addresses.
@@ -54,23 +52,20 @@ max-services service-size table: nth-service
 \ of the kernel, which the process has to free. SERVICE-MEMORY is for a service that
 \ needs memory for something else.
 
-8 constant max-borrowed
 structure
   cell: borrowed-text
   cell: borrowed-pages
 end-structure borrowed-size
-max-borrowed borrowed-size table: nth-borrowed
+8 borrowed-size table: nth-borrowed
 0 value borrowed-count
-$4000000 constant max-borrow
 : text-pages ( length -- n ) 4095 + 4096 / 1 max ;
 : service-memory { length | text entry -- address } \ until the service is done
-  borrowed-count max-borrowed = abort" that is too much for a service"
+  length 0<  length text-pages pages-free > or abort" there is not enough memory"
+  borrowed-count ['] nth-borrowed need-entry to entry
   length text-pages pages to text  text 0= abort" there is not enough memory"
-  borrowed-count nth-borrowed to entry
   text entry borrowed-text !  length text-pages entry borrowed-pages !  1 +to borrowed-count
   text ;
 : borrow { address length | text -- text length }
-  length 0 max-borrow within 0= abort" that text is too long for a service"
   length service-memory to text
   address text length caller copy-from-process  text length ;
 : return-borrowed ( n -- ) \ all but the first n

@@ -75,13 +75,11 @@
 
 \ ---- The drivers, in the order in which their disks get numbers
 
-16 constant max-disk-drivers
-max-disk-drivers cells buffer: disk-driver-list
+8 8 table: disk-driver-place
 0 value disk-drivers
-: disk-driver ( n -- server ) cells disk-driver-list + @ ;
+: disk-driver ( n -- server ) disk-driver-place @ ;
 : add-disk-driver ( server -- )
-  disk-drivers max-disk-drivers = abort" there are too many drivers for disks"
-  disk-drivers cells disk-driver-list + !  1 +to disk-drivers ;
+  disk-drivers ['] disk-driver-place need-entry !  1 +to disk-drivers ;
 ' add-disk-driver s" disks" driver-jobs add-name
 
 : has-disk? { place server -- flag }
@@ -90,16 +88,16 @@ max-disk-drivers cells buffer: disk-driver-list
   loop false ;
 : add-disk-part { first sectors whole | new -- } \ of a disk
   first 34 <  sectors 1 < or  first whole drive-size >= or  sectors whole drive-size first - > or
-  drives max-drives = or abort" that partition cannot be used"
-  drives drive to new  new drive-bytes erase
+  abort" that partition cannot be used"
+  drives ['] drive need-entry to new  new drive-bytes erase
   whole 1+ new drive-whole !  first new drive-first !  sectors new drive-sectors !  true new drive-allowed !
   1 +to drives ;
 : add-disk { item driver | new -- }
-  drives max-drives =  item found-place @ 0= or  item found-place @ driver has-disk? or if exit then
+  item found-place @ 0=  item found-place @ driver has-disk? or if exit then
   item found-sectors @ 1 < if
     ." There is " driver server-driver @ driver-disk type ."  without sectors of 512 bytes. It is not used." cr exit
   then
-  drives drive to new  new drive-bytes erase
+  drives ['] drive need-entry to new  new drive-bytes erase
   driver new drive-server !
   item found-place @ new drive-place !  item found-sectors @ new drive-sectors !
   item found-marks @ 3 and 0<> new drive-allowed !
@@ -109,9 +107,11 @@ max-disk-drivers cells buffer: disk-driver-list
   item found-first @  data-drive 0< and if
     drives  item found-first @ item found-length @ drives 1- add-disk-part  to data-drive
   then ;
-: add-disks-of { driver -- }
-  here 0 disk-list driver ask-server drop
-  found-bytes / 0 ?do dup driver add-disk found-bytes + loop drop ;
+: add-disks-of { driver | next text -- } \ An answer says with which disk the next one goes on.
+  begin
+    next 1  here 0 disk-list driver ask-with to next  swap to text
+    found-bytes / 0 ?do text i found-bytes * + driver add-disk loop
+  next 0= until ;
 \ A driver that does not work is not replaced by anything.
 : try-disks-of { driver -- }
   driver ['] add-disks-of catch if drop ." The driver " driver server-driver @ driver-name count type ."  does not work." cr then ;

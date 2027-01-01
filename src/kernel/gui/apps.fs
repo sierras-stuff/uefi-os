@@ -2,8 +2,7 @@
 
 \ The open windows, from the bottom to the top. Each is a word that draws one.
 
-16 constant max-apps
-create apps max-apps cells allot
+16 8 table: app                          \ n -- address
 0 value app-count
 0 value app-index                        \ the one being drawn
 0 value app-depth                        \ how many numbers it found on the stack
@@ -13,36 +12,31 @@ false value copies
 -1 value raised                          \ the one to bring to the top, or -1
 0 value raise-word                       \ the same, as its word, or 0
 
-: app ( n -- address ) cells apps + ;
-: add-app ( xt -- ) app-count app ! 1 +to app-count ;
+: add-app ( xt -- ) app-count ['] app need-entry !  1 +to app-count ;
 : remove-app ( n -- )
-  dup app dup cell+ swap rot app-count swap - 1- cells move
+  app-count 1- swap ?do i 1+ app @ i app ! loop
   -1 +to app-count
   0 app-count app ! ;                    \ so that FORGET can free its words
 : opened? ( xt -- flag )
   false app-count 0 ?do over i app @ = or loop nip ;
 
 : open-window ( xt -- )
-  alone dup opened? if drop exit then
-  app-count max-apps = if drop ." There are too many windows." cr exit then
-  add-app ;
+  alone dup opened? if drop else add-app then ;
 
 \ A window can have a process of its own, which then ends with it. It draws the window, maybe on
 \ another processor. The other windows are drawn by the task of the desktop.
 : own-host ( xt -- host | 0 ) find-host dup if dup host-owned @ 0= if drop 0 then then ;
 : end-own ( xt -- ) own-host ?dup if end-host then ;
 \ Windows whose processes may run commands, as these run in the kernel
-16 constant max-command-apps
-max-command-apps cells buffer: command-apps
+16 8 table: command-app-place
 0 value command-app-count
-: may-command? ( xt -- flag ) false command-app-count 0 ?do over i cells command-apps + @ = or loop nip ;
+: may-command? ( xt -- flag ) false command-app-count 0 ?do over i command-app-place @ = or loop nip ;
 : allow-commands ( xt -- ) \ from the next start of the application on
   part-of-program  { new }
   command-app-count 0 ?do
-    new i cells command-apps + @ replaces? if new i cells command-apps + ! unloop exit then
+    new i command-app-place @ replaces? if new i command-app-place ! unloop exit then
   loop
-  command-app-count max-command-apps = abort" too many applications may run commands"
-  new command-app-count cells command-apps + !  1 +to command-app-count ;
+  new command-app-count ['] command-app-place need-entry !  1 +to command-app-count ;
 : add-window { xt word new -- } \ WORD draws it in the process
   xt word new ['] new-host catch ?dup if new end-process throw then
   true swap host-owned ! ;
@@ -70,7 +64,7 @@ variable job  0 job !
 \ is not 0, prepares these before the window is drawn for the first time.
 : open-prepared ( xt xt -- )
   alone { prepare xt }
-  xt own-host 0=  app-count max-apps <  and if
+  xt own-host 0= if
     xt new-app
     prepare if
       0 0 prepare  xt own-host host-process @  ['] in-process catch ?dup if xt end-own throw then

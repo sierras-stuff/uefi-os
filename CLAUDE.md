@@ -74,6 +74,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Describe data with `structure`, `table:` and `enum:` (`core.fs`), and count offsets by hand only where C or a
   device decides them. Network messages are written with the `put-` words of `user/net/messages.fs`.
   Names that lead to values or words are lists (`names:`, `common/language/names.fs`), as for HTML tags. Menus are lists of `items:`.
+- Numbers of things have no fixed limit, unless hardware, a protocol or a format on a disk sets it. A `table:` grows with `need-entry` and `another-entry`, without moving its entries,
+  and `memory:` with `need-memory`, which moves (`common/language/tables.fs`). A counted table adds with `count ['] nth-x need-entry`, and a search for a free entry goes through `['] nth-x room-of`, then `another-entry`.
+  Processes get a copy of the blocks, unless `stays-in-kernel` follows the definition. Lengths of names, messages and buffers for what arrives may be limited.
 - A word for a function in C is one line, `1 procedure: emit console_put`, in `common/language/functions.fs`, or in `first.fs`
   if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `c-word:`
   for C that works with the stacks itself. Assembly goes in `common/language/code-words.fs`, with `inner` if it uses `rbx`, `r12`

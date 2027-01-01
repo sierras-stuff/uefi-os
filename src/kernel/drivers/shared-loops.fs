@@ -35,23 +35,23 @@ variable loop-owner                      \ a task, which can have ended without 
 : loop-alone { stop start xt sums? | sum -- sum }
   stop start ?do i xt execute sums? if +to sum then loop sum ;
 
-max-processors buffer: loop-helpers      \ 1 for each processor that takes part
-: helps? ( n -- flag ) loop-helpers + c@ 0<> ;
+64 1 table: loop-helper                  \ 1 for each processor that takes part
+: helps? ( n -- flag ) ['] loop-helper need-entry c@ 0<> ;
 : can-help? ( n -- flag ) \ not if it has work from RUN-ON, or results that nobody has taken
   dup running? if processor processor-memory @ memory-word @ 0= else drop false then ;
 : ask-helpers { count xt sums? -- } \ no more of them than there are pieces
   processor-total 1 ?do
     count 1 > 0= if leave then
-    i can-help? if  xt sums? 2 ['] loop-part i run-on  1 i loop-helpers + c!  -1 +to count then
+    i can-help? if  xt sums? 2 ['] loop-part i run-on  1  i ['] loop-helper need-entry  c!  -1 +to count then
   loop ;
 : collect-sums ( sum -- sum )
-  processor-total 1 ?do i helps? if 0 i loop-helpers + c!  i processor-results + then loop ;
+  processor-total 1 ?do i helps? if 0 i loop-helper c!  i processor-results + then loop ;
 \ After an error or Ctrl-C. Those who still work find no more numbers. A word that does not end is stopped.
 : dismiss-helpers ( -- )
   loop-stop loop-next !  uptime 100 + { end }
   processor-total 1 ?do
     i helps? if
-      0 i loop-helpers + c!
+      0 i loop-helper c!
       begin i processor-working? uptime end < and while i end wait-for-work repeat
       i processor-working? if i stop-processor else 0 i processor processor-memory @ memory-word ! then
     then
@@ -59,7 +59,7 @@ max-processors buffer: loop-helpers      \ 1 for each processor that takes part
 
 16 constant pieces-each                  \ More are fairer, but every piece takes time, too.
 : loop-together { stop start xt sums? | pieces -- sum }
-  loop-helpers max-processors erase
+  ['] loop-helper room-of 0 do 0 i loop-helper c! loop
   stop to loop-stop  start loop-next !
   stop start - processor-count pieces-each * / 1 max to loop-step
   stop start - loop-step 1- + loop-step / to pieces

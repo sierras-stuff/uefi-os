@@ -6,12 +6,14 @@ structure
   cell: program-rights
   cell: program-windowed                 \ whether it has a window
   cell: program-opens                    \ whether it can open something
-  cell: program-windows                  \ how many windows it can have at once
+  cell: program-windows                  \ how many windows it can have at once, or ANY-NUMBER
   max-path 1+ bytes: program-file        \ empty if this place in the table is free
 end-structure program-entry
-max-applications program-entry table: nth-program
+16 program-entry table: nth-program
+$7fffffffffffffff constant any-number
 
-\ Each window has a word that stands for it, with this data. It is in use as long as it has a host.
+\ Each window has something like a word that stands for it, with this data. It is in use as long as it has a host. These words
+\ are in a table instead of the dictionary, as there can be any number of them: FREE-PLACE begins each as a copy of A-WINDOW.
 structure
   cell: place-program
   cell: place-number                     \ among the windows of the program, from 0
@@ -21,18 +23,18 @@ structure
 end-structure place-size
 : window-place: ( "name" -- ) create here place-size allot place-size erase
   does> drop true abort" this window needs a process" ;
-24 constant max-places
-create window-places max-places cells allot
-: make-places ( -- ) max-places 0 do s" window-place: a-window" evaluate  newest i cells window-places + ! loop ;
-make-places
-: nth-place ( n -- xt ) cells window-places + @ ;
+window-place: a-window
+0 >body constant word-header
+16 word-header place-size + table: window-entry
+: nth-place ( n -- xt ) window-entry ;
+: place-room ( -- n ) ['] window-entry room-of ;
 
 \ ---- Finding windows
 
 : window-process ( xt -- process | 0 ) own-host dup if host-process @ then ;
 : window-of? { xt program -- flag } xt >body place-program @ program =  xt own-host 0<> and ;
-: place? ( xt -- flag ) false max-places 0 do over i nth-place = or loop nip ;
-: window-count { program -- n } 0 max-places 0 do i nth-place program window-of? if 1+ then loop ;
+: place? ( xt -- flag ) ['] window-entry entry-number 0< 0= ;
+: window-count { program -- n } 0 place-room 0 do i nth-place program window-of? if 1+ then loop ;
 \ The one that was used last. One that was just shown is not on top before the next frame.
 : last-window { program | xt n -- xt | 0 }
   raise-word place? if raise-word program window-of? if raise-word exit then then
@@ -46,27 +48,28 @@ make-places
 : other-window-of? { xt program -- flag }
   xt program window-of? if  caller 0=  xt window-process caller <> or  else false then ;
 : unused-window { program -- xt | 0 }
-  max-places 0 do
+  place-room 0 do
     i nth-place program other-window-of? if i nth-place >body place-unused @ if i nth-place exit then then
   loop 0 ;
 : window-showing { text length program | xt -- xt | 0 }
   text length plain-name to length to text
   length 0= if 0 exit then
-  max-places 0 do
+  place-room 0 do
     i nth-place to xt
     xt program other-window-of? if xt >body place-shows count text length text= if xt exit then then
   loop 0 ;
 \ The window of the process that a service works for
 : caller-window ( -- xt | 0 )
-  caller if max-places 0 do i nth-place window-process caller = if i nth-place unloop exit then loop then  0 ;
+  caller if place-room 0 do i nth-place window-process caller = if i nth-place unloop exit then loop then  0 ;
 
 \ ---- Opening windows
 
 : free-place ( -- xt )
-  max-places 0 do i nth-place own-host 0= if i nth-place unloop exit then loop
-  true abort" there are too many windows; close one" ;
+  -1 place-room 0 do i nth-place own-host 0= if drop i leave then loop
+  dup 0< if drop place-room then  ['] window-entry need-entry
+  ['] a-window over word-header move ;
 : number-taken? { n program | xt -- flag }
-  max-places 0 do
+  place-room 0 do
     i nth-place to xt  xt program window-of? if xt >body place-number @ n = if true exit then then
   loop false ;
 : free-number { program | n -- n } begin n program number-taken? while 1 +to n repeat n ;
@@ -76,7 +79,6 @@ make-places
 : new-window { program | xt place number new -- xt }
   program window-count program program-windows @ >=
   abort" that application cannot have more windows; close one"
-  app-count max-apps >= abort" there are too many windows; close one"
   free-place to xt  xt >body to place  program free-number to number
   program new-process to new
   xt ['] app-window new add-window
@@ -121,7 +123,7 @@ make-places
 1 0 service copies-at
 : key-copies? ( -- flag ) \ whether Ctrl-C is a key where the focus is
   focus if
-    max-places 0 do
+    place-room 0 do
       i nth-place >body place-copies @ focus = if i nth-place own-host if true unloop exit then then
     loop
   then false ;

@@ -2,16 +2,15 @@
 
 \ ---- Starting. If the driver has started again, the kernel knows some disks already, and the process has a copy of that list.
 
-create expected-places max-drives cells allot            \ of these disks, and otherwise 0
+8 8 table: expected-place                \ of these disks, and otherwise 0
 : note-expected { | server -- }
   own-server to server
-  max-drives 0 do
-    i drives < if  i drive drive-server @ server =  else false then
-    if i drive drive-place @ else 0 then  expected-places i cells + !
+  drives 0 ?do
+    i drive drive-server @ server = if i drive drive-place @ else 0 then  i ['] expected-place need-entry !
   loop ;
-: disks-expected? ( -- flag ) false max-drives 0 do expected-places i cells + @ or loop 0<> ;
+: disks-expected? ( -- flag ) false ['] expected-place room-of 0 do i expected-place @ or loop 0<> ;
 : disks-missing? ( -- flag )
-  max-drives 0 do expected-places i cells + @ ?dup if own-disk 0< if true unloop exit then then loop false ;
+  ['] expected-place room-of 0 do i expected-place @ ?dup if own-disk 0< if true unloop exit then then loop false ;
 \ A disk that takes longer is not used. The time has to be shorter than the one that whoever asks for a file waits.
 4000 constant disk-search
 : await-expected { | start -- }

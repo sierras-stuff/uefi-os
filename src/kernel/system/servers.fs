@@ -9,15 +9,12 @@
 \ what a server may use, and only before it starts. What nobody has named stays closed to it. Drivers get their
 \ servers from drivers.fs, as their files say.
 
-4 constant max-port-ranges               \ MOST_PORT_RANGES in cpu.h
-4 constant max-irqs
-4 constant max-changes
 structure
   cell: server-main                      \ the word that it runs
   cell: server-driver                    \ for a driver from a file, what is known about that (driver-files.fs), and otherwise 0
   cell: server-process                   \ or 0
   cell: server-irq-count
-  max-irqs cells bytes: server-irqs
+  irq-count cells bytes: server-irqs
   cell: server-collector                 \ a word of the kernel that runs in its interrupts, or 0
   cell: server-input                     \ whether it can type keys and move the mouse
   cell: server-disks                     \ whether it can use the disks
@@ -32,45 +29,52 @@ structure
   cell: server-messages                  \ whether that device causes interrupts
   cell: server-screen                    \ whether it can write to the screen
   cell: server-change-count              \ memory that it waits for, see device-memory.fs
-  max-changes 16 * bytes: server-changes
-  cell: server-port-count
-  max-port-ranges 16 * bytes: server-ports
+  memory-size bytes: server-changes
 end-structure server-size
-64 constant max-servers
-max-servers server-size table: nth-server
+32 server-size table: nth-server
 0 value server-count
+
+\ The ports of all servers
+structure
+  cell: ports-of                         \ the server
+  cell: ports-first
+  cell: ports-length
+end-structure ports-size
+8 ports-size table: nth-ports
+0 value ports-count
 
 \ The name returns the address of its part of the table, which is the same in every process. The kernel
 \ checks it before using it.
 : new-server { xt | server -- server }
-  server-count max-servers = abort" there are too many servers"
-  server-count nth-server to server  server server-size erase
+  server-count ['] nth-server need-entry to server  server server-size erase
   xt server server-main !  1 +to server-count  server ;
-: server: ( "name" "main" -- ) server-count nth-server constant  ' new-server drop ;
+: server: ( "name" "main" -- ) server-count ['] nth-server need-entry constant  ' new-server drop ;
 : check-server { server -- server }
-  server 0 nth-server - server-size /mod 0 server-count within
-  swap 0= and 0= abort" that is no server"  server ;
+  server ['] nth-server entry-number 0 server-count within 0= abort" that is no server"  server ;
 
 \ Besides messages and interrupts, a server can wait for a change in memory, by its device or by whoever shares the memory.
 \ Each item has an address and the last value of the 32 bits there.
 : changes? ( items bytes -- flag ) bounds ?do i @ l@ i cell+ l@ <> if true unloop exit then 16 +loop false ;
-: server-changes? ( server -- flag ) dup server-changes swap server-change-count @ 16 * changes? ;
+: server-changes? ( server -- flag ) dup server-changes memory-at @ swap server-change-count @ 16 * changes? ;
 : process-changes? ( process -- flag ) process-server @ dup if server-changes? then ;
 ' process-changes? to changed-for
 
 \ What the last one may use
 : last-server ( -- server )
   server-count 0= abort" there is no server"  server-count 1- nth-server ;
-: drop-last-server ( -- ) last-server drop  -1 +to server-count ;
+: drop-last-server { | server -- }
+  last-server to server
+  begin ports-count if ports-count 1- nth-ports ports-of @ server = else false then while -1 +to ports-count repeat
+  -1 +to server-count ;
 : uses-ports ( first count -- )
-  last-server { first count server }
-  server server-port-count @ max-port-ranges = abort" a server can only have 4 ranges of ports"
-  server server-ports server server-port-count @ 16 * +
-  first over !  count swap cell+ !  1 server server-port-count +! ;
+  ports-count ['] nth-ports need-entry { first count ports }
+  last-server ports ports-of !  first ports ports-first !  count ports ports-length !  1 +to ports-count ;
+: has-irq? { irq server -- flag }
+  false server server-irq-count @ 0 ?do server server-irqs i cells + @ irq = or loop ;
 : uses-interrupt ( irq -- )
   last-server { irq server }
   irq 0 irq-count within 0= abort" there is no such interrupt"
-  server server-irq-count @ max-irqs = abort" a server can only have 4 interrupts"
+  irq server has-irq? if exit then
   irq server server-irqs server server-irq-count @ cells + !  1 server server-irq-count +! ;
 \ This word runs in the kernel, during the interrupt. It must be short, like any that CONNECT-IRQ gets.
 : collects ( xt -- ) last-server server-collector ! ;
@@ -98,8 +102,8 @@ max-servers server-size table: nth-server
 
 : alive? ( process | 0 -- flag ) dup if process-state @ state-free <> then ;
 : give-devices { server process -- }
-  server server-port-count @ 0 ?do
-    server server-ports i 16 * + dup @ swap cell+ @  i process allow-ports
+  ports-count 0 ?do
+    i nth-ports ports-of @ server = if i nth-ports dup ports-first @ swap ports-length @ process allow-ports then
   loop
   server server-device-pages @ ?dup if server server-device @ swap process allow-device then
   server server-screen @ if process allow-screen then

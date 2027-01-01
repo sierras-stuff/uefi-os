@@ -2,7 +2,7 @@ title: Editor
 load: applications/editor/main.fs
 start: show-editor
 opens: open-text
-windows: 8
+windows: any
 may: run commands
 command: edit file
 command: edit-as file ed-rename

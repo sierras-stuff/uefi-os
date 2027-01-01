@@ -15,8 +15,7 @@ structure
   cell: unit-events                      \ AMD: memory where it notes what it has blocked
   cell: unit-failed                      \ It did not start, so it is not used.
 end-structure unit-size
-8 constant max-units
-max-units unit-size table: nth-unit
+8 unit-size table: nth-unit
 0 value unit-count
 
 \ The words that differ. All units of a computer are of the same kind.

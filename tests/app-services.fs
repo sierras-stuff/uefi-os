@@ -121,9 +121,9 @@ here 1001 s" Test" keep-note
 \ expect: error: that is too long for a note
 s" x" s" " keep-note
 \ expect: error: a note needs a name of 1 to 31 characters
-\ With too many, the oldest one goes.
-: many-notes max-notes 0 do s" n" i n>text keep-note loop ;
-T{ many-notes s" Test" note nip s" 0" note nip s" 15" note nip -> 0 1 1 }T
+\ There can be any number of notes.
+: many-notes 40 0 do s" n" i n>text keep-note loop ;
+T{ many-notes s" Test" note nip s" 0" note nip s" 39" note nip -> 5 1 1 }T
 
 end-both
 T{ first-process @ before = job @ -> true 0 }T

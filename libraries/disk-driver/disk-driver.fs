@@ -24,13 +24,14 @@ true value far-memory?                   \ whether the controller reaches more t
 : own-disk { place -- n | -1 } drives 0 ?do i drive drive-place @ place = if i unloop exit then loop -1 ;
 : add-own-disk { place sectors | n -- } \ If SECTORS is 0, the disk cannot be used.
   place own-disk to n  n 0< if 0 own-disk to n then      \ That of a removed one is free.
-  n 0< if drives max-drives = if exit then  drives to n  1 +to drives then
-  n drive drive-bytes erase  place n drive drive-place !  sectors n drive drive-sectors ! ;
+  n 0< if drives to n  1 +to drives then
+  n ['] drive need-entry drive-bytes erase  place n drive drive-place !  sectors n drive drive-sectors ! ;
 : drop-own-disk ( place -- ) own-disk dup 0< if drop else 0 swap drive drive-place ! then ;
 
 \ ---- The list for the kernel. Of all partitions for a data disk, only the first one that has been prepared counts.
 
-max-drives found-bytes * buffer: found-disks
+mail-size found-bytes / constant disks-at-once         \ as many as fit in an answer
+disks-at-once found-bytes * buffer: found-disks
 0 value found-disk
 : marked? ( text length -- flag ) drive-buffer 3 + -rot exactly? ;
 : note-data-part { entry n | first size -- }
@@ -49,8 +50,12 @@ max-drives found-bytes * buffer: found-disks
   s" UEFIOSRW" marked? if shared-mark item found-marks ! then
   s" UEFIOSDB" marked? if data-mark item found-marks ! then
   drive-buffer gpt? if n ['] note-data-part ['] each-partition catch if 2drop then then  true ;
-: list-own-disks ( -- text length )
-  found-disks drives 0 ?do i over describe-disk if found-bytes + then loop  found-disks tuck - ;
+: list-own-disks { first | item -- text length n } \ from this number on. N is the one to go on with, or 0
+  found-disks to item
+  drives first ?do
+    item found-disks - found-bytes / disks-at-once = if found-disks item over - i exit then
+    i item describe-disk if found-bytes +to item then
+  loop  found-disks item over - 0 ;
 
 \ ---- Messages
 
@@ -62,6 +67,6 @@ max-drives found-bytes * buffer: found-disks
   if 0 else failed-code then ;
 : disk-reply ( text length code -- text length status )
   { code } begin-request
-  code disk-list = if list-own-disks 0 exit then
+  code disk-list = if 0 number list-own-disks exit then
   code disk-rest = if disk-rester execute 0 no-text exit then
   run-disk-command no-text ;

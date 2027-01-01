@@ -65,7 +65,7 @@ shop end-process
 <tr><th>What</th><th>In the process</th></tr>
 <tr><td>Code and constants of the kernel, and words written with <code>code</code></td><td>The same memory. It can be read and run, but not changed</td></tr>
 <tr><td>Variables of the kernel, and all wordlists</td><td>A copy at the same addresses, made when the process was created. The
-process can change it</td></tr>
+process can change it. This includes the blocks of <a href="forth.html#tables">tables</a> that have grown</td></tr>
 <tr><td>Stacks, and memory from <code>pages</code></td><td>Its own</td></tr>
 <tr><td>What the processor needs during an interrupt</td><td>The same memory, but only accessible to the kernel</td></tr>
 <tr><td>All other memory, such as devices and memory from <code>pages</code> that belongs to others</td><td>Not mapped</td></tr>

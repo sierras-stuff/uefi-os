@@ -188,12 +188,19 @@ each part, so offsets do not have to be calculated by hand:</p>
   cell: neighbour-time
 end-structure neighbour-size
 
-16 neighbour-size table: neighbour      \ 16 of them
+16 neighbour-size table: neighbour      \ 16 of them at first
 
 3 neighbour neighbour-time @            \ the time of number 3</pre>
 <p>The offset is on the stack between these lines, and each word adds its size. These names are used very often, so they have
 their own machine code, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>. Structures that are defined by C code or by a device may have parts that Forth does not
 need. For these, <a href="words/defining.html#offset%3A"><code>offset:</code></a> defines a name with a given offset.</p>
+<h3 id="tables">Tables that grow</h3>
+<p>The number of files, windows or processes has no fixed limit, so a table must be able to grow. <a href="words/defining.html#need-entry"><code>need-entry</code></a> returns the address of a structure like the name of the table,
+and adds a block of memory if the table is too small. Each block has room for twice as many structures as the one before it (<a href="source/src/common/language/tables.fs.html#grow-table"><code>grow-table</code></a>). The structures that were already
+there do not move, because other parts of the system may have stored their addresses. <a href="source/src/kernel/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a> therefore has to find the right block, but this takes only a few steps, as each block doubles the size.</p>
+<p>The blocks are not part of a wordlist. The kernel keeps them in a list (<a href="source/src/kernel/forth/internal.h.html#struct-table_block"><code>struct table_block</code></a>), so that each <a href="processes.html">process</a> gets a copy of them, and
+<code>forget</code> can free those of a table that it removes.</p>
+<p>A list without gaps, such as a text, needs all of its memory in one piece. <a href="words/defining.html#need-memory"><code>need-memory</code></a> provides this, and moves the contents when they need more room.</p>
 <p>Some files work on one structure at a time, such as a TCP connection or a FAT volume, whose address is in a value.
 <a href="words/defining.html#part-of%3A"><code>part-of:</code></a> defines words that add their offset to this address, so that <code>send-next @</code> is sufficient. <a href="words/defining.html#enum%3A"><code>enum:</code></a> defines constants
 with consecutive numbers, for example for the states of a connection.</p>

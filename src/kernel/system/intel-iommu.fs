@@ -14,8 +14,8 @@
 48 constant dmar-header
 : entry-words ( entry -- type length ) dup w@ swap 2 + w@ ;
 : add-unit { entry | unit -- }
-  unit-count max-units =  entry 6 + w@ or if exit then   \ The second number is for very large computers.
-  unit-count nth-unit to unit
+  entry 6 + w@ if exit then   \ This number is for very large computers.
+  unit-count ['] nth-unit need-entry to unit
   entry 8 + @ 4096 map-device unit unit-registers !  entry unit unit-entry !  1 +to unit-count ;
 : find-units { | table end -- }
   s" DMAR" drop 0 acpi-table to table  table 0= if exit then

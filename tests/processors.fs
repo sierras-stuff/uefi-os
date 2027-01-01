@@ -41,7 +41,7 @@ T{ 1 processor-results -> -6 }T
 \ expect: error: emit only works on the first processor
 0 ' exit 1 run-on
 \ expect: error: that word only works in a definition
-1000 ' cycles 1 run-on
+2000 ' cycles 1 run-on
 \ expect: error: that is too much for another processor
 0 ' cycles 0 run-on
 \ expect: error: there is no such processor for this

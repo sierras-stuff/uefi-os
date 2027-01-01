@@ -27,14 +27,13 @@ structure
   changeable-count cells bytes: host-given       \ what it got, to see what it has changed
   cell: host-key
 end-structure host-size
-24 constant max-hosts                    \ for all windows and all editors
-max-hosts host-size table: nth-host
+24 host-size table: nth-host  stays-in-kernel
 
 12 constant patience-ms                  \ how long a frame waits, counted from its beginning
 1000 constant alarm-ms                   \ when the user should know about it
 
 : find-host { app -- host | 0 }
-  max-hosts 0 do i nth-host host-app @ app = if i nth-host exit then loop 0 ;
+  ['] nth-host room-of 0 do i nth-host host-app @ app = if i nth-host exit then loop 0 ;
 : host-alive? ( host -- flag ) host-process @ process-exists? ;
 : host-done?  ( host -- flag ) host-process @ process-finished @ ;
 : unresponsive? { host -- flag }
@@ -47,7 +46,7 @@ max-hosts host-size table: nth-host
   host host-process @ to process  host drop-host
   process process-exists? if process end-process then ;
 : new-host { app word process | host -- host }
-  0 find-host to host  host 0= abort" there are too many windows"
+  0 find-host to host  host 0= if ['] nth-host another-entry to host then
   process give-picture
   picture-bytes 4096 / pages dup 0= abort" there is not enough memory" host host-picture !
   app host host-app !  word host host-word !  process host host-process !
@@ -117,11 +116,11 @@ max-hosts host-size table: nth-host
   then
   host host-error @ 0= if host start-host then ;
 : begin-hosts ( -- )
-  max-hosts 0 do i nth-host dup host-app @ if begin-host else drop then loop  schedule ;
+  ['] nth-host room-of 0 do i nth-host dup host-app @ if begin-host else drop then loop  schedule ;
 
 \ Whether one that was late is done. Then it is time for another frame.
 : host-waits? ( -- flag )
-  max-hosts 0 do
+  ['] nth-host room-of 0 do
     i nth-host dup host-app @ if
       dup host-late @ over host-started @ and if
         dup host-alive? if dup host-done? if drop true unloop exit then then

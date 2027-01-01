@@ -3,7 +3,6 @@
 \ An application is a word that has been registered under a name. For each, there are
 \ the word, a second word that gets it and starts it, and the name. There can be a third word that opens a file.
 
-24 constant max-applications
 24 constant max-title
 structure
   cell: entry-word
@@ -11,7 +10,7 @@ structure
   cell: entry-opener                     \ a word that gets a text, such as the name of a file, or 0
   max-title 8 + bytes: entry-title
 end-structure application-size
-max-applications application-size table: application
+24 application-size table: application
 0 application constant applications
 0 value application-count
 create app-title max-title 1+ allot      \ see app-files.fs
@@ -31,10 +30,8 @@ create app-title max-title 1+ allot      \ see app-files.fs
   alone  dup 1 max-title 1+ within 0=
   abort" an application needs a name of 1 to 24 characters"
   2dup find-application dup 0< if
-    drop application-count dup max-applications =
-    abort" there are too many applications"
-    1 +to application-count
-  then application fill-entry ;
+    drop application-count  1 +to application-count
+  then ['] application need-entry fill-entry ;
 
 : check-application ( title length -- entry )
   find-application dup 0< abort" there is no application of that name"  application ;
@@ -60,28 +57,26 @@ create app-title max-title 1+ allot      \ see app-files.fs
 : unregister ( title length -- )
   alone find-application dup 0<
   abort" there is no application of that name"
-  application dup application-size + swap
-  over application-count application swap - move
   -1 +to application-count
+  application-count swap ?do i 1+ application i application application-size move loop
   application-count application application-size erase ;  \ so that FORGET can free it
 : drop-app ( "title" -- ) rest-of-line unregister part-of-program ;
 
 \ A second menu is for the computer itself. Its entries look the same, but programs do not
 \ change them.
 
-2 constant max-system-entries
-max-system-entries application-size table: system-entry
+2 application-size table: system-entry
 0 value system-count
 : system-command ( xt title length -- )
   ['] start-command -rot
-  system-count system-entry fill-entry
+  system-count ['] system-entry need-entry fill-entry
   1 +to system-count ;
 
 \ The menu bar. It is drawn after all windows and acts like one that is always on top.
 \ The number that stands for it among the windows is the address of the list.
 
 max-title 2 + text-width constant menu-width
-0 value menu-open                        \ the entries of the open menu, or 0
+0 value menu-open                        \ the table with the entries of the open menu, or 0
 0 value menu-count                       \ how many these are
 0 value menu-x
 
@@ -99,14 +94,16 @@ max-title 2 + text-width constant menu-width
 \ Letting go of the mouse chooses, so both clicking twice and dragging work.
 : start-entry ( entry -- )
   0 to menu-open  dup entry-word @ swap entry-starter @ catch if drop then ;
+\ A menu that is too long for the screen goes on in another column.
+: menu-rows ( -- n ) screen-height bar-height - row-height / 1 max ;
 : menu-row ( n -- )
-  menu-x over row-height * bar-height + menu-width row-height place
-  application-size * menu-open +
+  dup menu-rows /mod menu-width * menu-x +  swap row-height * bar-height +  menu-width row-height place
+  menu-open execute
   hover? if hover-colour else field-colour then rect box
   dup entry-title count text-colour rx char-size + ry 4 + draw-text
   mouse-released hover? and if start-entry else drop then ;
 : draw-menu ( -- )
-  menu-x bar-height menu-width menu-count row-height * place on-top
+  menu-x bar-height  menu-count menu-rows 1- + menu-rows / menu-width *  menu-count menu-rows min row-height *  place on-top
   rect
   \ Choosing an entry closes the menu.
   menu-count 0 ?do menu-open if i menu-row then loop
@@ -118,6 +115,6 @@ max-title 2 + text-width constant menu-width
   0 0 screen-width bar-height place on-top
   window-colour rect box
   edge-colour 0 bar-height 1- screen-width 1 box
-  applications application-count s" Applications" 0 menu-title
-  0 system-entry system-count s" System" 14 text-width menu-title
+  ['] application application-count s" Applications" 0 menu-title
+  ['] system-entry system-count s" System" 14 text-width menu-title
   menu-open if draw-menu then ;

@@ -32,8 +32,7 @@ structure
   32 bytes: driver-name                  \ such as "sata"
   64 bytes: driver-file                  \ and its file, "drivers/sata/sata.driver"
 end-structure driver-bytes
-64 constant max-drivers
-max-drivers driver-bytes table: nth-driver
+16 driver-bytes table: nth-driver
 0 value driver-count
 
 : after-slash ( text length -- text length )
@@ -43,8 +42,7 @@ max-drivers driver-bytes table: nth-driver
   rot dup driver-text @ swap driver-length @ 2swap value-of-key ;
 : driver-number ( value length -- n ) text>n 0= abort" a line for a driver needs a number" ;
 : note-driver { name length | driver -- }
-  driver-count max-drivers = abort" there are too many drivers"
-  driver-count nth-driver to driver
+  driver-count ['] nth-driver need-entry to driver
   name length read-part driver driver-length ! driver driver-text !
   length 64 < 0= abort" the name of a file for a driver is too long"
   name length driver driver-file place-text  name length 7 - after-slash 31 min driver driver-name place-text

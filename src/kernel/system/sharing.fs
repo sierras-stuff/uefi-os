@@ -11,9 +11,7 @@ structure
   cell: shared-maker                     \ a process, FOR-KERNEL, or 0 when it does not need it any more
   cell: shared-server                    \ the process of the server, or 0
 end-structure shared-size
-128 constant max-shared
-max-shared shared-size table: nth-shared
-65536 constant most-shared-pages         \ 256 MiB, also the limit for a file that is written
+128 shared-size table: nth-shared
 
 \ A server that waits for a change in this memory has to notice that there will be none.
 : wake-waiting ( process -- )
@@ -33,7 +31,7 @@ max-shared shared-size table: nth-shared
 \ Its maker decides how long it is needed. The server may be using it at that moment, so it only loses
 \ it when it waits for the next message.
 : drop-old { process | block -- } \ from the process of a server
-  max-shared 0 do
+  ['] nth-shared room-of 0 do
     i nth-shared to block
     block shared-address @ 0<>  block shared-maker @ 0= and  block shared-server @ process = and if
       block process take-from  0 block shared-server !  block free-unshared
@@ -41,19 +39,19 @@ max-shared shared-size table: nth-shared
   loop ;
 
 : share { n server maker | block -- address } \ SERVER can be 0, for memory that only the maker uses
-  n 1 most-shared-pages 1+ within 0= abort" that is too much shared memory"
+  n 1 pages-free 1+ within 0= abort" there is not enough memory"
   server if
     server start-server  server server-process @ to server
     server maker = abort" a server cannot share with itself"
   then
-  max-shared 0 do i nth-shared shared-address @ 0= if i nth-shared to block leave then loop
-  block 0= abort" there is too much shared memory"
+  ['] nth-shared room-of 0 do i nth-shared shared-address @ 0= if i nth-shared to block leave then loop
+  block 0= if ['] nth-shared another-entry to block then
   n  server if server  maker for-kernel = if 0 else maker then  else maker 0 then  (share-pages)
   dup 0= abort" there is not enough memory"  block shared-address !
   n block shared-pages !  maker block shared-maker !  server block shared-server !
   block shared-address @ ;
 : unshare { address maker | block -- }
-  max-shared 0 do
+  ['] nth-shared room-of 0 do
     i nth-shared dup shared-address @ address =  over shared-maker @ maker = and
     if to block leave then drop
   loop
@@ -62,7 +60,7 @@ max-shared shared-size table: nth-shared
 
 \ Whether all of these bytes are memory that MAKER shares with this server
 : shared-with? { address bytes maker process | block -- flag }
-  max-shared 0 do
+  ['] nth-shared room-of 0 do
     i nth-shared to block
     block shared-maker @ maker =  block shared-server @ process = and if
       address block shared-address @ -  block shared-pages @ 4096 *  2dup u> 0= if
@@ -73,7 +71,7 @@ max-shared shared-size table: nth-shared
 
 \ Whether the process can use all of these bytes because of one of these blocks, and will not lose them while it waits
 : has-shared? { address bytes process | block -- flag }
-  max-shared 0 do
+  ['] nth-shared room-of 0 do
     i nth-shared to block
     block shared-address @ 0<>  block shared-maker @ 0<> and
     block shared-maker @ process =  block shared-server @ process = or and if
@@ -90,7 +88,7 @@ max-shared shared-size table: nth-shared
 1 0 ' unshare-memory-for service-by unshare-memory
 
 : drop-shared { process | block -- } \ of a process that ends
-  max-shared 0 do
+  ['] nth-shared room-of 0 do
     i nth-shared to block
     block shared-address @ if
       block shared-maker @ process = if block process take-from  0 block shared-maker ! then
