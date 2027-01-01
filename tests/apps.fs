@@ -2,11 +2,12 @@
 \ what they may draw. Mouse and keys are put into the values that the desktop would set.
 new
 look-inside system-words internals driver-words internals
+\ The kernel leaves the picture of a window, and ADD-WINDOW-PICTURE, a word of the desktop, puts it on the canvas.
 first-process @ constant before
 true canvas
 : in-app ( address xt -- n ) find-host host-process @ get-value ;
 : frame-of ( xt -- ) \ draws a frame with only this window, as the desktop does
-  >r  top-so-far to top-window  0 to top-so-far  begin-hosts  r> find-host show-host
+  >r  top-so-far to top-window  0 to top-so-far  begin-hosts  r> find-host show-host add-window-picture
   false to mouse-pressed  false to mouse-released  0 to wheel ;
 : mouse-to ( x y -- ) to mouse-y to mouse-x ;
 : press ( -- ) true to mouse-down  true to mouse-pressed

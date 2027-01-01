@@ -50,9 +50,10 @@ variable passing
 \ In a process that has none, they are services and draw on the canvas or the screen.
 
 : new-picture ( -- ) picture-bytes 4096 / pages dup 0= abort" there is not enough memory" begin-picture ;
+: draws-itself { process -- } \ on a picture, or on a canvas of its own
+  ['] box process no-service  ['] draw-text process no-service ;
 : give-picture { process -- } \ to one that is going to draw a window
-  ['] box process no-service  ['] draw-text process no-service
-  0 0 ['] new-picture process in-process ;
+  process draws-itself  0 0 ['] new-picture process in-process ;
 : draw-picture-of ( xt -- ) clear-picture execute ;
 
 \ For a window that has more to do than to wait for the next input

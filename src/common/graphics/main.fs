@@ -4,3 +4,4 @@ default-words system-words internals driver-words internals
 include common/graphics/drawing.fs
 include common/graphics/pictures.fs
 include common/graphics/requests.fs
+include common/graphics/canvas.fs

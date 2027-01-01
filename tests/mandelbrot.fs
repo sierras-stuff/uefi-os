@@ -83,7 +83,7 @@ true canvas
 : host ( -- host ) ['] draw-mandelbrot own-host ;
 : there ( xt -- n ) >body host host-process @ get-value ;
 : next-frame ( -- )
-  0 to top-window  begin-hosts host host-process @ wait-for-process  $123456 0 0 screen-width screen-height box  host show-host  paint-list ;
+  0 to top-window  begin-hosts host host-process @ wait-for-process  $123456 0 0 screen-width screen-height box  host show-host add-window-picture  paint-list ;
 : all-frames ( -- ) begin next-frame  ['] rows-ready there ['] image-height there = until next-frame ;
 all-frames
 T{ screen-width 5 * 8 / -8 and screen-height 5 * 8 / measure-image  image-width image-height -> ' image-width there ' image-height there }T

@@ -9,15 +9,15 @@ end-structure layer-size
 
 : find-layer ( window -- n | -1 )
   layer-count 0 ?do dup i layer layer-window @ = if drop i unloop exit then loop drop -1 ;
-: add-layer { window | new -- }
+: add-layer { window asked | new -- } \ ASKED is the last request that has been followed
   layer-count ['] layer need-entry to new
-  window new layer-window !  0 new layer-asked !  1 +to layer-count ;
+  window new layer-window !  asked new layer-asked !  1 +to layer-count ;
 : drop-layer ( n -- )
   -1 +to layer-count
   layer-count swap ?do i 1+ layer i layer layer-size move loop ;
 : raise-layer { n | window asked -- }
   n layer layer-window @ to window  n layer layer-asked @ to asked
-  n drop-layer  window add-layer  asked layer-count 1- layer layer-asked ! ;
+  n drop-layer  window asked add-layer ;
 
 \ What the kernel knows about the open windows. One message has all of it, as each takes some time.
 memory: state-memory  0 value states  0 value state-count
@@ -33,6 +33,7 @@ memory: state-memory  0 value states  0 value state-count
 
 \ What programs want: windows that are new or gone, and those that have to come to the top. Requests are numbered, and the
 \ oldest one comes first. So do new windows that were used first, as all of them are new to a desktop that has started again.
+\ What they have asked for so far is already in this order.
 : drop-closed ( -- )
   layer-count begin dup while 1- dup layer layer-window @ state-of 0= if dup drop-layer then repeat drop ;
 : next-new { | found used -- window | 0 }
@@ -51,7 +52,7 @@ memory: state-memory  0 value states  0 value state-count
   loop found ;
 : follow-windows ( -- )
   read-states drop-closed
-  begin next-new ?dup while add-layer repeat
+  begin next-new ?dup while dup state-of state-asked @ add-layer repeat
   begin next-request dup 0< 0= while  dup asked-for over layer layer-asked !  raise-layer  repeat drop ;
 
 \ Pressing the mouse on a window brings it to the top, after all of them have been drawn. Its menu bar counts as well.
@@ -62,6 +63,6 @@ memory: state-memory  0 value states  0 value state-count
   -1 to pressed
   layer-count 0 ?do
     i layer layer-window @  i 1+ layer-count =  draw-open-window
-    if pressed-now? if i to pressed then then
+    if pressed-now? if i to pressed then then  add-window-picture
   loop
   pressed 0< 0= if  pressed layer layer-window @ window-used  pressed raise-layer then ;

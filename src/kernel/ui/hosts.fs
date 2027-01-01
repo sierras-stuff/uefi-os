@@ -1,6 +1,6 @@
 \ Windows of processes. A host is what the kernel knows about such a window. All hosts start at the
 \ beginning of a frame, each in its process, so other processors can draw them at the same time.
-\ Each makes a picture, and SHOW-HOST adds that to the canvas when it is the turn of the window.
+\ Each makes a picture, and SHOW-HOST leaves that for the desktop when it is the turn of the window.
 \
 \ The desktop does not wait long for a window that takes its time. It shows the last picture and
 \ goes on, and the window gets what it has missed once it is done.
@@ -40,7 +40,7 @@ end-structure host-size
   host host-started @ host host-late @ and  uptime host host-since @ - alarm-ms > and ;
 
 : drop-host { host -- } \ keeps the process
-  host host-picture @ ?dup if picture-bytes 4096 / free-pages then
+  host host-picture @ ?dup if dup left-picture = if no-picture then  picture-bytes 4096 / free-pages then
   host host-size erase ;
 : end-host { host | process -- }
   host host-process @ to process  host drop-host
@@ -175,7 +175,8 @@ end-structure host-size
   s" does not respond" width 40 - char-size / 0 max min  title-text-colour rx 8 + ry 8 + draw-text
   rx to origin-x  ry title-height + to origin-y
   s" x" width 28 - -28 24 24 button if true to closed then ;
-: draw-late { host -- } \ The kernel has to find out itself whether the mouse is there.
+: draw-late { host -- } \ over the last picture. The kernel has to find out itself whether the mouse is there.
+  host host-picture @ host host-length @ copy-to-window
   host host-picture @ host host-length @ picture-rect rect!
   mouse-x mouse-y inside? if host host-window @ to top-so-far then
   host unresponsive? if
@@ -201,6 +202,10 @@ end-structure host-size
   then
   host host-error @ ?dup if 0 host host-error !  throw then
   host host-window @ to current-window
-  host host-picture @ host host-length @ host host-process @ add-picture
-  late if host draw-late else host host-top @ ?dup if to top-so-far then then
+  late if
+    host ['] draw-late draw-window drop  host host-process @ to left-process
+  else
+    host host-picture @ host host-length @ host host-process @ leave-picture
+    host host-top @ ?dup if to top-so-far then
+  then
   host host-closed @ if false host host-closed !  true to closed then ;

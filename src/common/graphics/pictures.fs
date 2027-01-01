@@ -1,5 +1,5 @@
 \ ---- Pictures. A process can have a list of its own, which it fills without the kernel. That is the
-\ picture of its window. The kernel copies it, checks it, and adds it to the list of the canvas.
+\ picture of its window. The kernel copies it and checks it, and the desktop adds it to the list of its canvas.
 
 $10000 constant picture-bytes            \ at most
 : begin-picture ( address -- ) \ in the process. The address has as many bytes

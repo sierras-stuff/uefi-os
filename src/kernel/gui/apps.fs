@@ -126,14 +126,14 @@ state-size buffer: one-state
 : begin-windows ( -- ) false to copies  begin-hosts ;
 \ A window that causes an error is closed. Anything it leaves on the stack is removed, or the stack would soon be full.
 0 value depth-before  0 value drawn-app
-: draw-open-window ( window top? -- open? )
-  0 to current-window  swap numbered-app dup 0= if nip exit then  app-word @ dup to drawn-app swap
+: draw-open-window ( window top? -- open? ) \ and leaves its picture
+  no-picture  0 to current-window  swap numbered-app dup 0= if nip exit then  app-word @ dup to drawn-app swap
   depth 2 - to depth-before
   ['] draw-app catch
   begin depth 1- depth-before > while nip repeat
   dup if ." That window has been closed." cr then
   dup 0= closed and if drawn-app may-close? to closed then
-  closed or dup if drawn-app close-window  false to closed then  0= ;
+  closed or dup if drawn-app close-window  false to closed  no-picture then  0= ;
 
 \ Shows the Forth window, which is defined later.
 0 value show-forth-word

@@ -270,14 +270,15 @@ no-rows output next-row !
   dup scale-fits? 0= abort" that scale does not fit the screen"
   dup output shown-scale @ = if drop exit then
   dup use-scale  dup output shown-scale !  screen-stride * 4 * output screen-step !  true output show-all ! ;
-: use-commands { list length -- } \ The kernel has checked those of processes.
+: use-commands { list length -- } \ The kernel has checked those of windows.
   list area list-start !  list length + area list-end ! ;
 \ Each question costs a system call, so this asks only about memory that the last frame did not have.
-0 value known-canvas  0 value known-bytes  0 value known-list
+0 value asker                            \ whose message this is
+0 value known-canvas  0 value known-bytes  0 value known-list  0 value known-asker
 : shared-with-us? { canvas bytes list -- flag }
-  canvas known-canvas =  bytes known-bytes = and  list known-list = and if true exit then
+  canvas known-canvas =  bytes known-bytes = and  list known-list = and  asker known-asker = and if true exit then
   canvas bytes shared-by-sender?  list list-bytes shared-by-sender? and 0= if false exit then
-  canvas to known-canvas  bytes to known-bytes  list to known-list  true ;
+  canvas to known-canvas  bytes to known-bytes  list to known-list  asker to known-asker  true ;
 : show-canvas { canvas scale x y all? list length -- code }
   scale take-scale  all? if true output show-all ! then
   canvas scale canvas-bytes list shared-with-us? 0= if unshared-canvas exit then
@@ -336,10 +337,11 @@ run-directly
   screen area canvas-pixels !  output screen-row @ area canvas-row !
   list length use-commands  paint-list  measure-area  0 ;
 
-\ ---- The server. For now, only the kernel may draw, as the desktop is a part of it.
+\ ---- The server. Only the kernel and the process of the desktop may draw.
 
 : graphics-reply ( text length code -- text length code )
-  -rot begin-request  message-sender abort" only the kernel can use the screen"
+  -rot begin-request  message-sender to asker
+  asker may-draw? 0= abort" this process cannot use the screen"
   case
     graphics-show of 0 number 1 number 2 number 3 number 4 number 5 number 6 number show-canvas endof
     graphics-draw of 1 data-after 0 number draw-commands endof

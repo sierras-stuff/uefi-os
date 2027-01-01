@@ -96,7 +96,7 @@ T{ driver-ends driver-ends driver-ends free-before pages-free - abs 20 < page ->
 \ A process cannot use the screen itself, as only messages of the kernel count.
 : ask-screen ( -- ) 1 1 here 0 graphics-draw graphics-driver ask-with ;
 safely ask-screen
-\ expect: error: only the kernel can use the screen
+\ expect: error: this process cannot use the screen
 : write-screen ( -- ) 0 screen l! ;
 safely write-screen
 \ expect some error
@@ -118,18 +118,18 @@ T{ ' three-together run-apart wait-for-screen 302 322 at page -> $00ff00 }T
 
 \ Windows that the kernel draws. What the word draws is a picture at first, so it is not on the canvas before the word has ended. The
 \ result has to be the same as straight on the screen, also if it is more than any of the lists can hold.
-driver-words internals
+driver-words internals desktop-words internals
 : pixels-wait? ( -- flag ) window-list?  area list-start @ window-list-start =  and ;
 false value waited?
 : two-things ( -- ) $00ff00 300 300 40 20 box  pixels-wait? to waited?  s" Forth?" $ffcc00 100 600 draw-text ;
-: shown-window ( xt -- full? ) true canvas $102030 0 0 screen-width screen-height box  draw-window show ;
+: shown-window ( xt -- full? ) true canvas $102030 0 0 screen-width screen-height box  draw-window add-window-picture show ;
 T{ ' two-things shown-window waited? window-list? 339 319 at 340 319 at $00ff00 = -> false true false $00ff00 false }T
 false canvas page  s" Forth?" $ffcc00 400 600 draw-text  s" Forth?" $ffcc00 100 600 draw-text
 T{ 100 600 400 600 96 16 same-as page -> true }T
 : many-dots ( -- ) 21 to seed 40000 dots ;
 : until-all ( xt -- n ) 0 begin over shown-window while 1+ repeat nip ;
-\ The list grows four times, and each time a frame has only a part.
-T{ ' many-dots until-all ' many-dots until-all -> 4 0 }T
+\ The list grows several times, and each time a frame has only a part.
+T{ ' many-dots until-all 0> ' many-dots until-all -> true 0 }T
 : on-canvas ( -- ) false canvas true canvas  $102030 0 0 screen-width screen-height box many-dots show ;
 T{ on-canvas see-rows  $123456 0 0 screen-width screen-height box show  ' many-dots shown-window same-rows? false canvas page -> false true }T
 

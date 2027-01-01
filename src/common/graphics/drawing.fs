@@ -168,7 +168,7 @@ structure
   l: command-height
 end-structure command-bytes
 
-\ In the picture of a window, a command can also be an image: pixels that the process has in its memory. ADD-PICTURE
+\ In the picture of a window, a command can also be an image: pixels that the process has in its memory. COPY-IMAGE
 \ (kernel/graphics/canvas.fs) copies them, so there are none in the list of the canvas.
 $ffffffff constant image-length          \ marks one
 structure
@@ -214,7 +214,7 @@ end-code
 
 \ Starts a command with the pixel in eax, the place in r8 and r9, and the length of a text in ecx.
 \ Returns its address in rdi. When the list is full, this processor draws all of it. In a process,
-\ which has no canvas, the rest is lost.
+\ that only has a picture, the rest is lost.
 code (new-command)
   mov rdx, area
   mov rdi, [rdx + list-end]

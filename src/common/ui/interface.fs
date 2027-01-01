@@ -114,12 +114,14 @@ false value ui-running
 : close-ui ( -- ) false to ui-running ;
 false value closed                       \ the x of a window was clicked
 
+0 value desktop-word
 \ Other tasks get no turn in the middle of a frame.
 : draw-ui ( -- )
   alone
   0 to origin-x 0 to origin-y
   0 to current-window  top-so-far to top-window  0 to top-so-far
   0 to top-edge                          \ only the desktop has a menu bar
+  ui-word desktop-word = if ui-word execute exit then    \ It has a canvas of its own.
   desktop-colour 0 0 screen-width screen-height box
   ui-word execute
   closed if close-ui false to closed then
@@ -128,7 +130,6 @@ false value closed                       \ the x of a window was clicked
 \ Draws after every input, once more to show what the input changed, and ten
 \ times a second for interfaces that change by themselves. Esc closes it, except
 \ for the desktop.
-0 value desktop-word
 false value hold-keys                    \ The desktop has a window that is not ready for them.
 : read-input ( -- )
   alone

@@ -46,7 +46,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   variables. Words of `user/` and `common/` cannot reach the memory of the kernel. A file in `user/` may end with
   the words that start its process, which run in the kernel.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
-  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the canvas; `system` tasks, processes, servers and disks; `files`;
+  and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
 - `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net`, `files` and `desktop`, the desktop itself.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
@@ -132,9 +132,11 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   (`kernel/drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
-- The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares the canvas and the list of the kernel (`kernel/graphics/canvas.fs`). `box` and `draw-text`
+- The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares a canvas and a list with whoever draws whole frames (`common/graphics/canvas.fs`): the process of the
+  desktop (`user/desktop/canvas.fs`), and the kernel for `run-ui` (`kernel/graphics/canvas.fs`). Only these two may draw (`may-draw?`). `box` and `draw-text`
   only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
-  The words of `open-window` fill a list of their own, and `draw-window` adds it to the canvas. What needs the canvas itself during that time uses `to-canvas`.
+  The words of `open-window` fill a list of their own (`draw-window`). The kernel leaves the picture of one window at a time, and the desktop puts it on its canvas (`add-window-picture`), also in tests after `show-host`.
+  The kernel copies the pixels of images. What needs the kernel's canvas while a window is drawn uses `to-canvas`.
   Without a canvas, each command is a message, about 35 microseconds. `draw-together` sends many at once.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.

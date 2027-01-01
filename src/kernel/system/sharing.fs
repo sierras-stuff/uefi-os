@@ -75,7 +75,9 @@ end-structure shared-size
     i nth-shared to block
     block shared-address @ 0<>  block shared-maker @ 0<> and
     block shared-maker @ process =  block shared-server @ process = or and if
-      address block shared-address @ - bytes +  bytes  block shared-pages @ 4096 * 1+ within if true exit then
+      address block shared-address @ -  block shared-pages @ 4096 *  2dup u> 0= if
+        swap - bytes u< 0= if true exit then
+      else 2drop then
     then
   loop false ;
 

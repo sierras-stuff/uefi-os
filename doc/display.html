@@ -73,7 +73,7 @@ A program that writes to <a href="words/drawing.html#screen"><code>screen</code>
 <p id="scale">The <a href="using.html#settings">settings</a> can override this choice. Before the steps above, <a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> in
 <a href="source/src/kernel/boot/settings.c.html"><code>src/kernel/boot/settings.c</code></a> reads them from a file with the help of the firmware. The scale can also change while the OS runs, with
 <a href="words/drawing.html#set-scale"><code>set-scale</code></a> (<a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a>). <a href="source/src/kernel/graphics/canvas.fs.html#change-scale"><code>change-scale</code></a> shares a canvas of the
-new size with the driver, and tells the console. The driver learns the scale from the next request. The current frame is lost, so the next one follows immediately.
+new size with the driver, if the kernel has one, and tells the console. The desktop does the same for its canvas before it goes on (<a href="source/src/common/graphics/canvas.fs.html#fit-canvas"><code>fit-canvas</code></a>). The driver learns the scale from the next request. The current frame is lost, so the next one follows immediately.
 Processes receive the new size with the other <a href="desktop.html#hosts">shared values</a>. A picture that a process began before the change is discarded,
 because it could extend beyond the edges
 (<a href="source/src/kernel/ui/scale.fs.html#forget-pictures"><code>forget-pictures</code></a>). If the screen gets smaller, <a href="source/src/common/ui/windows.fs.html#drag-window"><code>drag-window</code></a> moves windows so that a part of the title stays visible.</p>
@@ -96,14 +96,14 @@ pixel. The files are in <code>common</code>, as processes use the same code for 
 <p>The driver is a <a href="servers.html">server</a> in user mode, <a href="source/drivers/graphics/graphics.fs.html"><code>drivers/graphics/graphics.fs</code></a>. It does not set up
 the graphics card, as the firmware has done that. <a href="source/src/kernel/forth/process.c.html#w_allow_screen"><code>w_allow_screen</code></a> maps the memory of the screen into its process. Only the driver and the
 console of the kernel write there.</p>
-<p>The kernel has the canvas and the list (<a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a>, loaded by
-<a href="source/src/kernel/graphics/main.fs.html"><code>src/kernel/graphics/main.fs</code></a>) in <a href="servers.html#shared">memory that it shares</a> with the driver, so nothing has to be copied between them.
-For each frame, <code>show</code> sends a <a href="servers.html">message</a> with their addresses, the scale and the place of the mouse pointer
+<p>The <a href="desktop.html#desktop-process">process of the desktop</a> has a canvas and a list (<a href="source/src/user/desktop/canvas.fs.html"><code>src/user/desktop/canvas.fs</code></a>) in <a href="servers.html#shared">memory that it shares</a> with the driver, so nothing has to be copied between them.
+The kernel has another canvas for interfaces that a command starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> (<a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a>). It is made when the first one starts. Both use the words in
+<a href="source/src/common/graphics/canvas.fs.html"><code>src/common/graphics/canvas.fs</code></a>. For each frame, <a href="source/src/common/graphics/canvas.fs.html#show-at"><code>show-at</code></a> sends a <a href="servers.html">message</a> with their addresses, the scale and the place of the mouse pointer
 (<a href="source/src/common/graphics/requests.fs.html"><code>src/common/graphics/requests.fs</code></a>), and waits for the answer. The driver draws the list on the canvas, and then copies the canvas to the screen. As screen memory is slow,
 it keeps a second copy of the screen contents and only writes the pixels that have changed. Most frames change little, so it
 compares eight pixels at a time (<a href="source/drivers/graphics/graphics.fs.html#%28show-rows%29"><code>(show-rows)</code></a>).</p>
-<p>If the driver has ended after an error, the next message starts it again. It answers that it does not have the canvas, and <a href="source/src/kernel/graphics/canvas.fs.html#renew-canvas"><code>renew-canvas</code></a> then
-shares a new one with the same contents. Messages from other processes are refused, because a program could otherwise draw over the whole desktop.</p>
+<p>If the driver has ended after an error, the next message starts it again. It answers that it does not have the canvas, and <a href="source/src/common/graphics/canvas.fs.html#renew-canvas"><code>renew-canvas</code></a> then
+shares a new one with the same contents. The driver asks the kernel who may draw (<a href="source/src/kernel/graphics/canvas.fs.html#may-draw%3F"><code>may-draw?</code></a>). Messages from processes other than the desktop are refused, because a program could otherwise draw over everything.</p>
 <p>Without a canvas, for example at the text prompt, <code>box</code> and <code>draw-text</code> send their command to the driver immediately and wait until it is on the screen.
 This takes about 35 microseconds in QEMU, so for many small parts there is <a href="words/drawing.html#draw-together"><code>draw-together</code></a>, which sends them in groups. In a process without a window,
 the two words are services that do not wait (<a href="source/src/kernel/graphics/canvas.fs.html#draw-for-caller"><code>draw-for-caller</code></a>).</p>
@@ -124,15 +124,16 @@ and removes it again (<a href="source/drivers/graphics/graphics.fs.html#uncover"
 If the list is full before <code>show</code>, the kernel draws the whole list on the canvas and starts a new one (<a href="source/src/common/graphics/drawing.fs.html#%28new-command%29"><code>(new-command)</code></a>).</p>
 <h3 id="pictures">Pictures of processes</h3>
 <p>A process that draws <a href="desktop.html#hosts">a window</a> uses the same machine code, but with its own list (<a href="source/src/common/graphics/pictures.fs.html#begin-picture"><code>begin-picture</code></a>), because it does not have
-the canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
-any data there, <a href="source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. <a href="source/src/kernel/graphics/canvas.fs.html#add-picture"><code>add-picture</code></a> then adds
+a canvas. The list has 64 KiB, and anything that does not fit is left out. The kernel copies the list. As a process can write
+any data there, <a href="source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. It leaves one picture at a time for the desktop (<a href="source/src/kernel/graphics/canvas.fs.html#leave-picture"><code>leave-picture</code></a>), which gets a copy.
+<a href="source/src/user/desktop/canvas.fs.html#add-picture"><code>add-picture</code></a> then adds
 the commands to the list of the canvas, and they are drawn like everything else.</p>
 <p><a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
-<code>add-picture</code> reaches such a command, it first draws what is in the list so far, and then copies the pixels from the memory of the process to the canvas
-(<a href="source/src/kernel/graphics/canvas.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the process may read each page. If the process has freed the memory in the meantime, the image is left out.</p>
+<code>add-picture</code> reaches such a command, it first draws what is in the list so far. Then it asks the kernel to copy the pixels from the memory of the window to the canvas, as the desktop cannot read that memory
+(<a href="source/src/kernel/graphics/canvas.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the window may read each page, and the kernel only copies images that are in the picture it has checked. If the process has freed the memory in the meantime, the image is left out.</p>
 <p id="kernel-pictures">The windows that the kernel draws itself, those of <a href="words/desktop.html#open-window"><code>open-window</code></a>, are pictures, too. <a href="source/src/kernel/graphics/canvas.fs.html#draw-window"><code>draw-window</code></a> gives the word
-a list of its own (<a href="source/src/kernel/graphics/canvas.fs.html#switch-lists"><code>switch-lists</code></a>), and adds the picture to the canvas when the word has ended. All these windows use the same list, one after the other. If a window does not
-fit, the rest is missing in one frame, and the list is twice as long in the next one. An interface that the window starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> draws on the canvas (<a href="source/src/kernel/graphics/canvas.fs.html#to-canvas"><code>to-canvas</code></a>).</p>
+a list of its own (<a href="source/src/kernel/graphics/canvas.fs.html#switch-lists"><code>switch-lists</code></a>), and leaves the picture for the desktop when the word has ended. All these windows use the same list, one after the other. If a window does not
+fit, the rest is missing in one frame, and the list is twice as long in the next one. An interface that the window starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> draws on the canvas of the kernel (<a href="source/src/kernel/graphics/canvas.fs.html#to-canvas"><code>to-canvas</code></a>).</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>

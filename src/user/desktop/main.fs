@@ -2,13 +2,16 @@
 \ words here. The kernel has the windows, and the desktop only knows their numbers. It asks for everything else with the
 \ words that kernel/gui exports for it, which are services (kernel/gui/desktop-process.fs).
 
-default-words file-words internals ui-words internals gui-words
+default-words file-words internals driver-words internals ui-words internals gui-words
 part desktop-words
 
+include user/desktop/canvas.fs
+
+default-words file-words internals ui-words internals gui-words desktop-words internals
 include user/desktop/order.fs
 include user/desktop/menu-bar.fs
 include user/desktop/dialog.fs
 include user/desktop/frame.fs
 
 \ Here the kernel gets to know which words its process runs.
-' draw-desktop ' begin-desktop desktop-runs
+' desktop-frame ' begin-desktop desktop-runs
