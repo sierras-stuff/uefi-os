@@ -222,6 +222,7 @@ static uint64_t flags_for(enum space_use use)
     switch (use) {
     case SPACE_KERNEL:    return PRESENT | WRITABLE | NO_EXECUTE;
     case SPACE_CODE:      return PRESENT | USER;
+    case SPACE_OWN_CODE:  return PRESENT | USER | OWNED;
     case SPACE_READ_ONLY: return PRESENT | USER | NO_EXECUTE;
     case SPACE_OWN:       return PRESENT | USER | WRITABLE | NO_EXECUTE | OWNED;
     case SPACE_GUARD:     return PRESENT | NO_EXECUTE | OWNED;
@@ -274,10 +275,10 @@ bool space_has(uint64_t *space, const void *address)
     return entry_or_none(space, (uint64_t)address) & PRESENT;
 }
 
-bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
-                bool to_space)
+/* Copies if all pages have exactly these of the flags in the mask. */
+static bool copy_checked(uint64_t *space, uint64_t address, void *memory, uint64_t length,
+                         bool to_space, uint64_t mask, uint64_t needed)
 {
-    uint64_t needed = PRESENT | USER | (to_space ? WRITABLE : 0);
     uint8_t *ours = memory;
 
     if (address + length < address)
@@ -286,7 +287,7 @@ bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length
         uint64_t entry = entry_or_none(space, address);
         uint64_t offset = address % PAGE_SIZE, part = PAGE_SIZE - offset;
 
-        if ((entry & needed) != needed)
+        if ((entry & mask) != needed)
             return false;
         if (part > length)
             part = length;
@@ -297,6 +298,21 @@ bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length
         length -= part;
     }
     return true;
+}
+
+bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
+                bool to_space)
+{
+    uint64_t needed = PRESENT | USER | (to_space ? WRITABLE : 0);
+
+    return copy_checked(space, address, memory, length, to_space, needed, needed);
+}
+
+/* The kernel writes through its own address of the page, where nothing can run. */
+bool space_write_code(uint64_t *space, uint64_t address, const void *code, uint64_t length)
+{
+    return copy_checked(space, address, (void *)code, length, true,
+                        PRESENT | USER | OWNED | WRITABLE | NO_EXECUTE, PRESENT | USER | OWNED);
 }
 
 /* A page of the kernel can later be at an address that has a copy in the space. */

@@ -88,7 +88,7 @@ void execute(struct word *w);
 bool same_text(const char *a, cell length_a, const char *b, cell length_b);
 extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
-extern struct word word_exit, word_literal_run, word_string_run, word_w_report,
+extern struct word word_exit, word_literal_run, word_string_run, word_w_report, word_w_code_pages, word_w_put_code,
                    word_leave_process, word_w_go_on, word_locals_run, word_exit_locals,
                    word_local_run, word_alone, word_undisturbed;
 extern struct word *const last_built_in;

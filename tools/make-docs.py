@@ -234,7 +234,7 @@ def load():
     paths = [str(p.relative_to(ROOT)) for folder in FOLDERS
              for p in sorted((ROOT / folder).rglob("*"))
              if p.is_file() and p.suffix in (".c", ".h", ".asm", ".fs", ".sh",
-                                             ".py")]
+                                             ".py", ".app")]
     return {p: Source(p) for p in [*paths, *OTHER_FILES]}
 
 

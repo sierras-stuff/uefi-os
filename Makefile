@@ -67,7 +67,7 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 # this folder next to it, in the order of load.fs.
 FORTH := $(B)/esp/forth
 KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
-DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
+DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs src/*/*.app src/*/*/*.app))
 
 .PHONY: all run stick test learn doc clean
 all: $(BOOT) doc

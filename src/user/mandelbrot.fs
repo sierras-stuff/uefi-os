@@ -176,7 +176,6 @@ create state-text 100 allot
   2dup state-height + title-height + mandelbrot-frame window-height !
   2 + dup mandelbrot-frame window-width !  screen-width swap - 2/ mandelbrot-frame window-x !
   * 4 * 4095 + 4096 / pages to image  image 0= abort" there is not enough memory for the picture" ;
-: mandelbrot ( -- ) ['] begin-mandelbrot ['] draw-mandelbrot open-prepared  mandelbrot-frame to focus ;
-' mandelbrot ' execute s" Mandelbrot" register
+: mandelbrot ( -- ) begin-mandelbrot  ['] draw-mandelbrot draw-with  mandelbrot-frame to focus ;
 
 export mandelbrot

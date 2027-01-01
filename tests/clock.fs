@@ -1,5 +1,7 @@
 \ The clock of the computer, and the application that shows it with hands.
 new
+include user/clock.fs
+default-words
 look-inside system-words internals driver-words internals clock-words internals
 first-process @ value before
 
@@ -58,4 +60,4 @@ T{ ' draw-clock find-host host-length @ 10000 50000 within -> true }T
 T{ time-read top-so-far clock-frame <> top-so-far 0= or -> -1 true }T
 ' draw-clock end-own
 false canvas
-T{ s" Clock" find-application 0< first-process @ before = -> false true }T
+T{ first-process @ before = -> true }T

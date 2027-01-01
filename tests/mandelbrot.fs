@@ -1,5 +1,7 @@
 \ The Mandelbrot application: its numbers, single points, and the picture as one processor and as all calculate it.
 new
+include user/mandelbrot.fs
+default-words
 look-inside driver-words internals system-words internals mandelbrot-words internals
 
 \ Colours go from one to the next in 64 steps, and start again.
@@ -77,7 +79,7 @@ image image-width image-height * 4 * 4095 + 4096 / free-pages  0 to image
 
 \ The window in its process. After some frames, the canvas has the same picture as one that is calculated here.
 true canvas
-mandelbrot
+' begin-mandelbrot ' draw-mandelbrot open-prepared  mandelbrot-frame to focus
 : host ( -- host ) ['] draw-mandelbrot own-host ;
 : there ( xt -- n ) >body host host-process @ get-value ;
 : next-frame ( -- )

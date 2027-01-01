@@ -5,13 +5,13 @@ look-inside system-words internals driver-words internals
 first-process @ constant before
 
 \ A server gets a text and a code, and answers with both.
-variable count  0 count !
+variable server-runs  0 server-runs !
 : reply { text length code -- text length code }
-  1 count +!
+  1 server-runs +!
   code 1 = if s" one" 11 exit then
   code 2 = if 1000 throw then
   code 3 = if 1 0 / drop then
-  code 4 = if here 0 count @ exit then
+  code 4 = if here 0 server-runs @ exit then
   code 5 = if 100 ms then
   code 6 = if -28 throw then
   code 7 = if begin again then
@@ -44,7 +44,7 @@ T{ 0 1 ' caught-there in-user -> 1000 }T
 \ It cannot pretend that Ctrl-C was pressed.
 T{ 6 ' ask-echo catch nip -> -1 }T
 T{ 4 ask-echo 4 ask-echo swap - -> 1 }T
-T{ count @ -> 0 }T
+T{ server-runs @ -> 0 }T
 
 \ It can sleep. Several processes can wait for it, and get their own answers.
 : results ( process -- j*x ) dup wait-for-process finish-process ;

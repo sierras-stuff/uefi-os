@@ -64,7 +64,6 @@ $b03030 constant second-colour
   s" Clock" clock-frame window
   edge-colour face-radius disc  field-colour face-radius 2 - disc
   draw-marks draw-hours  day-seconds draw-hands ;
-: show-clock ( -- ) ['] draw-clock open-app ;
-' draw-clock ' open-app s" Clock" register
+: show-clock ( -- ) ['] draw-clock draw-with ;
 
 export show-clock

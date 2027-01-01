@@ -48,7 +48,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the desktop, and its services for applications; `editor` the kernel's side of the editor.
-- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, `explorer`, `web`, and small applications.
+- `src/common`: `language`, `system` (talking to servers), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `drivers`, `net`, `files`, `editor`, `explorer`, `web`, and small applications. All but the editor are loaded by their processes.
   Split a file when it has several topics, not because it is long.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
@@ -96,13 +96,15 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - Every text in the editor has a process. Its variables in the kernel's dictionary are not the ones it uses, so
   words of the kernel reach it with `in-editor`. Tests use `ed-here` to look inside, and `ed-apart` at the end.
-- Windows of processes (`kernel/ui/hosts.fs`: the editor, the explorer, the page viewer, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
+- Windows of processes (`kernel/ui/hosts.fs`: the editor, the explorer, the page viewer, applications, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   They must not wait: for the network, they use `try-address`, `try-open` and `connected?`, and ask for the next frame with `frame-soon`.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.
 - Processes have the same addresses, so what the kernel compares, such as a window or `focus`, needs an address
   that differs: `editor-frame` and `find-field` point into the data of each `editor:`.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
+- Applications are not in `load.fs`. Each has an application file (`src/user/clock.app`), and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
+  so it cannot use their addresses. Tests that look inside an application `include` it into the kernel first. Only the editor is still loaded at the start.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are

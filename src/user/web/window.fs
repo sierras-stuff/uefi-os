@@ -142,22 +142,11 @@ false value going-back
   page-memory start-page fit-screen
   0 to raw  0 to shown-raw  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
-: show-web ( -- )
-  ['] web-window own-host if web-frame else web-address then
-  ['] begin-web ['] web-window open-prepared  to focus ;
-' show-web ' execute s" Web" register
+: show-web ( -- ) begin-web  ['] web-window draw-with  web-address to focus ;
 
-: open-address ( text length -- ) \ in the process
+: open-address ( text length -- )
   fetching abort" a page is still loading"
   2dup web-address set-field  set-target false start-loading ;
-: open-page ( address length -- ) \ in the window
-  2dup set-target                        \ An error in the address should come before the window.
-  show-web  web-frame to focus
-  ['] web-window own-host dup 0= if drop 2drop exit then
-  host-process @ { text length process }
-  text length process mail 2 0 ['] open-address process in-process ;
-' open-page s" Web" opens-with
-: web ( "address" -- ) parse-name dup if open-page else 2drop show-web then ;
-' offer-addresses 1 completes web
+: open-page ( address length -- ) open-address  web-frame to focus ;
 
-export web
+export show-web open-page

@@ -200,7 +200,7 @@ second word. This is one of the <a href="desktop.html#services">services for app
 <p>User mode protects the system from mistakes, but not from malicious programs. A process can use every service except those that
 <a href="desktop.html#services">run commands</a>, so it can, for example, print text, delete files or use up all memory.
 An address from the kernel is not valid in a process and vice versa, except for addresses in the dictionary, of which both have a copy.
-The machine code of a word made with <code>code</code> also runs in user mode, but it cannot call a service directly. Only definitions in Forth can do this.</p>
+A process can define words as well, including those made with <code>code</code>, and they disappear with it. Machine code also runs in user mode, but it cannot call a service directly. Only definitions in Forth can do this.</p>
 </main>
 </body>
 </html>

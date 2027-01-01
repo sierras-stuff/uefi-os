@@ -158,6 +158,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/gui/main.fs.html"><code>src/kernel/gui/main.fs</code></a></td><td>The desktop: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/kernel/gui/apps.fs.html"><code>src/kernel/gui/apps.fs</code></a></td><td>Desktop: the open windows, work for the first task</td></tr>
 <tr><td><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a></td><td>Applications and the menu bar</td></tr>
+<tr><td><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a></td><td>Desktop: the applications that have a file</td></tr>
 <tr><td><a href="source/src/kernel/gui/completion.fs.html"><code>src/kernel/gui/completion.fs</code></a></td><td>Completing names and arguments with Tab</td></tr>
 <tr><td><a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a></td><td>What can be an argument of the commands for files, the network and wordlists</td></tr>
 <tr><td><a href="source/src/kernel/gui/forth-window.fs.html"><code>src/kernel/gui/forth-window.fs</code></a></td><td>The Forth window</td></tr>
@@ -222,6 +223,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/common/ui/fields.fs.html"><code>src/common/ui/fields.fs</code></a></td><td>Text fields, codes of the keys, the clipboard</td></tr>
 <tr><td><a href="source/src/common/ui/windows.fs.html"><code>src/common/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
 <tr><td><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
+<tr><td><a href="source/src/common/ui/app-files.fs.html"><code>src/common/ui/app-files.fs</code></a></td><td>Application files, and loading an application in its process</td></tr>
 <tr><td><a href="source/src/common/ui/folders.fs.html"><code>src/common/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
 <tr><td><a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
 </table>
@@ -279,18 +281,21 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/user/editor/dialogs.fs.html"><code>src/user/editor/dialogs.fs</code></a></td><td>Editor: the dialogs for finding, replacing and going to a line</td></tr>
 <tr><td><a href="source/src/user/editor/window.fs.html"><code>src/user/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
 <tr><td><a href="source/src/user/editor/signals.fs.html"><code>src/user/editor/signals.fs</code></a></td><td>Editor: closing a text, and its answer when the system stops</td></tr>
-<tr><td><a href="source/src/user/explorer/main.fs.html"><code>src/user/explorer/main.fs</code></a></td><td>File explorer: which files it consists of</td></tr>
+<tr><td><a href="source/src/user/explorer/main.fs.html"><code>src/user/explorer/main.fs</code></a></td><td>File explorer: which files it consists of. Its application file is <a href="source/src/user/explorer/explorer.app.html"><code>explorer.app</code></a></td></tr>
 <tr><td><a href="source/src/user/explorer/actions.fs.html"><code>src/user/explorer/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
 <tr><td><a href="source/src/user/explorer/dialogs.fs.html"><code>src/user/explorer/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
 <tr><td><a href="source/src/user/explorer/attributes.fs.html"><code>src/user/explorer/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
 <tr><td><a href="source/src/user/explorer/window.fs.html"><code>src/user/explorer/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
-<tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application</td></tr>
-<tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application</td></tr>
-<tr><td><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors</td></tr>
-<tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>The page viewer: its wordlist and its files</td></tr>
+<tr><td><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a></td><td>The clock application, with its file <a href="source/src/user/clock.app.html"><code>clock.app</code></a></td></tr>
+<tr><td><a href="source/src/user/settings.fs.html"><code>src/user/settings.fs</code></a></td><td>The settings application, with its file <a href="source/src/user/settings.app.html"><code>settings.app</code></a></td></tr>
+<tr><td><a href="source/src/user/mandelbrot.fs.html"><code>src/user/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/src/user/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
+<tr><td><a href="source/src/user/web/main.fs.html"><code>src/user/web/main.fs</code></a></td><td>Getting pages and files: the wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a></td><td>Page viewer: addresses and links</td></tr>
 <tr><td><a href="source/src/user/web/fetch.fs.html"><code>src/user/web/fetch.fs</code></a></td><td>Getting a page or a file, and the first part of the answer</td></tr>
 <tr><td><a href="source/src/user/web/download.fs.html"><code>src/user/web/download.fs</code></a></td><td>Saving files from web servers</td></tr>
+<tr><td><a href="source/src/user/web/command.fs.html"><code>src/user/web/command.fs</code></a></td><td>The command <code>web</code></td></tr>
+<tr><td><a href="source/src/user/web/web.app.html"><code>src/user/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
+<tr><td><a href="source/src/user/web/viewer.fs.html"><code>src/user/web/viewer.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
 <tr><td><a href="source/src/user/web/page.fs.html"><code>src/user/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
 <tr><td><a href="source/src/user/web/window.fs.html"><code>src/user/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
 </table>

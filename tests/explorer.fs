@@ -2,7 +2,11 @@
 \ at first, with a simulated mouse. The end is about the process that it really has. The FAT disks are
 \ those of fat.fs.
 new
-look-inside
+include user/explorer/main.fs
+default-words
+explorer-words internals current-wordlist forth constant explorer-list
+: look-at-explorer definition-changes @ look-inside explorer-list enter-wordlist definition-changes ! ;
+look-at-explorer
 first-process @ constant before
 ed-here           \ see tests/editor.fs
 
@@ -145,7 +149,7 @@ T{ history-count 1- history-line wanted count text= job @ ' run-command = -> tru
 job @ execute  0 job !
 T{ from-fat -> 99 }T
 new
-look-inside
+look-at-explorer
 
 \ The window with the mouse: a click selects, and a second one soon after opens.
 true canvas
@@ -330,10 +334,12 @@ true canvas
   begin-hosts host host-process @ wait-for-process host show-host
   0 to ui-key  false to mouse-pressed false to mouse-released ;
 : frame-with ( key pressed? released? -- ) explorer-frame frame-on ;
+: open-explorer ( -- ) ['] begin-explorer ['] explorer-window open-prepared  fx-path to focus ;
+' explorer-window allow-commands
 : type-key ( key -- ) fx-path to focus  false false frame-with ;
 : place-is ( text length -- flag ) fx-place 1+ text-of text= ;    \ in the note
 s" " s" Files" keep-note  s" 3:" go-to
-show-explorer
+open-explorer
 T{ s" " path-is ' fx-count value-of 5 > fx-path count s" 3:" text= focus fx-path = -> true true true true }T
 key-backspace type-key
 T{ ' fx-disks? value-of s" Files" note drop c@ 1 = fx-disks? -> true true false }T
@@ -397,7 +403,7 @@ current-editor end-editor
 s" 2:docs" host host-process @ mail 2 0 ' go-to host host-process @ in-process  0 false false frame-with
 ' explorer-window close-window
 T{ ' explorer-window own-host -> 0 }T
-show-explorer
+open-explorer
 T{ s" 2:docs" path-is -> true }T
 ' explorer-window close-window
 T{ first-process @ before = -> true }T

@@ -35,6 +35,7 @@ void unmap_page(void *page);
 enum space_use {
     SPACE_KERNEL,               /* Only for the kernel, during an interrupt */
     SPACE_CODE,
+    SPACE_OWN_CODE,             /* The same, but freed with the space. Only space_write_code can change it. */
     SPACE_READ_ONLY,
     SPACE_OWN,                  /* Writable, and freed with the space */
     SPACE_GUARD,                /* Touching it causes a fault. Freed as well */
@@ -70,5 +71,8 @@ bool space_free_pages(uint64_t *space, uint64_t address, uint64_t count);
  * not have done that. */
 bool space_copy(uint64_t *space, uint64_t address, void *memory, uint64_t length,
                 bool to_space);
+
+/* Writes machine code to pages of SPACE_OWN_CODE. False if these are others. */
+bool space_write_code(uint64_t *space, uint64_t address, const void *code, uint64_t length);
 
 #endif

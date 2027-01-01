@@ -63,8 +63,11 @@ create run-title max-path 1+ allot
 : start-application-for ( title length -- ) borrow start-application ;
 2 0 ' start-application-for service-by start-application
 \ Passes a text, such as the name of a file, to the word that OPENS-WITH has set.
-: open-with ( text length title length -- )
-  check-application entry-opener @ dup 0= abort" that application cannot open anything"  execute ;
+: open-with { text length title title-length | entry opener -- }
+  title title-length check-application to entry  entry entry-opener @ to opener
+  entry entry-starter @ ['] start-file-app = if entry entry-word @ >body place-opens @ else opener then
+  0= abort" that application cannot open anything"
+  text length  opener if opener execute else entry entry-word @ open-with-app then ;
 : open-with-for ( text length title length -- ) borrow 2swap borrow 2swap open-with ;
 4 0 ' open-with-for service-by open-with
 
@@ -112,4 +115,7 @@ max-notes note-size table: nth-note
 : note-for ( name length -- text length ) borrow note answer ;
 2 2 ' note-for service-by note
 
-export enter-line run-text runs-text-of? start-application open-with keep-note note
+\ At the prompt, the rest of the line is the name.
+: start ( "title" -- ) rest-of-line start-application ;
+
+export start enter-line run-text runs-text-of? start-application open-with keep-note note

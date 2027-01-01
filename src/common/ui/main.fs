@@ -12,3 +12,4 @@ include common/ui/widgets.fs
 include common/ui/fields.fs
 include common/ui/windows.fs
 include common/ui/menus.fs
+include common/ui/app-files.fs

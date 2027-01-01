@@ -9,6 +9,7 @@ part gui-words
 
 include kernel/gui/apps.fs
 include kernel/gui/menu.fs
+include kernel/gui/app-files.fs
 
 \ This one looks through the wordlists.
 system-words internals gui-words internals
@@ -25,3 +26,5 @@ include kernel/gui/services.fs
 
 default-words net-words internals file-words internals ui-words internals gui-words internals
 include kernel/gui/completers.fs
+
+read-applications                        \ They are in the menu, and nothing of them is loaded yet.

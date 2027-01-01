@@ -43,12 +43,15 @@
 <ul class="columns">
 <li><a href="#gui"><code>gui</code></a></li>
 <li><a href="#console"><code>console</code></a></li>
+<li><a href="#start"><code>start</code></a></li>
 <li><a href="#open-window"><code>open-window</code></a></li>
 <li><a href="#open-app"><code>open-app</code></a></li>
 <li><a href="#window-app"><code>window-app</code></a></li>
 <li><a href="#process-app"><code>process-app</code></a></li>
 <li><a href="#command-app"><code>command-app</code></a></li>
 <li><a href="#drop-app"><code>drop-app</code></a></li>
+<li><a href="#read-applications"><code>read-applications</code></a></li>
+<li><a href="#draw-with"><code>draw-with</code></a></li>
 <li><a href="#opens-with"><code>opens-with</code></a></li>
 <li><a href="#completes"><code>completes</code></a></li>
 <li><a href="#offer"><code>offer</code></a></li>
@@ -73,9 +76,6 @@
 <li><a href="#run-ui"><code>run-ui</code></a></li>
 <li><a href="#close-ui"><code>close-ui</code></a></li>
 <li><a href="#ui-demo"><code>ui-demo</code></a></li>
-<li><a href="#show-clock"><code>show-clock</code></a></li>
-<li><a href="#show-settings"><code>show-settings</code></a></li>
-<li><a href="#mandelbrot"><code>mandelbrot</code></a></li>
 <li><a href="#choose-scale"><code>choose-scale</code></a></li>
 <li><a href="#choose-resolution"><code>choose-resolution</code></a></li>
 <li><a href="#save-settings"><code>save-settings</code></a></li>
@@ -95,6 +95,12 @@
 <pre>console                          the prompt fills the screen
 gui                              returns to the desktop</pre>
 <pre class="session"><kbd>in-desktop @ 0&lt;&gt; .</kbd> -1  ok</pre>
+<h2 id="start"><a href="../source/src/kernel/gui/services.fs.html#start"><code>start</code></a> <span class="effect"><code>"title" --</code></span></h2>
+<p>Start an application of the menu. If its window is open already, it comes to the top.</p>
+<pre class="session"><kbd>start Clock</kbd>  ok
+<kbd>start No such application</kbd>
+error: there is no application of that name</pre>
+<p><a href="#start-application"><code>start-application</code></a> does the same in a definition.</p>
 <h2 id="open-window"><a href="../source/src/kernel/gui/apps.fs.html#open-window"><code>open-window</code></a> <span class="effect"><code>xt --</code></span></h2>
 <p>Open a window that a word draws.</p>
 <pre class="code">variable clicks
@@ -131,10 +137,16 @@ gui                              returns to the desktop</pre>
 <kbd>drop-app Beep</kbd>  ok</pre>
 <pre>' ui-demo command-app Demo</pre>
 <h2 id="drop-app"><a href="../source/src/kernel/gui/menu.fs.html#drop-app"><code>drop-app</code></a> <span class="effect"><code>"title" --</code></span></h2>
-<p>Remove an application from the menu.</p>
+<p>Remove an application from the menu. Those with an <a href="../using.html#app-files">application file</a> return at the next <a href="#read-applications"><code>read-applications</code></a>.</p>
 <pre class="session"><kbd>drop-app Uptime</kbd>  ok
 <kbd>drop-app Uptime</kbd>
 error: there is no application of that name</pre>
+<h2 id="read-applications"><a href="../source/src/kernel/gui/app-files.fs.html#read-applications"><code>read-applications</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Read all <a href="../using.html#app-files">application files</a> again, and correct the menu. This is necessary after a new file has been saved.</p>
+<pre class="session"><kbd>read-applications</kbd>  ok</pre>
+<h2 id="draw-with"><a href="../source/src/common/ui/app-files.fs.html#draw-with"><code>draw-with</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>For the word that starts an application with an <a href="../using.html#app-files">application file</a>: this word draws the window in each frame.</p>
+<pre class="code">: start-clicks ( -- ) 0 clicks !  ['] click-window draw-with ;</pre>
 <h2 id="opens-with"><a href="../source/src/kernel/gui/menu.fs.html#opens-with"><code>opens-with</code></a> <span class="effect"><code>xt title length --</code></span></h2>
 <p>Set the word that opens files for an application in the menu: <code>text length --</code>.</p>
 <pre class="code">create shown-name 256 allot
@@ -274,18 +286,6 @@ error: there is no application of that name</pre>
 <p>Show an example of an interface.</p>
 <pre>ui-demo
 ' ui-demo command-app Demo         adds it to the menu</pre>
-<h2 id="show-clock"><a href="../source/src/user/clock.fs.html#show-clock"><code>show-clock</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show a clock with hands. It is also in the menu Applications.</p>
-<pre>show-clock
-: with-clock ( -- ) show-clock gui ;</pre>
-<h2 id="show-settings"><a href="../source/src/user/settings.fs.html#show-settings"><code>show-settings</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show the <a href="../using.html#settings">settings</a>. They are also in the menu Applications.</p>
-<pre>show-settings
-: settings-at ( n -- ) choose-scale show-settings ;</pre>
-<h2 id="mandelbrot"><a href="../source/src/user/mandelbrot.fs.html#mandelbrot"><code>mandelbrot</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show the <a href="../using.html#mandelbrot">Mandelbrot set</a> in a window. It is also in the menu Applications.</p>
-<pre>mandelbrot
-' mandelbrot command-app Fractal   a second entry in the menu</pre>
 <h2 id="choose-scale"><a href="../source/src/kernel/ui/settings.fs.html#choose-scale"><code>choose-scale</code></a> <span class="effect"><code>n --</code></span></h2>
 <p>Enlarge everything n times. 0 restores the scale that the loader would choose.</p>
 <pre>2 choose-scale

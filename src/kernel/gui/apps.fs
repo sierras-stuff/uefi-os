@@ -43,10 +43,12 @@ max-command-apps cells buffer: command-apps
   loop
   command-app-count max-command-apps = abort" too many applications may run commands"
   new command-app-count cells command-apps + !  1 +to command-app-count ;
+: add-window { xt word new -- } \ WORD draws it in the process
+  xt word new ['] new-host catch ?dup if new end-process throw then
+  true swap host-owned ! ;
 : new-app { xt | new -- }
   process to new  xt may-command? if may-command new process-rights ! then
-  xt xt new ['] new-host catch ?dup if new end-process throw then
-  true swap host-owned ! ;
+  xt xt new add-window ;
 
 \ For the first task. The desktop never stops in the middle of a frame.
 : close-window ( xt -- )

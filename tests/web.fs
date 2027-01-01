@@ -1,11 +1,13 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
+include user/web/viewer.fs
+default-words
 net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end
 : count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
-file-words internals ui-words internals gui-words internals web-words internals
+file-words internals ui-words internals gui-words internals web-words internals page-words internals
 page-memory  70 to columns  10 to web-rows
 : process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
 need-network  process-count constant before
@@ -160,6 +162,9 @@ false canvas page
   begin-hosts host host-process @ wait-for-process host show-host
   false to mouse-pressed false to mouse-released ;
 : frames-until-loaded ( -- ) 500 0 do frame-now ['] fetching value-of 0= if leave then 10 ms loop ;
+: web ( "address" -- ) \ as the command does it, but with the words here
+  parse-name 2dup set-target  ['] begin-web ['] web-window open-prepared  web-frame to focus
+  host host-process @ mail 2 0 ['] open-address host host-process @ in-process ;
 true canvas
 web gate.test/plain
 T{ ' fetching value-of focus web-frame = -> true true }T

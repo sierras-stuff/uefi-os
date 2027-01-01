@@ -161,6 +161,11 @@ create no-processors 0 ,
 1 1 ' caller-pages service-by pages
 : free-caller-pages ( address n -- ) caller interrupt-helpers  caller free-process-pages ;
 2 0 ' free-caller-pages service-by free-pages
+\ Machine code that a process makes. It is on pages that the process can run and not write.
+: code-pages-for ( n -- address | 0 ) caller process-code ;
+1 1 ' code-pages-for service-by (code-pages)
+: put-code-for ( from to length -- ) { from to length }  from length borrow  to swap caller write-code ;
+3 0 ' put-code-for service-by (put-code)
 : report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
 4 0 ' report-borrowed service-by (report)
 : sleep-for-caller ( time -- ) uptime > if not-yet then ;

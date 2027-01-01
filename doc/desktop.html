@@ -117,6 +117,16 @@ below it do not react to the mouse. Windows cannot be dragged behind it
 (<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>).</p>
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
+<h3 id="app-files">Application files</h3>
+<p>The applications of the system, except for the editor, are not loaded at the start. Each has an <a href="using.html#app-files">application file</a>, such as
+<a href="source/src/user/clock.app.html"><code>src/user/clock.app</code></a>, in the folder <code>forth</code> of the system disk. Those of the user are on the main disk.</p>
+<p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menu from these files. It only uses the title and the permission.
+When an application is started, <a href="source/src/kernel/gui/app-files.fs.html#new-file-app"><code>new-file-app</code></a> makes a process for the window and tells it the name of the file.
+The first frame of the window then loads the program (<a href="source/src/common/ui/app-files.fs.html#load-app"><code>load-app</code></a>). The desktop does not wait for this, as for any window that is late.
+An error while loading closes the window.</p>
+<p>The process has a <a href="processes.html">copy of the dictionary</a>, and the program becomes a part of this copy. The kernel never has these words, so it cannot call them either. It calls
+<a href="source/src/common/ui/app-files.fs.html#app-window"><code>app-window</code></a> and <a href="source/src/common/ui/app-files.fs.html#open-in-app"><code>open-in-app</code></a>, which find the words of the application in the process.</p>
+
 <h3 id="dialog">Dialogs</h3>
 <p><a href="source/src/kernel/gui/dialog.fs.html"><code>src/kernel/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name.
 <a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before the windows are drawn, <a href="source/src/kernel/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> makes the dialog the target of the
@@ -234,7 +244,7 @@ them, so the applications of the system and those of the user have the same poss
 <tr><td>Show a value that changes in the kernel</td><td><a href="words/desktop.html#publish"><code>publish</code></a></td></tr>
 </table>
 <p>A command runs in the kernel and can change everything there. The first two services therefore cause an error unless the application has
-permission, which the kernel gives with <a href="words/desktop.html#allow-commands"><code>allow-commands</code></a>:</p>
+permission. An <a href="#app-files">application file</a> gives it with the line <code>may: run commands</code>, and a program at the prompt with <a href="words/desktop.html#allow-commands"><code>allow-commands</code></a>:</p>
 <pre>
 : beeper s" Beeper" beeper-frame window  s" List" 20 20 100 40 button if s" files" enter-line then ;
 ' beeper allow-commands
@@ -267,7 +277,7 @@ Anything that involves other windows is one of the <a href="#services">services 
 <a href="source/src/user/explorer/window.fs.html#find-place"><code>find-place</code></a> reads it in the next process, so that the next window shows the same folder.</p>
 
 <h2 id="web">The page viewer</h2>
-<p>The page viewer has four steps, one in each file of <code>src/user/web/</code>. All of them run in the <a href="processes.html">process</a> of the window. A web
+<p>The page viewer has four steps, one in each file of <code>src/user/web/</code>. All of them run in the <a href="processes.html">process</a> of the window. The last two are only loaded there, and the first two are always loaded, as <a href="words/network.html#download"><code>download</code></a> needs them, too. A web
 server could send data that is meant to cause harm, so the kernel never reads it.</p>
 <p><a href="source/src/user/web/addresses.fs.html"><code>src/user/web/addresses.fs</code></a> splits addresses into their parts. <a href="source/src/user/web/addresses.fs.html#follow-link"><code>follow-link</code></a> creates a full address from a link, which may
 leave out the parts that are the same as in the address of its page.</p>
@@ -283,7 +293,7 @@ browser, so mistakes in a page can only affect its appearance. All characters ar
 of this block. A second block contains the number of the link that each character belongs to.</p>
 <p><a href="source/src/user/web/window.fs.html"><code>src/user/web/window.fs</code></a> shows the lines. <a href="source/src/user/web/window.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
 shows the page, or sends another request if the page has moved. The old page stays visible until then, and also after an error.
-The command <code>web</code> runs <a href="source/src/user/web/window.fs.html#open-address"><code>open-address</code></a> in the process.</p>
+The command <code>web</code> runs <a href="source/src/user/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/src/user/clock.fs.html"><code>src/user/clock.fs</code></a> is a small example of a window with its own process. As boxes are the only shape available, <a href="source/src/user/clock.fs.html#disc"><code>disc</code></a> draws a

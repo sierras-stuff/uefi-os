@@ -1,5 +1,7 @@
 \ The scale of the screen, the settings program, and the file that the loader reads. tools/check-usb.py tests that it does.
 new
+include user/settings.fs
+default-words
 look-inside system-words internals driver-words internals ui-words internals settings-words internals
 screen-scale constant usual  screen-width constant usual-width  screen-height constant usual-height
 usual 1+ constant larger
@@ -70,6 +72,7 @@ T{ sorted? resolution-count 0> -> true true }T
 \ on the screen.
 : settings-host ['] settings-window own-host ;
 true canvas
+' settings-window allow-commands
 ' settings-window new-app
 : settings-frame-now top-so-far to top-window 0 to top-so-far begin-hosts settings-host host-process @ wait-for-process settings-host show-host false to mouse-pressed false to mouse-released ;
 : press-at to mouse-y to mouse-x settings-frame-now true to mouse-down true to mouse-pressed mouse-x to press-x mouse-y to press-y top-so-far to press-window settings-frame-now ;

@@ -105,8 +105,7 @@ on the disk has changed.</p>
 <a href="words.html">word reference</a>. The words <a href="source/src/kernel/files/help.fs.html"><code>help</code></a> and <code>help-about</code> read this file each time they are used, so the text takes no memory otherwise.</p>
 <p>A part that no later part uses can be left out by removing its line from <code>load.fs</code>. All parts need <code>common/language/</code>,
 <code>common/assembler/</code> and <code>kernel/system/</code>, and the words for files also need <code>user/drivers/</code>. The three folders called <code>files/</code>
-belong together. Without the web viewer, for example, only the word
-<code>web</code> and its entry in the menu are missing. Without the desktop, there is a text prompt.</p>
+belong together. Without <code>user/web/</code>, for example, the words <code>web</code> and <code>download</code> are missing, and the page viewer cannot start. Without the desktop, there is a text prompt.</p>
 <p>The files can be changed in two places.</p>
 <p>A change in <code>src/</code>, followed by <code>make run</code>, is permanent.
 A change can also be tried in the OS. After <code>allow-writing 1:</code>, a file such as <code>1:forth/load.fs</code> can be edited and saved, and

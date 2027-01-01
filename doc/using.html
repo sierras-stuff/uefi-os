@@ -313,10 +313,10 @@ saved.</p>
 another name. A new text gets its name when it is saved. If something else changes a file while it is open, the editor does not overwrite it.</p>
 
 <h2 id="clock">The clock</h2>
-<p>Choose Clock in the menu, or type <code>show-clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
+<p>Choose Clock in the menu, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p>Choose Mandelbrot in the menu, or type <a href="words/desktop.html#mandelbrot"><code>mandelbrot</code></a>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
+<p>Choose Mandelbrot in the menu, or type <code>start Mandelbrot</code>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
 shows how many milliseconds the calculation has taken.</p>
 <table>
 <tr><th>Input</th><th></th></tr>
@@ -327,7 +327,7 @@ shows how many milliseconds the calculation has taken.</p>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
-<p>Choose Settings in the menu Applications, or type <a href="words/desktop.html#show-settings"><code>show-settings</code></a>. The window has three menus, in which a star marks the current choice:</p>
+<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The window has three menus, in which a star marks the current choice:</p>
 <table>
 <tr><th>Menu</th><th></th></tr>
 <tr><td>Scale</td><td>How much everything is enlarged. Next to each choice is the size of the desktop that results. The change
@@ -386,6 +386,25 @@ change, and its new value is lost when the window closes. A window that has to s
 is a larger example. See
 <a href="desktop.html">Desktop and
 widgets</a>.</p>
+
+<h3 id="app-files">Application files</h3>
+<p>A program can be in the menu without being loaded. This needs an application file, a text file on the main disk whose name ends with <code>.app</code>:</p>
+<pre>title: Counter
+load: counter
+start: start-counter</pre>
+<p>The menu then shows the title. When the application is started, its window gets a <a href="processes.html">process</a>, which loads the file <code>counter</code> and runs
+<code>start-counter</code>. This word prepares the program, and says which word draws the window. The file <code>counter</code> could end with this line:</p>
+<pre>: start-counter ( -- ) 0 count !  ['] counter draw-with ;</pre>
+<p>The words of the program only exist in this process. They cannot be used at the prompt, and disappear when the window closes. The lines can be in any order:</p>
+<table>
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters</td></tr>
+<tr><td><code>load:</code></td><td>A file with a part of the program. There can be several of these lines</td></tr>
+<tr><td><code>start:</code></td><td>The word that starts the program. It calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a></td></tr>
+<tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
+<tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>
+</table>
+<p>The files are read when the system starts, and by <a href="words/desktop.html#read-applications"><code>read-applications</code></a>.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions

@@ -68,8 +68,8 @@ CASES = {
               ["error: oops is not defined", "in forth/kernel/system/keys.fs, line 1",
                "Forth is not complete.", NO_PROMPT]),
     # The prompt is there by then, and works.
-    "late": (change("user/web/page.fs", "oops"),
-             ["error: oops is not defined", "in forth/user/web/page.fs, line 1", "Forth is not complete.", "3  ok"]),
+    "late": (change("user/web/download.fs", "oops"),
+             ["error: oops is not defined", "in forth/user/web/download.fs, line 1", "Forth is not complete.", "3  ok"]),
     "empty": (only(lambda line: False), ["error: forth/load.fs does not include any files",
                                          "Forth is not complete.", NO_PROMPT]),
     # What nothing else needs can be left out.

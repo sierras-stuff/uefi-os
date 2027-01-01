@@ -3,7 +3,6 @@
 
 default-words system-words internals file-words internals driver-words internals ui-words internals gui-words internals
 part settings-words
-include kernel/ui/settings.fs
 
 300 120 560 292 window: settings-frame
 
@@ -84,8 +83,6 @@ items: settings-file-items
   mouse-pressed press-window settings-frame = and if settings-frame to focus then
   focus settings-frame =  ui-key save-key = and if 0 to ui-key  keep-settings then
   show-values draw-settings-menus ;
-: show-settings ( -- ) ['] settings-window open-app  settings-frame to focus ;
-' show-settings ' execute s" Settings" register
-' settings-window allow-commands
+: show-settings ( -- ) ['] settings-window draw-with  settings-frame to focus ;
 
 export show-settings

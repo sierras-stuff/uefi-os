@@ -611,6 +611,25 @@ WORD(w_free_process_pages)
         fail("those pages are not allocated");
 }
 
+/* PROCESS-CODE ( n process -- address | 0 ) allocates pages for machine code of the process, which it cannot
+ * change. */
+WORD(w_process_code)
+{
+    struct process *p = checked(pop());
+
+    push((cell)space_pages(p->space, pop(), SPACE_OWN_CODE));
+}
+
+/* WRITE-CODE ( from to length process -- ) puts code there. */
+WORD(w_write_code)
+{
+    struct process *p = checked(pop());
+    cell length = pop(), to = pop();
+
+    if (!space_write_code(p->space, to, (const void *)pop(), length))
+        fail("the process has no memory for code there");
+}
+
 /* ALLOW-PORTS ( first count n process -- ) lets a process use ports. N is the number of the range. */
 WORD(w_allow_ports)
 {

@@ -14,6 +14,7 @@ end-structure application-size
 max-applications application-size table: application
 0 application constant applications
 0 value application-count
+create app-title max-title 1+ allot      \ see app-files.fs
 
 : application-title ( n -- text length ) application entry-title count ;
 : find-application  ( title length -- n | -1 )
@@ -41,9 +42,7 @@ max-applications application-size table: application
 
 \ The rest of the line, without blanks around it
 : rest-of-line ( -- text length )
-  10 parse
-  begin dup if over c@ bl <= else false then while 1 /string repeat
-  begin dup if 2dup last-char bl <= else false then while 1- repeat ;
+  10 parse trim ;
 
 \ A window is only shown, and can have a process of its own. A command runs in the first task like one that was typed,
 \ so it can take its time, print, and use the whole screen with RUN-UI.

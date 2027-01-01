@@ -85,9 +85,6 @@ create new-place place-size allot
 : begin-explorer ( -- )
   fx-init  0 to fx-dialog
   find-place refresh ;
-: show-explorer ( -- )
-  ['] begin-explorer ['] explorer-window open-prepared  fx-path to focus ;
-' show-explorer ' execute s" Files" register
-' explorer-window allow-commands
+: show-explorer ( -- ) begin-explorer  ['] explorer-window draw-with  fx-path to focus ;
 
 export show-explorer

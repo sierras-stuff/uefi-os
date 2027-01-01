@@ -42,8 +42,22 @@ void code_init(void)
 static void find_code_room(void)
 {
     struct wordlist *list = task->current_list;
+    bool enough = list->code_end - list->code_here >= LONGEST_CODE + CODE_EXTRA;
 
-    if (list->code_end - list->code_here >= LONGEST_CODE + CODE_EXTRA)
+    if (user_mode) {
+        /* The area belongs to the kernel, so a process gets blocks of its own, even if the kernel's list has room. */
+        if (enough && (ucell)(list->code_end - code_area) > CODE_PAGES * PAGE_SIZE)
+            return;
+        push(CODE_BLOCK_PAGES);
+        execute(&word_w_code_pages);
+        uint8_t *block = (uint8_t *)pop();
+        if (!block)
+            fail("there is no room for more machine code");
+        list->code_here = block;
+        list->code_end = block + CODE_BLOCK_PAGES * PAGE_SIZE;
+        return;
+    }
+    if (enough)
         return;
     for (int i = 0; i < CODE_BLOCKS; i++) {
         if (block_owner[i])
@@ -85,10 +99,32 @@ WORD(w_start_code)
     task->assembler = (struct word *)pop();
 }
 
+/* (CODE-PAGES) ( n -- address | 0 ) is a service. */
+WORD(w_code_pages)
+{
+    fail("only a process needs pages for its code");
+}
+
+/* (PUT-CODE) ( from to length -- ) copies code to where it can run. A process has this as a service. */
+WORD(w_put_code)
+{
+    cell length = pop();
+    void *to = (void *)pop();
+    const void *from = (const void *)pop();
+
+    /* Nothing in the area can run while it is writable, and that includes the words that run in
+     * interrupts. */
+    interrupts_off();
+    set_executable(code_area, CODE_PAGES, false);
+    memcpy(to, from, length);
+    set_executable(code_area, CODE_PAGES, true);
+    interrupts_on();
+}
+
 /* FINISH-CODE ( address length -- ) */
 WORD(w_finish_code)
 {
-    static uint8_t copy[LONGEST_CODE];
+    static uint8_t copy[LONGEST_CODE + sizeof(trap)];
     struct wordlist *list = task->current_list;
     cell length = pop();
     const void *code = (const void *)pop();
@@ -102,17 +138,15 @@ WORD(w_finish_code)
 
     uint8_t *to = list->code_here;
     comma((cell)to);
-    /* Nothing in the area can run while it is writable, and that includes the words that run in
-     * interrupts. The address of the code may be wrong, and the system recovers from that only
-     * while interrupts are on. So this copies twice. */
+    /* The address of the code may be wrong, and the system recovers from that only while interrupts
+     * are on. So this copies twice. */
     memcpy(copy, code, length);
-    interrupts_off();
-    set_executable(code_area, CODE_PAGES, false);
-    memcpy(to, copy, length);
     /* This catches code that does not return. */
-    memcpy(to + length, trap, sizeof(trap));
-    set_executable(code_area, CODE_PAGES, true);
-    interrupts_on();
+    memcpy(copy + length, trap, sizeof(trap));
+    push((cell)copy);
+    push((cell)to);
+    push(length + sizeof(trap));
+    execute(&word_w_put_code);
 
     to += length + sizeof(trap);
     list->code_here = to + -(ucell)to % CODE_ALIGNMENT;
