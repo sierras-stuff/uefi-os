@@ -32,7 +32,7 @@ structure
   cell: server-port-count
   max-port-ranges 16 * bytes: server-ports
 end-structure server-size
-32 constant max-servers
+64 constant max-servers
 max-servers server-size table: nth-server
 0 value server-count
 

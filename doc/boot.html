@@ -88,7 +88,7 @@ loaded, the step is skipped.</p>
 <h2 id="files">Where the Forth files are</h2>
 <p>Most Forth files are on the same disk as the kernel, in the folder <code>forth</code>. The OS reads them with its own disk drivers. These
 drivers are written in Forth as well, so the kernel itself has to contain a few files as text. <a href="source/src/kernel/forth/core.asm.html"><code>src/kernel/forth/core.asm</code></a> lists
-them. They define the basic words, wordlists and numbers, and the drivers for PCI, SATA, USB, NVMe and FAT. Later, a <a href="devices.html#sata">server</a> takes over the SATA disks.</p>
+them. They define the basic words, wordlists and numbers, and the drivers for PCI, SATA, USB, NVMe and FAT. Later, <a href="devices.html#disk-servers">servers</a> take over the SATA and NVMe disks.</p>
 <p>The last of them, <a href="source/src/kernel/files/boot.fs.html"><code>src/kernel/files/boot.fs</code></a>, loads the others:</p>
 <ol>
 <li><a href="source/src/kernel/files/boot.fs.html#find-system"><code>find-system</code></a> looks for the first disk that has both <code>EFI/BOOT/BOOTX64.EFI</code> and <code>forth/load.fs</code>. The firmware knows which disk

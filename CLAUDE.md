@@ -130,7 +130,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - USB (`kernel/system/usb.fs`, `usb-disk.fs`) is in the kernel's own group, as the OS starts from it. All that waits for a device is `undisturbed` and
   polls with `usb-poller`. Handlers of endpoints (`ep-handler`) run in the interrupt and must not wait, so the task `run-usb` repairs what failed.
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.
-- NVMe (`kernel/system/nvme.fs`) is in the same group, and found after USB, so that the disk names of a stick stay the same. It is tested by `check-usb.py`, too.
+- NVMe (`kernel/system/nvme.fs`) is in the same group, and found after USB, so that the disk names of a stick stay the same. It is tested by `check-usb.py` and `tests/nvme.fs`.
 - Network: the protocols are a server (`user/net`), which must not wait. A request that is not ready says `later`, before it has changed
   anything that matters, and `common/net/network.fs` sends it again. Find the card with `mac-for`, which may say `later`, before putting the
   frame together. Compare every length in a frame with what arrived.
@@ -147,8 +147,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The driver of the network card is a server, too (`user/net/card.fs`). It shares the memory of the frames with the protocols, and both check what the other one writes there.
 - PCI devices of servers (`uses-pci`, `kernel/system/devices.fs`) only reach memory from `device-pages`, if there is an IOMMU. `iommu.fs` has what Intel and AMD have in common,
   and `intel-iommu.fs` and `amd-iommu.fs` fill in the words of `unit-kind`. Test changes to it with `IOMMU=amd`, too.
-- SATA disks are driven by the kernel (`kernel/system/sata.fs`) until `user/drivers/sata.fs` runs the same words in a server. The server for files sends its commands there,
-  and the kernel checks each one (`kernel/system/disks.fs`).
+- SATA and NVMe disks are driven by the kernel (`kernel/system/sata.fs`, `nvme.fs`) until servers run the same words (`user/drivers/disks.fs`), one for each controller
+  (`drive-server`). The server for files sends its commands there, and the kernel checks each one (`kernel/system/disks.fs`).
+- A process that waits tries its service again in each `schedule`, which costs time. A server that waits only for a message is `process-quiet` and left out until `post`.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
   rest. `main.fs` of a folder names the lists it uses, after `default-words`. Words for others go on the

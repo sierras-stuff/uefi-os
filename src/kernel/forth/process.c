@@ -50,6 +50,7 @@ struct process {
     cell rights;                /* Only for Forth: what the process may ask for */
     struct process *owner;      /* The process that this helps, whose space it uses, or NULL */
     struct processor *helper;   /* Then the memory of the helper, which the owner can change */
+    cell quiet;                 /* Only for Forth: whether it waits for nothing but a message */
     struct port_range ports[MOST_PORT_RANGES];
     uint64_t *space;
     uint8_t *stacks[STACK_COUNT];
@@ -72,6 +73,7 @@ _Static_assert(offsetof(struct process, number) == 264, "layout");
 _Static_assert(offsetof(struct process, rights) == 272, "layout");
 _Static_assert(offsetof(struct process, owner) == 280, "layout");
 _Static_assert(offsetof(struct process, helper) == 288, "layout");
+_Static_assert(offsetof(struct process, quiet) == 296, "layout");
 
 bool user_mode;
 

@@ -112,7 +112,7 @@ $4000000 constant max-borrow
   thrown throw true ;
 : handle-call ( process word -- )
   alone { process word }
-  false process process-not-yet !        \ also after an error
+  false process process-not-yet !  false process process-quiet !         \ also after an error
   begin process word try-service 0= while
     process process-started @ if true process process-not-yet ! exit then
     help-servers

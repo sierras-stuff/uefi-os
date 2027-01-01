@@ -92,11 +92,13 @@ stick reset-disk mark
 .( the end) cr
 """
 
-# A disk refuses what lies after its end. The controller can be started again, also after it has stopped without a reason.
+# A disk refuses what lies after its end. The kernel only sends such a command if it has a wrong size for the disk.
+# The controller can be started again, also after it has stopped without a reason.
 NVME_ERRORS = """system-words internals
-disk-read 99999999 1 1 run-command .
+1 drive drive-sectors @ 99999999999 1 drive drive-sectors !
+disk-read 99999999 1 1 run-command .  1 drive drive-sectors !
 create sector 512 allot  : mark sector 512 0 1 drive-read sector 3 + 8 type ;  mark
-: again undisturbed rest-nvme wake-nvme ;  again mark
+: again undisturbed rest-nvme ;  again mark
 : stop-it 1 0 nvme-controller nvme-registers @ nvme-control bits-off ;  stop-it mark
 mark
 s" letter" read-file type cr
@@ -161,7 +163,7 @@ CASES = {
     # Several disks of one controller, of which one has other sectors
     "nvme-disks": ([*SATA, "-device", "nvme,id=nvme,serial=1", "-device", "nvme-ns,nsid=1,drive=late,logical_block_size=4096,physical_block_size=4096",
                     "-device", "nvme-ns,nsid=3,drive=data"], FILES + NVME_ERRORS,
-                   ["does not have sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command . 0  ok", "mark UEFIOSDB ok",
+                   ["does not have sectors of 512 bytes", "disks: 2", READY, *FILES_WORK, "run-command .  1 drive drive-sectors ! 0  ok", "mark UEFIOSDB ok",
                     "again mark UEFIOSDB ok",
                     "error: cannot read from that disk", "mark UEFIOSDB ok", "from a stick"]),
     # An empty disk. On the others, only one byte at the start or at the end is not 0, so these must not be offered.

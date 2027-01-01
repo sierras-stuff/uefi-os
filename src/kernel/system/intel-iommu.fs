@@ -96,6 +96,8 @@ $80000000 constant unit-on   $40000000 constant unit-new-root
   unit-new-root unit command-unit  unit forget-all  unit-on unit command-unit
   all unit unit-free !  buses unit unit-table ! ;
 
+: stop-intel ( unit -- ) dup kept-state unit-on invert and swap unit-registers @ iommu-command l! ;
+
 \ ---- Restricting a device. DEVICE-ENTRY has two cells in a table for its bus.
 
 : device-entry { device unit | bus table -- entry }
@@ -131,7 +133,7 @@ $80000000 constant unit-on   $40000000 constant unit-new-root
   1 registers iommu-fault-state l! ;
 
 create intel-words
-  ' intel-unit-for ,  ' intel-works? ,  ' intel-levels ,  ' start-intel ,  ' intel-block ,  ' intel-restrict ,  ' intel-release ,
+  ' intel-unit-for ,  ' intel-works? ,  ' intel-levels ,  ' start-intel ,  ' stop-intel ,  ' intel-block ,  ' intel-restrict ,  ' intel-release ,
   ' intel-forget-pages ,  ' intel-page ,  ' intel-table ,  ' intel-faults ,
 : use-intel ( -- ) find-units  unit-count if intel-words to unit-kind then ;
 use-intel

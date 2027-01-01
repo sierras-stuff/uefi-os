@@ -63,11 +63,11 @@ max-devices-used used-size table: nth-used
   loop
   find-unused to used
   device find-unit to unit
-  unit if unit unit-works? 0= if 0 to unit then then
+  unit if unit usable-unit? if unit unit-starts? else false then 0= if 0 to unit then then
   0 device device-switch
   used used-size erase  device used used-device !  process used used-by !
   unit if
-    unit start-unit  unit used used-unit !  new-table used used-pages !
+    unit used used-unit !  new-table used used-pages !
     used used-pages @ used used-number device unit restrict-device
   then
   process to area-user  ['] allow-area device each-area

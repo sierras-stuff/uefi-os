@@ -121,6 +121,8 @@ $f0 constant names-text                  \ a device that is not on PCI
   wanted registers amd-control !  wanted amd-on or registers amd-control !
   unit forget-everything ;
 
+: stop-amd ( unit -- ) 0 swap unit-registers @ amd-control ! ;
+
 \ ---- The entry of a device has four cells. The first one has the table of pages, the second the number of that, and the
 \ others are about interrupts, which are not changed.
 
@@ -165,7 +167,7 @@ $f0 constant names-text                  \ a device that is not on PCI
   repeat  head registers amd-event-head !  registers restart-events ;
 
 create amd-words
-  ' amd-unit-for ,  ' amd-works? ,  ' amd-levels ,  ' start-amd ,  ' amd-block ,  ' amd-restrict ,  ' amd-release ,
+  ' amd-unit-for ,  ' amd-works? ,  ' amd-levels ,  ' start-amd ,  ' stop-amd ,  ' amd-block ,  ' amd-restrict ,  ' amd-release ,
   ' amd-forget-pages ,  ' amd-page ,  ' amd-table ,  ' amd-faults ,
 : use-amd ( -- ) unit-count if exit then  find-amd  unit-count if amd-words to unit-kind then ;
 use-amd

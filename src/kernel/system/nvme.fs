@@ -1,6 +1,9 @@
 \ NVMe disks, which are PCI devices of their own. Commands go to a queue in memory, and answers come back in another
 \ one. A write to a register, the doorbell, tells the controller about a new command. The driver sends one command at a
 \ time and waits for it, without interrupts. drives.fs has what the disks have in common.
+\
+\ The kernel only uses this until it has loaded the files of Forth. Then a server in user mode has the controller
+\ and runs the same words (user/drivers/nvme.fs).
 
 \ ---- Registers of the controller
  0 offset: nvme-limits                   \ 64 bits, which some controllers only give in halves
@@ -27,6 +30,7 @@ structure
   cell: queue-seen                       \ the doorbell for answers
 end-structure queue-size
 structure
+  cell: nvme-device                      \ as in pci.fs
   cell: nvme-registers
   cell: nvme-memory                      \ a page for each queue, one for a list of pages, and one for data
   cell: nvme-most                        \ how many sectors a command can move
@@ -99,11 +103,12 @@ max-nvme nvme-size table: nvme-controller
   queue-length 1- 16 lshift 1 or command 0 nvme-value!  flags command 1 nvme-value!
   controller admin abort" an NVMe controller refuses a queue" ;
 
+: stop-nvme { controller -- } \ It uses no memory after this.
+  $c001 controller nvme-registers @ nvme-control bits-off
+  nvme-ready 0 controller nvme-wait 0= abort" an NVMe controller does not stop" ;
 \ The firmware may have used it, so this turns it off first. It also ends a command that has taken too long.
 : start-nvme { controller | base -- }
-  controller nvme-registers @ to base
-  $c001 base nvme-control bits-off
-  nvme-ready 0 controller nvme-wait 0= abort" an NVMe controller does not stop"
+  controller stop-nvme  controller nvme-registers @ to base
   0 controller dup nvme-admin clear-queue  1 controller dup nvme-data clear-queue
   all-bits base nvme-masked l!
   queue-length 1- dup 16 lshift or base nvme-admin-sizes l!
@@ -133,11 +138,14 @@ max-nvme nvme-size table: nvme-controller
   then
   controller nvme-data controller send-command ;
 
+\ Before the power goes off, a disk stores what it has in its memory. If the power stays on, it has to start again.
+: nvme-rests? ( controller -- flag ) nvme-registers @ nvme-control l@ $c000 and 0<> ;
 : run-nvme { command sector count n | controller disk opcode at amount -- ok? } \ to or from the buffer
   n drive drive-port @ to controller  n drive drive-memory @ to disk
   command case
     disk-read of 2 endof  disk-write of 1 endof  0 swap     \ 0 stores what the disk has kept in its memory
   endcase to opcode
+  controller nvme-rests? if controller ['] start-nvme catch if drop false exit then then
   0 to at
   begin
     count at - controller nvme-most @ min to amount
@@ -170,7 +178,7 @@ max-nvme nvme-size table: nvme-controller
   nvme-controllers max-nvme = if exit then
   device 0 device-area 0= if exit then
   nvme-controllers nvme-controller to controller
-  device enable-device
+  device enable-device  device controller nvme-device !
   device 0 device-area $2000 map-device controller nvme-registers !
   controller nvme-registers @ nvme-limits 4 + l@ 16 rshift 15 and abort" an NVMe controller needs larger pages"
   nvme-pages pages dup 0= abort" there is no memory for an NVMe controller" controller nvme-memory !
@@ -182,18 +190,15 @@ max-nvme nvme-size table: nvme-controller
     dup device-class $010802 = if dup ['] use-nvme catch if drop then then
   repeat drop ;
 
-\ ---- Before the power goes off, a disk stores what it has in its memory. If the power stays on, it has to start again.
-false value nvme-rests
+\ This comes before the power goes off. The kernel does it even if a server has the controller. If that server has ended,
+\ the controller does not answer, and has to do so first. It still accesses no memory then.
 : rest-nvme ( -- )
   undisturbed
   nvme-controllers 0 ?do
+    i nvme-controller nvme-device @  dup 4 pci@ $ffff and 2 or  swap 4 pci!
     i nvme-controller nvme-registers @ nvme-control nvme-rest swap bits-on
     nvme-resting nvme-at-rest i nvme-controller nvme-wait drop
-  loop  true to nvme-rests ;
-: wake-nvme ( -- )
-  undisturbed
-  nvme-rests 0= if exit then  false to nvme-rests
-  nvme-controllers 0 ?do i nvme-controller ['] start-nvme catch if drop then loop ;
+  loop ;
 
 ' find-nvme catch drop
 show-drives

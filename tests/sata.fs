@@ -1,5 +1,5 @@
 \ The driver for SATA disks in user mode: who may ask it for what, what happens when it ends at any moment, and a
-\ controller that is told to use forbidden memory. All disks of the tests are SATA disks.
+\ controller that is told to use forbidden memory. All disks of the tests are SATA disks, except for the one of nvme.fs.
 new
 look-inside system-words internals driver-words internals file-words internals
 create sector 512 allot
@@ -43,7 +43,7 @@ here 0 0 other ask-server
 \ expect: error: this server may not use the disks
 other stop-server
 \ Not even the server for files can write to a disk that nobody has allowed.
-: raw-write ( -- status ) disk-write 0 1 0 served-buffer ask-raw ;
+: raw-write ( -- status ) disk-write 0 1 0 sata-driver served-buffer @ ask-raw ;
 : direct-write ( -- status ) disk-write 0 1 0 drive-buffer drive-command ;
 : tested-reply { text length code -- text length n }
   code 1000 = if text length begin-request disks-changed? drop sector 512 0 0 drive-read raw-write here 0 rot exit then
@@ -89,6 +89,7 @@ create victim 4096 allot  victim 4096 char v fill
 : still-right? ( -- flag ) victim 4096 [char] v count-char 4096 = ;
 : wild-reply ( text length code -- text length status )
   drop begin-request  0 number 1 number 2 number 3 number 4 number begin-command { sector n status }
+  status if status no-text exit then
   victim to drive-buffer  0 number sector 2 number n run-sata end-command if 0 else failed-code then no-text ;
 : run-wild ( -- )
   stop-ports drop start-access

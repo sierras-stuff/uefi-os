@@ -114,6 +114,9 @@ def main():
     data = target / "test-data.img"
     data.unlink(missing_ok=True)
     create(data, 32, 64)
+    with (target / "test-nvme.img").open("wb") as file:
+        file.write(b"an NVMe disk")
+        file.truncate(2 << 20)
 
 
 main()

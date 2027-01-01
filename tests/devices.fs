@@ -113,6 +113,17 @@ T{ 0 named $11 named $17 named $28 named $41 named $50 named -> false false fals
 \ Devices that share a number cannot be restricted alone.
 T{ $20 named $27 named $30 named $31 named -> false false false false }T
 
+\ A unit that does not start is left out, and the system goes on.
+: no-start ( unit -- ) drop true abort" the IOMMU does not answer" ;
+create bad-kind  ' drop , ' 0<> , ' drop , ' no-start , ' drop ,
+: try-start { | kind -- usable? starts? usable? } \ as both words use UNIT-KIND
+  unit-kind to kind  bad-kind to unit-kind
+  0 amd-unit unit-failed !  0 amd-unit unit-table !
+  cr amd-unit usable-unit?  amd-unit unit-starts?  amd-unit usable-unit?  kind to unit-kind ;
+T{ try-start -> true false false }T
+\ expect: error: the IOMMU does not answer
+\ expect: The IOMMU does not start, so it is not used.
+
 \ What such a unit notes about a page that exists, about one that does not, and about a wrong command
 create event 16 allot  $1234000 event cell+ !
 : as-it-is ;

@@ -21,7 +21,7 @@ TESTS = Path(__file__).resolve().parent.parent / "tests"
 # From the basic words to those that need them, so that the first failure is the
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining errors system assembler machine-code graphics drivers
-    widgets desktop completion menu files fat fat-write file-server sata data attributes programs editor explorer see help wordlists
+    widgets desktop completion menu files fat fat-write file-server sata nvme data attributes programs editor explorer see help wordlists
     forget tasks switching task-words processors processes helpers schedule servers apps
     app-services clock settings mandelbrot stop devices network tcp web ctrl-c restart""".split()
 KEYS = {**{f"ctrl-{c}": chr(ord(c) & 0x1f) for c in "abcdefghijklmnopqrstuvwxyz"},

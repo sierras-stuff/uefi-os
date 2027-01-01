@@ -91,8 +91,8 @@ prepares a request:</p>
 <p><a href="../doc/source/src/kernel/system/sata.fs.html#write-command"><code>write-command</code></a> performs the first step, and <a href="../doc/source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> the others.</p>
 <p>A controller with DMA does not use the page tables of the processor. It works with physical addresses and writes to any address
 that it is given. If a driver puts a wrong address in a command, the controller overwrites memory without causing an exception.
-Many computers can prevent this with an <a href="../doc/servers.html#iommu">IOMMU</a>, which restricts the addresses that a device can reach. In this OS, the driver of SATA disks
-therefore runs in user mode, like that of the keyboard. The drivers of USB and NVMe disks are part of the kernel.</p>
+Many computers can prevent this with an <a href="../doc/servers.html#iommu">IOMMU</a>, which restricts the addresses that a device can reach. In this OS, the drivers of SATA and NVMe disks
+therefore run in user mode, like that of the keyboard. The driver of USB disks is part of the kernel.</p>
 
 <h2>Large and small requests</h2>
 <p>Each request takes some time, regardless of its size. This example compares reading 256 KiB in a single request with reading

@@ -48,7 +48,7 @@
 <tr><td><code>make learn LESSONS="numbers words/stack"</code></td><td>Runs only the examples of these pages</td></tr>
 </table>
 <p>The tests use a separate shared folder, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> creates this folder,
-three more FAT disks, and a small data disk. Changes to the disk that the OS starts from are discarded when QEMU ends.
+three more FAT disks, a small data disk, and an NVMe disk for <code>nvme</code>. Changes to the disk that the OS starts from are discarded when QEMU ends.
 The network is also simulated: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> acts as the other computers, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> as the other side of
 connections. The output has one line for each file, and one for each problem with its location:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
@@ -119,6 +119,7 @@ fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
 server that ends while it writes</td></tr>
 <tr><td><a href="source/tests/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes, and a controller that is told to use forbidden memory</td></tr>
+<tr><td><a href="source/tests/nvme.fs.html"><code>nvme</code></a></td><td>The servers for NVMe disks: requests of several sizes, a driver that ends at any moment or does not work, resting before the power goes off, and forbidden memory</td></tr>
 <tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
 <tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>

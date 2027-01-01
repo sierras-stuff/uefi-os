@@ -68,6 +68,7 @@ messages max-messages message-bytes * erase
   message 0= if free-lost free-place to message then
   message 0= if 0 exit then
   sender message message-from !  server server-process @ message message-to !
+  false server server-process @ process-quiet !
   kind message message-code !  wanted message message-wanted !
   text message message-text length move  length message message-length !
   1 +to message-count  message-count message message-number !
@@ -205,7 +206,7 @@ end-code
 : wait-message-for ( -- address length code )
   caller-server drop  caller drop-old
   taken-message ?dup if -1 swap refuse then              \ it has not answered the last one
-  caller message-sent oldest-to  dup 0= if drop not-yet then
+  caller message-sent oldest-to  dup 0= if drop  true caller process-quiet !  not-yet then
   message-taken over message-state !
   dup message-text over message-length @ answer  rot message-code @ ;
 : current-message ( -- message ) taken-message dup 0= abort" there is no message to answer" ;

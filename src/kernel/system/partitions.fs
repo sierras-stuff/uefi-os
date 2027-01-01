@@ -43,7 +43,7 @@ $44213e8eec6d0a7c constant data-kind-start  $94d6c56b8d20a59e constant data-kind
   first 34 <  size 1 < or  first parent drive-size >= or  size parent drive-size first - > or if false exit then
   first size true ;
 : fill-part { first size parent | new -- } \ as the disk with the number DRIVES
-  drives drive to new
+  drives drive to new  0 new drive-server !
   ['] run-partition new drive-runner !  parent new drive-port !
   first new drive-memory !  size new drive-sectors !  true new drive-allowed ! ;
 : add-partition { entry parent -- }
@@ -55,7 +55,7 @@ $44213e8eec6d0a7c constant data-kind-start  $94d6c56b8d20a59e constant data-kind
 \ two marks can be written. The format has room for a name in front of what describes the disk.
 
 : add-drive { | n new -- ok? } \ if it can be read
-  drives to n  n drive to new  false new drive-allowed !
+  drives to n  n drive to new  false new drive-allowed !  0 new drive-server !
   disk-read 0 1 n run-command 0= if false exit then
   1 +to drives
   drive-buffer 3 + s" UEFIOSRW" exactly? if

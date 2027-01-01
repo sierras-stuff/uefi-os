@@ -98,7 +98,8 @@ test: $(BOOT) $(B)/vars.fd doc
 	tools/make-fat.py $(B)
 	tools/run-shared.py $(B)/test-shared $(B)/test-shared -- \
 	    tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
-	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img)
+	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img) \
+	    -drive if=none,id=nvme,format=raw,file=$(B)/test-nvme.img -device nvme,serial=1,drive=nvme
 	tools/check-disks.py $(B)
 	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Isrc/kernel -o $(B)/check-screen \

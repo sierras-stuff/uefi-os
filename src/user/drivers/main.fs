@@ -8,4 +8,6 @@ include user/drivers/mouse.fs
 include user/drivers/usb-input.fs
 include user/drivers/ps2.fs
 include user/drivers/serial.fs
+include user/drivers/disks.fs
 include user/drivers/sata.fs
+include user/drivers/nvme.fs

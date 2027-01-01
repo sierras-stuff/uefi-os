@@ -49,7 +49,7 @@
   unit-count 0= if ." This computer has no IOMMU that the OS knows." cr then
   unit-count 0 ?do
     ." unit " i 0 .r  i nth-unit unit-table @ if ." : on" else ." : off" then
-    i nth-unit unit-works? 0= if ." , cannot be used" then cr
+    i nth-unit usable-unit? 0= if ." , cannot be used" then cr
     i nth-unit ['] .fault each-fault
   loop
   max-devices-used 0 do i nth-used used-by @ if i nth-used .used then loop ;

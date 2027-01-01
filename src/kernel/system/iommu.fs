@@ -13,6 +13,7 @@ structure
   cell: unit-free                        \ Intel: a table for the devices of a bus, all of which are free to use all memory
   cell: unit-commands                    \ AMD: memory for commands
   cell: unit-events                      \ AMD: memory where it notes what it has blocked
+  cell: unit-failed                      \ It did not start, so it is not used.
 end-structure unit-size
 8 constant max-units
 max-units unit-size table: nth-unit
@@ -26,6 +27,7 @@ structure
   kind-word: unit-works?                 \ unit -- flag
   kind-word: unit-levels                 \ unit -- n: how many levels the tables of pages have
   kind-word: start-unit                  \ unit --: At first, all devices can use all memory.
+  kind-word: stop-unit                   \ unit --: It checks nothing.
   kind-word: block-device                \ device unit --: It reaches nothing.
   kind-word: restrict-device             \ table number device unit --: It reaches what is in this table of pages.
   kind-word: release-device              \ device unit --: It reaches everything again.
@@ -36,6 +38,13 @@ structure
 drop
 0 enum: fault-read fault-write fault-unknown             \ ACCESS
 : find-unit ( device -- unit | 0 ) unit-count if unit-for else drop 0 then ;
+: usable-unit? ( unit -- flag ) dup unit-failed @ if drop false else unit-works? then ;
+\ Most computers can work without the IOMMU, so an error here is only shown.
+: unit-starts? { unit -- flag }
+  unit unit-table @ if true exit then
+  unit ['] start-unit catch 0= if true exit then  drop
+  ." The IOMMU does not start, so it is not used." cr
+  true unit unit-failed !  unit stop-unit  0 unit unit-table !  false ;
 
 \ ---- Tables in memory. Some units do not see what is still in the cache of the processor.
 

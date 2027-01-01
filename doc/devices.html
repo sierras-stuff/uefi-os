@@ -122,7 +122,7 @@ if the files in <code>user/</code> could not be loaded, or after a driver has fa
 <h2 id="disks">Disks</h2>
 <p><a href="source/src/kernel/system/drives.fs.html"><code>src/kernel/system/drives.fs</code></a> contains the parts that all disks have in common. Each disk has a driver for SATA, USB or NVMe,
 which moves sectors between the disk and <a href="source/src/kernel/system/drives.fs.html#drive-buffer"><code>drive-buffer</code></a>. All data passes through this buffer, so callers can use any address.
-<a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk. It uses <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, so that neither another task nor Ctrl-C can interrupt it.
+<a href="source/src/kernel/system/drives.fs.html#run-command"><code>run-command</code></a> calls the driver of a disk, or sends the command to its <a href="#disk-servers">server</a>. It uses <a href="words/tasks.html#undisturbed"><code>undisturbed</code></a>, so that neither another task nor Ctrl-C can interrupt it.
 Otherwise, the controller would continue with a command whose result is no longer expected.</p>
 <p>The disks are found when these files are loaded, first those for SATA, then USB and NVMe. <a href="source/src/kernel/system/partitions.fs.html#add-drive"><code>add-drive</code></a> reads the first sector of each.
 <a href="source/src/kernel/system/drives.fs.html#drive-write"><code>drive-write</code></a> refuses to write to most disks, so those in a computer are safe from mistakes. The exceptions are the <a href="data.html">data disk</a>
@@ -140,16 +140,6 @@ outside of the partition.</p>
 ports, and <a href="source/src/kernel/system/sata.fs.html#try-drive"><code>try-drive</code></a> checks whether one works. <a href="source/src/kernel/system/sata.fs.html#run-sata"><code>run-sata</code></a> writes a command to memory, tells the controller to fetch it, and
 waits until it is done. A controller that can only access the first 4 GiB of memory is not used if the buffer is above this
 limit.</p>
-<p>The kernel needs this code to load the other Forth files. After that, a <a href="servers.html#pci">server in user mode</a> has the controller, and runs the same words
-(<a href="source/src/user/drivers/sata.fs.html"><code>src/user/drivers/sata.fs</code></a>). An <a href="servers.html#iommu">IOMMU</a> restricts the controller to the memory of this server and the buffers that others share with it.</p>
-<p>A message contains a command, its sector, the number of sectors, the disk and the address of a buffer. <a href="source/src/user/drivers/sata.fs.html#run-served"><code>run-served</code></a> sends it, in the
-server for files and also in the kernel. The controller writes directly to the buffer. Before the driver runs the command, the kernel checks it
-(<a href="source/src/kernel/system/disks.fs.html#begin-command-for"><code>begin-command-for</code></a>): who has sent it, whether the sectors exist, and whether this disk can be written to.</p>
-<p>If the driver ends with an error, the sender starts it again and repeats the command once. Writing the same sectors twice does no harm, so the change
-of a file continues.</p>
-<p><a href="source/src/user/drivers/sata.fs.html#serve-sata"><code>serve-sata</code></a> hands over the controller and reads a sector of each disk. If this fails, the kernel takes the controller back and continues to drive the disks itself
-(<a href="source/src/user/drivers/sata.fs.html#keep-sata"><code>keep-sata</code></a>). This is also the case for a controller that can only access the first 4 GiB. The messages make each request slower. In QEMU, reading a small
-file takes 0.3 instead of 0.2 milliseconds.</p>
 
 <h3 id="nvme">NVMe</h3>
 <p><a href="source/src/kernel/system/nvme.fs.html"><code>src/kernel/system/nvme.fs</code></a> drives the disks of most newer computers. Such a disk is a PCI device and has its own controller,
@@ -163,10 +153,25 @@ buffer, or the address of a list of these pages (<a href="source/src/kernel/syst
 <a href="source/src/kernel/system/nvme.fs.html#run-nvme"><code>run-nvme</code></a> divides longer requests. If there is no answer, it starts the controller again, and reports that the command has
 failed.</p>
 <p>One controller can have several disks, called namespaces (<a href="source/src/kernel/system/nvme.fs.html#add-nvme-disk"><code>add-nvme-disk</code></a>). Before the computer is turned off or restarted, <a href="source/src/kernel/system/nvme.fs.html#rest-nvme"><code>rest-nvme</code></a> tells the controllers to
-store what they have in memory.</p>
+store what they have in memory. The kernel does this itself, even for a controller that a server has. If the computer stays on, <code>run-nvme</code> notices this and starts the controller again.</p>
 <p>In some laptops, the firmware combines such disks into a RAID, or hides them behind an Intel device called VMD. The OS cannot
 find them in this case. The firmware may have a setting named AHCI or NVMe that turns this off, but changing it can prevent other
 systems on the same disk from starting.</p>
+
+<h3 id="disk-servers">Drivers of disks in user mode</h3>
+<p>The kernel needs its drivers for SATA and NVMe to load the other Forth files. After that, each controller has a <a href="servers.html#pci">server in user mode</a>, which runs the
+same words. <a href="source/src/user/drivers/disks.fs.html"><code>src/user/drivers/disks.fs</code></a> contains what these servers have in common, and
+<a href="source/src/user/drivers/sata.fs.html"><code>sata.fs</code></a> and <a href="source/src/user/drivers/nvme.fs.html"><code>nvme.fs</code></a> start the controllers. There is one server for SATA, and one for each of up to
+four NVMe controllers. An <a href="servers.html#iommu">IOMMU</a> restricts a controller to the memory of its server and the buffers that others share with it. The driver for USB disks stays in the kernel.</p>
+<p>A message contains a command, its sector, the number of sectors, the disk and the address of a buffer. <a href="source/src/user/drivers/disks.fs.html#run-served"><code>run-served</code></a> sends it, in the
+server for files and also in the kernel. The controller writes directly to the buffer. Before the driver runs the command, the kernel checks it
+(<a href="source/src/kernel/system/disks.fs.html#begin-command-for"><code>begin-command-for</code></a>): who has sent it, whether the disk belongs to this driver, whether the sectors exist, and whether this disk can be written to.</p>
+<p>If the driver ends with an error, the sender starts it again and repeats the command once. Writing the same sectors twice does no harm, so the change
+of a file continues.</p>
+<p><a href="source/src/user/drivers/sata.fs.html#serve-sata"><code>serve-sata</code></a> and <a href="source/src/user/drivers/nvme.fs.html#serve-nvme"><code>serve-nvme</code></a> hand over a controller and read a sector of each disk. If this fails, the kernel takes the controller back and
+continues to drive the disks itself (<a href="source/src/user/drivers/disks.fs.html#take-disks"><code>take-disks</code></a>). This is also the case for a SATA controller that can only access the first 4 GiB.</p>
+<p>The messages make each request slower. In QEMU, a request of the kernel to an NVMe disk takes about 0.09 milliseconds in this way, compared to 0.02 without a server.
+Reading a file of 64 KiB takes 0.2 milliseconds in both cases, as the server for files shares its buffer with the driver.</p>
 
 <h2 id="usb">USB</h2>
 <p><a href="source/src/kernel/system/usb.fs.html"><code>src/kernel/system/usb.fs</code></a> drives xHCI controllers, which computers have had since about 2012. They handle devices of all

@@ -1,5 +1,5 @@
 \ Disks for the server that reads and writes files (user/files/server.fs). It runs DRIVE-READ and the like itself, and
-\ only their commands go to the drivers: for SATA to a server (user/drivers/sata.fs), and for the others to the kernel.
+\ only their commands go to the drivers: for SATA and NVMe to servers (user/drivers/disks.fs), and for USB to the kernel.
 \ In both cases, the kernel decides here whether the server may do that, as it has the list of disks that can be written.
 \
 \ The server remembers a part of what it has read. When somebody else has written something, that may be
@@ -35,7 +35,7 @@
   command disk-read =  command disk-write = or  count 1 buffer-bytes sector-bytes / 1+ within and if
     count sector-bytes * sector n drive on-drive?
   else false then ;
-: served? ( n -- flag ) 0 swap on-whole-disk nip drive drive-runner @ served-runner = ;
+: server-of ( n -- server | 0 ) 0 swap on-whole-disk nip drive drive-server @ ;
 \ Notes a change, too, so that the server does not take its own for that of somebody else.
 : allow-command { command n server -- status }
   server server-disks @ 0= abort" this server may not use the disks"
@@ -52,7 +52,7 @@
 : drive-command-for { command sector count n address | bytes ok -- status }
   check-disks
   command sector count n sane-command? 0= if failed-code exit then
-  n served? if failed-code exit then     \ The kernel must not wait for another server here.
+  n server-of if failed-code exit then     \ The kernel must not wait for another server here.
   command n caller-server allow-command ?dup if exit then
   count sector-bytes * to bytes
   command disk-write = if address drive-buffer bytes caller copy-from-process then
@@ -62,7 +62,8 @@
   ok if 0 else failed-code then ;
 5 1 ' drive-command-for service-by drive-command
 
-\ ---- A command for the driver in user mode. It has got a message with these numbers, and asks the kernel whether that is
+patience-ms nvme-patience max constant disk-patience
+\ ---- A command for a driver in user mode. It has got a message with these numbers, and asks the kernel whether that is
 \ right. ADDRESS is a buffer that the sender shares with it, and which the controller can reach after this. The result
 \ is the place on the whole disk.
 
@@ -74,7 +75,7 @@
 : begin-command-for { command sector count n address | sender -- sector n status }
   caller-device drop  current-message message-from @ to sender
   sender 0=  command sector count n sane-command? 0= or if 0 0 failed-code exit then
-  n served? 0= if 0 0 failed-code exit then
+  n server-of caller-server <> if 0 0 failed-code exit then       \ It is for the disks of another one.
   address buffer-bytes shared-by-sender-for 0= if 0 0 unshared-code exit then
   sender process-exists? if
     sender process-server @ dup 0= abort" this process is not a server"
@@ -82,7 +83,7 @@
   then
   address caller device-reaches? 0= if address buffer-bytes 4096 / caller device-may-use then
   \ A disk has this much time before the command fails, and the driver must not count as one that hangs until then.
-  uptime patience-ms + note-worked
+  uptime disk-patience + note-worked
   sector n on-whole-disk 0 ;
 5 3 ' begin-command-for service-by begin-command
 : end-command ( -- ) refuse-disk ;
