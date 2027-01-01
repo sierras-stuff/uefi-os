@@ -1,9 +1,10 @@
 \ Images in another size. A step says how many pixels of the image belong to one of the result, in units of 1/65536.
 
 65536 constant same-size
+: up-to ( n size -- n ) tuck 1- + swap / ;               \ how many of this size are needed for N
 : scaled ( n step -- n ) >r same-size r> */ 1 max ;      \ how many pixels N pixels become
 : step-for { width height most-width most-height -- step } \ so that all of it fits
-  width same-size * most-width 1- + most-width /  height same-size * most-height 1- + most-height /  max ;
+  width same-size * most-width up-to  height same-size * most-height up-to  max ;
 
 \ For a larger image, each pixel is repeated.
 code repeat-pixels ( source address count first step -- )
@@ -115,4 +116,4 @@ end-code
   left to part-left  top to part-top  part-width to part-wide  address to part-to
   part-width 0> part-height 0> and if part-height 0 ['] scale-row shared-loop then ;
 
-export same-size scaled step-for scale-image
+export same-size up-to scaled step-for scale-image

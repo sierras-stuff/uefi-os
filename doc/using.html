@@ -203,7 +203,7 @@ dig example.com mx                   shows other records, here the mail servers<
 
 <h2 id="web">Web pages</h2>
 <p>Choose Web in the menu, type an address such as <code>info.cern.ch</code>, and press Enter. Or type <code>web info.cern.ch</code> in
-the Forth window. The window shows the text of the page, with its links underlined.</p>
+the Forth window. The window shows the text of the page, with its links underlined, and its <a href="images.html">images</a>.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Follow a link</td><td>Click it. While the mouse is over it, its address is at the bottom</td></tr>
@@ -212,8 +212,11 @@ the Forth window. The window shows the text of the page, with its links underlin
 <tr><td>Stop waiting for a page</td><td>Stop</td></tr>
 </table>
 <p>Only addresses with <code>http</code> work. Most web sites require <code>https</code>, which is not supported because it needs encryption. The window
-then shows a message. Pictures, colours, forms and scripts are left out. A page can use up to a quarter of the free memory. If it is longer, only its first part is shown. The
+then shows a message. Colours, forms and scripts are left out. A page can use up to a quarter of the free memory. If it is longer, only its first part is shown. The
 history of visited pages is lost when the window closes.</p>
+<p>The text appears first, and the images follow one after the other. An image is on lines of its own, and never wider than the window. Instead of an image that cannot be
+loaded, for example because its address begins with <code>https</code>, the window shows the text that the page has for it, if there is one. The address of an
+image can also be opened directly.</p>
 <p>Download page in the menu File, or Ctrl-S, saves the page that is shown, as the server has sent it. Without a name, the file gets the last part of the address as its
 name. A page that is too long to be shown whole can only be saved with <code>download</code>.</p>
 <h3 id="download">Saving files from a web server</h3>

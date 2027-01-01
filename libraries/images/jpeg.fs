@@ -14,7 +14,6 @@ false value progressive?
 1 value orientation                      \ how the camera was held, from 1 to 8
 4 64 * 4 * buffer: factor-tables  4 buffer: factors-there
 
-: up-to ( n size -- n ) tuck 1- + swap / ;               \ how many of this size are needed
 : size-component { component -- }
   groups-wide component component-across @ * component component-wide !
   groups-high component component-down @ * component component-high !

@@ -19,9 +19,16 @@ $7fffffff constant mark-link
 0 value columns
 create web-title 64 allot
 
-1024 8 table: web-line
-4 offset: line-length                    \ after the place where it starts
-6 offset: line-indent
+structure                                \ For a text, LINE-START is its place in WEB-TEXT. For a part of an image:
+  l: line-start                          \   the number of the place, with IN-IMAGE added
+  w: line-length                         \   which part, from 0
+  w: line-indent
+  cell: line-source                      \ what of the page it comes from, which stays the same if other lines are made
+end-structure line-size
+1024 line-size table: web-line
+$80000000 constant in-image
+: image-line? ( line -- flag ) line-start l@ in-image and 0<> ;
+: image-of ( line -- place ) line-start l@ in-image - image-place ;
 structure
   cell: link-text
   cell: link-length
@@ -43,7 +50,8 @@ false value in-title
 
 : end-line-at { end next | line -- }
   line-count ['] web-line need-entry to line
-  line-begin line l!  end line-begin - line line-length w!  indent line line-indent w!
+  line-begin line line-start l!  end line-begin - line line-length w!  indent line line-indent w!
+  source line line-source !
   1 +to line-count  next to line-begin ;
 : wrap ( -- ) \ at the last blank, if there is one
   out 1- begin dup line-begin > while
@@ -62,7 +70,7 @@ false value in-title
   false to gap  out line-begin > if break-line then ;
 : new-paragraph ( -- ) \ with an empty line before it, but not two
   new-line  only-star? 0= line-count 0<> and if
-    line-count 1- web-line line-length w@ if break-line then then ;
+    line-count 1- web-line dup image-line? swap line-length w@ 0<> or if break-line then then ;
 
 \ ---- Characters. The font only has those of ASCII, so others become something similar.
 
@@ -225,7 +233,40 @@ false value closing-tag
   entry link-length !  entry link-text !
   link-count to mark ;
 : end-link ( -- ) mark mark-heading and to mark ;
+
+\ ---- Images
+
+20 constant strip-height                 \ LINE-HEIGHT of the window
+: number-of ( name length -- n ) \ the number in this attribute, or 0. Percentages do not count.
+  attribute 0= if 0 exit then
+  { text length | n -- n }
+  length 0 ?do
+    text i + c@ [char] 0 - dup 10 u< 0= if drop text i + c@ [char] % = if 0 to n then leave then
+    n 10 * + 65535 min to n
+  loop n ;
+: add-strips { place | line -- } \ lines for the image
+  place place-high @ strip-height up-to 0 ?do
+    line-count ['] web-line need-entry to line  1 +to line-count
+    place-count 1- in-image + line line-start l!  i line line-length w!  indent line line-indent w!  source line line-source !
+  loop ;
+: image-width ( -- n ) columns indent - text-width 1 max ;    \ what there is room for
+: place-web-image { entry asked-wide asked-high | place -- shown? }
+  place-count ['] image-place need-entry to place
+  entry asked-wide asked-high image-width place size-place
+  place place-wide @ 0= if false exit then
+  place place-wide @ least-shown > place place-high @ least-shown > and 0= if true exit then
+  \ The line before it ends, also if it only has a star.
+  false to gap  out line-begin > if break-line then
+  1 +to place-count  place-count places-used max to places-used
+  mark mark-link and place place-link !  place add-strips  true ;
+: show-image ( -- shown? )
+  s" src" attribute 0= if false exit then
+  s" width" number-of  s" height" number-of  { text length wide high }
+  wide 1 least-shown 1+ within  high 1 least-shown 1+ within  or if true exit then     \ It is not even loaded.
+  text length find-image wide high place-web-image ;
 : do-image ( -- )
+  closing-tag in-title or if exit then
+  show-image if exit then
   s" alt" attribute 0= if exit then
   dup if [char] [ solid  bounds ?do i c@ dup printable? 0= if drop bl then
     dup bl = if put-blank else solid then loop  [char] ] solid else 2drop then ;
@@ -280,7 +321,7 @@ names: tags
 \ ---- The whole page
 
 : start-page ( -- )
-  0 to line-count  0 to link-count  0 to out  0 to line-begin  0 to indent  0 to mark
+  0 to line-count  0 to place-count  0 to link-count  0 to out  0 to line-begin  0 to indent  0 to mark
   false to gap  false to as-written  false to in-title  0 web-title c! ;
 : end-page ( -- ) end-title new-line ;
 : next-piece ( -- )
@@ -298,3 +339,6 @@ names: tags
 : read-plain ( text length -- )
   start-page  true to as-written  bounds to source to source-end
   begin source source-end < while next-code put-code repeat  end-page ;
+: read-image ( text length -- ) \ a page that is an image, which is there already
+  start-page  bounds to source to source-end
+  0 web-image 0 0 place-web-image drop ;

@@ -360,11 +360,15 @@ text that follows (<a href="source/libraries/http/fetch.fs.html#read-head"><code
 word for each tag. Lines such as <code>' break-line for-tags: br</code> assign these words. There is no tree of elements as in a full
 browser, so mistakes in a page can only affect its appearance. All characters are in one block of memory, and each line is a part
 of this block. A second block contains the number of the link that each character belongs to.</p>
-<p><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a> shows the lines. <a href="source/applications/web/window.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
+<p><a href="source/applications/web/loading.fs.html"><code>applications/web/loading.fs</code></a> goes from page to page, and <a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a> shows the lines. <a href="source/applications/web/loading.fs.html#check-loading"><code>check-loading</code></a> continues loading in each frame. When the answer has arrived, it
 shows the page, or sends another request if the page has moved. The old page stays visible until then, and also after an error.
 The command <code>web</code> runs <a href="source/applications/web/window.fs.html#open-page"><code>open-page</code></a> in the process.</p>
-<p>If the width of the window changes, <a href="source/applications/web/window.fs.html#change-columns"><code>change-columns</code></a> converts the page again, as the lines then end in other places. The same part of the page stays visible.</p>
-<p>The page also stays in memory as the server has sent it, so <a href="source/applications/web/window.fs.html#download-page"><code>download-page</code></a> can save it without another request.</p>
+<p>If the width of the window changes, <a href="source/applications/web/window.fs.html#change-columns"><code>change-columns</code></a> converts the page again, as the lines then end in other places. Each line has the place in the page that it comes from, so <a href="source/applications/web/loading.fs.html#lay-out-again"><code>lay-out-again</code></a> can keep the same part of the page visible.</p>
+<p>The images of a page (<a href="source/applications/web/images.fs.html"><code>applications/web/images.fs</code></a>) are loaded after the page is shown, one after the other (<a href="source/applications/web/loading.fs.html#continue-images"><code>continue-images</code></a>).
+Each one is decoded by the library <a href="images.html"><code>images</code></a> when it has arrived, and then the lines are made again. An image takes as many whole lines as its height needs, and each of these lines is a
+strip of it. So scrolling, links and the mouse work with images without further rules. If the page says how large an image is, there is room for it from the start, and the text below it does not move later.
+Images of one or two pixels are not loaded, because they only count visitors or serve as empty space. An image that occurs several times is loaded once, and each place has its own copy in the size that is shown there (<a href="source/applications/web/images.fs.html#shown-pixels"><code>shown-pixels</code></a>).</p>
+<p>The page also stays in memory as the server has sent it, so <a href="source/applications/web/loading.fs.html#download-page"><code>download-page</code></a> can save it without another request.</p>
 
 <h2 id="help">The help window</h2>
 <p>The text comes from the file <a href="boot.html"><code>help.txt</code></a>, which <a href="words/looking.html#help"><code>help</code></a> prints at the prompt. Both use the words in

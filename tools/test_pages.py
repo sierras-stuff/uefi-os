@@ -1,5 +1,8 @@
 """The web pages of the test network. `answer` gets a request, and returns the answer and whether
 the connection ends after it."""
+from pathlib import Path
+
+IMAGES = Path(__file__).resolve().parent.parent / "tests/images"
 
 FIRST = b"""<!DOCTYPE html>
 <html><head><title>The first &amp; best page</title>
@@ -25,12 +28,22 @@ PAGES = {
     "/long": ("200 OK", "text/html", b"<p>" + b"word " * 80000),
     "/lines": ("200 OK", "text/html", b"<br>" * 20000),
     "/files/data.bin?v=1": ("200 OK", "application/octet-stream", bytes(i * 7 + (i >> 8) & 255 for i in range(700000))),
+    # Images in a page: one twice and in two sizes, one in a link, one behind another address, and some that cannot be shown
+    "/album/": ("200 OK", "text/html", b"""<title>Album</title>before<img src=colours.png alt=first>after
+<ul><li><img src='colours.png' width=74></ul><a href=/plain><img src="/album/half.jpg" alt=linked></a>
+<img src=https://gate.test/x.png alt=safe><img src=data:image/png;base64,x alt=inside><img src=none.png alt=none>
+<img src=/plain alt=text><img src=moved.bmp width=10 height=5 alt=moved><img src=dot.gif width=1 height=1>
+<img src=two.png width=50%>end"""),
+    "/album/colours.png": ("200 OK", "image/png", (IMAGES / "colours.png").read_bytes()),
+    "/album/half.jpg": ("200 OK", "text/plain", (IMAGES / "half.jpg").read_bytes()),
+    "/album/hole.ico": ("200 OK", "image/x-icon", (IMAGES / "hole.ico").read_bytes()),
+    "/album/two.png": ("200 OK", "image/png", (IMAGES / "two.png").read_bytes()),
     "/a%20b": ("200 OK", "text/plain", b"a blank"),
 }
 # These have a length in the first part, which can be wrong.
 LENGTHS = {"/exact": b"Content-Length: 5", "/less": b"Content-Length: 50", "/more": b"Content-Length: 3",
            "/odd": b"Content-Length: five", "/pieces": b"Transfer-Encoding: chunked"}
-MOVED = {"/old": "/plain", "/moved-file": "/files/data.bin?v=1", "/circle": "/circle", "/safe": "https://gate.test/"}
+MOVED = {"/old": "/plain", "/moved-file": "/files/data.bin?v=1", "/circle": "/circle", "/album/moved.bmp": "/album/hole.ico", "/safe": "https://gate.test/"}
 
 
 def answer(request):

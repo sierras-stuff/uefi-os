@@ -1,6 +1,9 @@
 \ The page viewer. The pages come from tools/test_pages.py. First what becomes of the HTML, then
 \ going from page to page, and the window with a simulated mouse. All of this runs in the kernel, to look at
 \ the variables. The end is about the process that the window really has.
+include libraries/binary/binary.fs
+include libraries/deflate/deflate.fs
+include libraries/images/main.fs
 include libraries/http/main.fs
 include applications/web/main.fs
 default-words
@@ -8,7 +11,7 @@ net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end
 : count-used 0 ['] connection room-of 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
-file-words internals ui-words internals gui-words internals http-words internals page-words internals
+look-inside driver-words internals binary-words internals image-words internals file-words internals ui-words internals gui-words internals http-words internals page-words internals
 page-memory  70 to columns  10 to web-rows
 : process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
 need-network  process-count constant before
@@ -32,7 +35,7 @@ s" mailto:x@y" follow-link
 \ expect: error: only pages with http can be shown
 
 \ What a page looks like. The style, the script and the comment are not shown.
-: show-lines ( -- ) line-count 0 ?do cr [char] | emit i web-line dup line-indent w@ spaces dup l@ web-text + swap line-length w@ type loop cr ;
+: show-lines ( -- ) line-count 0 ?do cr [char] | emit i web-line dup line-indent w@ spaces dup line-start l@ web-text + swap line-length w@ type loop cr ;
 : settle ( -- ) begin fetching while check-loading 1 ms repeat ;
 : view-page ( text length -- ) set-target false start-loading settle ;
 s" gate.test" view-page show-lines
@@ -51,7 +54,7 @@ T{ web-title count s" The first & best page" text= link-count -> true 2 }T
 T{ web-status count nip 0= web-address field-text s" http://gate.test/" text= -> true true }T
 
 \ Each character knows its link, and whether it is in a heading.
-: mark-of ( line column -- mark ) swap web-line l@ + mark-at ;
+: mark-of ( line column -- mark ) swap web-line line-start l@ + mark-at ;
 T{ 0 0 mark-of 2 16 mark-of 2 17 mark-of 2 26 mark-of 2 27 mark-of -> mark-heading 0 1 1 0 }T
 T{ 1 web-link dup @ swap cell+ @ s" /second?a=1&amp;b=2" text= -> true }T
 
@@ -70,6 +73,57 @@ s" aaa bbb ccc ddd <p>eeeeeeeeeeeeefff" html
 T{ s" <" ends-well s" <a" ends-well s" <a href" ends-well s" <a href=" ends-well -> true true true true }T
 T{ s" <!--" ends-well s" <script>x" ends-well s" <title>x" ends-well s" &" ends-well s" &#" ends-well -> true true true true true }T
 T{ s" " ends-well s" </" ends-well s" <a href='x" ends-well s" </ul></ul>x" ends-well s" <=>" ends-well -> true true true true true }T
+
+\ Images. Each takes lines of its own, here shown as the number of its place and the part. The text comes again from the
+\ next line on. What cannot be loaded is shown as its text.
+: settle-images ( -- ) 2000 0 do check-loading  fetching 0= fetched-image 0= and next-image 0= and if leave then 1 ms loop ;
+: show-strip ( line -- ) ." image " dup line-start l@ in-image - 0 .r  ."  part " line-length w@ 0 .r cr ;
+: show-all ( -- )
+  cr line-count 0 ?do
+    i web-line dup image-line? if show-strip else
+      [char] | emit dup line-indent w@ spaces dup line-start l@ web-text + swap line-length w@ type cr then
+  loop ;
+field-colour to image-background  true to any-kind?
+s" gate.test/album/" view-page show-all
+\ expect: |before[first]after
+\ expect: |
+\ expect: |* [linked] [safe][inside][none] [text]
+\ expect: image 0 part 0
+\ expect: |end
+T{ image-count next-image 0<> -> 8 true }T
+settle-images show-all
+\ expect: |before
+\ expect: image 0 part 0
+\ expect: image 0 part 1
+\ expect: |after
+\ expect: |
+\ expect: |   *
+\ expect: image 1 part 0
+\ expect: image 1 part 1
+\ expect: image 1 part 2
+\ expect: |
+\ expect: image 2 part 0
+\ expect: image 2 part 1
+\ expect: |[safe][inside][none] [text]
+\ expect: image 3 part 0
+\ expect: image 4 part 0
+\ expect: image 4 part 1
+\ expect: |end
+T{ next-image image-count -> 0 8 }T
+: place-size? ( n -- wide high ) image-place dup place-wide @ swap place-high @ ;
+\ The same image in its own size and twice as large, and one that the page makes smaller
+T{ 0 place-size? 1 place-size? 3 place-size? -> 37 21 74 42 10 10 }T
+T{ 0 image-place place-image @ 1 image-place place-image @ = 2 image-place place-link @ -> true 1 }T
+T{ 1 image-place shown-pixels swap l@ 0 image-place shown-pixels swap l@ rot = -> 74 37 true }T
+\ A narrow window shrinks them, and the line at the top still comes from the same place of the page.
+10 web-top !  T{ 2 change-columns 0 place-size? 1 place-size? web-top @ web-line image-line? -> 32 18 16 9 true }T
+T{ 70 change-columns 1 place-size? web-top @ -> 74 42 10 }T
+\ Another page forgets them all.
+T{ s" gate.test/plain" view-page image-count places-used 1 image-place place-scaled @ -> 0 0 0 }T
+\ An image can be a page of its own. The server calls this one a text.
+T{ s" gate.test/album/half.jpg" view-page page-kind line-count image-count web-status c@ -> image-page 2 1 0 }T
+\ A new page ends the loading of images.
+T{ s" gate.test/album/" view-page check-loading fetched-image 0<> s" gate.test/plain" view-page fetched-image image-count -> true 0 0 }T
 
 \ Following links, and going back. An error changes nothing.
 : at? ( text length -- flag ) web-url field-text text= ;
@@ -101,7 +155,7 @@ s" gate.test/circle" view-page
 s" gate.test/safe" view-page
 \ expect: error: that page needs encryption (https), which is missing here
 s" gate.test/picture" view-page
-\ expect: error: that is not a text
+\ expect: error: that is neither a text nor an image
 s" gate.test/nonsense" view-page
 \ expect: error: the server sent something that is not a page
 s" gate.test/headless" view-page
@@ -185,6 +239,18 @@ web gate.test/plain
 \ expect: error: a page is still loading
 frames-until-loaded
 T{ s" http://gate.test/long" there? ' line-count value-of 5000 > ' raw-cut value-of -> true true false }T
+\ The process gets the images of a page, too, and draws them. The first one is below the first line.
+web gate.test/album/
+: idle? ( -- flag ) ['] fetching value-of ['] fetched-image value-of or 0= ;
+: frames-until-images { | quiet -- } \ Between two images, there is a frame in which nothing is loaded.
+  500 0 do frame-now idle? if 1 +to quiet else 0 to quiet then  quiet 5 = if leave then 5 ms loop ;
+frames-until-images frame-now
+: on-canvas ( x y -- pixel ) web-frame window-y @ + title-height + bar-height + web-bar + swap web-frame window-x @ + 16 + swap canvas-place l@ ;
+: first-image ( -- pixels ) s" shared:images/colours.png" read-file 2dup decode-image 2drop >r free-file r> ;
+first-image constant right-pixels
+host show-host add-window-picture paint-list
+T{ ' place-count value-of 0 20 on-canvas right-pixels l@ = 36 40 on-canvas right-pixels 37 21 * 1- 4 * + l@ = 37 40 on-canvas field-colour = -> 5 true true true }T
+right-pixels 37 21 free-image
 \ A page is saved as it came, under the name in its address or another.
 : run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
 : key-in ( key -- ) 1 0 ['] web-key host host-process @ in-process ;
@@ -305,7 +371,7 @@ delete moved-file
 \ A window of another size gets other lines, and shows the same part of the page.
 create long-page 10000 allot
 : fill-page ( -- ) 2000 0 do s" word " long-page i 5 * + swap move loop ;
-fill-page  long-page to page-start  10000 to page-length  true to page-is-html
+fill-page  long-page to page-start  10000 to page-length  html-page to page-kind
 : size-web ( columns rows -- )
   line-height * web-bar + bar-height + title-height + 44 + web-frame window-height !
   text-width 56 + web-frame window-width !  60 web-frame window-y !  20 web-frame window-x !  fit-web ;
