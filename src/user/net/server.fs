@@ -89,21 +89,24 @@ create request-words                     \ in the order of requests.fs
   loop ;
 
 \ When to go on, even if nothing comes: soon while a connection may have to send something again.
-$7fffffffffffffff constant whenever
 : busy-connection? ( -- flag )
   max-connections 0 do
     i connection to tcp  phase @ dup unused <> swap ended <> and if true unloop exit then
   loop false ;
 : next-look ( -- time )
-  room? 0= if uptime 1+ exit then
   busy-connection? if uptime 10 + exit then
   others-own if uptime owner-check-ms + exit then  whenever ;
+\ What to wait for besides messages: a frame, or room for one if there is none
+create awaited 2 16 * allot
+: wait-network ( -- message? )
+  our-board board-arrived awaited !  frames-read awaited 8 + !
+  our-board board-gone awaited 16 + !  frames-written queue-length - awaited 24 + !
+  awaited  room? if 16 else 32 then  next-look wait-changes ;
 : network-loop { xt -- } \ with the word for requests
   random $fffff and to handle-count      \ so that handles from before a restart mean nothing
   begin
     our-board if
-      frames-written frames-read next-look wait-frames
-      handle-frames
+      wait-network  handle-frames
     else true then
     if xt serve-message  1 to others-own then              \ or more, which CHECK-OWNERS counts
     our-board if serve-connections check-owners then
@@ -111,5 +114,3 @@ $7fffffffffffffff constant whenever
 : run-network ( -- ) ['] network-reply network-loop ;
 
 server: network-server run-network
-  uses-network
-  ' network-event? wakes-on

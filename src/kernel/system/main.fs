@@ -12,9 +12,12 @@ include kernel/system/program.fs
 include kernel/system/power.fs
 include kernel/system/schedule.fs
 include kernel/system/processes.fs
+include kernel/system/iommu.fs
+include kernel/system/devices.fs
 include kernel/system/servers.fs
 include kernel/system/sharing.fs
 include kernel/system/messages.fs
+include kernel/system/device-memory.fs
 include common/system/servers.fs
 include common/system/requests.fs
 include kernel/system/disks.fs

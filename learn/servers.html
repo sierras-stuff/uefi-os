@@ -183,6 +183,9 @@ program only the permissions that it needs is called the principle of least priv
 <p>Devices that only use ports are the easy case. A disk controller or a network card writes to memory directly, at addresses that
 its driver chooses. As the lesson about <a href="disks.html">disks</a> has shown, such a driver could make the device overwrite
 any memory, even if the driver itself runs in user mode.</p>
+<p>Many computers have a part that prevents this, the IOMMU. It gives each device page tables of its own, like those that the processor
+uses for a process. In this OS, the driver of the network card runs in user mode, and the <a href="../doc/servers.html#iommu">IOMMU</a> lets the card access only the
+memory of its driver. <a href="../doc/words/servers.html#iommu"><code>iommu</code></a> shows whether the computer has one.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

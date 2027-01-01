@@ -126,12 +126,46 @@ through a service. In this case, its interrupts stay off until it waits for the 
 read the responses itself.</p>
 <p><strong>Other events.</strong> <a href="words/servers.html#wakes-on"><code>wakes-on</code></a> is for servers that wait for more than messages and interrupts. It names a word of
 the kernel that returns whether there is work to do. For a time, <a href="words/servers.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> is
-sufficient: the driver for keyboards uses it to repeat a key. The word for the <a href="network.html#server">network</a> checks for new frames and for expired timers.</p>
+sufficient: the driver for keyboards uses it to repeat a key. <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> waits until a value in shared memory or in the
+memory of a device changes. The servers for the <a href="network.html#server">network</a> wait for frames in this way.</p>
 <p>Processes only continue while some word calls <code>schedule</code>, and at the text prompt, no word does. For servers with an interrupt,
 <a href="words/servers.html#watch-server"><code>watch-server</code></a> starts a task that calls it when an interrupt or a message has arrived (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts
 this task as well.</p>
 <p>The same task restarts a watched server one second after an error has ended it (<a href="source/src/kernel/system/messages.fs.html#revive"><code>revive</code></a>). It gives up after five restarts. A
-server that ends without an error is not restarted, as its device may not exist.</p>
+server that ends without an error is not restarted, as its device may not exist. A server that is not watched starts again with the next request.
+Until then, the task takes back its device and its memory. Another server that waits for a change in this memory gets an error.</p>
+
+<h2 id="pci">PCI devices</h2>
+<p>Disk controllers and network cards are connected through PCI, and access memory on their own. <a href="words/servers.html#uses-pci"><code>uses-pci</code></a> gives such a device to a server:</p>
+<pre>
+server: card-driver run-card
+  find-card uses-pci
+</pre>
+<p><a href="source/src/kernel/system/devices.fs.html#give-device"><code>give-device</code></a> finds out where the registers are and how large each area is, and adds these pages to the page tables of the process. A page that also contains
+registers of another device is refused. The driver can read the settings of its device, which contain more about the registers, but
+only the kernel can change them. Two servers cannot have the same device.</p>
+<p>At first, the device cannot access memory, because it may still have addresses from the firmware. The driver resets it and
+then calls <a href="words/servers.html#start-access"><code>start-access</code></a>. <a href="words/servers.html#device-pages"><code>device-pages</code></a> allocates memory for both, at the same address. With
+<a href="words/servers.html#device-pages-for-sender"><code>device-pages-for-sender</code></a>, the server that has sent a message can use this memory, too. When the driver ends,
+<a href="source/src/kernel/system/devices.fs.html#take-device"><code>take-device</code></a> stops the access before the memory is freed.</p>
+
+<h2 id="iommu">The IOMMU</h2>
+<p>The page tables of the processor do not apply to devices, so a driver could give its device any address. An IOMMU checks these accesses with
+page tables of its own. <a href="source/src/kernel/system/iommu.fs.html"><code>src/kernel/system/iommu.fs</code></a> supports the one in Intel computers, called VT-d. The ACPI table DMAR lists its
+units, and which devices each of them is for (<a href="source/src/kernel/system/iommu.fs.html#unit-for"><code>unit-for</code></a>).</p>
+<p>A unit has a table with an entry for each bus, which leads to a table with an entry for each device. An entry says either
+that the device can use all memory, or where its page tables are. <a href="source/src/kernel/system/iommu.fs.html#start-unit"><code>start-unit</code></a> turns a unit on, with entries of the first kind for all
+devices, so the drivers in the kernel work as before. <a href="source/src/kernel/system/iommu.fs.html#restrict-device"><code>restrict-device</code></a> then changes the entry of a single device, and
+<a href="source/src/kernel/system/iommu.fs.html#allow-page"><code>allow-page</code></a> adds the memory from <code>device-pages</code>. A unit stays off until the first driver in user mode gets a device. The unit remembers what it
+has read from the tables, so the kernel tells it to forget that after each change.</p>
+<p><a href="words/servers.html#iommu"><code>iommu</code></a> shows the units, the devices of drivers, and the accesses that were blocked:</p>
+<pre>
+unit 0: on
+  blocked: 00:02.0 writing  address $0000000000210000
+00:02.0 belongs to run-card, and only reaches its memory
+</pre>
+<p><code>make</code> starts QEMU with such an IOMMU. <code>make run IOMMU=</code> leaves it out. Everything works as before then, but the
+driver has to be trusted to use the right addresses.</p>
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/src/user/drivers/clock.fs.html"><code>src/user/drivers/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
@@ -180,8 +214,12 @@ If one side does not trust the other, it has to copy a value before checking it.
 memory that belongs to the server itself or to another process.</p>
 
 <h2>Limits</h2>
-<p>A device that writes to memory on its own, such as a disk or a network card, can access all of it, and follows the instructions
-of its driver. A mistake in such a driver can therefore still damage the kernel. Servers receive no <a href="processes.html#signals">signals</a>, so they are not
+<p>Without an IOMMU that the OS supports, a PCI device can access all memory, and follows the instructions of its driver. A mistake in
+such a driver can then still damage the kernel. This is the case on AMD computers, and on Intel computers where the firmware has turned VT-d off. Drivers
+in the kernel, such as those of the disks, are never restricted.</p>
+<p>A device requests an interrupt by writing to a certain address, and the IOMMU does not check such writes. A wrong driver could cause
+interrupts that belong to others. The kernel does not use the ability of VT-d to prevent this.</p>
+<p>Servers receive no <a href="processes.html#signals">signals</a>, so they are not
 asked before the computer is turned off.</p>
 <p>The keyboard interrupts are off while the driver sets up the controller. If the driver hangs during this time, Ctrl-C only
 works over the serial port.</p>

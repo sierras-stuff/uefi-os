@@ -15,12 +15,20 @@ end-structure shared-size
 max-shared shared-size table: nth-shared
 65536 constant most-shared-pages         \ 256 MiB, also the limit for a file that is written
 
+\ A server that waits for a change in this memory has to notice that there will be none.
+: wake-waiting ( process -- )
+  process-server @ dup if dup server-change-count @ if 1 over server-wake ! then then drop ;
 \ Once nobody has it any more, the memory is free.
 : free-unshared ( block -- )
+  dup shared-maker @ 0=  over shared-server @ dup 0<> rot and if wake-waiting else drop then
   dup shared-maker @ over shared-server @ or if drop exit then
   dup shared-address @ over shared-pages @ free-pages  0 swap shared-address ! ;
 : take-from { block process -- }
-  process for-kernel <> if process interrupt-helpers  block shared-address @ block shared-pages @ process unshare-pages then ;
+  process for-kernel <> if
+    process interrupt-helpers
+    block shared-address @ block shared-pages @ process device-loses
+    block shared-address @ block shared-pages @ process unshare-pages
+  then ;
 
 \ Its maker decides how long it is needed. The server may be using it at that moment, so it only loses
 \ it when it waits for the next message.
@@ -32,15 +40,17 @@ max-shared shared-size table: nth-shared
     then
   loop ;
 
-: share { n server maker | block -- address }
+: share { n server maker | block -- address } \ SERVER can be 0, for memory that only the maker uses
   n 1 most-shared-pages 1+ within 0= abort" that is too much shared memory"
-  server start-server
-  server server-process @ maker = abort" a server cannot share with itself"
+  server if
+    server start-server  server server-process @ to server
+    server maker = abort" a server cannot share with itself"
+  then
   max-shared 0 do i nth-shared shared-address @ 0= if i nth-shared to block leave then loop
   block 0= abort" there is too much shared memory"
-  n server server-process @  maker for-kernel = if 0 else maker then (share-pages)
+  n  server if server  maker for-kernel = if 0 else maker then  else maker 0 then  (share-pages)
   dup 0= abort" there is not enough memory"  block shared-address !
-  n block shared-pages !  maker block shared-maker !  server server-process @ block shared-server !
+  n block shared-pages !  maker block shared-maker !  server block shared-server !
   block shared-address @ ;
 : unshare { address maker | block -- }
   max-shared 0 do
@@ -58,6 +68,16 @@ max-shared shared-size table: nth-shared
       address block shared-address @ -  block shared-pages @ 4096 *  2dup u> 0= if
         swap - bytes u< 0= if true exit then
       else 2drop then
+    then
+  loop false ;
+
+\ Whether the process can use all of these bytes because of one of these blocks, and will not lose them while it waits
+: has-shared? { address bytes process | block -- flag }
+  max-shared 0 do
+    i nth-shared to block
+    block shared-address @ 0<>  block shared-maker @ 0<> and
+    block shared-maker @ process =  block shared-server @ process = or and if
+      address block shared-address @ - bytes +  bytes  block shared-pages @ 4096 * 1+ within if true exit then
     then
   loop false ;
 

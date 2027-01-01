@@ -55,9 +55,9 @@ A process can also divide its work between several processors with <a href="proc
 Running whole tasks on them would require locks for the dictionary, memory and drivers.</p>
 
 <h2>3. More drivers in user mode</h2>
-<p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode. The <a href="network.html#server">network</a> protocols and the <a href="files.html#server">files</a> are also
-handled by servers, but the drivers of the network card and the disks are in the kernel. These devices write to memory directly,
-so their drivers would still have to be trusted, unless the kernel restricts the devices with an IOMMU.</p>
+<p>The <a href="servers.html#clock">clock</a>, the <a href="servers.html#input">keyboard, the mouse and the input from the serial port</a> already have drivers in user mode, and so does the <a href="network.html#card">network card</a>, which the <a href="servers.html#iommu">IOMMU</a> keeps away from all other memory.
+The <a href="files.html#server">files</a> are also handled by a server, but the drivers of the disks are in the kernel, which needs them before any process
+can run. They could move to a server once the system has started. The IOMMU of AMD computers is not supported yet.</p>
 
 <h2>4. Real computers</h2>
 <p>Most of these can only be tested fully on real hardware.</p>

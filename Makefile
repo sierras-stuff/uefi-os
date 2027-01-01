@@ -48,7 +48,11 @@ NETWORK ?= -nic user,model=virtio-net-pci
 BOOT := $(B)/boot.img
 test learn: BOOT_OPTIONS := ,snapshot=on
 
-QEMUFLAGS = -machine q35 -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
+# The IOMMU keeps the network card to the memory of its driver. IOMMU= leaves it out.
+IOMMU ?= -device intel-iommu,intremap=off \
+         -global virtio-net-pci.iommu_platform=on -global virtio-net-pci.disable-legacy=on
+
+QEMUFLAGS = -machine q35 $(IOMMU) -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=$(BOOT)$(BOOT_OPTIONS)

@@ -38,8 +38,8 @@
 <main>
 <h1>Network</h1>
 <p class="lead">The OS can get an address, look up names, send and answer echo requests (<code>ping</code>), exchange messages with UDP, and
-open connections with TCP. All of this is written in Forth. The protocols run in user mode, and only the driver of the network
-card is part of the kernel.</p>
+open connections with TCP. All of this is written in Forth. The protocols and the driver of the network card run in
+user mode.</p>
 
 <h2>Using it</h2>
 <pre>network                      shows the address of the OS and that of the gateway
@@ -134,14 +134,13 @@ page viewer to get the answer of the server, and does this in a <a href="process
 written with a single request when all of it has arrived. If the server has sent the length of the file, the word compares it with what has arrived.</p>
 
 <h2 id="server">The server</h2>
-<p>All data that arrives from outside is read in user mode, by a <a href="servers.html">server</a>. A mistake there cannot damage the kernel. The network has three parts:</p>
+<p>All data that arrives from outside is read in user mode, by a <a href="servers.html">server</a>. A mistake there cannot damage the kernel. The driver of the card is a second server. The files are in two folders:</p>
 <table>
 <tr><th>Folder</th><th>What it does</th></tr>
-<tr><td><code>src/kernel/net/</code></td><td>Drives the card, and exchanges frames with the server</td></tr>
-<tr><td><code>src/user/net/</code></td><td>The server: all protocols, and the open sockets and connections</td></tr>
+<tr><td><code>src/user/net/</code></td><td>The servers: one for the card, and one with all protocols, the open sockets and the connections</td></tr>
 <tr><td><code>src/common/net/</code></td><td>The words for programs and the commands. They work in the kernel and in processes, and send requests to the server</td></tr>
 </table>
-<p>The server handles requests from several programs, so it must not wait for any of them. If a result is not ready, such as the
+<p>The server for the protocols handles requests from several programs, so it must not wait for any of them. If a result is not ready, such as the
 answer of a name server, the server does the work that is possible now, for example repeating the question, and answers
 <a href="source/src/common/net/requests.fs.html#later-code"><code>later-code</code></a>. The sender then repeats the request every millisecond, until there is a result or an error. The server therefore
 does not have to keep track of who is waiting. If a request is no longer repeated, the server discards the question to the name
@@ -149,15 +148,14 @@ server. Inside the server, <a href="source/src/user/net/frames.fs.html#later"><c
 <p>Sockets and connections are identified by numbers, called handles, which are never used again. A process cannot use the sockets
 and connections of another process, and its own are closed when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>). A request that is
 still waiting when its process ends is skipped.</p>
-<p>If the server fails, all waiting programs get the error <q>the server has ended</q>, and the next request starts it again. The
+<p>If one of the two servers fails, the one with the protocols ends in any case, as both use the same memory. All waiting programs get the error <q>the server has ended</q>, and the next request starts both again. The
 server then requests a new address. All sockets and connections are lost, and an address that was set with <a href="words/network.html#use-address"><code>use-address</code></a> has to be
 set again.</p>
 <table>
 <tr><th>File</th><th>What it does</th></tr>
-<tr><td><a href="source/src/kernel/net/card.fs.html"><code>src/kernel/net/card.fs</code></a></td><td>Finds and starts the card, and has its queues</td></tr>
-<tr><td><a href="source/src/kernel/net/frames.fs.html"><code>src/kernel/net/frames.fs</code></a></td><td>Exchanges frames with the server</td></tr>
-<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>Describes the memory that both sides use for this</td></tr>
-<tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames, as the server reads and writes them</td></tr>
+<tr><td><a href="source/src/user/net/card.fs.html"><code>src/user/net/card.fs</code></a></td><td>The driver: starts the card, has its queues, and exchanges frames</td></tr>
+<tr><td><a href="source/src/common/net/frames.fs.html"><code>src/common/net/frames.fs</code></a></td><td>Describes the memory that both servers use for this</td></tr>
+<tr><td><a href="source/src/user/net/frames.fs.html"><code>src/user/net/frames.fs</code></a></td><td>Frames, as the server for the protocols reads and writes them</td></tr>
 <tr><td><a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a></td><td>The words that the files below use to write messages</td></tr>
 <tr><td><a href="source/src/user/net/ethernet.fs.html"><code>src/user/net/ethernet.fs</code></a></td><td>Frames, and ARP: which card has an address</td></tr>
 <tr><td><a href="source/src/user/net/ip.fs.html"><code>src/user/net/ip.fs</code></a></td><td>IP: packets between networks; ICMP: echoes</td></tr>
@@ -177,18 +175,20 @@ set again.</p>
 <tr><td><a href="source/src/common/net/dig.fs.html"><code>src/common/net/dig.fs</code></a></td><td><code>dig</code>: shows what a name server says</td></tr>
 </table>
 
-<h2>The card</h2>
-<p>Only the virtual card of QEMU is supported, called virtio. It has two queues in the memory of the kernel, one for each
-direction. Each queue has a table with the addresses of the memory for 32 frames. <a href="source/src/kernel/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
-returns it in another, when the frame has been sent or filled. <a href="source/src/kernel/net/card.fs.html#start-card"><code>start-card</code></a> finds the registers and sets this up.</p>
-<p>The card writes to memory without any checks by the processor, so code that controls these tables could change all memory. For
-this reason, only the kernel can access them. The server only has access to the memory of the frames, which it <a href="servers.html#shared">shares</a> with the
-kernel, so frames do not have to be copied. A shared page called the board lists the frames that have arrived and their lengths.
-The kernel does not trust the values that the server writes there, and checks each length and each count.</p>
-<p><a href="source/src/kernel/net/frames.fs.html#wait-frames"><code>wait-frames</code></a> is the only <a href="processes.html">service</a> for this. The server reports how many frames it has read and written, and waits until a
-frame or a request arrives, or a timer expires. The card does not use interrupts. The <a href="servers.html#devices">task for servers</a> checks the ring at least
-every millisecond, which only requires reading memory (<a href="source/src/kernel/net/frames.fs.html#network-event%3F"><code>network-event?</code></a>). When the server ends, the kernel resets the card before
-the memory is reused.</p>
+<h2 id="card">The card</h2>
+<p>Only the virtual card of QEMU is supported, called virtio. Its driver, <code>card-driver</code>, is a server that has the card as its <a href="servers.html#pci">PCI device</a>. The card has two queues in the memory of the driver, one for each
+direction. Each queue has a table with the addresses of the memory for 32 frames. <a href="source/src/user/net/card.fs.html#give"><code>give</code></a> puts the number of a frame in one ring, and the card
+returns it in another, when the frame has been sent or filled. <a href="source/src/user/net/card.fs.html#find-registers"><code>find-registers</code></a> finds the registers, and <a href="source/src/user/net/card.fs.html#start-card"><code>start-card</code></a> sets up the queues.</p>
+<p>The card writes to memory without any checks by the processor, so code that controls these tables could change all memory. The
+<a href="servers.html#iommu">IOMMU</a> prevents this: the card only reaches the queues and the memory of the frames. QEMU only applies the IOMMU to the card if the
+driver accepts a certain feature, which <a href="source/src/user/net/card.fs.html#choose-features"><code>choose-features</code></a> does.</p>
+<p>The driver has only one request, for the memory of the frames, and answers the first server that asks. Both use this memory, so frames do not have to be copied and need no messages. Its first page, called
+the board, has four counts: the frames that have arrived, those that were read, those that are ready to be sent, and those that the card has sent. It also has
+the lengths of the frames. Each side waits with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> until the other one has changed a count, and checks
+all values that it reads there. If the counts make no sense, the driver ends with an error (<a href="source/src/user/net/card.fs.html#check-counts"><code>check-counts</code></a>).</p>
+<p>The card does not use interrupts. The <a href="servers.html#devices">task for servers</a> checks the rings at least every millisecond, which only requires reading memory.</p>
+<p>A separate process for the card has a cost. Each group of frames causes more switches between processes. A download of 20 MB from the computer that runs QEMU takes 1.5 seconds,
+compared to 1.1 with the card in the kernel. The IOMMU makes no measurable difference in QEMU.</p>
 
 <h2>What arrives</h2>
 <p><a href="source/src/user/net/server.fs.html#handle-frame"><code>handle-frame</code></a> passes a frame to the right protocol, and <a href="source/src/user/net/ip.fs.html#open-packet"><code>open-packet</code></a> checks a packet before anything else reads it.
@@ -199,8 +199,7 @@ program.</p>
 
 <h2>Sending</h2>
 <p><a href="source/src/user/net/ethernet.fs.html#mac-for"><code>mac-for</code></a> finds the hardware address that the frame has to be sent to. If the address is not known yet, <code>mac-for</code> sends a
-request for it and calls <code>later</code>. The frame is then written in the next free memory, <a href="source/src/user/net/frames.fs.html#frame"><code>frame</code></a>, and the kernel gives it to the card
-at the next <code>wait-frames</code>.</p>
+request for it and calls <code>later</code>. The frame is then written in the next free memory, <a href="source/src/user/net/frames.fs.html#frame"><code>frame</code></a>, and the driver gives it to the card.</p>
 <p>Each layer appends its header to the previous one, item by item, with words such as <code>put-w</code> from <a href="source/src/user/net/messages.fs.html"><code>src/user/net/messages.fs</code></a>.
 Words such as <a href="source/src/user/net/ethernet.fs.html#send-arp"><code>send-arp</code></a> and <a href="source/src/user/net/dhcp.fs.html#start-dhcp"><code>start-dhcp</code></a> therefore resemble a description of the message. Lengths and checksums come before the
 data, but are filled in at the end, when the data is complete.</p>

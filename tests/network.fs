@@ -16,10 +16,11 @@ net-words internals system-words internals
 : port-of ( handle -- port ) socket-of socket-port @ ;
 : gate-entry $0a090001 find-neighbour ;
 : forget-gate 0 gate-entry neighbour-address ! ;
-: miscount ( -- ) 100000 0 0 wait-frames drop ;
+: miscount ( -- ) 100000 our-board board-written ! ;
 : distrust-gate 0 gate-entry neighbour-time ! ;
 test-network
-T{ card-user network-server server-process @ -> 0 0 }T
+card-driver stop-server
+T{ card-driver server-process @ network-server server-process @ -> 0 0 }T
 network
 \ expect: address       10.9.0.77
 \ expect: network mask  255.255.255.0
@@ -27,7 +28,7 @@ network
 \ expect: name server   10.9.0.1
 \ expect: network card  52:54:00:12:34:56
 network-server server-process @ constant first-server
-T{ card-user first-server = 68 1 1 ' find-socket there -> true 0 }T
+T{ card-driver server-process @ 0<> 68 1 1 ' find-socket there -> true 0 }T
 ' gateway there@ to gateway
 
 \ Names. An answer can have another name first. A question that gets lost is asked again.
@@ -205,18 +206,12 @@ T{ uptime s" slow.test" try-address uptime rot - 50 < -> false true }T
 s 1 0 ' steals in-user
 \ expect: error: that socket is not open
 
-\ The card is only for the server, and that one gets nothing by asking for more frames than there are.
-0 0 ' open-card in-user
-\ expect: error: this process is not a server
-: other-server open-card drop ;
-server: impostor other-server
-: ask-impostor here 0 1 impostor ask-server ;
-ask-impostor
-\ expect: error: this server may not use the network card
-\ expect: error: the server has ended
-0 0 ' miscount there
-\ expect: error: the server for the network has lost count
-T{ gateway echo nip -> true }T
+\ The driver of the card already works for a server, and takes no other requests.
+: ask-card here 0 0 card-driver ask-server nip nip ;
+ask-card
+\ expect: error: the network card is in use
+0 0 ' ask-card in-user
+\ expect: error: the network card is in use
 \ Requests that make no sense
 : ask-badly ( n kind -- ) >r 1 no-data r> ask-network 2drop drop ;
 1 99 ask-badly
@@ -274,11 +269,15 @@ T{ asked-too-late 100 ms gateway echo nip -> true }T
 \ After an error in the server, it starts again, with a new address. What was open is lost.
 0 open-udp to s
 network-server stop-server
-T{ card-user 0 -> 0 0 }T
 0 s receive-udp
 \ expect: error: that socket is not open
 T{ gateway echo nip -> true }T
 s close-udp
 \ expect: error: that socket is not open
+\ If it asks for more frames than there are, the driver ends, and the next request starts both again.
+0 0 ' miscount there 50 ms
+\ expect: error: the server for the network has lost count
+\ expect: error: that memory is not shared any more
+T{ need-network gateway echo nip -> true }T
 normal-network
 default-words

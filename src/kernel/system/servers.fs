@@ -10,6 +10,7 @@
 
 4 constant max-port-ranges               \ MOST_PORT_RANGES in cpu.h
 4 constant max-irqs
+4 constant max-changes
 structure
   cell: server-main                      \ the word that it runs
   cell: server-process                   \ or 0
@@ -17,7 +18,6 @@ structure
   max-irqs cells bytes: server-irqs
   cell: server-collector                 \ a word of the kernel that runs in its interrupts, or 0
   cell: server-input                     \ whether it can type keys and move the mouse
-  cell: server-network                   \ whether it can use the network card
   cell: server-disks                     \ whether it can use the disks
   cell: server-worked                    \ when it has last used one
   cell: server-event                     \ a word that says whether there is something to do, or 0
@@ -26,6 +26,9 @@ structure
   cell: server-failures  cell: server-retry              \ how often it has, and when to start it
   cell: server-device                    \ the address of its registers, and how many pages these are
   cell: server-device-pages
+  cell: server-pci                       \ its PCI device, -1 if the computer has none, or 0
+  cell: server-change-count              \ memory that it waits for, see device-memory.fs
+  max-changes 16 * bytes: server-changes
   cell: server-port-count
   max-port-ranges 16 * bytes: server-ports
 end-structure server-size
@@ -43,6 +46,11 @@ max-servers server-size table: nth-server
   server 0 nth-server - server-size /mod 0 server-count within
   swap 0= and 0= abort" that is no server"  server ;
 
+\ Besides messages and interrupts, a server can wait for a change in memory, by its device or by whoever shares the memory.
+\ Each item has an address and the last value of the 32 bits there.
+: changes? ( items bytes -- flag ) bounds ?do i @ l@ i cell+ l@ <> if true unloop exit then 16 +loop false ;
+: server-changes? ( server -- flag ) dup server-changes swap server-change-count @ 16 * changes? ;
+
 \ What the last one may use
 : last-server ( -- server )
   server-count 0= abort" there is no server"  server-count 1- nth-server ;
@@ -59,7 +67,6 @@ max-servers server-size table: nth-server
 \ This word runs in the kernel, during the interrupt. It must be short, like any that CONNECT-IRQ gets.
 : collects ( xt -- ) last-server server-collector ! ;
 : uses-input ( -- ) true last-server server-input ! ;
-: uses-network ( -- ) true last-server server-network ! ;
 : uses-disks ( -- ) true last-server server-disks ! ;
 \ For a server that does not only wait for messages and interrupts: a word of the kernel, which returns a flag
 : wakes-on ( xt -- ) last-server server-event ! ;
@@ -69,12 +76,16 @@ max-servers server-size table: nth-server
   last-server { address bytes server }
   address server server-device !  bytes 4095 + 4096 / server server-device-pages ! ;
 
+\ A PCI device, such as FIND-DEVICE returns. This gives the server its registers, and lets it have memory for the device.
+: uses-pci ( device -- ) last-server server-pci ! ;
+
 : alive? ( process | 0 -- flag ) dup if process-state @ state-free <> then ;
 : give-devices { server process -- }
   server server-port-count @ 0 ?do
     server server-ports i 16 * + dup @ swap cell+ @  i process allow-ports
   loop
   server server-device-pages @ ?dup if server server-device @ swap process allow-device then
+  server server-pci @ dup 0> if process give-device else drop then
   server server-irq-count @ 0 ?do
     server server-collector @  server server-irqs i cells + @  keep-irq
   loop ;
@@ -127,5 +138,5 @@ max-servers server-size table: nth-server
 0 1 ' wait-interrupt-for service-by wait-interrupt
 1 1 ' wait-interrupt-until-for service-by wait-interrupt-until
 
-export server: uses-ports uses-interrupt collects uses-input uses-network uses-disks uses-device
+export server: uses-ports uses-interrupt collects uses-input uses-disks uses-device uses-pci
 export wakes-on start-server stop-server interrupts wait-interrupt wait-interrupt-until

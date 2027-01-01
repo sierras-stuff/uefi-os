@@ -46,10 +46,10 @@
 <li><a href="#uses-interrupt"><code>uses-interrupt</code></a></li>
 <li><a href="#collects"><code>collects</code></a></li>
 <li><a href="#uses-input"><code>uses-input</code></a></li>
-<li><a href="#uses-network"><code>uses-network</code></a></li>
 <li><a href="#uses-disks"><code>uses-disks</code></a></li>
 <li><a href="#wakes-on"><code>wakes-on</code></a></li>
 <li><a href="#uses-device"><code>uses-device</code></a></li>
+<li><a href="#uses-pci"><code>uses-pci</code></a></li>
 <li><a href="#ask-server"><code>ask-server</code></a></li>
 <li><a href="#tell-server"><code>tell-server</code></a></li>
 <li><a href="#start-server"><code>start-server</code></a></li>
@@ -70,6 +70,12 @@
 <li><a href="#wait-event"><code>wait-event</code></a></li>
 <li><a href="#share-pages"><code>share-pages</code></a></li>
 <li><a href="#unshare-memory"><code>unshare-memory</code></a></li>
+<li><a href="#own-device"><code>own-device</code></a></li>
+<li><a href="#start-access"><code>start-access</code></a></li>
+<li><a href="#device-pages"><code>device-pages</code></a></li>
+<li><a href="#device-pages-for-sender"><code>device-pages-for-sender</code></a></li>
+<li><a href="#wait-changes"><code>wait-changes</code></a></li>
+<li><a href="#iommu"><code>iommu</code></a></li>
 </ul>
 <pre class="code">: reply ( text length code -- text length code )
   dup 99 = if 1 0 / drop then  100 + ;
@@ -120,12 +126,6 @@ server: my-driver run-driver
 error: this server is no driver for input
 <kbd>server: robot run-typist uses-input</kbd>  ok</pre>
 <pre>here 0 char x robot ask-server 2drop drop      types an x</pre>
-<h2 id="uses-network"><a href="../source/src/kernel/system/servers.fs.html#uses-network"><code>uses-network</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Permit the server to use the network card.</p>
-<p>Only one server at a time can use the card, and that is the one with the protocols.</p>
-<pre>server: network-server run-network
-  uses-network
-  ' network-event? wakes-on</pre>
 <h2 id="uses-disks"><a href="../source/src/kernel/system/servers.fs.html#uses-disks"><code>uses-disks</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Permit the server to read disks, and to write to those that are writable.</p>
 <pre>server: file-server run-files
@@ -148,6 +148,12 @@ server: alarm run-alarm
 : run-version ( -- ) ['] version serve-messages ;</pre>
 <pre class="session"><kbd>server: reader run-version $fec00000 4096 uses-device</kbd>  ok
 <kbd>here 0 0 reader ask-server nip nip 0&gt; .</kbd> -1  ok</pre>
+<h2 id="uses-pci"><a href="../source/src/kernel/system/servers.fs.html#uses-pci"><code>uses-pci</code></a> <span class="effect"><code>device --</code></span></h2>
+<p>Give the newest server a PCI device: its registers, its settings, and the right to get memory that the device can reach. The value -1 means that the computer has no such device, and then the server starts without one.</p>
+<p>This is how the driver of the network card begins. Two servers cannot have the same device, so the example is only shown.</p>
+<pre>server: card-driver run-card
+  find-card uses-pci</pre>
+<p>The number of a device consists of its bus, its place there and its function: $10 is the first function in place 2 of bus 0. <a href="#iommu"><code>iommu</code></a> shows it as 00:02.0. <a href="../servers.html#pci">PCI devices</a> describes what such a driver can do.</p>
 <h2 id="ask-server"><a href="../source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a> <span class="effect"><code>text length code server -- text length code</code></span></h2>
 <p>Send a message and wait for the answer. If the server had an error, throw it. The text stays valid until the next message.</p>
 <pre class="session"><kbd>s" hello" 5 echo ask-server . type</kbd> 105 hello ok
@@ -298,6 +304,47 @@ error: only a server can wait for interrupts</pre>
   1 checker share-pages { n room }
   n room !  here 0 room checker ask-server nip nip  room unshare-memory ;</pre>
 <pre class="session"><kbd>55 with-shared .</kbd> 55  ok</pre>
+<h2 id="own-device"><a href="../source/src/kernel/system/devices.fs.html#own-device"><code>own-device</code></a> <span class="effect"><code>-- device | -1</code></span></h2>
+<p>In a server: the number of its PCI device, or -1 if it has none.</p>
+<pre class="session"><kbd>own-device .</kbd> -1  ok</pre>
+<p>The driver of the network card uses it to find the registers.</p>
+<pre>: find-registers ( -- device )
+  own-device dup 0&lt; abort" there is no network card"
+  dup 1 map-group dup 0= abort" this network card needs an older driver" to card-registers ;</pre>
+<h2 id="start-access"><a href="../source/src/kernel/system/devices.fs.html#start-access"><code>start-access</code></a> <span class="effect"><code>--</code></span></h2>
+<p>In a server: permit its PCI device to access memory on its own. The driver has to reset the device first, because the device may still have addresses that the firmware gave to it.</p>
+<pre>reset-card  start-access  device start-card</pre>
+<pre class="session"><kbd>start-access</kbd>
+error: only a driver has a device</pre>
+<h2 id="device-pages"><a href="../source/src/kernel/system/device-memory.fs.html#device-pages"><code>device-pages</code></a> <span class="effect"><code>n -- address</code></span></h2>
+<p>In a server: allocate pages of 4096 bytes that its PCI device can reach, too. The address is the same for both, and the pages contain zeros. <a href="#unshare-memory"><code>unshare-memory</code></a> frees them.</p>
+<pre>2 device-pages to receive-queue          8192 bytes for the driver and the card</pre>
+<pre class="session"><kbd>1 device-pages</kbd>
+error: only a driver has a device</pre>
+<h2 id="device-pages-for-sender"><a href="../source/src/kernel/system/device-memory.fs.html#device-pages-for-sender"><code>device-pages-for-sender</code></a> <span class="effect"><code>n -- address</code></span></h2>
+<p>The same, but the server that has sent the current message can also use the pages. The address can then be the answer.</p>
+<pre>: room-reply ( text length code -- text length address ) drop 1 device-pages-for-sender ;</pre>
+<p>In this way, the card writes a frame directly to memory that the server for the network protocols can read.</p>
+<h2 id="wait-changes"><a href="../source/src/kernel/system/device-memory.fs.html#wait-changes"><code>wait-changes</code></a> <span class="effect"><code>items bytes time -- message?</code></span></h2>
+<p>In a server: wait until memory changes, a message arrives, or <a href="computer.html#uptime"><code>uptime</code></a> reaches this time. The flag is true if there is a message.</p>
+<p>Each item has two cells: an address, and the last value of the 32 bits there. There can be up to four items. The memory has to be from <a href="#device-pages"><code>device-pages</code></a> or <a href="#share-pages"><code>share-pages</code></a>, and the addresses have to be multiples of 4.</p>
+<pre class="code">create watched 2 cells allot
+: wait-for-number ( text length code -- text length n ) \ the code is the address
+  watched !  0 watched 8 + !  watched 16 uptime 1000 + wait-changes drop  watched @ @ ;
+: run-waiter ( -- ) ['] wait-for-number serve-messages ;
+server: waiter run-waiter
+0 value room
+: change-soon ( -- ) 20 ms 77 room ! ;</pre>
+<pre class="session"><kbd>1 waiter share-pages to room</kbd>  ok
+<kbd>' change-soon start-task drop here 0 room waiter ask-server . 2drop</kbd> 77  ok</pre>
+<p>A server with a device that causes no interrupts can wait for it in this way. The memory is checked at least every millisecond.</p>
+<h2 id="iommu"><a href="../source/src/kernel/system/device-memory.fs.html#iommu"><code>iommu</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show the units of the IOMMU, which devices belong to drivers in user mode, and which accesses to memory have been blocked since the last time.</p>
+<pre class="session"><kbd>iommu</kbd>
+<var class="lines">unit 0: on
+00:02.0 belongs to run-card, and only reaches its memory</var></pre>
+<p>A unit is off until the first driver in user mode gets a device. If a device has tried to access other memory, there is a line such as this:</p>
+<pre>  blocked: 00:02.0 writing  address $0000000000210000</pre>
 </main>
 </body>
 </html>

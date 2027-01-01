@@ -105,7 +105,7 @@ messages max-messages message-bytes * erase
   server server-process @ to process
   process alive? 0= if false exit then
   process process-state @ state-waiting <> if true exit then
-  server server-pending  server wake-due? or if true exit then
+  server server-pending  server wake-due? or  server server-changes? or if true exit then
   server server-event @ ?dup if execute if true exit then then
   process message-sent oldest-to 0<> ;
 : servers-busy? ( -- flag )
@@ -118,9 +118,10 @@ messages max-messages message-bytes * erase
   server server-process @ to process
   process ['] finish-process catch 0= if false server server-watched ! exit then  drop
   process end-process ;
+\ Others start again when somebody needs them. Until then, they keep no device and no memory that others wait for.
 : revive { server -- }
-  server server-watched @ 0= if exit then
   server server-process @ alive? if exit then
+  server server-watched @ 0= if server server-process @ ?dup if end-process then exit then
   server server-process @ if server note-end then
   server server-watched @ 0=  server server-process @ or if exit then
   server server-retry @ 0= if
