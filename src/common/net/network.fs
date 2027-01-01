@@ -25,20 +25,11 @@
 \ for other networks, and who knows names. The last two can be 0.
 : use-address ( address mask gateway name-server -- )
   4 no-data net-place ask-network  only-number drop ;
-: network-status ( -- address mask gateway name-server mac ) \ The last is the place of six bytes.
-  uptime { start | numbers }
-  begin 0 no-data net-status ask-network later? while start wait-more repeat
-  2drop to numbers
-  4 0 do numbers i cells + @ loop  numbers 32 + ;
 
 : try-address ( text length -- address true | false ) \ does not wait
   2dup text>address if nip nip true exit then  0 -rot net-look-up ask-network number? ;
 : find-address ( text length -- address )
   uptime { text length start } begin text length try-address 0= while start wait-more repeat ;
-\ What a name server says, as it came, and how many ms that took. The kind is a number, see applications/network/dig.fs.
-: query-names ( name length kind server -- text length ms )
-  uptime { name length kind server start }
-  begin server kind 2 name length net-query ask-network later? while start wait-more repeat ;
 
 : send-echo ( address -- number )
   uptime { address start }

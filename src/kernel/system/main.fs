@@ -3,7 +3,7 @@
 
 default-words system-words internals
 include kernel/system/tasks.fs
-include common/system/registers.fs
+include common/system/waiting.fs
 include kernel/system/pci.fs
 
 include kernel/drivers/main.fs

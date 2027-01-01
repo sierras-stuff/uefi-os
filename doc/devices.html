@@ -130,7 +130,7 @@ USB and NVMe. This order, which the driver files contain, decides which numbers 
 and the disk with the <a href="files.html#shared-folder">shared folder</a>, which are identified by a mark, and disks for which <a href="source/src/kernel/system/drives.fs.html#allow-drive"><code>allow-drive</code></a> was called. Disks keep
 recent writes in their own memory, and <a href="source/src/kernel/system/drives.fs.html#drive-flush"><code>drive-flush</code></a> waits until they are stored.</p>
 <p id="partitions">A driver also looks at the contents of its disks (<a href="source/libraries/disk-driver/disk-driver.fs.html#describe-disk"><code>describe-disk</code></a>): at the mark in the first sector, and at the partition table
-that UEFI uses, called GPT (<a href="source/src/common/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>). The code for <a href="files.html">FAT volumes</a> uses this word as well. A partition of the right type is a <a href="data.html#partition">data disk</a>.
+that UEFI uses, called GPT (<a href="source/src/user/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>). The code for <a href="files.html">FAT volumes</a> uses this word as well. A partition of the right type is a <a href="data.html#partition">data disk</a>.
 It gets a number like a disk, and <a href="source/src/kernel/system/drives.fs.html#on-whole-disk"><code>on-whole-disk</code></a> adds the start of the partition to each sector number. All other code can therefore treat it like a disk, and mistakes there cannot cause writes
 outside of the partition.</p>
 <p>Only disks with sectors of 512 bytes are supported. The <a href="files.html">files</a> are a layer above that.</p>

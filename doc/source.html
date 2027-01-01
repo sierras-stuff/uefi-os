@@ -194,13 +194,14 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
 <tr><td><a href="source/src/common/system/program-files.fs.html"><code>src/common/system/program-files.fs</code></a></td><td>Reads files that describe applications, drivers and libraries, and notes which words their programs get</td></tr>
 <tr><td><a href="source/src/user/system/programs.fs.html"><code>src/user/system/programs.fs</code></a></td><td>Loads the program of an application or a driver in its process, with its libraries</td></tr>
-<tr><td><a href="source/src/common/system/registers.fs.html"><code>src/common/system/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
+<tr><td><a href="source/src/common/system/waiting.fs.html"><code>src/common/system/waiting.fs</code></a></td><td>Waiting for devices</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
 <tr><td><a href="source/src/common/drivers/main.fs.html"><code>src/common/drivers/main.fs</code></a></td><td>What drivers share with those who use them: loads these files</td></tr>
-<tr><td><a href="source/src/common/drivers/partitions.fs.html"><code>src/common/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
-<tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>What drivers share with other servers: loads the file</td></tr>
+<tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>What drivers need, and share with other servers: loads the files</td></tr>
+<tr><td><a href="source/src/user/drivers/registers.fs.html"><code>src/user/drivers/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
+<tr><td><a href="source/src/user/drivers/partitions.fs.html"><code>src/user/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
 <tr><td><a href="source/src/user/drivers/network-cards.fs.html"><code>src/user/drivers/network-cards.fs</code></a></td><td>The memory that the driver of a network card shares with the server for the protocols</td></tr>
 <tr><td><a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a></td><td><code>time&amp;date</code>, which asks the driver of the clock</td></tr>
 <tr><td><a href="source/src/common/graphics/main.fs.html"><code>src/common/graphics/main.fs</code></a></td><td>Drawing: loads the next files</td></tr>

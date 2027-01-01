@@ -141,6 +141,11 @@ here constant kinds-end
 
 \ ---- The command
 
+\ What a name server says, as it came, and how many ms that took. The kind is a number in KINDS.
+: query-names ( name length kind server -- text length ms )
+  uptime { name length kind server start }
+  begin server kind 2 name length net-query ask-network later? while start wait-more repeat ;
+
 0 value wanted-kind  0 value wanted-server
 0 value dns-ms                           \ how long the answer took
 create back-name 32 allot

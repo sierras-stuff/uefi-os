@@ -48,7 +48,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
-- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need, such as the list of files), `system` (loading programs) and `drivers`.
+- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (the clock), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need, such as the list of files), `system` (loading programs) and `drivers` (registers, partitions, and what drivers share with other servers).
   What only processes use goes in `user/`, and `common/` is for what the kernel or the prompt needs as well.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig`, `see`, `help` and `files`. Each of these runs in a new process, which takes about 5 milliseconds.
   A command that only prints something is such an application, and not a word of `src/`.
@@ -173,7 +173,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   reads FAT and partition tables. Others ask it with `volumes` and `volume-of` (`common/files/volumes.fs`). The server has copies of the list of disks, `data-drive` and
   `shared-drive`, so a test that changes these has to stop the server. What the server remembers is right until `disk-changes` is another number.
 - Names without a disk are on the data disk, or in the shared folder if there is none (`main-disk`). Tests that need folders say `shared:`.
-- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`common/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
+- The data disk (`doc/data.html`, `user/files/data.fs`) has no folders. It can be a partition, which is a drive of its own (`user/drivers/partitions.fs`). Its catalog is a list of records that are never changed. A new record has
   to be the last thing that a change writes, and what the server has in memory changes after that.
   The Python code for it (`tools/data_disk.py`) shares nothing with the Forth words.
 - The server can end in the middle of writing. So the order in `fat-write.fs` and `data.fs` has to be safe at any point, as for a power failure.
