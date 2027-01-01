@@ -14,10 +14,65 @@
 : check-commands ( -- )
   caller process-rights @ may-command and 0= abort" this application may not run commands" ;
 : check-line ( text length -- text length )
-  dup 1 max-line 1+ within 0= abort" a command needs 1 to 200 characters"
-  2dup bounds do i c@ bl < abort" a command is one line" loop ;
+  dup max-line > abort" a command can have up to 200 characters"
+  2dup bounds ?do i c@ bl < abort" a command is one line" loop ;
 : enter-line-for ( text length -- ) check-commands check-free  borrow check-line enter-line ;
 2 0 ' enter-line-for service-by enter-line
+
+\ For a window where commands are typed: the output, the lines that have been entered, and keys
+
+: lines-entered ( -- n ) history-count ;
+0 1 service lines-entered
+: entered-line ( n -- text length ) dup 0 history-count within 0= abort" there is no such line"  history-line ;
+: entered-line-for ( n -- text length ) check-commands entered-line answer ;
+1 2 ' entered-line-for service-by entered-line
+0 1 service transcript-lines
+\ Several lines at once, each with a line end, from the oldest to the newest. LINE is how far the last one is from the end.
+create gathered-lines mail-size allot
+0 value gathered-length
+: transcript-part ( line count -- text length )
+  dup 0 mail-size transcript-width 1+ / 1+ within 0= abort" these are too many lines"
+  0 to gathered-length
+  { line count }
+  count 0 ?do
+    line count + 1- i - transcript  gathered-lines gathered-length + swap dup 1+ +to gathered-length  move
+    10 gathered-lines gathered-length + 1- c!
+  loop gathered-lines gathered-length ;
+: transcript-part-for ( line count -- text length ) transcript-part answer ;
+2 2 ' transcript-part-for service-by transcript-part
+
+\ A window only gets typed keys while FOCUS is in it, and the desktop has the screen. Those for a command are handed over
+\ to it, as far as there is room. Ctrl-W is never for a command, so that ends up in UI-KEY.
+: gets-keys? ( focus -- flag )
+  focus =  focus 0<> and  desktop-alive? and  ui-task @ desktop-task = and  dialog-open 0= and ;
+: typed-key ( focus -- key | 0 ) gets-keys? typed? and if take-typed else 0 then ;
+: hand-over ( focus -- key | 0 )
+  gets-keys? 0= if 0 exit then
+  begin typed? passed-room 0<> and while
+    take-typed dup key-switch = if exit then  pass-key
+  repeat 0 ;
+: unread-key ( -- key | 0 ) passed-key ;
+: typed-key-for ( focus -- key | 0 ) check-commands typed-key ;
+1 1 ' typed-key-for service-by typed-key
+: hand-over-for ( focus -- key | 0 ) check-commands hand-over ;
+1 1 ' hand-over-for service-by hand-over
+: unread-key-for ( -- key | 0 ) check-commands unread-key ;
+0 1 ' unread-key-for service-by unread-key
+: pass-typed ( focus -- ) \ in the process: all that was typed there
+  ui-key key-switch = if drop exit then
+  ui-key if ui-key pass-key then  hand-over to ui-key ;
+
+\ Completion (completion.fs) works on a field
+max-line field: unfinished-line
+: complete-line ( text length cursor -- text length cursor printed? ) \ The cursor is a place in the text.
+  { text length cursor | before printed? }
+  cursor 0 length 1+ within 0= abort" the cursor is not in the line"
+  field to before  text length unfinished-line set-field  cursor field-cursor !
+  complete-name to printed?
+  field-cursor @ to cursor  before to field  unfinished-line field-text  cursor printed? ;
+: complete-line-for ( text length cursor -- text length cursor printed? )
+  check-commands  >r borrow check-line r>  complete-line 2swap answer 2swap ;
+3 4 ' complete-line-for service-by complete-line
 
 \ A whole text, as LOAD does with a file. It does not become a part of the program. The word at the end gets the
 \ place of the error, or -1 without one.
@@ -71,7 +126,7 @@ create run-title max-path 1+ allot
 : open-with-for ( text length title length -- ) borrow 2swap borrow 2swap open-with ;
 4 0 ' open-with-for service-by open-with
 
-\ Ctrl-W goes through the windows of all applications that have a file, and then to the Forth window.
+\ Ctrl-W goes through the windows of all applications that have a file, such as the Forth window.
 : window-after { xt | seen this -- xt | 0 } \ the first one for 0
   xt 0= to seen
   place-room 0 do
@@ -79,9 +134,8 @@ create run-title max-path 1+ allot
     seen if this own-host if this exit then then
     this xt = if true to seen then
   loop 0 ;
-: next-window ( -- ) caller-window window-after ?dup if show-place else show-forth then ;
+: next-window ( -- ) caller-window window-after  ?dup 0= if 0 window-after then  ?dup if show-place then ;
 0 0 service next-window
-' next-window to other-window
 
 \ ---- Questions. ASK-USER (kernel/system/processes.fs) also works without a signal. The flag of the last word
 \ then means nothing.
@@ -129,4 +183,5 @@ end-structure note-size
 : start ( "title" -- ) rest-of-line start-application ;
 
 export next-window
+export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-part
 export start enter-line run-text runs-text-of? start-application open-with keep-note note

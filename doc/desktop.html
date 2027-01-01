@@ -72,7 +72,11 @@ window, ordered from the bottom to the top. <a href="words/desktop.html#open-win
 <p><a href="source/src/kernel/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words/errors.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
 the stack are removed.
 <a href="source/src/kernel/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top after all windows have been drawn.
-<a href="source/src/kernel/gui/forth-window.fs.html#forth-window"><code>forth-window</code></a> shows the transcript and a text field.</p>
+The Forth window is an application with a process, like the editor (<a href="source/applications/forth/forth.fs.html"><code>applications/forth/forth.fs</code></a>).</p>
+<h3 id="forth-window">The Forth window</h3>
+<p><a href="source/applications/forth/forth.fs.html#draw-forth"><code>draw-forth</code></a> shows the output and a field for commands. The commands run in the kernel. The output and the lines that were entered are also kept there,
+so they are still available after the window has been closed and opened again. The window gets them with the services <a href="source/src/kernel/gui/services.fs.html#transcript-part"><code>transcript-part</code></a> and <a href="source/src/kernel/gui/services.fs.html#entered-line"><code>entered-line</code></a>.</p>
+<p>The system does not know this application by name. Its file has the line <code>job: prompt</code>, and <a href="source/src/kernel/gui/commands.fs.html#show-forth"><code>show-forth</code></a> shows the window of the first application with this line. Without one, there is only the text prompt.</p>
 <h3 id="completion">Completion</h3>
 <p>For Tab, <a href="source/src/kernel/gui/completion.fs.html#scan-line"><code>scan-line</code></a> goes through the line up to the cursor. It finds the command in whose arguments the cursor is, if that has a
 completer, and otherwise the name of a word is completed. <a href="using.html#completion">Using the OS</a> explains how to write a completer.
@@ -80,13 +84,13 @@ completer, and otherwise the name of a word is completed. <a href="using.html#co
 have their own next to their commands.</p>
 <p>A completer runs once for each Tab (<a href="source/src/kernel/gui/completion.fs.html#complete-name"><code>complete-name</code></a>). <a href="words/desktop.html#offer"><code>offer</code></a> keeps the texts that fit, and what
 all of them have in common, which then replaces the argument. A list is only shown if this adds nothing. It has up to 60 texts.</p>
-<p>The task of the desktop does this, so no command has to run, but a slow completer stops the desktop for that time. Words are looked up in the
+<p>The Forth window sends the line to the kernel (<a href="source/src/kernel/gui/services.fs.html#complete-line"><code>complete-line</code></a>), because its process does not have the words and completers of the user. No command has to run for this, but a slow completer stops the desktop for that time. Words are looked up in the
 wordlists that are available to the first task (<a href="source/src/common/language/functions.fs.html#available-to"><code>available-to</code></a>), because that task runs the line. Words
 whose names begin with a parenthesis are left out, as by <a href="words/looking.html#words"><code>words</code></a>.</p>
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words/desktop.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
-windows of all applications of the system work in this way. The Forth window needs the
-dictionary, so the task of the desktop draws it directly.</p>
+windows of all applications work in this way, also the <a href="#forth-window">Forth window</a>. Only windows of
+<a href="words/desktop.html#open-window"><code>open-window</code></a> are drawn by the task of the desktop, because their words share variables with the prompt.</p>
 <p>The kernel keeps its information about such a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
 <ol>
 <li><a href="source/src/kernel/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> assigns them to processors, so several
@@ -158,12 +162,16 @@ removes it from the menu.</p>
 as at the
 text prompt, because this task has the user's stack, the available wordlists and the program. The desktop therefore keeps working
 while a command runs.</p>
-<p><strong>Jobs.</strong> When Enter is pressed, <a href="source/src/kernel/gui/forth-window.fs.html#enter-command"><code>enter-command</code></a> puts a word in the variable <a href="source/src/kernel/gui/apps.fs.html#job"><code>job</code></a>. In the first task,
+<p><strong>Jobs.</strong> When Enter is pressed, <a href="words/desktop.html#enter-line"><code>enter-line</code></a> puts a word in the variable <a href="source/src/kernel/gui/apps.fs.html#job"><code>job</code></a>. In the first task,
 <a href="source/src/kernel/gui/desktop.fs.html#run-desktop"><code>run-desktop</code></a> waits for a job. <a href="source/src/kernel/gui/desktop.fs.html#run-job"><code>run-job</code></a> runs it and prevents errors from ending the desktop. There can only be one job at a
 time.</p>
-<p><strong>Keys.</strong> The desktop gets all keys. While a job runs, the Forth window passes them to it
-(<a href="source/src/kernel/gui/forth-window.fs.html#pass-typed"><code>pass-typed</code></a>). Keys that the job has not read when it ends go to the text field, so the user can type ahead
-(<a href="source/src/kernel/gui/forth-window.fs.html#next-typed"><code>next-typed</code></a>).</p>
+<p><strong>Keys.</strong> The desktop gets all keys, and gives one to the windows with each frame. The Forth window also takes those that are still waiting (<a href="source/src/kernel/gui/services.fs.html#typed-key"><code>typed-key</code></a>), so a line can arrive within a single frame. The service only
+returns a key while the focus is in the window that asks. While a job runs, the window passes the keys to it
+(<a href="source/src/kernel/gui/services.fs.html#pass-typed"><code>pass-typed</code></a>). The editor does the same while its own text runs. Keys that the job has not read when it ends go to the text field, so the user can type ahead
+(<a href="source/applications/forth/forth.fs.html#next-typed"><code>next-typed</code></a>).</p>
+<p>A window that is late could lose a key, so the desktop keeps all keys until the window with the focus is ready (<a href="source/src/kernel/ui/hosts.fs.html#keys-wait%3F"><code>keys-wait?</code></a>). A new window gets the focus when its program is loaded, and the keys wait for that, too, for up to five seconds.
+They also wait while no window has the focus and a command runs, because the command may be about to open a window (<a href="source/src/kernel/gui/desktop.fs.html#must-wait%3F"><code>must-wait?</code></a>). A dialog that a command opens first
+takes the keys that have already been passed on to the command (<a href="source/src/kernel/gui/dialog.fs.html#earlier-key"><code>earlier-key</code></a>). <a href="source/src/kernel/ui/hosts.fs.html#gives-focus"><code>gives-focus</code></a> notes which window that is.</p>
 <p><strong>The screen.</strong> A command can also run an interface. In this case, <a href="words/desktop.html#run-ui"><code>run-ui</code></a> stores its task in <a href="words/desktop.html#ui-task"><code>ui-task</code></a>, and
 <a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words/tasks.html#alone"><code>alone</code></a>, so the two never draw at the
 same time.</p>

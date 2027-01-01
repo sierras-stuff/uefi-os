@@ -440,9 +440,9 @@ T{ s" data:third" open open-count -> 3 }T
 : many-names ( -- ) 12 0 do i n>text open loop ;
 many-names
 T{ open-count -> 15 }T
-\ Ctrl-W goes through all of them.
+\ Ctrl-W goes through all of them, and the Forth window.
 : steps ( -- n ) 0 0 window-after begin ?dup while window-after swap 1+ swap repeat ;
-T{ steps -> 15 }T
+T{ steps prompt-program window-count - -> 15 }T
 \ The system asks about each one that has changed.
 with-first show-place  s" 1" keys-there
 cr processes-ready? .

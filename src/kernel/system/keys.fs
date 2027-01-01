@@ -8,6 +8,7 @@ passed-size buffer: passed
 variable passed-in  variable passed-out  \ count up forever
 0 passed-in !  0 passed-out !
 : passed-count ( -- n ) passed-in @ passed-out @ - ;
+: passed-room  ( -- n ) passed-size passed-count - ;
 : passed-place ( n -- address ) passed-size mod passed + ;
 
 : pass-key ( char -- )
@@ -51,4 +52,4 @@ variable passed-in  variable passed-out  \ count up forever
   repeat space length ;
 
 forth-list move-words key? key accept
-export pass-key passed-key
+export pass-key passed-key passed-room

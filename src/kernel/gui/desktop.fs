@@ -1,13 +1,20 @@
 \ The desktop itself: what a frame consists of, and the task that draws it.
 
+\ Without a focus, a key would get lost. A command may be about to open a window, and the Forth window takes the
+\ focus in its next frame.
+: prompt-draws? ( -- flag )
+  prompt-program dup if last-window then  dup if own-host then { host }
+  host if host host-started @  host unresponsive? 0= and else false then ;
+: must-wait? ( -- flag ) focus if keys-wait? else keys-wait? busy? or prompt-draws? or then ;
+
 false value desktop-works                \ whether it was drawn since it started
 : draw-desktop ( -- )
   bar-height to top-edge
   menu-open ui-key key-escape = and if 0 to menu-open  0 to ui-key then
   false to copies  0 to app-index  -1 to raised
-  false to hold-keys  hold-windows  begin-hosts
+  hold-windows  begin-hosts
   begin app-index app-count < while app-index run-app repeat
-  raise-app  draw-dialog  draw-menu-bar  copies key-copies? or  busy? 0= and takes-ctrl-c !  true to desktop-works ;
+  must-wait? to hold-keys  raise-app  draw-dialog  draw-menu-bar  copies key-copies? or  busy? 0= and takes-ctrl-c !  true to desktop-works ;
 ' draw-desktop to desktop-word
 
 \ The task that draws the desktop. It ends after CONSOLE, or if it fails.
@@ -16,12 +23,15 @@ false value desktop-works                \ whether it was drawn since it started
 \ Only while it has the screen, or it would undo the CLOSE-UI of a command.
 : keep-running ( -- )
   alone ui-task @ this-task = if true to ui-running then ;
+\ A command can close a window at any time between two frames, so this looks again before a key is read.
+: desktop-step ( -- drawn? ) alone  must-wait? to hold-keys  desktop-word ui-step ;
 : desktop-loop ( -- )
   forth                                  \ so that any other list can be forgotten
+  finish-frames                          \ of the last time
   begin in-desktop @ while
-    keep-running run-processes desktop-word ui-frame
+    keep-running run-processes  desktop-step 0= if 1 ms then
   repeat ;
-: desktop-main ( -- ) ['] desktop-loop catch drop  0 to desktop-task ;
+: desktop-main ( -- ) ['] desktop-loop catch drop  ['] finish-frames catch drop  0 to desktop-task ;
 
 \ Starts it if it is not there. If it could not draw even once, only the text prompt
 \ is left.
@@ -70,16 +80,17 @@ true value starting
   starting if exit then
   check-screen
   graphics-driver 0= abort" there is no screen with a driver"
+  prompt-program 0= abort" no application has a window for commands"
   true in-desktop !  true to desktop-works  run-desktop ;
 
 : gui ( -- )
   in-desktop @ if ." The GUI is already running." cr exit then
-  show-forth enter-desktop ;
+  starting 0= if show-forth then enter-desktop ;
 
 : start-desktop ( -- )
   false to starting
-  graphics-driver 0= if exit then
-  raise-word if ['] forth-window open-window else show-forth then
+  graphics-driver 0=  prompt-program 0= or if exit then
+  show-forth-behind
   enter-desktop ;
 
 \ Leaves the desktop for a text prompt on the whole screen.

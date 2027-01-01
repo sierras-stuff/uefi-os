@@ -35,9 +35,9 @@ NEEDS_DESKTOP = {"windows", "words/desktop", "words/widgets"}  # The others use 
 READS_KEYS = {"letter", "words/text"}  # The next line has to wait until the one before is done.
 # The examples give work to number 1, and some to number 2.
 NEEDS_PROCESSORS = {"processors": 3, "words/computer": 3, "words/defining": 2, "words/extending": 2}
-# A desktop has room for a limited number of windows, so each page closes those that it opened.
+# Each page closes the windows that it opened.
 CLOSE_WINDOWS = """gui-words internals
-: close-others ( -- ) 0 begin dup app-count < while dup app @ ['] forth-window = if 1+ else dup app @ close-window then repeat drop ;
+: close-others ( -- ) 0 begin dup app-count < while dup app @ dup place? if prompt-program window-of? else drop false then if 1+ else dup app @ close-window then repeat drop ;
 close-others
 """
 

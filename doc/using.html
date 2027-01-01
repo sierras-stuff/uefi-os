@@ -64,7 +64,7 @@ nothing to add</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
-<tr><td>Go to the next window of an application, or the Forth window</td><td>Ctrl-W</td></tr>
+<tr><td>Go to the next window of an application, such as the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
 <a href="words/computer.html#reboot"><code>reboot</code></a>. If there is unsaved work, the OS asks what to do with it. Cancel or Esc keeps the system running</td></tr>
@@ -309,7 +309,7 @@ Find. The list then shows the matching files of the data disk. Up shows all file
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo can go back to the state in which the file was opened, even if it has been saved since.</p>
 <p>Every file has its own window. <code>edit</code> with the name of an open file brings its window to the front.
-Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications and the Forth window. Editor in
+Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications, including the Forth window. Editor in
 the menu Applications starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
 saved.</p>
 <p>Two commands apply to the text that was used last. <a href="words/files.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words/files.html#edit-as"><code>edit-as</code></a> continues under
@@ -407,6 +407,7 @@ start: start-counter</pre>
 <tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters. Only for an application with a window</td></tr>
 <tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
 <tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>
+<tr><td><code>job: prompt</code></td><td>The window is the one for commands, as the Forth window of the system is. If several applications have this line, the first one is used, which is that of the system. Optional</td></tr>
 <tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
 <tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>
 </table>

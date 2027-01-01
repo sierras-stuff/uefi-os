@@ -105,8 +105,8 @@ variable pressed-at   variable seen-at   variable shown-at
 for keys once per millisecond. The work itself only takes a small part of the time.</p>
 
 <h2>Into the text</h2>
-<p>The desktop now draws all windows, and the one in front receives the letter. If this is the editor, the letter has to be passed
-to another process, because each text has its own:</p>
+<p>The desktop now draws all windows, and the one in front receives the letter. The window of an application is drawn
+by a process of its own, so the letter has to be passed to that process. This is what happens if the window is the editor:</p>
 <table>
 <tr><th></th><th>What happens</th><th>Lesson</th></tr>
 <tr><td>7</td><td><a href="../doc/source/src/kernel/ui/process.fs.html#share-values"><code>share-values</code></a> copies the letter and the position of the mouse to the process</td><td><a href="processes.html">Processes</a></td></tr>

@@ -98,7 +98,7 @@ items: search-items
 : draw-editor ( -- )
   title-text editor-frame window
   editor-frame key-for? if
-    own-text-runs? if pass-typed then
+    own-text-runs? if editor-frame pass-typed then
     ui-key ?dup if ed-key then
     0 to ui-key
   then

@@ -394,7 +394,7 @@ T{ ' fx-dialog value-of focus fx-path = -> 0 true }T
 T{ ' fx-count value-of  s" x" s" zebra" write-file  0 false false frame-with  ' fx-count value-of swap - -> 1 }T
 \ Run leaves a command for the Forth window, which gets the keys.
 s" zebra" choose-in  in-file 1 item-in
-T{ job @ ' run-command = focus command = history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
+T{ job @ ' run-command = raise-word prompt-program window-of? history-count 1- history-line nip s" load 'zebra'" nip = -> true true true }T
 0 job !
 \ Open starts an editor, which needs a process as well.
 s" zebra" choose-in key-enter type-key

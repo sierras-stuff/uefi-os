@@ -20,6 +20,24 @@ drop
 0 @
 \ expect: error: cannot access address $0
 
+\ The arrow keys bring earlier lines back, also after the window was closed, as the kernel has the lines. Ctrl-P is the
+\ code of the key Up.
+variable recalled  0 recalled !
+1 recalled +!
+\ press: ctrl-p
+
+T{ recalled @ -> 2 }T
+1 recalled +!
+prompt-program last-window close-window show-forth
+\ press: ctrl-p
+\ press: ctrl-p
+
+T{ recalled @ -> 4 }T
+\ Tab completes the word before the cursor.
+: Tabbed-Word 42 ;
+tabbed-	.
+\ expect: Tabbed-Word . 42  ok
+
 \ A window that causes an error is closed, and the others stay.
 : counter 1 frames +! ;  ' counter open-window
 100 ms

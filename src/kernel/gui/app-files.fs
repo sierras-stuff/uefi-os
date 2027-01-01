@@ -54,7 +54,7 @@ mail-size buffer: for-process
     kind file-kind = if text length check-name to length to text then
     text length program open-with-program
   else program show-program then
-  in-desktop @ 0= if ['] forth-window open-window  enter-desktop then ;
+  in-desktop @ 0=  starting 0= and if show-forth-behind  enter-desktop then ;
 : run-app-command { n | command program -- }
   n nth-command to command  command command-program @ to program
   program 0= abort" the application of this command is gone"
@@ -163,6 +163,7 @@ mail-size buffer: for-process
   text length s" may:" value-of-key s" run commands" text= if may-command else 0 then program program-rights !
   text length s" start:" value-of-key nip 0<> program program-windowed !
   text length s" opens:" value-of-key nip 0<> program program-opens !
+  text length s" job:" value-of-key s" prompt" text=  prompt-program 0= and if program to prompt-program then
   text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text
   text length s" command:" ['] note-command each-value
@@ -184,7 +185,7 @@ mail-size buffer: for-process
   dup forget-commands  dup program-file count type ."  is left out of the menu" cr  0 swap program-file c! ;
 \ Reads all application files again. One that cannot be used is left out, and the error has been printed.
 : read-applications ( -- )
-  alone free-programs  0 forget-commands  ['] note-all-apps catch drop
+  alone free-programs  0 forget-commands  0 to prompt-program  ['] note-all-apps catch drop
   ['] nth-program room-of 0 do
     i nth-program dup program-file c@ if
       ['] register-program catch if i nth-program leave-out drop then

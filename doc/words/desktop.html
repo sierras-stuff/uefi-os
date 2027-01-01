@@ -168,7 +168,7 @@ error: there is no application of that name</pre>
 <pre class="code">300 350 400 80 window: text-frame
 : start-text ( -- ) text-frame copies-at ;</pre>
 <h2 id="next-window"><a href="../source/src/kernel/gui/services.fs.html#next-window"><code>next-window</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show the next window of an application, or the Forth window after the last one. Ctrl-W does this.</p>
+<p>Show the next window of an application, such as the Forth window, and the first one after the last. Ctrl-W does this.</p>
 <pre class="code">: leave-button ( -- ) s" Next" 10 14 80 32 button if next-window then ;</pre>
 <h2 id="opens-with"><a href="../source/src/kernel/gui/menu.fs.html#opens-with"><code>opens-with</code></a> <span class="effect"><code>xt title length --</code></span></h2>
 <p>Set the word that opens files for an application in the menu: <code>text length --</code>.</p>
@@ -264,7 +264,7 @@ error: there is no application of that name</pre>
 <pre>s" Files" start-application</pre>
 <pre class="session"><kbd>s" Nothing" start-application</kbd>
 error: there is no application of that name</pre>
-<h2 id="enter-line"><a href="../source/src/kernel/gui/forth-window.fs.html#enter-line"><code>enter-line</code></a> <span class="effect"><code>text length --</code></span></h2>
+<h2 id="enter-line"><a href="../source/src/kernel/gui/commands.fs.html#enter-line"><code>enter-line</code></a> <span class="effect"><code>text length --</code></span></h2>
 <p>Run a command, as if it had been typed in the Forth window. In a process, this needs <a href="../desktop.html#services">permission</a>.</p>
 <pre class="session"><kbd>s" 6 7 * ." enter-line</kbd>  ok</pre>
 <p>A button of a window can use it to run a command.</p>

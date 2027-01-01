@@ -115,6 +115,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
 - Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
   so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-noted-words`). Tests that look inside an application or a driver `include` it into the kernel first, after its libraries. The process of a driver then still has its own copy of these words, unless the test sets `server-main` to a word of the kernel. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
+- The Forth window is an application, too (`applications/forth`). The system finds it by the line `job: prompt` (`show-forth`, `kernel/gui/commands.fs`), and keeps the output, the lines and the completers.
+  Keys reach a window with each frame, and wait while the window with the focus is late (`keys-wait?`), or while nothing has the focus and a command runs (`must-wait?`). Whoever sets `focus` for a window of a process calls `gives-focus`.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are

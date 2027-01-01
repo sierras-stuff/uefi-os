@@ -86,13 +86,10 @@ variable job  0 job !
   then false ;
 
 \ One that is on top and does not respond gets no keys, except that Ctrl-C closes it. If it is only
-\ late, it gets them later. Those for the field of the Forth window do not have to wait.
-0 value command-field
+\ late, it gets them later (KEYS-WAIT?).
 : check-top { host -- }
   app-index 1+ app-count = 0= if exit then
-  host unresponsive? if
-    true to copies  ui-key 3 = if true to closed  0 to ui-key then
-  else host host-started @ focus command-field <> and to hold-keys then ;
+  host unresponsive? if  true to copies  ui-key 3 = if true to closed  0 to ui-key then then ;
 : show-window-of ( host -- ) dup show-host check-top ;
 : draw-app { xt | host -- }
   xt own-host to host

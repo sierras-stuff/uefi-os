@@ -12,7 +12,7 @@ first-process @ constant before
 
 \ A command needs permission. It is typed into the Forth window, so it has to be one short line.
 : enter-six s" 6 constant six" enter-line ;
-: enter-nothing s" " enter-line ;
+: enter-long s"  " drop 201 enter-line ;
 create two-lines char 1 c, 10 c, char 2 c,
 : enter-two two-lines 3 enter-line ;
 : enter-wrong 16 10 enter-line ;
@@ -28,14 +28,32 @@ T{ job @ ' run-command = history-count 1- history-line s" 6 constant six" text= 
 cr run-job
 \ expect: 6 constant six  ok
 T{ six -> 6 }T
-0 0 ' enter-nothing allowed in-process
-\ expect: error: a command needs 1 to 200 characters
+0 0 ' enter-long allowed in-process
+\ expect: error: a command can have up to 200 characters
 0 0 ' enter-two allowed in-process
 \ expect: error: a command is one line
 \ An address that the process does not have is an error there.
 0 0 ' enter-wrong allowed in-process
 \ expect some error
 T{ job @ -> 0 }T
+\ The lines that were entered, and typed keys, are only for those that may run commands.
+: last-entered lines-entered 1- entered-line swap drop ;
+: too-far lines-entered entered-line ;
+: take-key 1 typed-key ;
+: complete-it s" 1 some-co" 9 complete-line >r >r swap drop r> r> ;
+new-both
+: some-command ;
+new-both
+T{ 0 1 ' last-entered allowed in-process history-count 1- history-line nip = -> true }T
+0 1 ' last-entered plain in-process
+\ expect: error: this application may not run commands
+0 2 ' too-far allowed in-process
+\ expect: error: there is no such line
+0 1 ' take-key plain in-process
+\ expect: error: this application may not run commands
+\ Without the focus, there are no keys.
+T{ 0 1 ' take-key allowed in-process -> 0 }T
+T{ 0 3 ' complete-it allowed in-process -> 15 15 false }T
 \ Windows get the permission by name, for their next process.
 : some-app ;
 T{ ' some-app may-command? ' some-app allow-commands ' some-app may-command? -> false true }T

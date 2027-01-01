@@ -85,8 +85,13 @@ false value name-chosen                  \ in this frame
   fx-open-next if false to fx-open-next take-entry true to name-chosen then ;
 : finish-name ( -- ) ['] accept-name try ;
 
+\ A key may have been passed on to the command before that asked. Only the first task asks, so it is for the dialog.
+: earlier-key ( -- )
+  passed-key ?dup if  ui-key if ui-key pass-key then  to ui-key then ;
+
 : draw-dialog ( -- )
   dialog-open 0= if exit then
+  earlier-key
   s" Question" dialog-frame window
   dialog-question count
   2dup dialog-columns min 16 14 label

@@ -68,15 +68,21 @@ cr ." the window answers" cr
 \ wait: 1
 
 \ A window can wait in KEY, and Ctrl-C must not close it even if it comes between KEY?
-\ and KEY. This window always gives it the time for that: it sees the x within 200 ms,
-\ and takes it 300 ms later. It does so only once, to leave the other keys
-\ alone. The x goes on to the command line, where the backspace deletes it.
-variable drawn  variable waiting  true waiting !
+\ and KEY. This window always gives it the time for that: it waits for the x and takes it 300 ms later. It does so
+\ only once, to leave the other keys alone. The x goes on to the command line, where the backspace deletes it. Until
+\ then, no window has the focus, as the Forth window would take the x first. It starts when the command that opens it has
+\ ended, which Ctrl-C would stop.
+look-inside
+variable drawn  variable waiting  true waiting !  variable had-focus
+: await-x ( -- ) uptime 5000 + begin schedule-here 1 ms key? over uptime < or until drop ;  \ The driver needs turns.
 : slow-window
   1 drawn +!
-  waiting @ if 200 ms key? if false waiting ! 300 ms key pass-key then then ;
+  waiting @ busy? 0= and if
+    false waiting !  focus had-focus ! -1 to focus
+    cr ." watching" cr  await-x  key? if 300 ms key pass-key then  had-focus @ to focus
+  then ;
 ' slow-window open-window
-\ wait: 0.5
+\ until: watching
 \ press: x
 \ wait: 0.25
 \ press: ctrl-c
@@ -96,7 +102,6 @@ spinner stop-task
 \ In the editor, Ctrl-C copies and does not disturb the prompt, so the 7 stays on its
 \ stack. The editor gets what is typed after EDIT, and Ctrl-W goes to the Forth window
 \ and back.
-look-inside
 : current ( -- window ) s" Editor" check-application entry-word @ last-window ;
 : from-start ( -- text length ) s" editor-words internals 0 to ed-mark" ;  \ selects from the start of the text
 7
@@ -128,6 +133,24 @@ spin
 \ wait: 0.5
 cr ." the text has stopped" cr
 \ until: the text has stopped
+discard
+
+\ A text that runs from there can read keys, which are typed in the editor. Ctrl-W still goes to another window.
+edit keys-text
+\ wait: 0.5
+cr key emit key emit cr
+\ press: ctrl-r
+\ until: running keys-text
+\ wait: 0.3
+\ press: a
+\ wait: 0.2
+\ press: b
+\ until: ab
+\ wait: 0.3
+\ press: ctrl-w
+\ wait: 0.5
+cr ." keys were read" cr
+\ until: keys were read
 discard
 
 \ A window that copies with Ctrl-C can hang, and then the key is never read. So the

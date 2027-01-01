@@ -19,7 +19,7 @@ system-words internals gui-words internals
 include kernel/gui/completion.fs
 default-words file-words internals ui-words internals gui-words internals
 
-include kernel/gui/forth-window.fs
+include kernel/gui/commands.fs
 include common/ui/folders.fs
 include common/ui/file-list.fs
 include kernel/gui/dialog.fs

@@ -42,7 +42,8 @@ window-place: a-window
   begin n while
     -1 +to n  n app @ to xt
     xt place? if xt program window-of? if xt exit then then
-  repeat 0 ;
+  repeat
+  place-room 0 do i nth-place program window-of? if i nth-place exit then loop 0 ;    \ It may have lost its place on the desktop.
 
 \ A process that asks for a window does not count, as it waits for the answer.
 : other-window-of? { xt program -- flag }
@@ -84,7 +85,8 @@ window-place: a-window
   xt ['] app-window new add-window
   place place-size erase  program place place-program !  number place place-number !  xt ;
 : show-place ( xt -- ) \ with the keys where they were the last time
-  ['] app-focus >body over window-process get-value ?dup if to focus then  show-window ;
+  ['] app-focus >body over window-process get-value ?dup if over own-host gives-focus else dup own-host to loading-host then
+  show-window ;
 
 \ From the menu. With several windows, this is for a new one.
 : start-program ( program -- )

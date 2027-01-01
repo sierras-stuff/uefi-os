@@ -221,4 +221,10 @@ ask-there
 \ wait: 0.5
 \ press: escape
 \ until: it was 2 
+\ The window passes this key on to the command before the dialog opens, which gets it nevertheless.
+: ask-later 400 ms ask-there ." after all" cr ;
+ask-later
+\ wait: 0.1
+\ press: escape
+\ until: after all
 console

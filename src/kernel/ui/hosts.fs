@@ -68,6 +68,26 @@ end-structure host-size
   uptime host host-since !  false host host-outdated !  false host host-late !  true host host-started !
   host host-word @ 1 0 ['] draw-picture-of process start-in-process ;
 
+\ Which window has the field that gets the keys. FOCUS is an address, which could mean something in every process.
+0 value focus-host  0 value focus-there  \ the last window that has chosen one, and which
+: gives-focus ( focus host -- ) to focus-host  dup to focus-there  to focus ;
+\ A new window only chooses one when it has loaded its program, at the end of its first frame.
+0 value loading-host                     \ or 0
+5000 constant loading-ms
+: still-loads? ( -- flag )
+  loading-host 0= if false exit then
+  loading-host host-app @ if
+    loading-host host-started @ 0= if true exit then
+    uptime loading-host host-since @ - loading-ms <
+  else false then  dup 0= if 0 to loading-host then ;
+\ Keys wait while the window that gets them is still drawing, or they would be lost. If it does not respond at all,
+\ they do not wait.
+: keys-wait? ( -- flag )
+  still-loads? if true exit then
+  focus-host 0=  focus focus-there <> or if false exit then
+  focus-host host-app @ 0= if false exit then
+  focus-host host-started @  focus-host unresponsive? 0= and ;
+
 \ ---- Taking the results. A window that was late must not undo what has happened since. So a value
 \ only changes if it is still the one that the window got.
 
@@ -77,6 +97,8 @@ end-structure host-size
     host host-given i cells + @ to before
     after before <>  i shared-value @ before = and if after i shared-value ! then
   loop
+  ['] focus >body process get-value to after
+  after host host-given @ <>  focus after = and if after host gives-focus then
   ['] top-so-far >body process get-value host host-top !
   ['] closed >body process get-value host host-closed !
   ['] current-window >body process get-value host host-window !
@@ -95,7 +117,7 @@ end-structure host-size
   host host-process @ to process
   process finish-process  host process take-values  host process take-picture ;
 : collect-host { host -- }
-  false host host-started !
+  false host host-started !  host loading-host = if 0 to loading-host then
   host ['] take-results catch dup if nip then host host-error ! ;
 
 \ ---- The frames of the desktop
@@ -131,6 +153,22 @@ end-structure host-size
 : run-processes ( -- )
   alone  processor-count 1 = if schedule-here else schedule then
   host-waits? if frame-soon then ;
+
+: hosts-work? ( -- flag ) \ whether a window is still drawing
+  ['] nth-host room-of 0 do
+    i nth-host dup host-app @ if
+      dup host-started @ if dup host-alive? if dup host-done? 0= if drop true unloop exit then then then
+    then drop
+  loop false ;
+\ At the beginning and the end of the desktop. A window may have a key that it will pass on to the command.
+200 constant last-patience-ms
+: finish-frames ( -- )
+  uptime { since }  begin hosts-work?  uptime since - last-patience-ms < and while schedule-here pause repeat
+  ['] nth-host room-of 0 do
+    i nth-host dup host-app @ if
+      dup host-started @ if dup host-alive? if dup host-done? if dup collect-host then then then
+    then drop
+  loop ;
 
 : draw-notice { | width -- } \ over the title, with an x that works
   rw to width  edge-colour rx ry width title-height box

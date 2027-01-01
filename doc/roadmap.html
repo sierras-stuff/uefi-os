@@ -54,10 +54,12 @@ windows of processes</a>, and help the driver to <a href="display.html#strips">d
 A process can also divide its work between several processors with <a href="processes.html#helpers">helpers</a>.
 Running whole tasks on them would require locks for the dictionary, memory and drivers.</p>
 
-<h2>3. Drivers in user mode</h2>
+<h2>3. Drivers and the desktop in user mode</h2>
 <p>All drivers except those for the timers, the text of the console and the output of the serial port are in <a href="servers.html">user mode</a>. The <a href="servers.html#iommu">IOMMU</a> keeps the controllers of
 <a href="devices.html#disks">disks</a> and <a href="devices.html#usb">USB</a> and the <a href="network.html#card">network card</a> away from all other memory.
 An IOMMU can also check the interrupts that devices send, which the OS does not use yet.</p>
+<p>The desktop itself still runs in the kernel: the menu, the dialogs, the order of the windows and the windows of
+<a href="words/desktop.html#open-window"><code>open-window</code></a>. It could become a process as well, like the <a href="desktop.html#hosts">applications</a>.</p>
 <p>The IOMMU of AMD computers works on a real computer. The kind of Intel has only been tested in QEMU.</p>
 
 <h2>4. Real computers</h2>
