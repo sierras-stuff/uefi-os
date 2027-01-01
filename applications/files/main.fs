@@ -1,4 +1,4 @@
-\ The file explorer: a window with the files of all disks. The list is in common/ui/file-list.fs.
+\ The file explorer: a window with the files of all disks. The list is in user/ui/file-list.fs.
 \
 \ The window has a process of its own. What it needs from the kernel are the services for all applications
 \ (kernel/gui/services.fs).

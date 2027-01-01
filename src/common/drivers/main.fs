@@ -3,5 +3,4 @@
 
 default-words system-words internals driver-words internals
 include common/drivers/partitions.fs
-include common/drivers/network-cards.fs
 include common/drivers/clock.fs

@@ -1,7 +1,7 @@
 \ The driver of the network card, a server of its own. The card is the virtual one of QEMU and others, called virtio, which
 \ is much simpler than real ones: it reads the places of the frames from memory.
 \
-\ The server for the protocols (user/net/server.fs) is its only client. Both share the board (common/drivers/network-cards.fs), so frames need no
+\ The server for the protocols (user/net/server.fs) is its only client. Both share the board (user/drivers/network-cards.fs), so frames need no
 \ messages. The card writes to memory on its own, and the IOMMU keeps it to the board and the queues, if there is one.
 
 default-words system-words internals driver-words internals

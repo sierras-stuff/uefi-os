@@ -48,8 +48,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
-- `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files` and `desktop`, the desktop itself.
-- `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig` and `see`.
+- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need, such as the list of files), `system` (loading programs) and `drivers`.
+  What only processes use goes in `user/`, and `common/` is for what the kernel or the prompt needs as well.
+- `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig`, `see`, `help` and `files`. Each of these runs in a new process, which takes about 5 milliseconds.
+  A command that only prints something is such an application, and not a word of `src/`.
   `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
   Code that several applications or drivers need goes in a library in `libraries/`, with a `.lib` file, which they name with `uses:`. `src/` must not depend on any application, driver or library:
   what the system needs itself is generic and stays in `src/`.
@@ -57,7 +59,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - New `.c` files, and `.asm` files directly in a folder, are built
   automatically. A new file in `words/` goes in `words.asm`, and a new `.fs` file in
   the `main.fs` of its folder, which sets the wordlists and includes the other files. `load.fs` includes each `main.fs`,
-  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of `kernel/drivers`, between their own files.
+  except that `common/language/main.fs` includes that of the assembler and `kernel/system/main.fs` that of `kernel/drivers` and `user/system/programs.fs`, between their own files.
 - Only the `.fs` files in `core.asm` are in the kernel. The loader reads the others into memory with the firmware (`boot/files.c`), from the folder `forth` of
   the disk it started from, `build/boot.img`, where `make` puts them. `kernel/files/boot.fs` loads them. Its files cannot use words that come later, such as `ms` and `key`.
 - Includes start from `src/kernel/`: `"memory/paging.h"`.
@@ -109,7 +111,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   included into the kernel (`tests/tester.fs`) have other variables.
 - A window that the mouse can resize calls `resizable` before `window` in each frame, and then counts its rows and columns from `window-width` and `window-height` (`fit-editor`), which are values and never constants.
   A double click on the title maximises it, and `window-normal` has the values to return to. Nothing may be drawn with the old size. Kernel tests share these values with later ones, so they set the size back.
-- The process of an application remembers the place of the window that it draws first (`common/ui/places.fs`), in `windows.txt` on the main disk. So a word that prepares a window has no effect on its place if there is a line for it.
+- The process of an application remembers the place of the window that it draws first (`user/ui/places.fs`), in `windows.txt` on the main disk. So a word that prepares a window has no effect on its place if there is a line for it.
   A test that drags a window of an application has to delete this file.
 - Windows of processes (`kernel/ui/hosts.fs`: applications, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   They must not wait: for the network, they use `try-address`, `try-open` and `connected?`, and ask for the next frame with `frame-soon`.
@@ -117,7 +119,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The kernel compares addresses, such as that of a window or `focus`. What processes load themselves has different addresses in each of them, but words of the kernel's dictionary have the same.
 - A process starts with the kernel's values of all variables, which tests may have changed, and without the kernel's pages. The word that
   `open-prepared` runs first has to allocate memory and set what matters (`fx-init`, `begin-web`).
-- Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`common/ui/app-files.fs`). The kernel has none of these words,
+- Applications are not in `load.fs`. Each has an application file (`applications/clock/clock.app`, `doc/using.html#app-files`), which names files as they are in the folder `forth` of the disk, and its process loads the program (`user/ui/app-files.fs`). The kernel has none of these words,
   so it cannot use their addresses. The process only has the words of the system, without those that the user has defined (`only-noted-words`). Tests that look inside an application or a driver `include` it into the kernel first, after its libraries. The process of a driver then still has its own copy of these words, unless the test sets `server-main` to a word of the kernel. `kernel/gui/app-windows.fs` has the windows, and `app-files.fs` the commands that the files declare.
 - The Forth window is an application, too (`applications/forth`). The system finds it by the line `job: prompt` (`show-forth`, `kernel/gui/commands.fs`), and keeps the output, the lines and the completers.
   The kernel keeps the output in pieces of 64 characters and knows nothing about the width of the window, which has a copy and breaks it into rows (`applications/forth/output.fs`). What has to stay with a text uses a `spot`, with the number of the piece, and never a row.
@@ -133,7 +135,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   goes through `in-frame`, so that the task of the desktop does the work. A value that both sides change during a frame has to be in `desktop-values`.
   The kernel leaves numbered requests and questions that the desktop looks at in each frame (`show-window`, `open-question`). It knows windows by numbers. A new process gets everything that it needs from the kernel.
   Tests can run `draw-desktop` in the kernel (`tests/order.fs`), or `frame-in-process` (`tests/desktop-process.fs`). `console` ends the process.
-- The list of files (`common/ui/file-list.fs`) is used by the dialogs in the process of the desktop and by the explorer in its own. In tests that run both in the kernel, they
+- The list of files (`user/ui/file-list.fs`) is used by the dialogs in the process of the desktop and by the explorer in its own. In tests that run both in the kernel, they
   share the variables, so words of the explorer change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.

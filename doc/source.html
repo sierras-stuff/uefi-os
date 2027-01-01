@@ -192,14 +192,16 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a></td><td>Words in assembly that are not needed before the assembler</td></tr>
 <tr><td><a href="source/src/common/language/show-words.fs.html"><code>src/common/language/show-words.fs</code></a></td><td><code>words</code> and <code>wordlists</code></td></tr>
 <tr><td><a href="source/src/common/language/names.fs.html"><code>src/common/language/names.fs</code></a></td><td>Lists of names with values, which are not in the dictionary</td></tr>
-<tr><td><a href="source/src/common/system/program-files.fs.html"><code>src/common/system/program-files.fs</code></a></td><td>Files that describe applications, drivers and libraries, and loading the programs in their process</td></tr>
+<tr><td><a href="source/src/common/system/program-files.fs.html"><code>src/common/system/program-files.fs</code></a></td><td>Reads files that describe applications, drivers and libraries, and notes which words their programs get</td></tr>
+<tr><td><a href="source/src/user/system/programs.fs.html"><code>src/user/system/programs.fs</code></a></td><td>Loads the program of an application or a driver in its process, with its libraries</td></tr>
 <tr><td><a href="source/src/common/system/registers.fs.html"><code>src/common/system/registers.fs</code></a></td><td>Changing registers of devices, and waiting for them</td></tr>
 <tr><td><a href="source/src/common/system/servers.fs.html"><code>src/common/system/servers.fs</code></a></td><td>Sending requests to servers, and answering them</td></tr>
 <tr><td><a href="source/src/common/system/requests.fs.html"><code>src/common/system/requests.fs</code></a></td><td>Messages that consist of numbers and a text</td></tr>
 <tr><td><a href="source/src/common/system/disks.fs.html"><code>src/common/system/disks.fs</code></a></td><td>Commands for the drivers of disks</td></tr>
 <tr><td><a href="source/src/common/drivers/main.fs.html"><code>src/common/drivers/main.fs</code></a></td><td>What drivers share with those who use them: loads these files</td></tr>
 <tr><td><a href="source/src/common/drivers/partitions.fs.html"><code>src/common/drivers/partitions.fs</code></a></td><td>The partition table of UEFI</td></tr>
-<tr><td><a href="source/src/common/drivers/network-cards.fs.html"><code>src/common/drivers/network-cards.fs</code></a></td><td>The memory that the driver of a network card shares with the server for the protocols</td></tr>
+<tr><td><a href="source/src/user/drivers/main.fs.html"><code>src/user/drivers/main.fs</code></a></td><td>What drivers share with other servers: loads the file</td></tr>
+<tr><td><a href="source/src/user/drivers/network-cards.fs.html"><code>src/user/drivers/network-cards.fs</code></a></td><td>The memory that the driver of a network card shares with the server for the protocols</td></tr>
 <tr><td><a href="source/src/common/drivers/clock.fs.html"><code>src/common/drivers/clock.fs</code></a></td><td><code>time&amp;date</code>, which asks the driver of the clock</td></tr>
 <tr><td><a href="source/src/common/graphics/main.fs.html"><code>src/common/graphics/main.fs</code></a></td><td>Drawing: loads the next files</td></tr>
 <tr><td><a href="source/src/common/graphics/drawing.fs.html"><code>src/common/graphics/drawing.fs</code></a></td><td>Boxes and texts, the list of them, and painting it</td></tr>
@@ -223,8 +225,6 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/files/volumes.fs.html"><code>src/common/files/volumes.fs</code></a></td><td>The volumes of FAT disks, and what depends on them</td></tr>
 <tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
 <tr><td><a href="source/src/common/files/attributes.fs.html"><code>src/common/files/attributes.fs</code></a></td><td>Attributes and queries, for programs</td></tr>
-<tr><td><a href="source/src/common/files/commands.fs.html"><code>src/common/files/commands.fs</code></a></td><td>The commands for files</td></tr>
-<tr><td><a href="source/src/common/files/help.fs.html"><code>src/common/files/help.fs</code></a></td><td>Contains <code>help</code>, which shows entries of the word reference, and <code>help-about</code>, which searches it. Also finds and reads the entries for the help window</td></tr>
 <tr><td><a href="source/src/common/ui/main.fs.html"><code>src/common/ui/main.fs</code></a></td><td>Interfaces: their wordlist and their files</td></tr>
 <tr><td><a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/common/ui/widgets.fs.html"><code>src/common/ui/widgets.fs</code></a></td><td>Buttons, sliders and
@@ -232,11 +232,12 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/common/ui/fields.fs.html"><code>src/common/ui/fields.fs</code></a></td><td>Text fields, codes of the keys, the clipboard</td></tr>
 <tr><td><a href="source/src/common/ui/windows.fs.html"><code>src/common/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
 <tr><td><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
-<tr><td><a href="source/src/common/ui/places.fs.html"><code>src/common/ui/places.fs</code></a></td><td>Where the windows of applications were last</td></tr>
-<tr><td><a href="source/src/common/ui/app-files.fs.html"><code>src/common/ui/app-files.fs</code></a></td><td>Application files, and loading an application in its process</td></tr>
+<tr><td><a href="source/src/user/ui/places.fs.html"><code>src/user/ui/places.fs</code></a></td><td>Where the windows of applications were last</td></tr>
+<tr><td><a href="source/src/user/ui/app-files.fs.html"><code>src/user/ui/app-files.fs</code></a></td><td>Application files, and loading an application in its process</td></tr>
 <tr><td><a href="source/src/common/ui/choices.fs.html"><code>src/common/ui/choices.fs</code></a></td><td>The choices for a question</td></tr>
-<tr><td><a href="source/src/common/ui/folders.fs.html"><code>src/common/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
-<tr><td><a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
+<tr><td><a href="source/src/user/ui/main.fs.html"><code>src/user/ui/main.fs</code></a></td><td>Words for the processes that have windows: loads the files</td></tr>
+<tr><td><a href="source/src/user/ui/folders.fs.html"><code>src/user/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
+<tr><td><a href="source/src/user/ui/file-list.fs.html"><code>src/user/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
 </table>
 
 <h3 id="files-user">Processes</h3>
@@ -292,6 +293,9 @@ similar widgets</td></tr>
 <tr><td><a href="source/applications/see/definitions.fs.html"><code>applications/see/definitions.fs</code></a></td><td><code>see</code>: definitions in Forth</td></tr>
 <tr><td><a href="source/applications/see/machine-code.fs.html"><code>applications/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
 <tr><td><a href="source/applications/see/see.fs.html"><code>applications/see/see.fs</code></a></td><td>Chooses between the two above</td></tr>
+<tr><td><a href="source/applications/file-commands/file-commands.fs.html"><code>applications/file-commands/file-commands.fs</code></a></td><td>The commands for files, such as <code>files</code> and <code>copy</code>. Their application file is <a href="source/applications/file-commands/file-commands.app.html"><code>file-commands.app</code></a></td></tr>
+<tr><td><a href="source/applications/reference/reference.fs.html"><code>applications/reference/reference.fs</code></a></td><td><code>help</code>, which prints entries of the word reference, and <code>help-about</code>, which searches it. Their application file is <a href="source/applications/reference/reference.app.html"><code>reference.app</code></a></td></tr>
+<tr><td><a href="source/libraries/reference/reference.fs.html"><code>libraries/reference/reference.fs</code></a></td><td>Finds and reads the entries of the word reference, for <code>help</code> and the help window. Its library file is <a href="source/libraries/reference/reference.lib.html"><code>reference.lib</code></a></td></tr>
 <tr><td><a href="source/applications/network/main.fs.html"><code>applications/network/main.fs</code></a></td><td>The commands for the network: which files they consist of. Their application file is <a href="source/applications/network/network.app.html"><code>network.app</code></a></td></tr>
 <tr><td><a href="source/applications/network/commands.fs.html"><code>applications/network/commands.fs</code></a></td><td><code>network</code>, <code>host</code>, <code>ping</code></td></tr>
 <tr><td><a href="source/applications/network/dig.fs.html"><code>applications/network/dig.fs</code></a></td><td><code>dig</code></td></tr>

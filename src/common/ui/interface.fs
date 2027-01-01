@@ -170,3 +170,7 @@ false value hold-keys                    \ The desktop has a window that is not 
   old-canvas? 0= if false capture false canvas page then
   \ The line that started the interface defined nothing itself.
   changes definition-changes ! ;
+
+\ Errors go to the transcript, where the last one is now on line 1. Leaves out the
+\ "error: " that it starts with.
+: last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;

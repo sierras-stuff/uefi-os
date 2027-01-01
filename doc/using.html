@@ -469,11 +469,12 @@ command: twice file print-twice</pre>
 <p>and this the file <code>twice</code></p>
 <pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
 <p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. It can print,
-and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.</p>
-<p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code>, <code>word</code>, <code>defined</code> or <code>line</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
+and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.
+Such a word can be part of other definitions, but only the kernel can start processes. Applications and words after <code>safely</code> therefore cannot use it.</p>
+<p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code>, <code>computer</code>, <code>word</code>, <code>defined</code>, <code>line</code> or <code>settings</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
 <a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.
-<code>defined</code> is a word that has to exist, and the command gets its address as a number. <code>line</code> is the whole rest of the line, for a command that reads its arguments itself. Another line says what Tab can add there after the first argument:</p>
-<pre>command: paint line paint-shapes
+<code>defined</code> is a word that has to exist, and the command gets its address as a number. <code>line</code> is the whole rest of the line, for a command that reads its arguments itself. <code>settings</code> is the same, for attributes of the file before it. Another line says what Tab can add to <code>line</code>:</p>
+<pre>command: paint file line paint-shapes
 offers: paint red green blue</pre>
 <p>In an application with a window, the word runs in the window that was used last. Without a word, the command opens its argument, as <code>open-with</code> does. The editor has
 all of these:</p>
@@ -490,8 +491,8 @@ command: discard nothing doc-reload</pre>
 <h4 id="libraries">Libraries</h4>
 <p>Code that several applications need can be in a library. It has a file, too, whose name ends with <code>.lib</code>. It contains only lines with <code>load:</code> and <code>uses:</code>. An
 application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
-<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use two
-of them: <code>http</code> gets pages and files from web servers, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use three
+of them: <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions

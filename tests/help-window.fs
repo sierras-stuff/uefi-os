@@ -1,10 +1,12 @@
 \ The help window. Its words run here in the kernel, so that the tests can use its variables. The end is about the
 \ process that a window really has.
 new
+include libraries/reference/reference.fs
 include applications/help/main.fs
 default-words
+reference-words internals current-wordlist forth constant reference-list
 help-window-words internals current-wordlist forth constant window-list
-: look-at-help definition-changes @ look-inside system-words internals window-list enter-wordlist definition-changes ! ;
+: look-at-help definition-changes @ look-inside system-words internals reference-list enter-wordlist window-list enter-wordlist definition-changes ! ;
 look-at-help
 begin-help
 : listed? ( n text length -- flag ) rot dup listed-count < if nth-listed nth-name text= else drop 2drop false then ;

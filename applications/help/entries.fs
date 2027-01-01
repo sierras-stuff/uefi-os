@@ -1,4 +1,4 @@
-\ The entries of the word reference, and lists of them. common/files/help.fs knows how the text is built.
+\ The entries of the word reference, and lists of them. libraries/reference/reference.fs knows how the text is built.
 
 \ ---- All entries, in the order of the text: those of the words, then SUBJECTS, and then one for each subject
 

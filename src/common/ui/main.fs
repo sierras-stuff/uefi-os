@@ -13,10 +13,3 @@ include common/ui/fields.fs
 include common/ui/windows.fs
 include common/ui/menus.fs
 include common/ui/choices.fs
-include common/ui/folders.fs
-include common/ui/file-list.fs
-
-\ This one looks through the wordlists.
-default-words system-words internals file-words internals ui-words internals
-include common/ui/places.fs
-include common/ui/app-files.fs

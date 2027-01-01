@@ -1,4 +1,4 @@
-\ Frames, as the server for the protocols sees them. The driver of the card does the rest (common/drivers/network-cards.fs).
+\ Frames, as the server for the protocols sees them. The driver of the card does the rest (user/drivers/network-cards.fs).
 
 0 value our-board                        \ the memory that the driver shares, or 0 before the start
 0 value lost-frame                       \ a room for frames that will not be sent

@@ -1,8 +1,4 @@
-\ Reading folders for file-list.fs, and the error if that fails
-
-\ Errors go to the transcript, where the last one is now on line 1. Leaves out the
-\ "error: " that it starts with.
-: last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;
+\ Reading folders for file-list.fs
 
 structure                                \ an entry
   cell: >fx-size

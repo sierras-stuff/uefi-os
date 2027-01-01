@@ -18,6 +18,7 @@ include common/language/main.fs          \ also the assembler
 include kernel/system/main.fs            \ also the drivers
 include common/graphics/main.fs
 include common/drivers/main.fs
+include user/drivers/main.fs
 include kernel/graphics/main.fs
 include kernel/drivers/start.fs
 include user/net/main.fs
@@ -26,6 +27,7 @@ include user/files/main.fs
 include common/files/main.fs
 include kernel/files/main.fs
 include common/ui/main.fs
+include user/ui/main.fs
 include kernel/ui/main.fs
 include kernel/gui/main.fs
 include user/desktop/main.fs

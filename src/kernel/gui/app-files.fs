@@ -1,21 +1,24 @@
-\ The files of applications (common/ui/app-files.fs). The kernel reads the title, what the application may do, and its
+\ The files of applications (user/ui/app-files.fs). The kernel reads the title, what the application may do, and its
 \ commands. The process of a window does the rest.
 
 \ ---- Commands. A line "command: name file" in an application file makes a word for the prompt. After the name come
-\ the arguments, or "nothing", and then the name of a word that gets them as texts. An argument is a file, an address, a
-\ word, a word that has to be defined, whose address the command gets, or the rest of the line. A line "offers: name text text" says what Tab can add to such a line.
+\ the arguments, or "nothing", and then the name of a word that gets them as texts. An argument is a file, an address, the
+\ name of a computer, a word, a word that has to be defined (the command gets its address), or the rest of the line. That can be settings of the
+\ file before it, as for SET. A line "offers: name text text" says what Tab can add to the rest of a line.
 \
 \ If the application has a window, the word runs in the one that was used last. Without a word, the command opens its
 \ argument with the application. An application without a window always needs a word. That runs in a process of its
 \ own, which ends with the command. The name stays when the application is gone, and then causes an error.
 
-0 enum: no-kind file-kind address-kind word-kind defined-kind line-kind nothing-kind
+0 enum: no-kind file-kind address-kind computer-kind word-kind defined-kind line-kind settings-kind nothing-kind
 names: argument-kinds
 file-kind s" file" argument-kinds add-name
 address-kind s" address" argument-kinds add-name
+computer-kind s" computer" argument-kinds add-name
 word-kind s" word" argument-kinds add-name
 defined-kind s" defined" argument-kinds add-name
 line-kind s" line" argument-kinds add-name
+settings-kind s" settings" argument-kinds add-name
 nothing-kind s" nothing" argument-kinds add-name
 
 31 constant max-command-name
@@ -29,6 +32,7 @@ structure
 end-structure command-size
 32 command-size table: nth-command
 : argument-kind ( n command -- address ) command-kinds memory-at @ swap cells + ;
+: last-kind ( command -- kind ) dup command-count @ 1- 0 max  swap argument-kind @ ;
 
 \ The name of the word and the arguments share one piece of mail. Each is a counted text.
 mail-size buffer: for-process
@@ -40,6 +44,7 @@ mail-size buffer: for-process
   case
     file-kind of file-name endof
     line-kind of 10 parse trim endof
+    settings-kind of 10 parse trim endof
     defined-kind of ' base @ swap decimal n>text rot base ! endof
     parse-name rot
   endcase ;
@@ -67,6 +72,7 @@ mail-size buffer: for-process
   else program show-program then
   in-desktop @ 0=  starting 0= and if show-forth-behind  enter-desktop then ;
 : run-app-command { n | command program -- }
+  user-mode c@ abort" a process cannot run the commands of applications"
   n nth-command to command  command command-program @ to program
   program 0= abort" the application of this command is gone"
   command take-arguments
@@ -89,12 +95,11 @@ mail-size buffer: for-process
   part-count 0 ?do
     i >part @ command-list <> if name length i >part @ system-word-in? if true exit then then
   loop false ;
-\ A command of an application that gets the rest of the line. Its first argument comes from earlier lines, and the others from
-\ the line OFFERS: of the application file.
-: offer-line ( -- )
-  argument-number 0= if offer-earlier exit then
+: offer-line ( -- ) \ the texts after OFFERS: in the application file
   line-completer completed-word @ >body @ nth-command command-offers count { text length }
   begin text length next-name dup while offer  to length to text repeat  2drop 2drop ;
+: offer-computers ( -- ) argument-number if offer-line else offer-earlier then ;
+
 \ The dictionary never gets a second word of the same name, as read-applications can run often.
 : define-command { n | command changes word -- } \ This is no part of the program that is typed at the prompt.
   n nth-command to command  definition-changes @ to changes
@@ -102,14 +107,15 @@ mail-size buffer: for-process
   word 0= if
     n  command command-name count ['] new-command with-source  newest to word  word command-list move-word
   then
-  0 command argument-kind @ case
+  command last-kind settings-kind = if ['] offer-settings else 0 command argument-kind @ case
     address-kind of ['] offer-addresses endof
+    computer-kind of ['] offer-computers endof
     word-kind of ['] offer-words endof
     defined-kind of ['] offer-words endof
     line-kind of ['] offer-line endof
     ['] offer-files swap
-  endcase
-  0 command argument-kind @ line-kind = if any-number else command command-count @ then  word add-completer
+  endcase then
+  command last-kind dup line-kind =  swap settings-kind = or if any-number else command command-count @ then  word add-completer
   changes definition-changes ! ;
 
 : command-place { name length | free -- n } \ A name keeps its place, as the word has the number.

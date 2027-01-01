@@ -4,7 +4,7 @@
 An entry begins with a line that is not indented: the name of a word and what it does with the stack. The description
 is indented by two blanks and the examples by four. In an example, the character ENDS or GOES_ON comes after the part
 of a line that is typed, and the rest is output or an explanation. There is also an entry for each subject, which lists its words, and
-one for all subjects. src/common/files/help.fs and applications/help read the result.
+one for all subjects. libraries/reference, which HELP and the help window use, reads the result.
 """
 import re
 import sys

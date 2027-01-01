@@ -1,4 +1,4 @@
-\ Programs: the applications that have a file (common/ui/app-files.fs), and their windows. Nothing here knows a
+\ Programs: the applications that have a file (user/ui/app-files.fs), and their windows. Nothing here knows a
 \ certain application, and the system works without any. app-files.fs finds the files and fills in the table.
 
 structure

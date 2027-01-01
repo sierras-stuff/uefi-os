@@ -222,6 +222,8 @@ some words
 \ expect: base some words some words ok
 cr tell-ten
 \ expect: base 10  ok
+safely tell-ten
+\ expect: error: a process cannot run the commands of applications
 decimal  : accept first-accept execute ;
 lines: uses: no-such-library
 lines: load: tool-program

@@ -1,8 +1,9 @@
 \ Where the windows of applications were last, and the file windows.txt. First the words for the file, in the
 \ kernel. Then an application with a window is started, moved and started again.
 new
+include libraries/reference/reference.fs                  \ for CONTAINS?
 look-inside
-default-words file-words internals ui-words internals system-words internals gui-words internals
+default-words reference-words internals file-words internals ui-words internals system-words internals gui-words internals
 first-process @ constant before
 mouse-x constant old-x  mouse-y constant old-y
 : saved ( n -- n ) cells saved-place + @ ;

@@ -1,9 +1,12 @@
-\ HELP shows what the word reference says about a word, or which words there are about a subject.
-\ HELP-ABOUT lists the words whose descriptions mention something. The window for the same text is in applications/help.
+\ The text of the word reference. HELP and HELP-ABOUT (applications/reference) print parts of it, and the help window
+\ (applications/help) shows it.
 \
 \ tools/make-help.py makes forth/help.txt on the disk of the system from the pages in doc/words/. An entry begins
 \ with a line that is not indented and starts with the name. Lines of a description are indented by two blanks, and
 \ those of examples by at least four. In an example, a mark ends the part of a line that is typed. The words come first, then the entry SUBJECTS, and then the subjects.
+
+default-words system-words internals file-words internals
+part reference-words
 
 : line-size ( text length -- n ) 10 first-of ;
 : help-name ( entry length -- name length ) over >r line-size r> tuck swap bl first-of ;
@@ -83,13 +86,3 @@ create short-line 256 allot
 \ Runs one of the two words above with the text of the file.
 : help-text ( -- text length ) s" help.txt" read-part ;
 : in-help ( name size xt -- found? ) >r help-text r> execute ;
-
-: help ( "name" -- ) \ without a name, all subjects
-  parse-name dup 0= if 2drop s" subjects" then { name size }
-  name size ['] .entries in-help 0= if name size s" is not in the word reference" error-about then ;
-: help-about ( "text" -- ) \ the rest of the line
-  10 parse -trailing { text size }
-  size 0= abort" help-about needs a text to look for"
-  text size ['] .mentions in-help 0= if text size s" is not mentioned in the word reference" error-about then ;
-
-export help help-about

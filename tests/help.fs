@@ -9,7 +9,7 @@ help nip
 help NIP
 
 \ This looks in the text of help.txt. The flag says whether there was an entry.
-system-words internals file-words internals
+include libraries/reference/reference.fs
 : described? ( name length -- flag )
   s" help.txt" read-part { name size text length }
   true capture  name size text length .entries  false capture ;

@@ -18,6 +18,7 @@ include kernel/system/intel-iommu.fs
 include kernel/system/amd-iommu.fs
 include kernel/system/devices.fs
 include common/system/program-files.fs
+include user/system/programs.fs
 include kernel/system/driver-files.fs
 include kernel/system/servers.fs
 include kernel/system/sharing.fs

@@ -192,16 +192,17 @@ create back-name 32 allot
   length if text c@ [char] @ = else false then if
     text length 1 /string find-address to wanted-server exit then
   text length find-kind 0= if text length s" is not a kind of record" error-about then  to wanted-kind ;
-: show-records { text length | name size option option-size -- }
+0 value name-typed  0 value name-length
+: take-part { text length -- } \ one of them
+  name-length 0= text c@ [char] @ <> and if
+    text to name-typed  length to name-length
+    text length text>address if drop 12 else 1 then to wanted-kind
+  else text length take-option then ;
+: show-records { text length rest more | name size -- } \ the first one, and the rest of the line
   network-status drop nip nip nip to wanted-server         \ the usual one
-  0 to size
-  begin text length next-name dup while
-    to option-size to option  to length to text
-    size 0= option c@ [char] @ <> and if
-      option to name  option-size to size
-      name size text>address if drop 12 else 1 then to wanted-kind
-    else option option-size take-option then
-  repeat 2drop 2drop
+  length if text length take-part then
+  begin rest more next-name dup while take-part  to more to rest repeat  2drop 2drop
+  name-typed to name  name-length to size
   size 0= abort" say which computer: its name or address"
   wanted-server 0= abort" there is no name server"
   name size text>address if name-of-address to size to name then

@@ -22,11 +22,9 @@ create offered-path max-path 1+ allot
   argument-folder dup 0= if offer-disks then  ['] offer-entry each-file ;
 
 ' offer-files 1 completes load         ' offer-files 1 completes save
-' offer-files 1 completes delete       ' offer-files 1 completes view
-' offer-files 1 completes folder       ' offer-files 2 completes copy
-' offer-files 1 completes attributes   ' offer-disks 1 completes allow-writing
+' offer-files 1 completes delete       ' offer-disks 1 completes allow-writing
 
-\ After the file, SET has settings such as "kind=text". These attributes cannot be set.
+\ After a file, SET has settings such as "kind=text". These attributes cannot be set.
 names: fixed-attributes
 0 s" size" fixed-attributes add-name  0 s" date" fixed-attributes add-name  0 s" time" fixed-attributes add-name
 create offered-setting 256 allot
@@ -36,7 +34,6 @@ create offered-setting 256 allot
   offered-setting count offer-part ;
 : offer-settings ( -- )
   argument-number if 0 earlier-argument ['] offer-attribute each-attribute else offer-files then ;
-' offer-settings any-number completes set
 
 \ ---- Earlier lines. This offers what was the same argument of a command with the same completer.
 
@@ -58,7 +55,6 @@ create offered-setting 256 allot
 \ ---- Words
 
 ' offer-words 1 completes '
-' offer-words 1 completes help
 ' offer-words 1 completes [']     ' offer-words 1 completes postpone
 ' offer-wordlists 1 completes forget
 

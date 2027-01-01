@@ -98,7 +98,7 @@ end-code</pre>
 <a href="source/applications/see/machine-code.fs.html"><code>machine-code.fs</code></a> shows words in machine code. Typing the result defines the same word again. The text is collected in <a href="source/applications/see/definitions.fs.html#see-text"><code>see-text</code></a>
 before it is printed.</p>
 <p><code>see</code> is an application without a window, and runs in a process of its own. This process has a copy of the dictionary. Programs normally do not see the words that the user
-has defined, but <code>see</code> needs them, and uses <a href="source/src/common/system/program-files.fs.html#with-all-words"><code>with-all-words</code></a>. Words that are
+has defined, but <code>see</code> needs them, and uses <a href="source/src/user/system/programs.fs.html#with-all-words"><code>with-all-words</code></a>. Words that are
 <a href="processes.html#services">services</a> have other machine code in a process, and <a href="source/applications/see/definitions.fs.html#own-code"><code>own-code</code></a> finds the one of the kernel.</p>
 
 <h3>Forth</h3>

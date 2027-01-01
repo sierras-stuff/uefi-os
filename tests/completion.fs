@@ -110,18 +110,20 @@ T{ s" view nowhere:x" s" view nowhere:x" 0 as? -> 14 true true }T
 \ The attributes of a file
 set tab-one tint=blue
 T{ s" set tab-one tint=" s" set tab-one ti" 0 as? -> 17 false true }T
+\ A command without texts to offer
+T{ s" find ti" s" find ti" 0 as? -> 7 false true }T
 delete tab-one
 delete tab-two
 delete "shared:docs/tab three"
 
 \ ---- The network. Names come from earlier lines, and are shared by these commands.
 : remember-line history-count history-entry 2dup ! cell+ swap move 1 +to history-count ;
-s" dig gate.test MX" remember-line  s" ping other.test" remember-line
+s" dig gate.test MX" remember-line  s" web gate.test/other" remember-line  s" ping other.test" remember-line
 T{ s" dig gate.test " s" dig ga" 0 as? -> 14 false true }T
 T{ s" host other.test " s" host ot" 0 as? -> 16 false true }T
 T{ s" dig gate.test CNAME " s" dig gate.test cn" 0 as? -> 20 false true }T
-s" download gate.test/page tab-page" remember-line
-T{ s" web gate.test/page " s" web g" 0 as? -> 19 false true }T
+s" download page.test/page tab-page" remember-line
+T{ s" web page.test/page " s" web p" 0 as? -> 19 false true }T
 \ An application can have a command that takes the name of a word.
 T{ s" help-window transcript-width " s" help-window transcript-w" 0 as? -> 29 false true }T
 

@@ -111,14 +111,14 @@ new variable apples
 <kbd>new program</kbd>
  ok
 <kbd>new</kbd>  ok</pre>
-<h2 id="files"><a href="../source/src/common/files/commands.fs.html#files"><code>files</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="files"><a href="../source/applications/file-commands/file-commands.app.html"><code>files</code></a> <span class="effect"><code>--</code></span></h2>
 <p>List the files on the data disk.</p>
 <pre class="session"><kbd>s" some text" s" letter" write-file</kbd>  ok
 <kbd>files</kbd>
        9 letter
  ok
 <kbd>delete letter</kbd>  ok</pre>
-<h2 id="folder"><a href="../source/src/common/files/commands.fs.html#folder"><code>folder</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="folder"><a href="../source/applications/file-commands/file-commands.app.html"><code>folder</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>List a folder, such as <code>1:</code> or <code>shared:docs</code>.</p>
 <pre class="session"><kbd>folder 1:</kbd>
 <var class="lines">         EFI/
@@ -130,7 +130,7 @@ new variable apples
 <kbd>folder 1:no-such-folder</kbd>
 
 error: there is no folder of that name</pre>
-<h2 id="disks"><a href="../source/src/common/files/commands.fs.html#disks"><code>disks</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="disks"><a href="../source/applications/file-commands/file-commands.app.html"><code>disks</code></a> <span class="effect"><code>--</code></span></h2>
 <p>List all disks with their numbers and names.</p>
 <pre class="session"><kbd>disks</kbd>
 <var class="lines">   32768 KiB  data: (can be changed)
@@ -155,7 +155,7 @@ error: there is a data disk already</pre>
 <pre>create-data-disk                 lists the possible places
 create-data-disk 1               shows what would be erased
 create-data-disk 1 erase         erases it</pre>
-<h2 id="find"><a href="../source/src/common/files/commands.fs.html#find"><code>find</code></a> <span class="effect"><code>"query" --</code></span></h2>
+<h2 id="find"><a href="../source/applications/file-commands/file-commands.app.html"><code>find</code></a> <span class="effect"><code>"query" --</code></span></h2>
 <p>List the files on the data disk that fit a <a href="../data.html#attributes">query</a>, as in <code>find kind=text year&gt;2020</code>.</p>
 <pre class="session"><kbd>s" Dear Ann" s" letter" write-file s" 1 2 3" s" numbers" write-file</kbd>  ok
 <kbd>set letter kind=text year=2026</kbd>  ok
@@ -171,7 +171,7 @@ create-data-disk 1 erase         erases it</pre>
  ok
 <kbd>find kind=text year&gt;2030</kbd>
  ok</pre>
-<h2 id="set"><a href="../source/src/common/files/commands.fs.html#set"><code>set</code></a> <span class="effect"><code>"name" "settings" --</code></span></h2>
+<h2 id="set"><a href="../source/applications/file-commands/file-commands.app.html"><code>set</code></a> <span class="effect"><code>"name" "settings" --</code></span></h2>
 <p>Change <a href="../data.html#attributes">attributes</a> of a file, as in <code>set letter kind=text</code>.</p>
 <pre class="session"><kbd>set letter author="Ann Lee"</kbd>  ok
 <kbd>attributes letter</kbd>
@@ -189,7 +189,7 @@ author      Ann Lee
 <kbd>find letter</kbd>
        8 old-letter
  ok</pre>
-<h2 id="attributes"><a href="../source/src/common/files/commands.fs.html#attributes"><code>attributes</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="attributes"><a href="../source/applications/file-commands/file-commands.app.html"><code>attributes</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the attributes of a file.</p>
 <pre class="session"><kbd>attributes old-letter</kbd>
 name        old-letter
@@ -202,14 +202,14 @@ year        2026
 <kbd>attributes no-such-file</kbd>
 
 error: there is no file of that name</pre>
-<h2 id="view"><a href="../source/src/common/files/commands.fs.html#view"><code>view</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="view"><a href="../source/applications/file-commands/file-commands.app.html"><code>view</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show a file.</p>
 <pre class="session"><kbd>view old-letter</kbd>
 Dear Ann ok
 <kbd>view no-such-file</kbd>
 error: there is no file of that name</pre>
 <pre>view "shared:my notes.txt"</pre>
-<h2 id="copy"><a href="../source/src/common/files/commands.fs.html#copy"><code>copy</code></a> <span class="effect"><code>"from" "to" --</code></span></h2>
+<h2 id="copy"><a href="../source/applications/file-commands/file-commands.app.html"><code>copy</code></a> <span class="effect"><code>"from" "to" --</code></span></h2>
 <p>Copy a file. If the second name is missing or is a folder, such as <code>shared:</code> or <code>shared:docs/</code>, the copy has the same name.</p>
 <pre class="session"><kbd>copy old-letter new-letter</kbd>  ok
 <kbd>find letter</kbd>
