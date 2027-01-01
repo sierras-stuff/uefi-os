@@ -129,6 +129,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   what the first one changes.
 - The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares the canvas and the list of the kernel (`kernel/graphics/canvas.fs`). `box` and `draw-text`
   only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
+  The words of `open-window` fill a list of their own, and `draw-window` adds it to the canvas. What needs the canvas itself during that time uses `to-canvas`.
   Without a canvas, each command is a message, about 35 microseconds. `draw-together` sends many at once.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.

@@ -26,6 +26,19 @@ true value redraw                        \ whether something else may have chang
 : shared-bytes ( n -- address ) 4095 + 4096 / graphics-driver share-pages ;
 : new-canvas ( scale -- address ) canvas-bytes shared-bytes ;
 : make-list ( -- ) list-bytes shared-bytes list-bytes use-list ;
+
+\ A window that the kernel draws gets a list of its own, like a process, so OTHER-AREA has the other one of the two.
+area-size buffer: other-area  other-area area-size erase
+false value window-list?                 \ whether BOX and DRAW-TEXT add to that of a window
+: swap-cells ( address address -- ) 2dup @ swap @ rot ! swap ! ;
+: swap-both ( offset -- ) dup area + swap other-area + swap-cells ;
+: switch-lists ( -- )
+  0 canvas-pixels swap-both  0 list-start swap-both  0 list-end swap-both  0 list-limit swap-both
+  window-list? 0= to window-list? ;
+\ For what has to reach the canvas even then. The flag says what to go back to.
+: to-canvas ( -- flag ) window-list? dup if switch-lists then ;
+: from-canvas ( flag -- ) window-list? <> if switch-lists then ;
+
 : canvas ( flag -- )
   alone >bool { flag }
   flag area canvas-pixels @ 0= and if
@@ -52,25 +65,33 @@ true value redraw                        \ whether something else may have chang
 
 \ Another scale. What has been drawn in this frame is lost, so the next one has to follow soon.
 : change-scale ( n -- )
-  undisturbed { scale | old new -- }
-  area canvas-pixels @ to old
+  undisturbed { scale | old new window? -- }
+  to-canvas to window?  area canvas-pixels @ to old
   old if scale new-canvas to new then
   scale use-scale  clear-list  true to redraw
   old if new area canvas-pixels !  old unshare-memory then
-  scale set-console-scale ;
+  scale set-console-scale  window? from-canvas ;
 
-\ ---- Pictures of processes (common/graphics/pictures.fs)
+\ ---- Pictures of windows (common/graphics/pictures.fs). The process is 0 for one that the kernel has drawn.
 
+: paint-commands { address length | start -- } \ without the list of the canvas, for more than fits there
+  paint-list  area list-start @ to start
+  address area list-start !  address length + area list-end !  paint-list
+  start area list-start !  start area list-end ! ;
 : add-commands { address length -- }
+  length list-bytes longest-command - > if address length paint-commands exit then
   area list-end @ length + area list-limit @ > if paint-list then
   address area list-end @ length move  length area list-end +! ;
+: copy-own-rows { source row target target-row bytes rows -- }
+  rows 0 ?do  source i row * +  target i target-row * +  bytes move  loop ;
 \ If the process does not have the memory any more, the image is left out. That can happen to a window that is late,
 \ as its last picture stays.
 : copy-image { command process -- }
   paint-list
   command image-source @  command image-row @
   command command-x l@ command command-y l@ canvas-place  area canvas-row @
-  command command-width l@ 4 *  command command-height l@  process copy-rows drop ;
+  command command-width l@ 4 *  command command-height l@
+  process if process copy-rows drop else copy-own-rows then ;
 : add-picture ( address length process -- ) \ one that is valid
   alone { address length process | at from }
   begin at length < while
@@ -81,8 +102,31 @@ true value redraw                        \ whether something else may have chang
   repeat
   address from + at from - add-commands ;
 
+\ The picture of a window that the kernel draws. One list is enough for all of them, as each is added to the canvas
+\ at once. It starts with the size that processes have. What does not fit is missing once, as the list then grows.
+0 value window-list-start  0 value window-list-bytes
+: grow-window-list ( -- )
+  window-list-bytes 2* picture-bytes max { bytes | new }
+  bytes 4096 / pages to new  new 0= if exit then
+  window-list-bytes if window-list-start window-list-bytes 4096 / free-pages then
+  new to window-list-start  bytes to window-list-bytes ;
+: use-window-list ( -- )
+  window-list-bytes 0= if grow-window-list  window-list-bytes 0= abort" there is not enough memory" then
+  0 other-area canvas-pixels !
+  window-list-start other-area list-start !  window-list-start other-area list-end !
+  window-list-start window-list-bytes + longest-command - other-area list-limit !  switch-lists ;
+: draw-window ( i*x xt -- j*x full? ) \ runs the word, and adds its picture to the canvas
+  alone use-window-list { word | scale thrown length full? }
+  screen-scale to scale
+  word catch to thrown
+  true from-canvas  list-text to length drop  area list-end @ area list-limit @ u< 0= to full?
+  false from-canvas  thrown throw
+  \ With another scale, the picture could go over the edges of the canvas.
+  screen-scale scale = if window-list-start length 0 add-picture then
+  full? if grow-window-list then  full? ;
+
 \ ---- The driver. If there is none, the computer has no screen, and nothing uses the words above.
 : take-screen ( server -- ) graphics-driver if drop exit then  to graphics-driver make-list ;
 ' take-screen s" screen" driver-jobs add-name
 
-export canvas show add-picture
+export canvas show add-picture draw-window to-canvas from-canvas

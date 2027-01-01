@@ -24,7 +24,7 @@ false value copies
   alone dup opened? if drop else add-app then ;
 
 \ A window can have a process of its own, which then ends with it. It draws the window, maybe on
-\ another processor. The other windows are drawn by the task of the desktop.
+\ another processor. The other windows are drawn by the task of the desktop (DRAW-WINDOW in kernel/graphics/canvas.fs).
 : own-host ( xt -- host | 0 ) find-host dup if dup host-owned @ 0= if drop 0 then then ;
 : end-own ( xt -- ) own-host ?dup if end-host then ;
 \ Windows whose processes may run commands, as these run in the kernel
@@ -93,7 +93,7 @@ variable job  0 job !
 : show-window-of ( host -- ) dup show-host check-top ;
 : draw-app { xt | host -- }
   xt own-host to host
-  host if host show-window-of else xt execute then ;
+  host if host show-window-of else xt draw-window if 2 to frames-due then then ;
 
 \ A window that causes an error is closed. Anything it leaves on the stack is
 \ removed, or the stack would soon be full.

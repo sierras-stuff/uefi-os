@@ -159,11 +159,12 @@ false value hold-keys                    \ The desktop has a window that is not 
 \ desktop takes the screen back itself.
 : run-ui ( xt -- )
   check-screen
-  definition-changes @  canvas?  ui-running  ui-word  ui-task @
-  { word changes old-canvas? old-running old-word old-task }
+  definition-changes @  canvas?  ui-running  ui-word  ui-task @  to-canvas  \ A window can call this, too.
+  { word changes old-canvas? old-running old-word old-task old-list }
   take-screen
   begin ui-running while word ui-frame repeat
   old-task ui-task !  old-word to ui-word  old-running to ui-running  2 to frames-due
+  old-list from-canvas
   old-canvas? 0= if false capture false canvas page then
   \ The line that started the interface defined nothing itself.
   changes definition-changes ! ;

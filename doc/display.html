@@ -130,6 +130,9 @@ the commands to the list of the canvas, and they are drawn like everything else.
 <p><a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
 <code>add-picture</code> reaches such a command, it first draws what is in the list so far, and then copies the pixels from the memory of the process to the canvas
 (<a href="source/src/kernel/graphics/canvas.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the process may read each page. If the process has freed the memory in the meantime, the image is left out.</p>
+<p id="kernel-pictures">The windows that the kernel draws itself, those of <a href="words/desktop.html#open-window"><code>open-window</code></a>, are pictures, too. <a href="source/src/kernel/graphics/canvas.fs.html#draw-window"><code>draw-window</code></a> gives the word
+a list of its own (<a href="source/src/kernel/graphics/canvas.fs.html#switch-lists"><code>switch-lists</code></a>), and adds the picture to the canvas when the word has ended. All these windows use the same list, one after the other. If a window does not
+fit, the rest is missing in one frame, and the list is twice as long in the next one. An interface that the window starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> draws on the canvas (<a href="source/src/kernel/graphics/canvas.fs.html#to-canvas"><code>to-canvas</code></a>).</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
 It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>

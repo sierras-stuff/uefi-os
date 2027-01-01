@@ -90,7 +90,7 @@ whose names begin with a parenthesis are left out, as by <a href="words/looking.
 <h3 id="hosts">Windows on other processors</h3>
 <p>A window can have a <a href="processes.html">process</a> of its own. <a href="words/desktop.html#open-app"><code>open-app</code></a> creates a process for a word and ends it when the window closes. The
 windows of all applications work in this way, also the <a href="#forth-window">Forth window</a>. Only windows of
-<a href="words/desktop.html#open-window"><code>open-window</code></a> are drawn by the task of the desktop, because their words share variables with the prompt.</p>
+<a href="words/desktop.html#open-window"><code>open-window</code></a> are drawn by the task of the desktop, because their words share variables with the prompt. They also fill a <a href="display.html#kernel-pictures">picture</a> first.</p>
 <p>The kernel keeps its information about such a window in a <em>host</em> (<a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a>). A frame is drawn in these steps:</p>
 <ol>
 <li><a href="source/src/kernel/ui/hosts.fs.html#begin-hosts"><code>begin-hosts</code></a> starts the words of all these windows, each in its process. <a href="processes.html#schedule"><code>schedule</code></a> assigns them to processors, so several

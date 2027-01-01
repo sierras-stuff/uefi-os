@@ -103,7 +103,8 @@
 <kbd>: shaded ( -- ) ['] shades draw-together ;</kbd>  ok
 <kbd>shaded page</kbd>  ok</pre>
 <h2 id="draw-image"><a href="../source/src/common/graphics/pictures.fs.html#draw-image"><code>draw-image</code></a> <span class="effect"><code>address row x y width height --</code></span></h2>
-<p>Draw pixels from memory in a window. <code>row</code> is the number of pixels from the start of one row to the next. Each pixel has 4 bytes.</p>
+<p>Draw pixels from memory in a window. <code>row</code> is the number of pixels from the start of one row to the next. Each pixel has 4 bytes.
+The pixels are only read when the word that draws the window has ended, so it must not change them after <code>draw-image</code>.</p>
 <pre class="code">create picture 16 16 * 4 * allot
 : make-picture ( -- )
   16 0 do 16 0 do

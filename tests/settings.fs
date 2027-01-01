@@ -51,6 +51,10 @@ T{ begin-hosts larger set-scale wide-host show-host wide-host host-length @ -> 0
 T{ wide-frame wide-host host-length @ 0> wide-host host-picture @ 24 + l@ -> true screen-width }T
 T{ usual set-scale wide-host host-length @ wide-frame wide-host host-picture @ 24 + l@ -> 0 usual-width }T
 ' wide-app end-own
+\ A window that changes the scale itself is left out once, and nothing is drawn for the old size.
+: changes-scale ( -- ) $ffffff 0 0 screen-width screen-height box  screen-scale larger = if usual else larger then set-scale ;
+T{ ' changes-scale draw-window window-list? area list-start @ area list-end @ = screen-scale show -> false false true larger }T
+T{ ' changes-scale draw-window drop ' wide-app draw-window drop show screen-scale 0 0 real -> usual $ffffff }T
 false canvas page
 
 \ What was chosen is only in the file after it has been saved. The disk is protected before and after that.
