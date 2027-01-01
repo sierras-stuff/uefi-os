@@ -87,6 +87,8 @@
 <li><a href="#capture"><code>capture</code></a></li>
 <li><a href="#transcript"><code>transcript</code></a></li>
 <li><a href="#transcript-lines"><code>transcript-lines</code></a></li>
+<li><a href="#transcript-newest"><code>transcript-newest</code></a></li>
+<li><a href="#transcript-continues%3F"><code>transcript-continues?</code></a></li>
 <li><a href="#transcript-width"><code>transcript-width</code></a></li>
 </ul>
 <h2 id="postpone"><a href="../source/src/common/language/first.fs.html#postpone"><code>postpone</code></a> <span class="effect"><code>"name" --</code></span></h2>
@@ -348,6 +350,20 @@ error: ticks only works on the first processor
 <pre class="session"><kbd>transcript-lines -1 &gt; .</kbd> -1  ok
 <kbd>transcript-lines ." another line" cr transcript-lines swap - 0 max 2 &lt; .</kbd> another line
 -1  ok</pre>
+<h2 id="transcript-newest"><a href="../source/src/common/language/functions.fs.html#transcript-newest"><code>transcript-newest</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>The number of the newest line. It counts all lines since the start, so that no two lines have the same number, even after <code>page</code>.</p>
+<pre class="session"><kbd>: lines-of ( xt -- n ) transcript-newest swap execute transcript-newest swap - ;</kbd>  ok
+<kbd>: three-lines ." one" cr ." two" cr ." three" cr ;</kbd>  ok
+<kbd>true capture ' three-lines lines-of . false capture</kbd> one
+two
+three
+3  ok</pre>
+<h2 id="transcript-continues?"><a href="../source/src/common/language/functions.fs.html#transcript-continues%3F"><code>transcript-continues?</code></a> <span class="effect"><code>n -- flag</code></span></h2>
+<p>Whether this line of the transcript was too long, so that the next one is a part of it. 0 is the newest.</p>
+<pre class="session"><kbd>: long-line ( -- ) cr 70 0 do ." x" loop ;</kbd>  ok
+<kbd>: continues? ( -- flag ) true capture long-line 1 transcript-continues? false capture ;</kbd>  ok
+<kbd>continues? .</kbd> 
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-1  ok</pre>
 <h2 id="transcript-width"><a href="../source/src/common/language/functions.fs.html#transcript-width"><code>transcript-width</code></a> <span class="effect"><code>-- n</code></span></h2>
 <p>The greatest length of a line in the transcript.</p>
 <pre class="session"><kbd>transcript-width .</kbd> 64  ok

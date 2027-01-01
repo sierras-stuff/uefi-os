@@ -62,6 +62,7 @@ Ctrl-C stops a running program. After an error, even an invalid memory access, t
 <tr><td>Complete the name of a word, or the <a href="#completion">argument</a> of a command</td><td>Tab. If several are possible, it adds what they have in common, and lists them if there is
 nothing to add</td></tr>
 <tr><td>Scroll</td><td>Page Up, Page Down, the wheel, or the scroll bar</td></tr>
+<tr><td>Copy output</td><td>Drag the mouse over it, and press Ctrl-C while no command runs. Dragging beyond the edge scrolls. Ctrl-V pastes into the command line, as one line, or into other windows</td></tr>
 <tr><td>Move a window</td><td>Drag its title</td></tr>
 <tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
 <tr><td>Go to the next window of an application, such as the Forth window</td><td>Ctrl-W</td></tr>
@@ -518,13 +519,10 @@ shared loop takes some tenths of a millisecond, so it is only faster than a norm
 
 <h2>Limits</h2>
 <ul>
-<li>Output in the Forth window cannot be copied.</li>
 <li>Folders cannot be created or deleted in the OS.</li>
 <li>Disks have to be SATA, <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks with sectors of 512 bytes and must be connected when the OS starts. The only
 keyboard layout is US.</li>
 <li>The display must use 32 bits per pixel, in the order RGB or BGR. Otherwise, output only goes to the serial port.</li>
-<li>The desktop waits while a command runs, and shows its output when it is done. A
-command that waits for a key shows nothing while it does.</li>
 <li>Writing to a wrong address can still crash the kernel, if the kernel uses the memory there.</li>
 </ul>
 </main>

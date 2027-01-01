@@ -6,11 +6,12 @@ part forth-window-words
 
 max-line field: command
 
+include applications/forth/output.fs
+
 \ Earlier lines
 
 0 value history-at                       \ the one now in the field
 0 value seen-lines                       \ how many there were in the last frame
-variable scrolled                        \ lines scrolled back from the newest
 : follow-lines ( -- ) \ after a new one, also of another window
   lines-entered dup seen-lines <> if dup to seen-lines  dup to history-at  0 scrolled ! then drop ;
 : recall ( n -- )
@@ -18,29 +19,8 @@ variable scrolled                        \ lines scrolled back from the newest
   history-at lines-entered = if command clear-field
   else history-at entered-line command set-field then ;
 
-\ The output
-
-20 constant visible-lines
-visible-lines line-height * constant lines-height
-variable lines-above                     \ the same as SCROLLED, as the scroll bar counts
-
 90 110 transcript-width text-width 56 + lines-height 104 +
 window: forth-frame
-
-: max-scroll ( -- n ) transcript-lines visible-lines - 0 max ;
-: scroll-back ( n -- ) scrolled @ + 0 max max-scroll min scrolled ! ;
-: draw-scrollbar ( -- )
-  max-scroll scrolled @ - lines-above !
-  lines-above transcript-lines visible-lines
-  transcript-width text-width 24 + 12 lines-height scrollbar
-  max-scroll lines-above @ - scrolled ! ;
-: draw-output ( -- )
-  scrolled @ visible-lines transcript-part { text length | size }
-  visible-lines 0 do
-    text length 10 first-of to size
-    text size 16 i line-height * 12 + label
-    size 1+ length min to size  size +to text  size negate +to length
-  loop ;
 
 \ Keys
 
@@ -55,6 +35,7 @@ window: forth-frame
     key-page-up   of 10 scroll-back endof
     key-page-down of -10 scroll-back endof
     key-tab       of complete endof
+    key-copy      of copy-output endof
     key-switch    of next-window endof
   endcase ;
 \ What was typed while a command ran, and what that did not read, comes before what is typed now.
@@ -73,7 +54,7 @@ window: forth-frame
 : draw-forth ( -- )
   s" Forth" forth-frame window
   follow-lines  wheel-here -3 * scroll-back
-  draw-scrollbar draw-output
+  draw-scrollbar draw-output tell-copies
   \ Without a focus, a key could get past those that were typed before it.
   focus 0= if command to focus then
   busy? if
@@ -86,7 +67,7 @@ window: forth-frame
     take-keys
     \ The keys are gone, so this only draws the field and handles the mouse.
     command 16 lines-height 24 + transcript-width text-width 24 + text-field
-    or if command field-text enter-line  command clear-field  frame-soon then
+    or if command field-text enter-line  command clear-field  select-nothing  frame-soon then
   then ;
 : show-prompt ( -- ) lines-entered dup to seen-lines to history-at  ['] draw-forth draw-with  command to focus ;
 

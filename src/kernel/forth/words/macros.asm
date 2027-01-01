@@ -64,7 +64,7 @@ EXTERN w_process_pages, w_process_code, w_write_code, w_code_pages, w_more_pages
 
 ; Functions elsewhere in the kernel
 EXTERN console_put, console_clear, console_capture, console_show_cursor, console_erase, console_set_scale
-EXTERN transcript_line, transcript_count
+EXTERN transcript_line, transcript_count, transcript_continues, transcript_newest
 EXTERN font_glyphs, serial_present, apic_id, apic_send
 EXTERN processors_prepare, processors_finish, processor_new, processor_reset, starting_processor
 EXTERN uptime_ms, pages_alloc, pages_free, pages_in_use, pages_available

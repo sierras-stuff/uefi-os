@@ -71,5 +71,7 @@ variable passing
 2 1 ' clip@-for service-by clip@
 : transcript-for ( line -- text length ) transcript answer ;
 1 2 ' transcript-for service-by transcript
+0 1 service transcript-newest
+1 1 service transcript-continues?
 
 export publish
