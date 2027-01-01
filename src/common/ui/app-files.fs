@@ -38,6 +38,27 @@
 : value-of-key ( text length key length -- value length ) \ the first one, or an empty text
   0 to found-length  ['] note-value each-value  found-value found-length ;
 
+\ ---- The words that an application gets. Its process has a copy of the dictionary, where the user may have defined
+\ words with the same names as others that the application uses. So it only keeps what was there when the system had started.
+
+128 constant max-noted
+max-noted 16 * buffer: noted-lists       \ for each list, its address and its newest word
+0 value noted-count
+: note-system-words ( -- )
+  0 to noted-count  0
+  begin next-wordlist dup while
+    noted-count max-noted = abort" the system has too many wordlists"
+    dup noted-lists noted-count 16 * + !  dup @ noted-lists noted-count 16 * + cell+ !  1 +to noted-count
+  repeat drop ;
+: noted-newest { list -- word | 0 }
+  noted-count 0 ?do  noted-lists i 16 * + dup @ list = if cell+ @ unloop exit then drop  loop 0 ;
+\ FORGET can have freed a list of the system, and its address can be that of another one now. Then the word is not in it.
+: forget-newer { list | word -- }
+  list noted-newest to word
+  word 0= if 0 list ! exit then  word list link-to if word list ! then ;
+: only-system-words ( -- ) \ in the process
+  0 begin next-wordlist dup while dup forget-newer repeat drop ;
+
 \ ---- In the process of the application
 
 create own-app-file max-path 1+ allot    \ which file describes it
@@ -81,6 +102,7 @@ create library-file max-path 1+ allot
   own-app-text own-app-length 2swap value-of-key
   dup 0= abort" a line is missing in the application file"  evaluate ;
 : load-program ( -- )
+  only-system-words  decimal
   own-app-file count app-part to own-app-length to own-app-text
   own-app-text own-app-length load-parts  default-words ;
 : load-app ( -- )

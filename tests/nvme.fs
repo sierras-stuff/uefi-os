@@ -79,9 +79,9 @@ T{ marked? -> true }T
 ' run-nvme-driver with-driver
 
 \ A driver that gives the controller an address in the kernel. Without an IOMMU, that would work, so it is not tried.
-create victim 8192 allot  victim 4095 + -4096 and constant page  page 4096 char v fill
-: still-right? ( -- flag ) 0 4096 0 do page i + c@ [char] v = if 1+ then loop 4096 = ;
-: run-wild-nvme ( command sector count place -- ok? ) page to drive-buffer run-nvme ;
+create victim 8192 allot  victim 4095 + -4096 and constant victim-page  victim-page 4096 char v fill
+: still-right? ( -- flag ) 0 4096 0 do victim-page i + c@ [char] v = if 1+ then loop 4096 = ;
+: run-wild-nvme ( command sector count place -- ok? ) victim-page to drive-buffer run-nvme ;
 : run-wild ( -- ) begin-nvme ['] run-wild-nvme to disk-runner  ['] disk-reply serve-messages ;
 0 value faults
 : count-fault ( address device access -- ) drop nip nvme-device = if 1 +to faults then ;

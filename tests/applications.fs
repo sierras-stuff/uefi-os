@@ -159,6 +159,7 @@ lines: create answer-text 20 allot
 lines: : ask-line answer-text 20 accept answer-text swap type ;
 lines: : fail-here 1 abort" it did not work" ;
 lines: : hang-here begin again ;
+lines: : say-ten 8 2 + . ;
 to-file tool-program
 lines: uses: middle
 lines: uses: base
@@ -169,6 +170,7 @@ lines: command: tell-key nothing ask-key
 lines: command: tell-line nothing ask-line
 lines: command: tell-error nothing fail-here
 lines: command: tell-never nothing hang-here
+lines: command: tell-ten nothing say-ten
 to-file tool.app
 T{ application-count read-applications application-count = -> true }T
 cr tell-two one "a b" 5 .
@@ -198,6 +200,15 @@ process to other
 T{ key-reader other end-process -> 0 }T
 : look-for-key key? drop ;
 T{ ' look-for-key run-apart key-reader -> 0 }T
+\ Words that the user has defined, and the number base, do not matter to an application.
+' accept constant first-accept
+: accept 2drop 0 ;  hex
+cr tell-line
+some words
+\ expect: base some words some words ok
+cr tell-ten
+\ expect: base 10  ok
+decimal  : accept first-accept execute ;
 lines: uses: no-such-library
 lines: load: tool-program
 lines: command: tell-error nothing fail-here

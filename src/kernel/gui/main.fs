@@ -34,3 +34,4 @@ default-words system-words internals file-words internals ui-words internals gui
 include kernel/gui/app-files.fs
 
 read-applications                        \ Nothing of them is loaded yet.
+note-system-words

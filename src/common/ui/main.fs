@@ -12,4 +12,7 @@ include common/ui/widgets.fs
 include common/ui/fields.fs
 include common/ui/windows.fs
 include common/ui/menus.fs
+
+\ This one looks through the wordlists.
+default-words system-words internals file-words internals ui-words internals
 include common/ui/app-files.fs
