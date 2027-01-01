@@ -1,10 +1,5 @@
-\ The canvas of the desktop (common/graphics/canvas.fs). The process shares it with the driver of the screen, and puts the pictures
-\ of the windows there. The kernel has checked these, and leaves one at a time (kernel/graphics/canvas.fs).
-
-: begin-canvas ( -- ) \ The process starts with the addresses of the kernel, whose canvas is another one.
-  true canvas-in-use !  make-list  screen-scale new-canvas ;
-: begin-frame ( -- ) fit-canvas clear-list  desktop-colour 0 0 screen-width screen-height box ;
-: end-frame ( -- ) fit-canvas  mouse-x mouse-y show-at ;
+\ The pictures of the windows on the canvas of the desktop (user/ui/canvas.fs). The kernel has checked them, and leaves one at a
+\ time (kernel/graphics/canvas.fs).
 
 : paint-commands { address length | start -- } \ without the list of the canvas, for more than fits there
   paint-list  area list-start @ to start

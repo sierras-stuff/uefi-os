@@ -48,7 +48,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the kernel's canvas and the pictures of windows; `system` tasks, processes, servers and disks; `files`;
   `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications and for the desktop.
-- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (the clock), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need, such as the list of files), `system` (loading programs) and `drivers` (registers, partitions, and what drivers share with other servers).
+- `src/common`: `language`, `system` (talking to servers, description files), `graphics` (drawing), `drivers` (the clock), `assembler`, `net`, `files`, `ui`. `src/user`: `net`, `files`, `desktop`, which is the desktop itself, `ui` (what processes with windows need: widgets, drawing windows, menus and the list of files), `system` (loading programs) and `drivers` (registers, partitions, and what drivers share with other servers).
   What only processes use goes in `user/`, and `common/` is for what the kernel or the prompt needs as well.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`, `dig`, `see`, `help` and `files`. Each of these runs in a new process, which takes about 5 milliseconds.
   A command that only prints something is such an application, and not a word of `src/`.
@@ -134,7 +134,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   so it gives a word that runs when the answer is there.
 - The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.
   `kernel/gui/desktop-process.fs` starts `draw-desktop` there for each frame and makes the exported words services, which begin with `check-desktop`. One that waits or runs words of the user
-  goes through `in-frame`, so that the task of the desktop does the work. A value that both sides change during a frame has to be in `desktop-values`.
+  goes through `in-frame`, so that the task of the desktop does the work. A value that both sides change during a frame has to be named with `comes-back` (`kernel/ui/frames.fs`).
   The kernel leaves numbered requests and questions that the desktop looks at in each frame (`show-window`, `open-question`). It knows windows by numbers. A new process gets everything that it needs from the kernel.
   Tests can run `draw-desktop` in the kernel (`tests/order.fs`), or `frame-in-process` (`tests/desktop-process.fs`). `console` ends the process.
 - The list of files (`user/ui/file-list.fs`) is used by the dialogs in the process of the desktop and by the explorer in its own. In tests that run both in the kernel, they
@@ -146,7 +146,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
 - The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares a canvas and a list with whoever draws whole frames (`common/graphics/canvas.fs`): the process of the
-  desktop (`user/desktop/canvas.fs`), and the kernel for `run-ui` (`kernel/graphics/canvas.fs`). Only these two may draw (`may-draw?`). `box` and `draw-text`
+  desktop or of `run-ui` (`user/ui/canvas.fs`), and the kernel for commands that use `canvas` and `show` (`kernel/graphics/canvas.fs`). Only the kernel and `drawing-process` may draw (`may-draw?`). `box` and `draw-text`
   only add to the list (`common/graphics/drawing.fs`). `show` asks the driver to draw it, with helpers, so the machine code for that can only use registers and the rows it has taken.
   The kernel leaves the picture of one window at a time, and the desktop puts it on its canvas (`add-window-picture`), also in tests after `show-host`.
   The kernel copies the pixels of images.

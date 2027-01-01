@@ -82,7 +82,6 @@
 <li><a href="#publish"><code>publish</code></a></li>
 <li><a href="#run-ui"><code>run-ui</code></a></li>
 <li><a href="#close-ui"><code>close-ui</code></a></li>
-<li><a href="#ui-demo"><code>ui-demo</code></a></li>
 <li><a href="#choose-scale"><code>choose-scale</code></a></li>
 <li><a href="#choose-resolution"><code>choose-resolution</code></a></li>
 <li><a href="#save-settings"><code>save-settings</code></a></li>
@@ -154,7 +153,6 @@ error: there is no application of that name</pre>
 <pre class="session"><kbd>: beep ( -- ) ." Beep!" cr ;</kbd>  ok
 <kbd>' beep command-app Beep</kbd>  ok
 <kbd>drop-app Beep</kbd>  ok</pre>
-<pre>' ui-demo command-app Demo</pre>
 <h2 id="drop-app"><a href="../source/src/kernel/gui/menu.fs.html#drop-app"><code>drop-app</code></a> <span class="effect"><code>"title" --</code></span></h2>
 <p>Remove an application from the menu. Those with an <a href="../using.html#app-files">application file</a> return at the next <a href="#read-applications"><code>read-applications</code></a>.</p>
 <pre class="session"><kbd>drop-app Uptime</kbd>  ok
@@ -313,20 +311,22 @@ error: there is no application of that name</pre>
 <pre class="code">: lives-window ( -- ) s" Lives" time-frame window  lives n&gt;text 20 20 label ;</pre>
 <pre class="session"><kbd>' lives-window open-app</kbd>  ok
 <kbd>2 to lives</kbd>  ok</pre>
-<h2 id="run-ui"><a href="../source/src/common/ui/interface.fs.html#run-ui"><code>run-ui</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>Run an interface on the whole screen.</p>
+<h2 id="run-ui"><a href="../source/src/kernel/ui/frames.fs.html#run-ui"><code>run-ui</code></a> <span class="effect"><code>xt --</code></span></h2>
+<p>Run an interface on the whole screen, until it calls <a href="#close-ui"><code>close-ui</code></a> or Esc is pressed. The word runs in a <a href="../processes.html">process</a> again and again, as for <a href="#open-window"><code>open-window</code></a>, so results have to be <a href="#shared"><code>shared</code></a>. Only a command can use this.</p>
 <pre class="code">: big-ui ( -- )
   s" Press q" 100 100 label
   ui-key [char] q = if close-ui then ;</pre>
 <pre>' big-ui run-ui</pre>
+<p>This one returns the key that was pressed:</p>
+<pre class="code">variable answer  shared
+: ask-ui ( -- )
+  s" Continue? y or n" 100 100 label
+  ui-key if ui-key answer ! close-ui then ;
+: ask-key ( -- char ) ['] ask-ui run-ui answer @ ;</pre>
 <h2 id="close-ui"><a href="../source/src/common/ui/interface.fs.html#close-ui"><code>close-ui</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Close the current interface.</p>
 <pre class="code">: until-click ( -- ) mouse nip nip if close-ui then ;</pre>
 <pre>' until-click run-ui</pre>
-<h2 id="ui-demo"><a href="../source/src/common/ui/windows.fs.html#ui-demo"><code>ui-demo</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show an example of an interface.</p>
-<pre>ui-demo
-' ui-demo command-app Demo         adds it to the menu</pre>
 <h2 id="choose-scale"><a href="../source/src/kernel/ui/settings.fs.html#choose-scale"><code>choose-scale</code></a> <span class="effect"><code>n --</code></span></h2>
 <p>Enlarge everything n times. 0 restores the scale that the loader would choose.</p>
 <pre>2 choose-scale
@@ -354,8 +354,8 @@ error: the screen has no such resolution
 <h2 id="takes-ctrl-c"><a href="../source/src/common/language/functions.fs.html#takes-ctrl-c"><code>takes-ctrl-c</code></a> <span class="effect"><code>-- address</code></span></h2>
 <p>A variable: whether Ctrl-C is treated like other keys. The desktop sets it in each frame.</p>
 <p>A program on the whole screen can use Ctrl-C to copy in this way.</p>
-<pre class="code">: text-ui ( -- ) true takes-ctrl-c !  ui-key 3 = if close-ui then ;</pre>
-<pre>' text-ui run-ui  false takes-ctrl-c !</pre>
+<pre class="code">: text-ui ( -- ) ui-key 3 = if close-ui then ;
+: use-text ( -- ) true takes-ctrl-c !  ['] text-ui run-ui  false takes-ctrl-c ! ;</pre>
 </main>
 </body>
 </html>

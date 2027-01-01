@@ -107,6 +107,19 @@ end-desktop-process  true canvas
 ' window1 close-window ' window2 close-window ' window3 close-window  frame-now
 end-desktop-process  no-window  0 to focus  still
 12 to frame-patience-ms
+
+\ If a window does not respond, the desktop draws this over the title, with an x that closes the window.
+true canvas
+variable hung-frames  0 hung-frames !
+: hung-app s" Hung" frame2 window  1 hung-frames +!  hung-frames @ 1 > if begin again then ;
+' hung-app open-window  480 316 to mouse-y to mouse-x
+: mouse-frame ( -- ) top-so-far to top-window  frame-in-process  still ;
+: press-x-there ( -- ) true to mouse-down  true to mouse-pressed  mouse-x to press-x  mouse-y to press-y  top-so-far to press-window ;
+T{ mouse-frame mouse-frame ' hung-app own-host unresponsive? picture-state -> false delayed }T
+T{ 1050 ms mouse-frame mouse-frame picture-state top-so-far frame2 = -> hung true }T
+T{ press-x-there mouse-frame ' hung-app opened? false to mouse-down true to mouse-released mouse-frame ' hung-app opened? -> true false }T
+T{ closed ' hung-app own-host -> false 0 }T
+end-desktop-process  no-window  0 to focus  still
 false canvas page
 
 \ With its task: if the process ends, the next frame has another one.

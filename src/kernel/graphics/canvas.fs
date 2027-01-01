@@ -1,5 +1,5 @@
-\ The kernel's side of drawing. The desktop has a canvas in its process (user/desktop/canvas.fs). The kernel has another one for
-\ interfaces of RUN-UI, and leaves the pictures of the windows for the desktop.
+\ The kernel's side of drawing. The process of the desktop and that of RUN-UI have a canvas (user/ui/canvas.fs). The kernel has
+\ another one for commands that use CANVAS and SHOW, and leaves the pictures of the windows for the desktop.
 
 \ ---- Drawing without a canvas
 
@@ -29,8 +29,8 @@
   flag area canvas-pixels @ 0= and if
     graphics-driver 0= abort" there is no screen with a driver"  screen-scale new-canvas
   then flag use-canvas ;
-\ The same for the desktop, whose canvas is in its process. What BOX draws in the kernel meanwhile does not get to the screen.
-: desktop-has-screen ( -- ) alone true use-canvas ;
+\ The same for the desktop and for RUN-UI, whose canvas is in a process. What BOX draws in the kernel meanwhile does not get to the screen.
+: process-has-screen ( -- ) alone true use-canvas ;
 : show ( -- ) \ the canvas, with the mouse pointer on top
   undisturbed
   canvas? area canvas-pixels @ 0<> and 0= if exit then
@@ -50,7 +50,7 @@
 
 0 value left-picture  0 value left-length
 0 value left-process                     \ has the pixels of its images
-0 enum: in-time late hung                \ whether this is only the last picture that the window has made, and for a long time
+0 enum: in-time delayed hung             \ whether this is only the last picture that the window has made, and for a long time
 in-time value picture-state
 : leave-picture ( address length process -- ) to left-process to left-length to left-picture  in-time to picture-state ;
 : no-picture ( -- ) 0 to left-length  in-time to picture-state ;
@@ -91,4 +91,4 @@ in-time value picture-state
 : take-screen ( server -- ) graphics-driver if drop exit then  to graphics-driver make-list ;
 ' take-screen s" screen" driver-jobs add-name
 
-export canvas desktop-has-screen show no-picture
+export canvas process-has-screen show no-picture

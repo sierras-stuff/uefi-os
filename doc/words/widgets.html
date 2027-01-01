@@ -68,7 +68,7 @@
 <li><a href="#origin-x"><code>origin-x</code></a></li>
 <li><a href="#origin-y"><code>origin-y</code></a></li>
 </ul>
-<h2 id="menu-bar"><a href="../source/src/common/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a> <span class="effect"><code>width --</code></span></h2>
+<h2 id="menu-bar"><a href="../source/src/user/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a> <span class="effect"><code>width --</code></span></h2>
 <p>Begin the menu bar of a window, below its title. It has to be drawn last.</p>
 <pre class="code">100 100 420 200 window: menu-frame
 variable apples
@@ -83,7 +83,7 @@ variable apples
 <pre class="session"><kbd>' menu-window open-window</kbd>  ok</pre>
 <p>The width is that of the window.</p>
 <pre class="session"><kbd>menu-frame 16 + @ .</kbd> 420  ok</pre>
-<h2 id="menu"><a href="../source/src/common/ui/menus.fs.html#menu"><code>menu</code></a> <span class="effect"><code>text length -- open?</code></span></h2>
+<h2 id="menu"><a href="../source/src/user/ui/menus.fs.html#menu"><code>menu</code></a> <span class="effect"><code>text length -- open?</code></span></h2>
 <p>Draw a menu in the menu bar. If it is open, its items have to follow.</p>
 <p>A window can have several menus. Only one is open at a time.</p>
 <pre class="code">: two-menus ( -- )
@@ -92,7 +92,7 @@ variable apples
   s" Help" menu if s" About" s" " menu-item drop then ;
 : second-window ( -- ) s" Two menus" menu-frame window two-menus ;</pre>
 <pre class="session"><kbd>' second-window open-window</kbd>  ok</pre>
-<h2 id="menu-item"><a href="../source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> <span class="effect"><code>text length key length -- chosen?</code></span></h2>
+<h2 id="menu-item"><a href="../source/src/user/ui/menus.fs.html#menu-item"><code>menu-item</code></a> <span class="effect"><code>text length key length -- chosen?</code></span></h2>
 <p>Draw an item, with the name of the key that has the same effect.</p>
 <pre class="code">variable size
 : size-menu ( -- )
@@ -122,7 +122,7 @@ items: apple-items
   4 presses: Delete|Del
   1 presses: Go to the start|Home</pre>
 <pre class="session"><kbd>edit-items @ .</kbd> 2  ok</pre>
-<h2 id="menu-items"><a href="../source/src/common/ui/menus.fs.html#menu-items"><code>menu-items</code></a> <span class="effect"><code>items xt --</code></span></h2>
+<h2 id="menu-items"><a href="../source/src/user/ui/menus.fs.html#menu-items"><code>menu-items</code></a> <span class="effect"><code>items xt --</code></span></h2>
 <p>Draw the items of an open menu. When an item is chosen, it runs its word, or passes its key to <code>xt</code>.</p>
 <pre class="code">: use-key ( key -- ) 4 = if no-apples then ;
 : items-window ( -- )
@@ -136,14 +136,14 @@ items: apple-items
 <pre class="session"><kbd>550 100 300 160 window: tool-frame</kbd>  ok</pre>
 <p>The four numbers are the first cells at the address. Dragging the title changes the position.</p>
 <pre class="session"><kbd>tool-frame @ . tool-frame cell+ @ . tool-frame 16 + @ .</kbd> 550 100 300  ok</pre>
-<h2 id="window"><a href="../source/src/common/ui/windows.fs.html#window"><code>window</code></a> <span class="effect"><code>text length window --</code></span></h2>
+<h2 id="window"><a href="../source/src/user/ui/windows.fs.html#window"><code>window</code></a> <span class="effect"><code>text length window --</code></span></h2>
 <p>Draw a window with this title. The widgets that follow are placed inside.</p>
 <pre class="code">: plain-window ( -- ) s" Empty" tool-frame window ;</pre>
 <pre class="session"><kbd>' plain-window open-window</kbd>  ok</pre>
 <pre class="code">: named-window ( -- )               \ the title can change
   uptime 1000 / 2 mod if s" Tick" else s" Tock" then tool-frame window ;</pre>
 <pre class="session"><kbd>' named-window open-window</kbd>  ok</pre>
-<h2 id="resizable"><a href="../source/src/common/ui/windows.fs.html#resizable"><code>resizable</code></a> <span class="effect"><code>width height window --</code></span></h2>
+<h2 id="resizable"><a href="../source/src/user/ui/windows.fs.html#resizable"><code>resizable</code></a> <span class="effect"><code>width height window --</code></span></h2>
 <p>Let the mouse change the size of a window, which never becomes smaller than this width and height.</p>
 <p>It has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged, and a double click on the title lets it fill the screen.</p>
 <pre class="code">500 300 300 160 window: paper-frame
@@ -174,7 +174,7 @@ items: apple-items
     i n&gt;text 20 i 20 * 10 + label
   loop ;</pre>
 <pre class="session"><kbd>' numbered-window open-window</kbd>  ok</pre>
-<h2 id="label"><a href="../source/src/common/ui/widgets.fs.html#label"><code>label</code></a> <span class="effect"><code>text length x y --</code></span></h2>
+<h2 id="label"><a href="../source/src/user/ui/widgets.fs.html#label"><code>label</code></a> <span class="effect"><code>text length x y --</code></span></h2>
 <p>Draw a text.</p>
 <pre class="code">: label-window ( -- )
   s" Labels" tool-frame window
@@ -182,7 +182,7 @@ items: apple-items
   s" Further right" 60 40 label
   apples @ n&gt;text 10 70 label ;</pre>
 <pre class="session"><kbd>' label-window open-window</kbd>  ok</pre>
-<h2 id="button"><a href="../source/src/common/ui/widgets.fs.html#button"><code>button</code></a> <span class="effect"><code>text length x y width height -- flag</code></span></h2>
+<h2 id="button"><a href="../source/src/user/ui/widgets.fs.html#button"><code>button</code></a> <span class="effect"><code>text length x y width height -- flag</code></span></h2>
 <p>Draw a button. True if it was clicked.</p>
 <pre class="code">: button-window ( -- )
   s" Buttons" tool-frame window
@@ -190,7 +190,7 @@ items: apple-items
   s" Clear" 120 10 120 32 button if 0 apples ! then
   apples @ n&gt;text 10 60 label ;</pre>
 <pre class="session"><kbd>' button-window open-window</kbd>  ok</pre>
-<h2 id="checkbox"><a href="../source/src/common/ui/widgets.fs.html#checkbox"><code>checkbox</code></a> <span class="effect"><code>text length variable x y --</code></span></h2>
+<h2 id="checkbox"><a href="../source/src/user/ui/widgets.fs.html#checkbox"><code>checkbox</code></a> <span class="effect"><code>text length variable x y --</code></span></h2>
 <p>Draw a box that switches a variable on and off.</p>
 <pre class="code">variable loud
 : checkbox-window ( -- )
@@ -198,7 +198,7 @@ items: apple-items
   s" Loud" loud 10 10 checkbox
   loud @ if s" LOUD" else s" quiet" then 10 50 label ;</pre>
 <pre class="session"><kbd>' checkbox-window open-window</kbd>  ok</pre>
-<h2 id="slider"><a href="../source/src/common/ui/widgets.fs.html#slider"><code>slider</code></a> <span class="effect"><code>variable max x y width --</code></span></h2>
+<h2 id="slider"><a href="../source/src/user/ui/widgets.fs.html#slider"><code>slider</code></a> <span class="effect"><code>variable max x y width --</code></span></h2>
 <p>Draw a slider that sets a variable from 0 to max.</p>
 <pre class="code">variable volume  50 volume !
 : slider-window ( -- )
@@ -220,7 +220,7 @@ items: apple-items
 <kbd>name-field field-text nip .</kbd> 0  ok
 <kbd>10 field: short-field s" more than ten letters" short-field set-field</kbd>  ok
 <kbd>short-field field-text type</kbd> more than  ok</pre>
-<h2 id="text-field"><a href="../source/src/common/ui/fields.fs.html#text-field"><code>text-field</code></a> <span class="effect"><code>field x y width -- flag</code></span></h2>
+<h2 id="text-field"><a href="../source/src/user/ui/text-fields.fs.html#text-field"><code>text-field</code></a> <span class="effect"><code>field x y width -- flag</code></span></h2>
 <p>Draw and edit a text field. True if Enter was pressed.</p>
 <pre class="code">: field-window ( -- )
   s" Your name" tool-frame window
@@ -245,7 +245,7 @@ items: apple-items
   s" Send" tool-frame window
   name-field 10 10 270 text-field if name-field clear-field then ;</pre>
 <pre class="session"><kbd>' send-window open-window</kbd>  ok</pre>
-<h2 id="scrollbar"><a href="../source/src/common/ui/widgets.fs.html#scrollbar"><code>scrollbar</code></a> <span class="effect"><code>variable lines visible x y height --</code></span></h2>
+<h2 id="scrollbar"><a href="../source/src/user/ui/widgets.fs.html#scrollbar"><code>scrollbar</code></a> <span class="effect"><code>variable lines visible x y height --</code></span></h2>
 <p>Draw a scrollbar. The variable contains the number of lines above the visible ones.</p>
 <pre class="code">variable first-line
 : list-window ( -- )
@@ -254,7 +254,7 @@ items: apple-items
   5 0 do first-line @ i + n&gt;text 10 i 20 * 10 + label loop ;</pre>
 <pre class="session"><kbd>' list-window open-window</kbd>  ok
 <kbd>first-line @ .</kbd> 0  ok</pre>
-<h2 id="progress"><a href="../source/src/common/ui/widgets.fs.html#progress"><code>progress</code></a> <span class="effect"><code>n max x y width --</code></span></h2>
+<h2 id="progress"><a href="../source/src/user/ui/widgets.fs.html#progress"><code>progress</code></a> <span class="effect"><code>n max x y width --</code></span></h2>
 <p>Draw a bar that shows n out of max.</p>
 <pre class="code">: progress-window ( -- )
   s" One minute" tool-frame window

@@ -268,7 +268,7 @@ increases a counter in the task, which prevents switching, and puts an address o
 <code>exit</code> finds two words at this address that decrease the counter again and return. <code>catch</code> also restores the counter. If the
 task's turn ended in the meantime, the switch to the next task follows immediately (<a href="source/src/kernel/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
 <p>Each frame of the desktop is drawn in this way. The <a href="desktop.html">desktop</a> has its own task. Apart from this one, only the first task can
-run an interface (<a href="source/src/common/ui/interface.fs.html#check-screen"><code>check-screen</code></a>).</p>
+run an interface (<a href="source/src/kernel/ui/frames.fs.html#check-screen"><code>check-screen</code></a>).</p>
 <p>A wordlist belongs to the task that has added words to it, until this task enters another list or ends (<a href="source/src/kernel/forth/wordlists.c.html#claim_wordlist"><code>claim_wordlist</code></a>).
 Otherwise, data that two tasks add to the dictionary at the same time would be mixed. <code>forget</code> waits while another task is
 compiling a definition (<a href="source/src/kernel/system/forget.fs.html#others-define%3F"><code>others-define?</code></a>), and <code>code</code> waits while another task is using the assembler (<a href="source/src/kernel/forth/dictionary.c.html#wait_for_code"><code>wait_for_code</code></a>).</p>

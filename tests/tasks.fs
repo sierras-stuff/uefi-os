@@ -71,5 +71,7 @@ first-task stop-task
 \ expect: error: there is no such task
 
 \ The desktop belongs to the first task.
-T{ ' ui-demo start-task finish -> }T
+: shows-nothing ( -- ) ;
+: runs-there ( -- ) ['] shows-nothing run-ui ;
+T{ ' runs-there start-task finish -> }T
 \ expect: error: only the first task can do this; use open-window

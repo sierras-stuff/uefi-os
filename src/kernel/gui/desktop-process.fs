@@ -5,24 +5,7 @@
 0 value desktop-process
 : check-desktop ( -- ) caller desktop-process <> abort" only the desktop can do this" ;
 
-\ ---- Values of the interface. Both sides change them during a frame, in turns. As for windows, a value only comes back from
-\ the process if that has changed it.
-
-14 constant desktop-value-count
-create desktop-values
-  ' focus >body ,  ' dragged >body ,  ' drag-x >body ,  ' drag-y >body ,  ' press-x >body ,  ' press-y >body ,
-  ' ui-key >body ,  ' top-so-far >body ,  ' closed >body ,  ' current-window >body ,  ' top-window >body ,
-  ' top-edge >body ,  ' open-bar >body ,  ' redraw >body ,
-create values-given desktop-value-count cells allot
-: give-values ( -- )
-  desktop-value-count 0 do
-    desktop-values i cells + @  dup @ dup values-given i cells + !  swap desktop-process send-value
-  loop ;
-: take-values-back { | place after -- }
-  desktop-value-count 0 do
-    desktop-values i cells + @ to place  place desktop-process get-value to after
-    after values-given i cells + @ <> if after place ! then
-  loop ;
+comes-back open-bar                      \ with the values of kernel/ui/frames.fs
 
 \ ---- Work for the task that waits for the frame. Windows cannot be drawn in a service, as this can run the words of a program,
 \ and SCHEDULE again. So these services leave a note, and wait until that task has done it.
@@ -36,9 +19,9 @@ nothing-wanted value work-state
   work-state nothing-wanted = if a to work-a  b to work-b  word to work-word  work-wanted to work-state then
   not-yet ;
 : do-work ( -- )
-  take-values-back
+  desktop-process take-values-back
   work-a work-b work-word execute to work-result
-  give-values  work-done to work-state ;
+  desktop-process give-values  work-done to work-state ;
 
 : begin-now ( a b -- n ) 2drop begin-windows 0 ;
 : end-now   ( a b -- n ) 2drop end-windows 0 ;
@@ -100,9 +83,9 @@ nothing-wanted value work-state
   repeat ;
 : frame-in-process ( -- )
   alone need-desktop-process
-  nothing-wanted to work-state  desktop-process share-values give-values
+  nothing-wanted to work-state  desktop-process share-values  desktop-process give-values
   0 0 frame-word desktop-process start-in-process
-  wait-for-frame  desktop-process finish-process  take-values-back ;
+  wait-for-frame  desktop-process finish-process  desktop-process take-values-back ;
 ' end-desktop-process to end-desktop-word
 
 \ The first word draws a frame, and the second one runs when the process begins.

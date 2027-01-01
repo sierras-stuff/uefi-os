@@ -63,8 +63,6 @@ create app-title max-title 1+ allot      \ see app-files.fs
   application-count application application-size erase ;  \ so that FORGET can free it
 : drop-app ( "title" -- ) rest-of-line unregister part-of-program ;
 
-' draw-demo ' open-app s" Widgets" register
-
 \ A second menu is for the computer itself. Its entries look the same, but programs do not
 \ change them.
 

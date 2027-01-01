@@ -55,7 +55,7 @@ false value desktop-works                \ whether it was drawn since it started
 \ that nothing caught, or Ctrl-C while nothing runs, forth.c calls this again.
 : run-desktop ( -- )
   definition-changes @ >r
-  desktop-has-screen true capture  0 job !
+  process-has-screen true capture  0 job !
   begin keep-desktop in-desktop @ while
     return-screen
     begin job @ 0= desktop-alive? and in-desktop @ and while 1 ms repeat

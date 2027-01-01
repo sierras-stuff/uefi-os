@@ -36,7 +36,7 @@ Examples for the Forth window:
 12 square .                prints 144
 ping 10.0.2.2              asks the computer that runs QEMU for an answer
 see square                 shows how it is defined
-ui-demo                    shows the widgets; Esc closes it
+start Widgets              shows the widgets
 shutdown
 ```
 

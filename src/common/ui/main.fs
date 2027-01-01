@@ -1,14 +1,10 @@
-\ Graphical user interface.
-\
-\ A program is a word that draws its whole interface with the words of these files. RUN-UI calls it
-\ repeatedly. No state of the buttons is kept between calls: BUTTON draws one and returns true if it
-\ was just clicked. See UI-DEMO in windows.fs.
+\ What the kernel and the processes of windows both need: the state of an interface, and the words that define windows, fields
+\ and menus, as a program at the prompt runs these in the kernel. Drawing them is the work of processes (user/ui).
 
 default-words file-words internals
 part ui-words
 
 include common/ui/interface.fs
-include common/ui/widgets.fs
 include common/ui/fields.fs
 include common/ui/windows.fs
 include common/ui/menus.fs

@@ -160,6 +160,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/ui/main.fs.html"><code>src/kernel/ui/main.fs</code></a></td><td>Windows of processes: loads the files of this folder</td></tr>
 <tr><td><a href="source/src/kernel/ui/process.fs.html"><code>src/kernel/ui/process.fs</code></a></td><td>Values that both sides of a window share</td></tr>
 <tr><td><a href="source/src/kernel/ui/shared.fs.html"><code>src/kernel/ui/shared.fs</code></a></td><td>Data of programs that windows share with the commands</td></tr>
+<tr><td><a href="source/src/kernel/ui/frames.fs.html"><code>src/kernel/ui/frames.fs</code></a></td><td>Keys, the mouse and the beginning of frames, and <code>run-ui</code></td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
 <tr><td><a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a></td><td>Changing how much everything is enlarged</td></tr>
 <tr><td><a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a></td><td>Commands that change the settings and save them</td></tr>
@@ -227,17 +228,19 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/common/files/volumes.fs.html"><code>src/common/files/volumes.fs</code></a></td><td>The volumes of FAT disks, and what depends on them</td></tr>
 <tr><td><a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a></td><td>Writing, deleting and copying files</td></tr>
 <tr><td><a href="source/src/common/files/attributes.fs.html"><code>src/common/files/attributes.fs</code></a></td><td>Attributes and queries, for programs</td></tr>
-<tr><td><a href="source/src/common/ui/main.fs.html"><code>src/common/ui/main.fs</code></a></td><td>Interfaces: their wordlist and their files</td></tr>
-<tr><td><a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a></td><td>Frames, the mouse, <code>run-ui</code></td></tr>
-<tr><td><a href="source/src/common/ui/widgets.fs.html"><code>src/common/ui/widgets.fs</code></a></td><td>Buttons, sliders and
-similar widgets</td></tr>
-<tr><td><a href="source/src/common/ui/fields.fs.html"><code>src/common/ui/fields.fs</code></a></td><td>Text fields, codes of the keys, the clipboard</td></tr>
-<tr><td><a href="source/src/common/ui/windows.fs.html"><code>src/common/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
-<tr><td><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
-<tr><td><a href="source/src/user/ui/places.fs.html"><code>src/user/ui/places.fs</code></a></td><td>Where the windows of applications were last</td></tr>
-<tr><td><a href="source/src/user/ui/app-files.fs.html"><code>src/user/ui/app-files.fs</code></a></td><td>Application files, and loading an application in its process</td></tr>
+<tr><td><a href="source/src/common/ui/main.fs.html"><code>src/common/ui/main.fs</code></a></td><td>Interfaces, for the kernel and processes: their wordlist and their files</td></tr>
+<tr><td><a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a></td><td>The state of an interface: colours, windows, the mouse, and what frames need</td></tr>
+<tr><td><a href="source/src/common/ui/fields.fs.html"><code>src/common/ui/fields.fs</code></a></td><td>Contents of text fields, codes of the keys, the clipboard</td></tr>
+<tr><td><a href="source/src/common/ui/windows.fs.html"><code>src/common/ui/windows.fs</code></a></td><td><code>window:</code>, which creates a window</td></tr>
+<tr><td><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a></td><td>Lists of the items of a menu</td></tr>
 <tr><td><a href="source/src/common/ui/choices.fs.html"><code>src/common/ui/choices.fs</code></a></td><td>The choices for a question</td></tr>
 <tr><td><a href="source/src/user/ui/main.fs.html"><code>src/user/ui/main.fs</code></a></td><td>Words for the processes that have windows: loads the files</td></tr>
+<tr><td><a href="source/src/user/ui/shapes.fs.html"><code>src/user/ui/shapes.fs</code></a></td><td>Rectangles and lines, and whether the mouse is there</td></tr>
+<tr><td><a href="source/src/user/ui/widgets.fs.html"><code>src/user/ui/widgets.fs</code></a></td><td>Buttons, sliders and other widgets</td></tr>
+<tr><td><a href="source/src/user/ui/text-fields.fs.html"><code>src/user/ui/text-fields.fs</code></a></td><td>Text fields of windows</td></tr>
+<tr><td><a href="source/src/user/ui/windows.fs.html"><code>src/user/ui/windows.fs</code></a></td><td>Drawing, dragging and resizing windows</td></tr>
+<tr><td><a href="source/src/user/ui/menus.fs.html"><code>src/user/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
+<tr><td><a href="source/src/user/ui/canvas.fs.html"><code>src/user/ui/canvas.fs</code></a></td><td>The canvas of a process that draws whole frames</td></tr>
 <tr><td><a href="source/src/user/ui/folders.fs.html"><code>src/user/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
 <tr><td><a href="source/src/user/ui/file-list.fs.html"><code>src/user/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
 </table>
@@ -246,7 +249,7 @@ similar widgets</td></tr>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/user/desktop/main.fs.html"><code>src/user/desktop/main.fs</code></a></td><td>The desktop itself: its wordlist and its files</td></tr>
-<tr><td><a href="source/src/user/desktop/canvas.fs.html"><code>src/user/desktop/canvas.fs</code></a></td><td>The canvas of the desktop, and the pictures of the windows on it</td></tr>
+<tr><td><a href="source/src/user/desktop/canvas.fs.html"><code>src/user/desktop/canvas.fs</code></a></td><td>The pictures of the windows on the canvas of the desktop</td></tr>
 <tr><td><a href="source/src/user/desktop/late.fs.html"><code>src/user/desktop/late.fs</code></a></td><td>Windows that take long or do not respond</td></tr>
 <tr><td><a href="source/src/user/desktop/order.fs.html"><code>src/user/desktop/order.fs</code></a></td><td>The order of the windows</td></tr>
 <tr><td><a href="source/src/user/desktop/menu-bar.fs.html"><code>src/user/desktop/menu-bar.fs</code></a></td><td>The menu bar</td></tr>
@@ -281,6 +284,7 @@ similar widgets</td></tr>
 <h3 id="files-applications">Applications</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/applications/widgets/widgets.fs.html"><code>applications/widgets/widgets.fs</code></a></td><td>An example that shows the widgets, with its file <a href="source/applications/widgets/widgets.app.html"><code>widgets.app</code></a></td></tr>
 <tr><td><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a></td><td>The clock application, with its file <a href="source/applications/clock/clock.app.html"><code>clock.app</code></a></td></tr>
 <tr><td><a href="source/applications/editor/main.fs.html"><code>applications/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
 <tr><td><a href="source/applications/editor/text.fs.html"><code>applications/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>

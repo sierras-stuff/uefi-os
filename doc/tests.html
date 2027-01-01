@@ -108,7 +108,7 @@ and errors in code</td></tr>
 <tr><td><a href="source/tests/help-window.fs.html"><code>help-window</code></a></td><td>The help window: lists, searching, going back, rows at any width, links, and its window in the kernel and in its process</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
 <tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, including beyond the edges, and the canvas, on which several processors have to produce the
-same picture as one. Also the driver of the screen: starting it again, requests of other processes, drawing in groups, and the pictures of windows that the kernel draws</td></tr>
+same picture as one. Also the driver of the screen: starting it again, requests of other processes, drawing in groups, and the pictures of windows</td></tr>
 <tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The drivers of the keyboard, the mouse and the serial port: codes, messages, the way through the controller, Ctrl-C while
 a driver is busy or hangs, and starting it again after errors. Also reports of USB keyboards and mice, a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
 <tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, their sizes and filling the screen, menus and text
@@ -145,6 +145,7 @@ of the first processor at the same time. Skipped if there is only one processor<
 <tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that handle requests: messages, errors, servers that end or hang, shared memory, and a driver
 with ports and interrupts</td></tr>
 <tr><td><a href="source/tests/shared.fs.html"><code>shared</code></a></td><td>Variables that windows share with the commands: both directions, changes on both sides at once, errors, and <code>forget</code></td></tr>
+<tr><td><a href="source/tests/whole-screen.fs.html"><code>whole-screen</code></a></td><td>Interfaces that a command runs on the whole screen: frames, keys, results, errors and Ctrl-C</td></tr>
 <tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, images, and the limits on what they can draw</td></tr>
 <tr><td><a href="source/tests/app-services.fs.html"><code>app-services</code></a></td><td>What applications can ask of the desktop: commands and who may run them, questions, other applications, notes</td></tr>
 <tr><td><a href="source/tests/applications.fs.html"><code>applications</code></a></td><td>Application files: the menu, several windows, commands with and without a window, libraries, permissions, machine code in a process, and mistakes</td></tr>

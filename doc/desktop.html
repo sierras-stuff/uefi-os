@@ -43,20 +43,21 @@ the layers below. Some words named on this page are not in the <a href="words.ht
 list and <code>internals</code>, as in <code>ui-words internals</code>.</p>
 
 <h2>Widgets</h2>
-<p>The widgets are in the folder <code>src/common/ui/</code>. <a href="source/src/common/ui/interface.fs.html"><code>src/common/ui/interface.fs</code></a> implements an <em>immediate mode</em> interface,
+<p>The widgets are in the folder <code>src/user/ui/</code>, as only processes draw them. <code>src/common/ui/</code> has what the kernel needs as well, such as the values for the mouse and the focus. They implement an <em>immediate mode</em> interface,
 which means that there are no objects for buttons or windows. A program is a word that draws everything, and it runs again
 whenever something may have changed.
 <a href="words/widgets.html#button"><code>button</code></a> draws a button, and returns whether it was just clicked. A widget only exists while it is being drawn.</p>
 
 <h3>Frames</h3>
-<p><a href="words/desktop.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/common/ui/interface.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed. <a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After input, it draws
+<p><a href="words/desktop.html#run-ui"><code>run-ui</code></a> repeats <a href="source/src/kernel/ui/frames.fs.html#ui-frame"><code>ui-frame</code></a> until the interface is closed (<a href="source/src/kernel/ui/frames.fs.html"><code>src/kernel/ui/frames.fs</code></a>). <a href="source/src/kernel/ui/frames.fs.html#ui-step"><code>ui-step</code></a> reads the keyboard and the mouse. After input, it draws
 twice: once to handle the input, and once more to show the result. It also draws ten times a second to update things that change
 without input, such as a blinking cursor. Otherwise the processor sleeps.</p>
-<p><a href="source/src/common/ui/interface.fs.html#draw-ui"><code>draw-ui</code></a> draws on the canvas and then calls <a href="words/drawing.html#show"><code>show</code></a>, as described in <a href="display.html">Text and
-graphics</a>.</p>
+<p id="whole-screen">The word itself runs in a <a href="processes.html">process</a>. <a href="source/src/kernel/ui/frames.fs.html#whole-frame"><code>whole-frame</code></a> sends the key, the mouse and the <a href="#shared">shared data</a> there, starts
+<a href="source/src/kernel/ui/frames.fs.html#draw-whole"><code>draw-whole</code></a>, and takes what has changed. The process draws on a canvas of its own (<a href="source/src/user/ui/canvas.fs.html"><code>src/user/ui/canvas.fs</code></a>) and asks the driver to show it, as described in <a href="display.html">Text and
+graphics</a>. It ends with the interface, also after an error or Ctrl-C.</p>
 
 <h3>Mouse</h3>
-<p>Each widget sets the current rectangle with <a href="source/src/common/ui/interface.fs.html#place"><code>place</code></a>. The words <a href="source/src/common/ui/interface.fs.html#hover%3F"><code>hover?</code></a>, <a href="source/src/common/ui/interface.fs.html#held%3F"><code>held?</code></a> and <a href="source/src/common/ui/interface.fs.html#clicked%3F"><code>clicked?</code></a> test how the mouse relates to
+<p>Each widget sets the current rectangle with <a href="source/src/user/ui/shapes.fs.html#place"><code>place</code></a>. The words <a href="source/src/user/ui/shapes.fs.html#hover%3F"><code>hover?</code></a>, <a href="source/src/user/ui/shapes.fs.html#held%3F"><code>held?</code></a> and <a href="source/src/user/ui/shapes.fs.html#clicked%3F"><code>clicked?</code></a> test how the mouse relates to
 it. A click is recognized if the button was pressed and released in the same rectangle.</p>
 <p>Windows can overlap, and only the topmost one may react to the mouse. This is determined from the previous frame: it is the
 last window that was drawn under the mouse (<a href="source/src/common/ui/interface.fs.html#top-window"><code>top-window</code></a>).</p>
@@ -68,18 +69,18 @@ contents. The drawing words, such as <a href="words/drawing.html#box"><code>box<
 
 <h3 id="sizes">Sizes of windows</h3>
 <p>A window has a fixed size, unless its program calls <a href="words/widgets.html#resizable"><code>resizable</code></a> before <code>window</code> in each frame. That word takes the edges under the mouse
-(<a href="source/src/common/ui/windows.fs.html#edges-here"><code>edges-here</code></a>), and changes the width and the height while one of them is dragged (<a href="source/src/common/ui/windows.fs.html#drag-edges"><code>drag-edges</code></a>). The program then calculates from <code>window-width</code> and <code>window-height</code> how many lines and characters fit,
+(<a href="source/src/user/ui/windows.fs.html#edges-here"><code>edges-here</code></a>), and changes the width and the height while one of them is dragged (<a href="source/src/user/ui/windows.fs.html#drag-edges"><code>drag-edges</code></a>). The program then calculates from <code>window-width</code> and <code>window-height</code> how many lines and characters fit,
 as <a href="source/applications/editor/window.fs.html#fit-editor"><code>fit-editor</code></a> does. An immediate mode interface needs nothing else, because every frame is drawn from the beginning.</p>
-<p><code>resizable</code> comes first so that a frame never has an old size in one place and a new one in another. It also keeps the window within the screen, which can become smaller when the <a href="words/drawing.html#set-scale">scale</a> changes. The window notes how much was cut off (<a href="source/src/common/ui/windows.fs.html#fit-size"><code>fit-size</code></a>), and gets that back when there is room again.
+<p><code>resizable</code> comes first so that a frame never has an old size in one place and a new one in another. It also keeps the window within the screen, which can become smaller when the <a href="words/drawing.html#set-scale">scale</a> changes. The window notes how much was cut off (<a href="source/src/user/ui/windows.fs.html#fit-size"><code>fit-size</code></a>), and gets that back when there is room again.
 While an edge is dragged, the place where the button was pressed moves with it. So the button never seems to have been pressed on a widget that the edge has passed.</p>
-<p><code>resizable</code> also looks for a double click on the title (<a href="source/src/common/ui/windows.fs.html#double-press%3F"><code>double-press?</code></a>). Each window has room for a second place and size (<a href="source/src/common/ui/windows.fs.html#window-normal"><code>window-normal</code></a>), which keeps the values to return to while the window fills the screen. In that time,
-<a href="source/src/common/ui/windows.fs.html#fill-screen"><code>fill-screen</code></a> sets the size again in each frame, so it follows a change of the scale. The window changes as soon as the button is pressed for the second time, and something else is under the mouse after that.
-<a href="source/src/common/ui/windows.fs.html#change-maximised"><code>change-maximised</code></a> therefore hides this click from the widgets.</p>
+<p><code>resizable</code> also looks for a double click on the title (<a href="source/src/user/ui/windows.fs.html#double-press%3F"><code>double-press?</code></a>). Each window has room for a second place and size (<a href="source/src/common/ui/windows.fs.html#window-normal"><code>window-normal</code></a>), which keeps the values to return to while the window fills the screen. In that time,
+<a href="source/src/user/ui/windows.fs.html#fill-screen"><code>fill-screen</code></a> sets the size again in each frame, so it follows a change of the scale. The window changes as soon as the button is pressed for the second time, and something else is under the mouse after that.
+<a href="source/src/user/ui/windows.fs.html#change-maximised"><code>change-maximised</code></a> therefore hides this click from the widgets.</p>
 
 <h3 id="places">Places of windows</h3>
-<p>The process of an application remembers the place of its window without any work for the program. <a href="source/src/user/ui/places.fs.html#recall-place"><code>recall-place</code></a> reads it from the file <code>windows.txt</code> before the program prepares its window, and <a href="source/src/common/ui/windows.fs.html#first-place"><code>first-place</code></a>
+<p>The process of an application remembers the place of its window without any work for the program. <a href="source/src/user/ui/places.fs.html#recall-place"><code>recall-place</code></a> reads it from the file <code>windows.txt</code> before the program prepares its window, and <a href="source/src/user/ui/windows.fs.html#first-place"><code>first-place</code></a>
 uses it when <code>resizable</code> or <code>window</code> is called for the first time. That window is the one that is remembered, so dialogs always appear in their own place. The size is only used in the directions in which the mouse can change it.</p>
-<p>When the mouse lets go of the window, <a href="source/src/common/ui/windows.fs.html#note-release"><code>note-release</code></a> compares it with what it was when the mouse took it. <a href="source/src/user/ui/places.fs.html#save-place"><code>save-place</code></a> then writes the file at the end of the frame. So a window that was only moved because the screen became smaller
+<p>When the mouse lets go of the window, <a href="source/src/user/ui/windows.fs.html#note-release"><code>note-release</code></a> compares it with what it was when the mouse took it. <a href="source/src/user/ui/places.fs.html#save-place"><code>save-place</code></a> then writes the file at the end of the frame. So a window that was only moved because the screen became smaller
 keeps its place in the file, and nothing is lost when the computer is turned off. The line of the application is replaced, and all others stay as they are. For a window that fills the screen, the line has the place and the size that it will return to, and the word <code>maximised</code>.</p>
 <p>If an application has several windows, each of them appears a little higher and further left than the one before (<a href="source/src/user/ui/app-files.fs.html#set-window-number"><code>set-window-number</code></a>), and the one that was changed last decides about the next start. Windows of
 <a href="words/desktop.html#open-window"><code>open-window</code></a> are not remembered, as they belong to no application.</p>
@@ -102,7 +103,7 @@ and waits until it is done. The process draws on a canvas of its own, adds the <
 questions of the system.</p>
 <p>Three of these services cannot do their work at once: <code>begin-windows</code>, <code>draw-open-window</code> and <code>end-windows</code> wait for the processes of other windows. They leave a note
 for the task that waits for the frame (<a href="source/src/kernel/gui/desktop-process.fs.html#in-frame"><code>in-frame</code></a>), and that task does the work (<a href="source/src/kernel/gui/desktop-process.fs.html#do-work"><code>do-work</code></a>). After <code>draw-open-window</code>, the desktop gets the picture of that window from the kernel (<a href="source/src/user/desktop/canvas.fs.html#add-window-picture"><code>add-window-picture</code></a>).</p>
-<p>Both sides change values such as <code>focus</code> and <code>ui-key</code>. They are copied whenever the work passes from one side to the other. A value only comes back if the desktop has changed it (<a href="source/src/kernel/gui/desktop-process.fs.html#take-values-back"><code>take-values-back</code></a>), so a window or a service can
+<p>Both sides change values such as <code>focus</code> and <code>ui-key</code>. They are copied whenever the work passes from one side to the other. A value only comes back if the desktop has changed it (<a href="source/src/kernel/ui/frames.fs.html#take-values-back"><code>take-values-back</code></a>), so a window or a service can
 set the focus in the middle of a frame.</p>
 <p>If the process ends or causes an error, the next frame is drawn by a new one. The open windows belong to the kernel and stay. The new process puts them in the order in which they were last used. If the desktop hangs,
 Ctrl-C ends its process. An open menu is closed by this, and a question is shown again.</p>
@@ -194,8 +195,8 @@ Entering the name of a folder opens that folder and keeps the dialog open
 (<a href="source/src/user/desktop/dialog.fs.html#accept-name"><code>accept-name</code></a>). The same field takes a query
 (<a href="source/src/user/desktop/dialog.fs.html#find-typed"><code>find-typed</code></a>), as all keys go to this field while the dialog is open.</p>
 <h3>Menus in windows</h3>
-<p><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a> provides menus for any window. While a menu is open, <a href="source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is
-over another window, <a href="source/src/common/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is
+<p><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a> provides menus for any window. While a menu is open, <a href="source/src/user/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is
+over another window, <a href="source/src/user/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is
 that of the real window plus one.</p>
 <p>The menus of the editor are lists such as <a href="source/applications/editor/window.fs.html#edit-items"><code>edit-items</code></a>. Most items stand for a key, so the menu and the keyboard always have the same effect.</p>
 <p>A word in the list of applications counts as used. After <a href="words/wordlists.html#forget"><code>forget</code></a>, the application therefore still works until <a href="words/desktop.html#drop-app"><code>drop-app</code></a>
@@ -217,7 +218,7 @@ returns a key while the focus is in the window that asks. While a job runs, the 
 They also wait while no window has the focus and a command runs, because the command may be about to open a window (<a href="source/src/kernel/gui/desktop.fs.html#must-wait%3F"><code>must-wait?</code></a>). A dialog that a command opens first
 takes the keys that have already been passed on to the command (<a href="source/src/user/desktop/dialog.fs.html#earlier-key"><code>earlier-key</code></a>). <a href="source/src/kernel/ui/hosts.fs.html#gives-focus"><code>gives-focus</code></a> notes which window that is.</p>
 <p><strong>The screen.</strong> A command can also run an interface. In this case, <a href="words/desktop.html#run-ui"><code>run-ui</code></a> stores its task in <a href="words/desktop.html#ui-task"><code>ui-task</code></a>, and
-<a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words/tasks.html#alone"><code>alone</code></a>, so the two never draw at the
+<a href="source/src/kernel/ui/frames.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words/tasks.html#alone"><code>alone</code></a>, so the two never draw at the
 same time.</p>
 <h3>Errors</h3>
 <p>An error in the process of the desktop also ends the task that waits for it, and with it the process. If this task has ended,
@@ -331,7 +332,7 @@ has changed (<a href="source/src/kernel/system/drives.fs.html#disk-changes"><cod
 gets the <a href="data.html#attributes">files that fit</a>. All of them are on the data disk, so opening, copying and deleting work as in a folder. Opening another
 folder ends the query.</p>
 <p>The query comes from a dialog in <a href="source/applications/files/dialogs.fs.html"><code>applications/files/dialogs.fs</code></a>. As in the editor, the process draws it after the window
-(<a href="source/src/common/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
+(<a href="source/src/user/ui/windows.fs.html#inner-window"><code>inner-window</code></a>), and the list can be used while it is open.</p>
 <p>The dialog in <a href="source/applications/files/attributes.fs.html"><code>applications/files/attributes.fs</code></a> keeps a copy of the attributes of one file, and reads them again after each
 change on a disk. It changes them with the same words as <a href="words/files.html#set"><code>set</code></a>, so the <a href="files.html#server">server</a> checks the input. If the name of the file changes,
 <a href="source/applications/files/attributes.fs.html#follow-name"><code>follow-name</code></a> selects it again in the list.</p>

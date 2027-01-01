@@ -59,3 +59,5 @@
   field-colour rect box
   accent-colour rx ry  n 0 max limit min rw limit */  16 box
   edge-colour rect frame ;
+
+export label button checkbox slider scrollbar progress

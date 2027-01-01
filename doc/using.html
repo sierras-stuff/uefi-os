@@ -424,14 +424,14 @@ clicked.</p>
 <code>count-key</code> receives that key. The same word can therefore handle typed keys. See <a href="words/widgets.html#items%3A"><code>items:</code></a>.</p>
 <p>To start the interface from the menu at the top of the screen, register it as an application. The name is the rest of the line:</p>
 <pre>' counter window-app Counter         a word that draws a window
-' ui-demo command-app Demo           a word that does something else
+' count-sheep command-app Sheep      a word that runs as a command
 drop-app Counter                     takes it off the menu</pre>
 <p><a href="words/files.html#save"><code>save</code></a> includes these lines in the program. If the file <code>startup</code> loads the program, the application is in the menu after every start.</p>
 <p>Each window is drawn in a <a href="processes.html">process</a> of its own, which <a href="#processors">other processors</a> can run. A slow window, or one with an endless
 loop, does not delay the others. If a window does not respond for a second, its title shows this, and the x still closes it.</p>
 <p>The process works with copies of all variables, made when the window opens. What it changes is lost when the window closes, except for data that is <a href="words/desktop.html#shared"><code>shared</code></a>.
 In this example, the prompt and the window therefore have the same <code>count</code>, and <code>0 count !</code> at the prompt resets the number in the window.</p>
-<p><a href="words/desktop.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. <a href="words/desktop.html#ui-demo"><code>ui-demo</code></a>
+<p><a href="words/desktop.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. The application Widgets (<a href="source/applications/widgets/widgets.fs.html"><code>applications/widgets/widgets.fs</code></a>)
 is a larger example. See
 <a href="desktop.html">Desktop and
 widgets</a>.</p>

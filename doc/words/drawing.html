@@ -72,7 +72,7 @@
 <kbd>slope</kbd>  ok
 <kbd>: haze ( -- ) 300 0 do $808080 i 7 * 100 mod 300 + i 13 * 100 mod 200 + pixel loop ;</kbd>  ok
 <kbd>haze</kbd>  ok</pre>
-<h2 id="line"><a href="../source/src/common/ui/interface.fs.html#line"><code>line</code></a> <span class="effect"><code>colour x1 y1 x2 y2 --</code></span></h2>
+<h2 id="line"><a href="../source/src/user/ui/shapes.fs.html#line"><code>line</code></a> <span class="effect"><code>colour x1 y1 x2 y2 --</code></span></h2>
 <p>Draw a line between two points.</p>
 <pre class="session"><kbd>$ffff00 100 100 300 180 line</kbd>  ok
 <kbd>: fan ( -- ) 10 0 do $ff8000 500 300 400 i 50 * + 200 line loop ;</kbd>  ok
@@ -85,7 +85,7 @@
 <kbd>: stripes ( -- ) 5 0 do $ffffff 300 i 20 * 50 + 100 10 box loop ;</kbd>  ok
 <kbd>stripes</kbd>  ok
 <kbd>0 0 0 screen-width screen-height box page</kbd>  ok</pre>
-<h2 id="frame"><a href="../source/src/common/ui/interface.fs.html#frame"><code>frame</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
+<h2 id="frame"><a href="../source/src/user/ui/shapes.fs.html#frame"><code>frame</code></a> <span class="effect"><code>colour x y width height --</code></span></h2>
 <p>The outline of a rectangle.</p>
 <pre class="session"><kbd>$ffffff 48 48 204 104 frame</kbd>  ok
 <kbd>: nested ( -- ) 5 0 do $ff00ff 400 i 6 * + 60 i 6 * + 100 i 12 * - 80 i 12 * - frame loop ;</kbd>  ok

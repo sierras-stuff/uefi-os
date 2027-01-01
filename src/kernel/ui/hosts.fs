@@ -204,6 +204,6 @@ end-structure host-size
   host host-error @ ?dup if 0 host host-error !  throw then
   host host-window @ to current-window
   host host-picture @ host host-length @ host host-process @ leave-picture
-  late if host unresponsive? if hung else late then to picture-state
+  late if host unresponsive? if hung else delayed then to picture-state
   else host host-top @ ?dup if to top-so-far then then
   host host-closed @ if false host host-closed !  true to closed then ;

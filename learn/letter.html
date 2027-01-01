@@ -84,9 +84,9 @@ href="user-mode.html">User mode</a></td></tr>
 <tr><td>6</td><td>The task of the desktop finds the letter there, and begins a new picture</td><td><a href="tasks.html">Taking turns</a></td></tr>
 </table>
 <p>The time that these steps take can be measured. <a href="../doc/words/desktop.html#run-ui"><code>run-ui</code></a> runs a program that uses the whole screen, and <a href="../doc/words/widgets.html#ui-key"><code>ui-key</code></a> returns
-the letter that has been typed since the last picture. A second task presses the key a moment later and records the time:</p>
+the letter that has been typed since the last picture. The program runs in a process, so the two times that it writes down are <a href="../doc/words/desktop.html#shared"><code>shared</code></a>. A second task presses the key a moment later and records the time:</p>
 <pre class="code">
-variable pressed-at   variable seen-at   variable shown-at
+variable pressed-at   variable seen-at  shared   variable shown-at  shared
 : finger ( -- ) 100 ms  cycles pressed-at !  $25 from-keyboard ;
 : watcher ( -- )
   seen-at @ if cycles shown-at ! close-ui exit then

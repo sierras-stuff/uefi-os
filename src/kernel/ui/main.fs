@@ -6,6 +6,9 @@ include kernel/ui/process.fs
 default-words system-words internals ui-words internals
 include kernel/ui/shared.fs
 
+default-words system-words internals driver-words internals ui-words internals
+include kernel/ui/frames.fs
+
 default-words file-words internals driver-words internals ui-words internals
 include kernel/ui/hosts.fs
 include kernel/ui/scale.fs

@@ -1,5 +1,5 @@
-\ A canvas and its list, for those who draw whole frames: the process of the desktop, and the kernel for interfaces of
-\ RUN-UI. Each has its own, in memory that it shares with the driver of the screen (drivers/graphics/graphics.fs). The driver
+\ A canvas and its list, for those who draw whole frames: the process of the desktop, that of RUN-UI, and the kernel for commands
+\ that use CANVAS. Each has its own, in memory that it shares with the driver of the screen (drivers/graphics/graphics.fs). The driver
 \ draws the list on the canvas, and copies to the screen what has changed.
 
 true value redraw                        \ whether something else may have changed the screen
