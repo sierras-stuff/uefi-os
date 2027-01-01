@@ -50,12 +50,17 @@ window-place: a-window
   place-room 0 do
     i nth-place program other-window-of? if i nth-place >body place-unused @ if i nth-place exit then then
   loop 0 ;
-: window-showing { text length program | xt -- xt | 0 }
-  text length plain-name to length to text
+\ The text is only the name of a file if the windows of the application show files. Others get addresses or commands.
+: window-showing { text length program | xt plain? -- xt | 0 }
   length 0= if 0 exit then
   place-room 0 do
     i nth-place to xt
-    xt program other-window-of? if xt >body place-shows count text length text= if xt exit then then
+    xt program other-window-of? if
+      xt >body place-shows c@ if
+        plain? 0= if text length plain-name to length to text  true to plain? then
+        xt >body place-shows count text length text= if xt exit then
+      then
+    then
   loop 0 ;
 \ The window of the process that a service works for
 : caller-window ( -- xt | 0 )

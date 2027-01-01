@@ -2,7 +2,8 @@
 """Makes the text that the word HELP shows from the pages in doc/words/. Usage: make-help.py FILE
 
 An entry begins with a line that is not indented: the name of a word and what it does with the stack. The description
-is indented by two blanks and the examples by four. There is also an entry for each subject, which lists its words, and
+is indented by two blanks and the examples by four. In an example, the character ENDS or GOES_ON comes after the part
+of a line that is typed, and the rest is output or an explanation. There is also an entry for each subject, which lists its words, and
 one for all subjects. src/common/files/help.fs and applications/help read the result.
 """
 import re
@@ -13,8 +14,52 @@ from pathlib import Path
 
 DOC = Path(__file__).resolve().parent.parent / "doc"
 WIDTH = 64              # characters in a line of the Forth window: TRANSCRIPT_COLUMNS in transcript.h
+TYPED = "\3"            # before what is typed, while a page is read
+ENDS, GOES_ON = "\1", "\2"     # GOES_ON: the next line belongs to the same example
+LONGEST = 200           # characters that can be typed in a line: max-line in commands.fs
+# Some definitions have more than one line, and their last one is not always indented.
+OPENED = {":": ";", "code": "end-code", "structure": "end-structure"}
 # The OS only has the characters of ASCII.
 REPLACED = str.maketrans({"≤": "<=", "≥": ">=", "“": '"', "”": '"', "‘": "'", "’": "'", "…": "..."})
+
+
+def typed_part(line, style):
+    """What is typed in this line of an example, and the rest. The first one is None if nothing is typed."""
+    if style == "session":
+        found = re.match(rf"(\s*){TYPED}(.*?){ENDS}(.*)", line)
+        typed, rest = (found[1] + found[2], found[3]) if found else (None, line)
+        rest = re.sub(f"[{TYPED}{ENDS}]", "", rest)
+    elif style == "output":
+        typed, rest = None, line
+    elif style == "code":
+        typed, rest = line, ""
+    else:                               # An explanation can follow after some distance.
+        typed = re.match(r"\s*(?:\S| {1,2}(?=\S))*", line)[0]
+        rest = line[len(typed):]
+    if typed and len(typed) > LONGEST:
+        sys.exit(f"make-help.py: this is too long for a line in the Forth window: {typed}")
+    return typed, rest
+
+
+def marked(text, style):
+    """An example with a mark behind what is typed in each line."""
+    lines = [typed_part(line, style) for line in text.split("\n")]
+    result, last_word = [], None        # the word that ends the definition
+    for i, (typed, rest) in enumerate(lines):
+        if typed is None:
+            result.append(rest)
+            continue
+        words = typed.split()
+        if last_word is None and words:
+            last_word = OPENED.get(words[0])
+        if last_word in words:
+            last_word = None
+        following = lines[i + 1][0] if i + 1 < len(lines) else None
+        goes_on = following is not None and (last_word is not None or following.startswith(" "))
+        result.append(typed + (GOES_ON if goes_on else ENDS) + rest)
+        if not goes_on:
+            last_word = None
+    return "\n".join(result)
 
 
 class WordPage(HTMLParser):
@@ -22,7 +67,7 @@ class WordPage(HTMLParser):
 
     def __init__(self, text):
         super().__init__()
-        self.title, self.entries, self.kind = "", [], None
+        self.title, self.entries, self.kind, self.style = "", [], None, None
         # A key that is pressed looks like [Ctrl-C].
         self.feed(re.sub(r' ?<kbd class="key">(.*?)</kbd>', r" [\1]", text))
 
@@ -35,8 +80,16 @@ class WordPage(HTMLParser):
         elif self.entries and (tag in ("p", "pre") or attributes.get("class") == "effect"):
             self.kind = "effect" if tag == "span" else tag
             self.entries[-1][1].append([self.kind, ""])
+            self.style = attributes.get("class")
+        elif self.kind == "pre" and tag == "kbd":
+            self.entries[-1][1][-1][1] += TYPED
 
     def handle_endtag(self, tag):
+        if tag == "pre" and self.kind == "pre":
+            part = self.entries[-1][1][-1]
+            part[1] = marked(part[1].strip("\n"), self.style)
+        elif tag == "kbd" and self.kind == "pre":
+            self.entries[-1][1][-1][1] += ENDS
         if tag in ("h1", "p", "pre", "span"):
             self.kind = None
 

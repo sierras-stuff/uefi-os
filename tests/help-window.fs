@@ -93,7 +93,41 @@ s" paint  n --" sample-line  s" " sample-line  s"   Like dup." sample-line  s" "
 long-example s" " sample-line s" " sample-line
 sample count lay-out
 T{ row-count 4 nth-row row-length @ 5 nth-row row-length @ 5 nth-row row-text @ c@ -> 6 64 40 char 0 }T
-T{ 0 nth-row row-example? @ 2 nth-row row-example? @ 4 nth-row row-example? @ 5 nth-row row-example? @ -> false false true true }T
+T{ 0 example-row? 2 example-row? 4 example-row? 5 example-row? -> false false true true }T
+\ Examples to try. A mark ends what is typed, and is not shown. An example can have several lines.
+create marked-sample 200 allot  s" " marked-sample place-text
+: sample-typed { text length mark output size -- } \ a line: what is typed, and the output
+  s"     " marked-sample append-text  text length marked-sample append-text  mark marked-sample append-char
+  output size marked-sample append-text  10 marked-sample append-char ;
+: no-output ( -- text length ) s" " ;
+s" : twice" typed-goes-on no-output sample-typed  s"   dup + ;" typed-goes-on no-output sample-typed  s" 4 twice ." typed-ends s"  8  ok" sample-typed
+: output-line ( -- ) s"     more output" marked-sample append-text 10 marked-sample append-char ;
+output-line  s" 5 twice" typed-ends no-output sample-typed
+marked-sample count lay-out
+T{ row-count 2 nth-row row-length @ 2 nth-row row-typed @ 3 nth-row row-typed @ -> 5 19 13 0 }T
+T{ 2 nth-row row-text @ 13 + 3 s"  8 " text= -> true }T
+create wanted 100 allot  s" : twice" wanted place-text 10 wanted append-char
+s" dup + ;" wanted append-text 10 wanted append-char  s" 4 twice ." wanted append-text 10 wanted append-char
+: is-wanted? ( line -- flag ) example-at wanted count text= ;
+T{ 0 is-wanted? 1 is-wanted? 2 is-wanted? 4 example-at 1- s" 5 twice" text= -> true true true true }T
+\ The first line has the name, even if that is as short as the indentation of an example.
+T{ s" :" entry-of nth-entry lay-out  0 example-row? -> false }T
+\ HELP does not print the marks.
+: unmarked ( -- ) marked-sample count .entry ;
+\ expect:     4 twice . 8  ok
+cr unmarked
+\ In the whole reference, each example fits in the lines of the prompt, and in a message between two processes.
+: entry-fits? { n | size -- flag }
+  n nth-entry lay-out
+  line-count 0 ?do i nth-line line-typed @ 200 > if false exit then  i example-at nip size max to size loop
+  size mail-size 255 - < ;
+: all-fit? ( -- flag ) word-count 0 do i entry-fits? 0= if false exit then loop true ;
+T{ all-fit? -> true }T
+\ A definition of several lines is one example, and so is one in assembly.
+: lines-in ( text length -- n ) 0 -rot bounds ?do i c@ 10 = if 1+ then loop ;
+: first-example ( -- text length ) line-count 0 do i nth-line line-typed @ if i example-at leave then loop ;
+T{ s" code" entry-of nth-entry lay-out  first-example lines-in -> 9 }T
+
 \ The word under the mouse, in a text, at the ends and between words
 : part ( column -- text length ) >r s" ab  cde f" r> word-around ;
 T{ 0 part s" ab" text= 1 part s" ab" text= 2 part nip 5 part s" cde" text= 8 part s" f" text= 9 part nip 70 part nip -> true true 0 true true 0 0 }T
@@ -119,6 +153,12 @@ s" nip" open-help
 go-back 14 2 click T{ s" nip" shown? -> true }T
 \ Below the text, there is nothing.
 go-back 30 20 click T{ s" =" shown? -> true }T
+\ Beside the words, a click passes the example on, and the margin shows that. Output and other lines do not.
+s" nip" open-help
+1 6 mouse-at  draw  help-frame to top-window  draw
+T{ hot-start hot-end 6 example-row? -> 6 6 true }T
+30 2 mouse-at draw  help-frame to top-window  draw
+T{ hot-start -> -1 }T
 \ The stack is as before, in all kinds of pictures.
 T{ draw s" over" open-help draw s" stack" looks-for draw s" zebra" looks-for draw -> }T
 0 to focus false canvas page
@@ -133,6 +173,16 @@ create order 200 allot
   >r s" help-window-words internals " order place-text order append-text
   order count program last-window window-process mail 2 r> ['] evaluate program last-window window-process in-process ;
 T{ s" shown-entry entry-count" 2 at-help entry-count = swap nth-name s" nip" text= -> true true }T
+\ An example arrives in the Forth window, and a definition line by line.
+: prompt-has ( text length n -- results )
+  >r s" forth-window-words internals " order place-text order append-text
+  order count prompt-program last-window window-process mail 2 r> ['] evaluate prompt-program last-window window-process in-process ;
+true in-desktop !
+s" 4 try-example" 0 at-help
+T{ s" try-failed?" 1 at-help -> 0 }T
+T{ s" command field-text nip suggested-at suggested-end =" 2 prompt-has -> 15 true }T
+s" command clear-field" 0 prompt-has
+false in-desktop !
 \ The next word opens in the same window.
 true in-desktop ! help-window swap
 false in-desktop !

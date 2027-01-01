@@ -30,7 +30,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Commit each finished, tested step without asking. Do not push.
 - Update `doc/` in the same commit as the code, and this file, too. `make` finds broken links, source files
   no page mentions, and words of `src/kernel/forth/words/`, `first.fs` and `core.fs` missing from `doc/words.html`.
-  A word for users needs an entry with examples on the page of its subject in `doc/words/`, and a link to it in `doc/words.html`. `help` and the help window (`applications/help`) show these entries, which begin with a sentence that makes sense in a list.
+  A word for users needs an entry with examples on the page of its subject in `doc/words/`, and a link to it in `doc/words.html`. `help` and the help window (`applications/help`) show these entries, which begin with a sentence that makes sense in a list. A `pre` element there that is not typed has the class `output`.
   It cannot tell whether the text is still true, so reread the pages on what changed.
 - `data.img` holds the user's files on the data disk, `shared/` those of the shared folder, and `shared.old/` old versions of them. `disk.img` has files in a format that
   the OS no longer supports.

@@ -3,7 +3,7 @@
 \
 \ tools/make-help.py makes forth/help.txt on the disk of the system from the pages in doc/words/. An entry begins
 \ with a line that is not indented and starts with the name. Lines of a description are indented by two blanks, and
-\ those of examples by at least four. The words come first, then the entry SUBJECTS, and then the subjects.
+\ those of examples by at least four. In an example, a mark ends the part of a line that is typed. The words come first, then the entry SUBJECTS, and then the subjects.
 
 : line-size ( text length -- n ) 10 first-of ;
 : help-name ( entry length -- name length ) over >r line-size r> tuck swap bl first-of ;
@@ -14,6 +14,12 @@
     text size + c@ bl >
   until size ;
 
+\ The marks. They are not shown.
+1 constant typed-ends
+2 constant typed-goes-on                 \ The next line belongs to the same example.
+: mark? ( char -- flag ) typed-ends typed-goes-on 1+ within ;
+: .entry ( text length -- ) bounds ?do i c@ dup mark? if drop else emit then loop ;
+
 \ These get a text from the user and all entries. The flag says whether there was one that fits.
 
 \ A name can have two entries, as FILES is both a word and a subject. The one for the word is first.
@@ -21,7 +27,7 @@
   begin length 0> while
     text length help-size to entry
     text entry help-name name size text= if
-      found? 0= if cr true to found? then  text entry type
+      found? 0= if cr true to found? then  text entry .entry
     then
     text length entry /string to length to text
   repeat found? ;

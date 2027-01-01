@@ -253,9 +253,10 @@ error: there is no application of that name</pre>
 <pre class="session"><kbd>: enter-list ( "name" -- ) parse-name evaluate ;</kbd>  ok
 <kbd>' offer-wordlists 1 completes enter-list</kbd>  ok</pre>
 <h2 id="open-with"><a href="../source/src/kernel/gui/services.fs.html#open-with"><code>open-with</code></a> <span class="effect"><code>text length title length --</code></span></h2>
-<p>Have this application open a file or an address.</p>
+<p>Have this application open a text. What that means depends on the application: the editor expects the name of a file, and the page viewer an address. The Forth window puts the text in its field, where Enter runs it.</p>
 <pre>s" letter" s" Editor" open-with
-s" example.com" s" Web" open-with</pre>
+s" example.com" s" Web" open-with
+s" 6 7 * ." s" Forth" open-with</pre>
 <pre class="session"><kbd>s" letter" s" No such application" open-with</kbd>
 error: there is no application of that name</pre>
 <h2 id="start-application"><a href="../source/src/kernel/gui/services.fs.html#start-application"><code>start-application</code></a> <span class="effect"><code>title length --</code></span></h2>

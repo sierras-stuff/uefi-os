@@ -65,6 +65,8 @@ no-keys
 T{ s" pear" s" Own" open-with passed-key -> 77 }T
 s" Own" window-of close-window
 T{ s" pear" s" Own" open-with passed-key s" Own" window-of close-window -> 77 }T
+\ The text does not have to be the name of a file, so it can have a colon.
+T{ s" : pear ;" s" Own" open-with passed-key  s" http://pear" s" Own" open-with passed-key  s" Own" window-of close-window -> 77 77 }T
 s" pear" s" Clock" open-with
 \ expect: error: that application cannot open anything
 T{ s" own-words" known? first-process @ before = -> false true }T

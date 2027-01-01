@@ -212,6 +212,8 @@ number of lines</td></tr>
 <tr><td><code>&lt;var class="lines"&gt;</code></td><td>The same for any number of lines, with some of them as a sample</td></tr>
 <tr><td><code>&lt;pre class="code"&gt;</code></td><td>Lines to type that print nothing but <code>ok</code> or <code>compiled</code></td></tr>
 </table>
+<p>The <a href="desktop.html#examples">help window</a> also uses these classes to find out what is typed. In a <code>pre</code> element without a class, a line is typed up to the first place with three or more blanks, and
+an explanation can follow there. Output alone has the class <code>output</code>.</p>
 <p>The contents of <code>var</code> are not compared, so they can be wrong without causing an error. The complete output is in
 <code>build/learn.log</code>. Check it if a lesson draws a conclusion from such numbers. Each page has its own wordlist, which other
 pages cannot use. A page therefore has to define all words that it needs, and also works on its own. Examples of lessons must not write

@@ -69,28 +69,74 @@ memory: listed
 structure
   cell: row-text
   cell: row-length
-  cell: row-example?
+  cell: row-typed                        \ how many characters of it are typed, in an example
+  cell: row-line                         \ the number of its line
 end-structure row-size
 memory: entry-rows
 0 value row-count
 : nth-row ( n -- address ) row-size * entry-rows memory-at @ + ;
-: add-row { text length is-example -- }
+structure
+  cell: line-text                        \ without the marks
+  cell: line-typed                       \ how much of it is typed
+  cell: line-example?
+  cell: line-goes-on?                    \ whether the next line belongs to the same example
+end-structure entry-line-size
+memory: entry-lines
+0 value line-count
+: nth-line ( n -- address ) entry-line-size * entry-lines memory-at @ + ;
+memory: shown-text                       \ a copy of the entry without the marks
+0 value shown-length
+
+: add-row { text length typed -- }
   row-count 1+ row-size * entry-rows need-memory drop
-  text row-count nth-row row-text !  length row-count nth-row row-length !  is-example row-count nth-row row-example? !
+  text row-count nth-row row-text !  length row-count nth-row row-length !  typed 0 max length min row-count nth-row row-typed !  line-count 1- row-count nth-row row-line !
   1 +to row-count ;
-: add-line { text length | is-example -- }
-  text length example? to is-example
+: copy-shown ( text length -- ) \ The memory is large enough from the start, so it does not move.
+  tuck  shown-text memory-at @ shown-length +  swap move  +to shown-length ;
+: mark-place ( text length -- n ) \ or the length
+  dup { text length size } length 0 ?do text i + c@ mark? if i exit then loop size ;
+: add-line { text length | typed start line -- }
+  line-count 1+ entry-line-size * entry-lines need-memory drop  line-count nth-line to line  1 +to line-count
+  shown-text memory-at @ shown-length + to start
+  text length mark-place to typed
+  start line line-text !  text length example? line-count 1 > and line line-example? !    \ The first line has the name.
+  typed length < if
+    text typed + c@ typed-goes-on = line line-goes-on? !  typed line line-typed !
+    text typed copy-shown  text length typed 1+ /string copy-shown
+  else
+    false line line-goes-on? !  0 line line-typed !  text length copy-shown
+  then
+  shown-text memory-at @ shown-length + start - to length  line line-typed @ to typed
   begin
-    text length help-columns min is-example add-row
-    text length help-columns over min /string to length to text
+    start length help-columns min typed add-row
+    help-columns negate +to typed
+    start length help-columns over min /string to length to start
   length 0= until ;
 : lay-out { text length | size -- }
-  0 to row-count
+  0 to row-count  0 to line-count  0 to shown-length  length shown-text need-memory drop
   begin length 0> while
     text length line-size to size  text size add-line
     text length size 1+ length min /string to length to text
   repeat
   begin row-count 0> while row-count 1- nth-row row-length @ 0= while -1 +to row-count repeat then ;    \ no empty lines at the end
+
+: row>line ( row -- line ) nth-row row-line @ ;
+: example-row? ( row -- flag ) row>line nth-line line-example? @ ;
+
+\ ---- Examples to try. One can have several lines, such as those of a definition.
+
+: first-of-example { line -- line }
+  begin line 0> if line 1- nth-line line-goes-on? @ else false then while -1 +to line repeat line ;
+: last-of-example { line -- line } begin line nth-line line-goes-on? @ while 1 +to line repeat line ;
+memory: example-text  0 value example-length
+: add-typed { text length -- }
+  begin length if text c@ bl = else false then while text length 1 /string to length to text repeat
+  text  example-text memory-at @ example-length +  length move  length +to example-length
+  10 example-text memory-at @ example-length + c!  1 +to example-length ;
+: example-at { line -- text length } \ what is typed, with a line end after each line
+  0 to example-length  shown-length line-count + example-text need-memory drop
+  line last-of-example 1+ line first-of-example do i nth-line line-text @ i nth-line line-typed @ add-typed loop
+  example-text memory-at @ example-length ;
 
 \ ---- A word of the text, if it has an entry
 

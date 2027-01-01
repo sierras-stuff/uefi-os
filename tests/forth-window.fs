@@ -112,3 +112,36 @@ s" 6 7 * ." clip!
 
 \ expect: 6 7 * . 42  ok
 console
+
+\ ---- Suggested lines, which the help window passes on. They wait in the field, and each Enter brings the next one.
+look-inside forth-window-words internals
+: in-field? ( text length -- flag ) command field-text text= ;
+command clear-field
+create lines-to-try 100 allot  s" : twice" lines-to-try place-text  10 lines-to-try append-char  10 lines-to-try append-char
+s" dup + ;" lines-to-try append-text  10 lines-to-try append-char  s" 4 twice ." lines-to-try append-text
+lines-to-try count suggest-lines
+T{ s" : twice" in-field? focus command = -> true true }T
+\ Entering it as it is, without running it here
+: entered ( -- ) enter-command 0 job ! ;
+entered T{ s" dup + ;" in-field? -> true }T
+entered T{ s" 4 twice ." in-field? -> true }T
+entered T{ s" " in-field? -> true }T
+entered T{ s" " in-field? -> true }T
+\ After a change, no more lines follow.
+lines-to-try count suggest-lines  s" : three-times" command set-field
+entered T{ s" " in-field? -> true }T
+\ What is no character becomes a blank.
+create odd-text 3 c, char a c, 9 c, char b c,
+odd-text count suggest-lines T{ s" a b" in-field? -> true }T
+command clear-field 0 to focus
+\ The whole way: another application passes the lines on, and Enter runs them in the real window.
+gui
+200 ms
+lines-to-try count s" Forth" open-with
+\ until: lines-to-try count s" Forth" open-with  ok
+\ wait: 0.5
+
+
+
+console
+\ expect: 4 twice . 8  ok

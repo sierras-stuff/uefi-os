@@ -36,11 +36,12 @@ structure
 end-structure past-size
 32 past-size table: nth-past
 0 value past-count
+false value try-failed?                  \ whether the last example could not be passed on
 : remember { | past -- }
   past-count ['] nth-past need-entry to past  1 +to past-count
   shown-entry past past-entry !  chosen past past-chosen !  top-row @ past past-top !
   found-for count past past-search place-text ;
-: show-entry ( n -- ) remember  to shown-entry  0 to chosen  0 top-row !  fill-rows ;
+: show-entry ( n -- ) false to try-failed?  remember  to shown-entry  0 to chosen  0 top-row !  fill-rows ;
 : show-subjects ( -- )
   shown-entry 0< found-for c@ 0= and if exit then
   remember  -1 to shown-entry  0 found-for c!  search-field clear-field  0 to chosen  0 top-row !  fill-rows ;
@@ -87,15 +88,32 @@ end-structure past-size
 : link-here { | row -- entry | -1 }
   row-here to row  row 0< if -1 exit then
   row  mouse-x rx - char-size /  link-at ;
+\ An example goes to the window for commands, which puts it in its field. There, Enter runs it.
+: example-here { | row -- line | -1 } \ one with something to type
+  shows-list? if -1 exit then
+  row-here to row  row 0< if -1 exit then
+  row row>line nth-line line-typed @ if row row>line else -1 then ;
+-1 value tried                           \ the line that was clicked
+: (try-example) ( -- ) tried example-at s" Forth" open-with ;
+: try-example ( line -- ) to tried  ['] (try-example) catch 0<> to try-failed? ;
+
 : use-mouse { | target -- }
   mouse-pressed hover? and if search-field to focus then
   clicked? 0= if exit then
   shows-list? if row-here to target  target 0< 0= if target to chosen open-chosen then exit then
-  link-here to target  target 0< 0= if target show-entry then ;
+  link-here to target  target 0< 0= if target show-entry exit then
+  example-here to target  target 0< 0= if target try-example then ;
 
 \ ---- Drawing
 
 $f0f0ea constant example-colour
+$606060 constant output-colour           \ of what nobody types
+-1 value hot-start  -1 value hot-end     \ the lines of the example under the mouse
+: find-hot { | line -- }
+  example-here to line
+  line 0< if -1 to hot-start -1 to hot-end else
+    line first-of-example to hot-start  line last-of-example to hot-end then ;
+: hot-row? ( row -- flag ) row>line hot-start hot-end 1+ within  hot-start 0< 0= and ;
 : row-place ( row -- x y ) rx swap top-row @ - line-height * ry + ;    \ of a visible one
 : draw-listed { row | entry text length -- }
   row nth-listed to entry
@@ -103,11 +121,28 @@ $f0f0ea constant example-colour
   entry nth-name accent-colour row row-place 2 + draw-text
   entry nth-entry summary to length to text
   text length text-colour  row row-place 2 + swap entry nth-entry summary-column text-width + swap draw-text ;
-: draw-row { row | place -- }
+: draw-row { row | place typed -- }
   row nth-row to place
-  place row-example? @ if example-colour row row-place help-columns text-width line-height box then
-  place row-text @ place row-length @
-  row if text-colour else accent-colour then  row row-place 2 + draw-text ;
+  row example-row? 0= if
+    place row-text @ place row-length @  row if text-colour else accent-colour then  row row-place 2 + draw-text exit
+  then
+  row hot-row? if hover-colour else example-colour then  row row-place help-columns text-width line-height box
+  place row-typed @ to typed
+  place row-text @ typed text-colour row row-place 2 + draw-text
+  place row-text @ typed +  place row-length @ typed -  output-colour
+  row row-place 2 + swap typed text-width + swap draw-text ;
+\ The mark at the example under the mouse is in the blanks that each example begins with. A click anywhere else in the
+\ row does the same, if it is not on a word with an entry.
+: draw-try ( -- )
+  hot-start 0< if exit then
+  visible-rows 0 do
+    i top-row @ + dup help-rows < if
+      hot-row? if
+        accent-colour rx i line-height * ry + 4 char-size * 8 - line-height box
+        s" Try" title-text-colour rx 4 + i line-height * ry + 2 + draw-text  leave
+      then
+    else drop then
+  loop ;
 : underline-link { | row column start length -- } \ the word under the mouse, if a click opens its entry
   link-here 0< if exit then
   row-here to row  mouse-x rx - char-size / to column
@@ -117,12 +152,12 @@ $f0f0ea constant example-colour
   length text-width 1 box ;
 : draw-help ( -- )
   16 help-y help-columns text-width visible-rows line-height * place
-  use-mouse
+  use-mouse  find-hot
   rect  true pane  rect!
   visible-rows 0 do
     i top-row @ + dup help-rows < if shows-list? if draw-listed else draw-row then else drop then
   loop
-  shows-list? 0= if underline-link then ;
+  shows-list? 0= if underline-link draw-try then ;
 
 create help-line 100 allot
 : amount ( n text length -- ) { n text length }
@@ -130,7 +165,11 @@ create help-line 100 allot
   n 1 <> if [char] s help-line append-char then ;
 : say-state ( -- text length ) \ below the list
   shown-entry 0< 0= if
-    shows-list? if listed-count s"  word" amount  help-line count else s" A click on a word opens its entry." then exit
+    shows-list? if listed-count s"  word" amount  help-line count else
+      try-failed? if s" There is no window for the example." else
+        hot-start 0< if s" A click on a word opens its entry." else s" Try puts the example in the Forth window." then
+      then
+    then exit
   then
   found-for c@ 0= if entry-count word-count - 1- s"  subject" amount  s" . Typing searches all entries." help-line append-text  help-line count exit then
   listed-count 0= if s" Nothing mentions that." exit then

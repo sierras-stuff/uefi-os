@@ -51,6 +51,29 @@ window: forth-frame
     dup command-key  command to field edit-field
   repeat false ;
 
+\ Lines that another application suggests with OPEN-WITH. The first one is put in the field, and nothing runs without Enter.
+\ Then the next one follows, unless the line was changed.
+
+memory: suggestions
+0 value suggested-at  0 value suggested-end    \ places in it: what has not been in the field yet
+create suggested max-line 1+ allot  0 suggested c!    \ the one that was put there last
+: next-suggestion { | text length size -- } \ leaves the field as it is if there is none
+  0 suggested c!
+  begin suggested-at suggested-end < while
+    suggestions memory-at @ suggested-at + to text  suggested-end suggested-at - to length
+    text length 10 first-of to size
+    size 1+ length min +to suggested-at
+    size if text size max-line min suggested place-text  suggested count command set-field exit then
+  repeat ;
+: suggest-lines { text length | place -- }
+  length suggestions need-memory to place
+  length 0 ?do text i + c@  dup 10 = over printable? or 0= if drop bl then  place i + c! loop
+  0 to suggested-at  length to suggested-end  next-suggestion  select-nothing  0 scrolled !  command to focus ;
+: enter-command ( -- )
+  command field-text suggested count text=  suggested c@ 0<> and { as-suggested? }
+  command field-text enter-line  command clear-field  select-nothing
+  as-suggested? if next-suggestion else 0 suggested c!  0 to suggested-end then ;
+
 : draw-forth ( -- )
   s" Forth" forth-frame window
   follow-lines  wheel-here -3 * scroll-back
@@ -67,8 +90,8 @@ window: forth-frame
     take-keys
     \ The keys are gone, so this only draws the field and handles the mouse.
     command 16 lines-height 24 + transcript-width text-width 24 + text-field
-    or if command field-text enter-line  command clear-field  select-nothing  frame-soon then
+    or if enter-command frame-soon then
   then ;
 : show-prompt ( -- ) lines-entered dup to seen-lines to history-at  ['] draw-forth draw-with  command to focus ;
 
-export show-prompt
+export show-prompt suggest-lines
