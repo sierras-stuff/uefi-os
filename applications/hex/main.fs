@@ -5,5 +5,6 @@ default-words file-words internals ui-words internals gui-words internals docume
 part hex-words
 
 include applications/hex/bytes.fs
+include applications/hex/clipboard.fs
 include applications/hex/find.fs
 include applications/hex/window.fs

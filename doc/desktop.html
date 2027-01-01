@@ -223,7 +223,7 @@ text stays as it was. Only <a href="source/applications/editor/files.fs.html#ed-
 <p>In <a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a>, <a href="source/applications/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
 <a href="devices.html">Devices</a>), and <a href="source/applications/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
 <a href="source/src/common/ui/fields.fs.html#clipboard"><code>clipboard</code></a> belongs to the widgets, so pasting works in
-any text field. The editor reaches it with two services, <code>clip!</code> and
+any text field. It is in the memory of the kernel. Words that run in processes, such as those of fields and of the editor, reach it with services such as <code>clip!</code> and
 <a href="source/src/common/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. The editor says with <a href="words/desktop.html#copies-at"><code>copies-at</code></a> that it is a key while the text has the keyboard focus. If no command runs,
 <a href="source/src/kernel/gui/app-windows.fs.html#end-windows"><code>end-windows</code></a> then sets
@@ -261,6 +261,8 @@ because the task of the desktop has to draw the dialog and therefore cannot wait
 <p><a href="source/applications/hex/bytes.fs.html"><code>applications/hex/bytes.fs</code></a> keeps the whole file in memory, as the editor does. A change only replaces a byte, so the file keeps its size and the offsets of everything
 in it stay the same. The list for undo therefore only needs the place of each change, with the byte before and after it (<a href="source/applications/hex/bytes.fs.html#add-edit"><code>add-edit</code></a>). The two digits of a byte
 are typed one after the other, but are one change (<a href="source/applications/hex/bytes.fs.html#type-digit"><code>type-digit</code></a>).</p>
+<p>Pasted bytes are one step for undo, as their changes are marked as belonging together (<a href="source/applications/hex/bytes.fs.html#put-bytes"><code>put-bytes</code></a>). In <a href="source/applications/hex/clipboard.fs.html"><code>applications/hex/clipboard.fs</code></a>,
+<a href="source/applications/hex/clipboard.fs.html#as-numbers"><code>as-numbers</code></a> writes bytes as text, and <a href="source/applications/hex/clipboard.fs.html#read-digits"><code>read-digits</code></a> reads such a text, also for the dialog Find.</p>
 <p><a href="source/applications/hex/find.fs.html#match-after"><code>match-after</code></a> looks for the first byte of the pattern with <code>scan</code>, which is machine code, and compares the rest only where that byte is. This matters because binary files can be large.</p>
 <p>In <a href="source/applications/hex/window.fs.html"><code>applications/hex/window.fs</code></a>, <a href="source/applications/hex/window.fs.html#draw-byte"><code>draw-byte</code></a> draws each byte as a text of its own, because the distance between two bytes is less than a whole character. One frame has about 400 of
 these texts, which take about 11 KiB of the 64 KiB that the <a href="#hosts">picture of a window</a> can have.</p>

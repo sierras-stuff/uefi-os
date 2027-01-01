@@ -7,24 +7,11 @@ variable find-text                       \ whether that is a text instead of num
 create pattern pattern-size allot        \ the bytes to look for
 0 value pattern-length
 
-: digit-of ( char -- n true | false ) \ in hexadecimal
-  capital dup [char] 0 [char] 9 1+ within if [char] 0 - true exit then
-  dup [char] A [char] F 1+ within if [char] A - 10 + true else drop false then ;
-\ Blanks do not matter, so "4d 5a" and "4d5a" are the same.
-: bad-pattern ( -- ) true abort" type two hexadecimal digits for each byte" ;
-: read-digits { text length | digits place -- }
-  0 to digits
-  length 0 ?do
-    text i + c@ dup bl = if drop else
-      digit-of 0= if bad-pattern then
-      digits 2/ pattern + to place
-      digits 1 and if place c@ 4 lshift or then  place c!  1 +to digits
-    then
-  loop
-  digits 1 and if bad-pattern then  digits 2/ to pattern-length ;
 : read-pattern ( -- )
   0 to pattern-length
-  pattern-field field-text  find-text @ if dup to pattern-length pattern swap move else read-digits then
+  pattern-field field-text  find-text @ if dup to pattern-length pattern swap move else
+    pattern read-digits dup 0< abort" type two hexadecimal digits for each byte"  to pattern-length
+  then
   pattern-length 0= abort" there is nothing to look for" ;
 
 \ Capital and small letters are different bytes.

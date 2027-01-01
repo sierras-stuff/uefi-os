@@ -325,6 +325,8 @@ offset of the cursor in hexadecimal and decimal, and the numbers of 8, 16, 32 an
 <table>
 <tr><th>To</th><th>Press</th></tr>
 <tr><td>Move</td><td>The arrows, Page Up, Page Down, Home and End for the row, or click a byte. Start and End in the menu Go lead to the ends of the file</td></tr>
+<tr><td>Select</td><td>Shift with the keys that move, or drag the mouse. Select all is in the menu Edit</td></tr>
+<tr><td>Copy, paste</td><td>Ctrl-C, Ctrl-V</td></tr>
 <tr><td>Change a byte</td><td>Two hexadecimal digits</td></tr>
 <tr><td>Change characters</td><td>Tab, then type. Tab again returns to the numbers</td></tr>
 <tr><td>Undo, redo</td><td>Ctrl-Z, Ctrl-Y</td></tr>
@@ -333,7 +335,10 @@ offset of the cursor in hexadecimal and decimal, and the numbers of 8, 16, 32 an
 <tr><td>Go to the next match</td><td>Enter in the dialog, or Ctrl-G anywhere</td></tr>
 <tr><td>Go to an offset</td><td>Ctrl-K, then a hexadecimal number, or a decimal one with <code>#</code> in front</td></tr>
 </table>
-<p>Typing replaces bytes. It never inserts or removes any, so the size of the file stays the same. The whole file is read into memory, which limits the size of files that can be opened.
+<p>On the side of the numbers, Ctrl-C copies the selected bytes as a text such as <code>4d 5a</code>, and Ctrl-V expects one. On the side of the characters, both use the characters themselves. Bytes with the value
+0 cannot be copied there, as they are no text. Other applications share the clipboard, so bytes can also be pasted into the editor or the field of the dialog Find. Without a selection, Ctrl-C copies the byte at the cursor.</p>
+<p>Typing and pasting replace bytes. Pasting begins at the first selected byte and replaces as many bytes as the clipboard has, even if fewer are selected. If the rest of the file is too short, nothing changes.
+No bytes are inserted or removed, so the size of the file stays the same. The whole file is read into memory, which limits the size of files that can be opened.
 As in the editor, every file has its own window, and closing it asks what to do with changes that are not saved.</p>
 
 <h2 id="clock">The clock</h2>

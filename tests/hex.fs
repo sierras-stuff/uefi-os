@@ -135,6 +135,102 @@ T{ next hx-found -> 544 60 }T
 T{ next previous -> 299998 299998 }T
 doc-reload
 
+\ Selecting. With Shift, keys select from the byte where that began, in both directions, and that byte belongs to it.
+: shift ( key -- ) key-shift + hx-key ;
+T{ 40 go-to-byte selected? selection -> false 40 1 }T
+key-right shift key-right shift
+T{ selection selected? hx-cursor -> 40 3 true 42 }T
+key-up shift
+T{ selection hx-cursor -> 26 15 26 }T
+key-end shift
+T{ selection -> 31 10 }T
+key-right hx-key
+T{ selected? hx-cursor -> false 32 }T
+T{ 0 go-to-byte select-all selection hx-top @ -> 0 1000 0 }T
+\ At the end of the file there is no more to select. Typing changes the byte at the cursor, and nothing else.
+998 go-to-byte key-down shift key-right shift key-right shift
+T{ selection -> 998 2 }T
+40 go-to-byte key-right shift s" 77" keys
+T{ 40 hx-at c@ 41 hx-at c@ selected? edits-done -> 40 $77 false 1 }T
+key-undo hx-key
+\ From a match, selecting goes on at its end.
+s" 20 21 22" numbers 0 go-to-byte find-next key-right shift
+T{ selection -> 32 4 }T
+
+\ Copying as numbers, 16 in a line, and without a selection the byte at the cursor. Pasting writes over as many bytes, and selects them.
+: clip? ( text length -- flag ) clipboard clip-length text= ;
+200 go-to-byte key-copy hx-key
+T{ s" c8" clip? s" copied 1 byte" status? -> true true }T
+77 go-to-byte key-right shift key-right shift key-copy hx-key
+T{ s" 4d 4e 4f" clip? s" copied 3 bytes" status? -> true true }T
+300 go-to-byte key-paste hx-key
+T{ 300 hx-at 3 s" MNO" text= hx-cursor selection edits-done doc-changed -> true 300 300 3 3 true }T
+\ That is one step, and redo goes there again.
+0 go-to-byte key-undo hx-key
+T{ same-as-sample? hx-cursor edits-done -> true 300 0 }T
+0 go-to-byte key-redo hx-key
+T{ 300 hx-at 3 s" MNO" text= hx-cursor edits-done -> true 300 3 }T
+\ Two pastes are two steps.
+key-right hx-key key-paste hx-key key-undo hx-key
+T{ 300 hx-at 3 s" MNO" text= edits-done -> true 3 }T
+key-undo hx-key
+\ The same bytes again change nothing, and a part that is the same does not divide the step.
+doc-reload  77 go-to-byte key-paste hx-key
+T{ edits-done doc-changed selection -> 0 false 77 3 }T
+s" 64 ff 66" clip!  100 go-to-byte key-paste hx-key  s" ff 65 ff" clip!  100 go-to-byte key-paste hx-key
+T{ edits-done key-undo hx-key edits-done key-undo hx-key edits-done same-as-sample? -> 4 1 0 true }T
+\ More than a line, there and back
+32 go-to-byte key-down shift key-down shift key-copy hx-key
+T{ clip-length clipboard 47 + c@ clipboard 97 + c@ -> 98 10 char 0 }T
+500 go-to-byte key-paste hx-key
+: same-bytes? ( offset offset length -- flag ) { one other size } true size 0 do one i + hx-at c@ other i + hx-at c@ = and loop ;
+T{ 32 500 33 same-bytes? 533 hx-at c@ -> true 533 255 and }T
+key-undo hx-key
+\ Everything, in one step
+select-all key-copy hx-key  hx-bytes 1000 erase  0 go-to-byte key-paste hx-key
+T{ clip-length same-as-sample? edits-done -> 2999 true 996 }T
+key-undo hx-key
+: all-zero? hx-bytes 1000 0 count-char 1000 = ;
+T{ edits-done all-zero? -> 0 true }T
+doc-reload
+\ It pastes from the start of the selection, in whatever order that was made, and other ways to write numbers are fine.
+: lines ( text length -- text length ) 2dup bounds ?do i c@ [char] | = if 10 i c! then loop ;
+s" 0A0b|  0C" lines clip!
+52 go-to-byte key-left shift key-left shift key-paste hx-key
+T{ 50 hx-at c@ 51 hx-at c@ 52 hx-at c@ 53 hx-at c@ -> 10 11 12 53 }T
+key-undo hx-key
+\ What does not fit, or is no number, changes nothing.
+s" 01 02 03" clip!  998 go-to-byte key-paste hx-key
+\ expect: error: that is too long for the rest of the file
+s" 01 2" clip!  0 go-to-byte key-paste hx-key
+\ expect: error: the clipboard has no hexadecimal numbers
+s" hello" clip!  key-paste hx-key
+\ expect: error: the clipboard has no hexadecimal numbers
+s" " clip!  key-paste hx-key
+\ expect: error: the clipboard is empty
+T{ edits-done same-as-sample? -> 0 true }T
+\ On the other side, the clipboard has the characters themselves.
+key-tab hx-key  65 go-to-byte key-right shift key-right shift key-copy hx-key
+T{ s" ABC" clip? -> true }T
+s" 4d 5a" clip!  10 go-to-byte key-paste hx-key
+T{ 10 hx-at 5 s" 4d 5a" text= selection -> true 10 5 }T
+key-undo hx-key
+\ A text has no zeros, so these can only be copied as numbers.
+255 go-to-byte key-right shift key-copy hx-key
+\ expect: error: these bytes are no text; copy them as numbers
+key-tab hx-key  255 go-to-byte key-right shift key-copy hx-key
+T{ s" ff 00" clip? same-as-sample? -> true true }T
+\ A large selection
+200000 one-in-many  select-all key-copy hx-key
+T{ clip-length -> 599999 }T
+7 199999 hx-at c!  0 go-to-byte key-paste hx-key
+T{ 199999 hx-at c@ edits-done selection -> 0 1 0 200000 }T
+\ Without a file
+0 to hx-length 0 go-to-byte  select-all key-right shift  key-copy hx-key
+\ expect: error: there is nothing to copy
+T{ selected? -> false }T
+false to doc-changed doc-reload
+
 \ Offsets are hexadecimal, or decimal with #.
 : offset ( text length -- offset ) offset-field set-field try-offset hx-cursor ;
 T{ s" 1a4" offset s" #100" offset s" $3E7" offset s" 0" offset -> 420 100 999 0 }T
@@ -164,6 +260,21 @@ T{ hx-cursor hx-text? -> 31 true }T
 T{ hx-cursor -> 16 }T
 20 21 row-middle click-at
 T{ hx-cursor hx-text? -> 336 false }T
+\ Dragging selects, on the side where it began, and scrolls behind the last row.
+: drag-to ( x y -- ) \ PRESS-X and PRESS-Y stay.
+  press-x press-y 2swap in-window to press-y to press-x  true to mouse-down  false false hex-frame draw-on  false to mouse-down ;
+3 byte-x 8 + 2 row-middle click-at  6 byte-x 8 + 3 row-middle drag-to
+T{ selection hx-text? -> 35 20 false }T
+1 byte-x 8 + 2 row-middle drag-to
+T{ selection -> 33 3 }T
+15 char-x 8 + 2 row-middle drag-to
+T{ selection hx-text? -> 35 13 false }T
+3 char-x 8 + 2 row-middle click-at  2 char-x 8 + 1 row-middle drag-to
+T{ selection hx-text? -> 18 18 true }T
+2 char-x 8 + 24 row-middle drag-to
+T{ hx-top @ hx-cursor selection drop -> 3 386 35 }T
+T{ describe-place s" Offset 00000182 = 386 of 1000, selected: 352" text= -> true }T
+key-tab hx-key 0 go-to-byte 20 21 row-middle click-at
 \ The wheel scrolls without moving the cursor.
 : turn ( n -- ) to wheel  hex-frame to top-window  0 0 hex-frame draw-on  0 to wheel ;
 T{ 2 turn hx-top @ hx-cursor -5 turn hx-top @ -> 6 336 0 }T
@@ -216,6 +327,14 @@ cr processes-ready? .
 1
 \ expect: Save the changes in sample?
 T{ 255 16 in-file? s" doc-unsaved?" 1 at-hex -> true false }T
+\ The clipboard is that of all applications, also for the field of a dialog.
+s" 00 17 2A" clip!  s" 32 go-to-byte paste-bytes" 0 at-hex
+T{ s" 34 hx-at c@" 1 at-hex -> 42 }T
+s" 48 go-to-byte 49 select-to copy-bytes" 0 at-hex
+T{ clipboard clip-length s" 30 31" text= -> true }T
+s" ui-words internals pattern-field to field key-paste edit-field find-next" 0 at-hex
+T{ s" hx-cursor hx-found" 2 at-hex -> 304 2 }T
+s" take-back" 0 at-hex
 \ A copy under another name
 s" name-dialog-here" 0 at-hex
 : run-job ( -- ) job @ 0 job ! execute ;

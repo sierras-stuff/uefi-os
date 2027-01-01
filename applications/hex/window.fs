@@ -9,7 +9,7 @@
 bytes-x hx-columns byte-width * + middle-gap + 16 + constant text-x
 text-x hx-columns text-width + constant right-x
 hx-rows line-height * constant hx-height
-100 90 right-x 40 +  rows-y hx-height + 104 +  window: hex-frame    \ also FOCUS for the bytes
+100 90 right-x 40 +  rows-y hx-height + 110 +  window: hex-frame    \ also FOCUS for the bytes
 0 0 0 0 window: hx-dialog-place
 
 : byte-x ( column -- x ) dup byte-width * bytes-x +  swap 7 > if middle-gap + then ;
@@ -67,8 +67,8 @@ hx-rows line-height * constant hx-height
   hx-text? if dup printable? if type-byte else drop then exit then
   digit-of if type-digit then ;
 : other-side ( -- ) hx-text? 0= to hx-text?  hx-cursor go-to-byte ;    \ from the numbers to the characters, or back
-: hx-key ( key -- )
-  unshifted case
+: move-cursor ( key -- moved? )
+  true swap case
     key-left      of -1 move-by endof
     key-right     of 1 move-by endof
     key-up        of hx-columns negate move-by endof
@@ -78,7 +78,18 @@ hx-rows line-height * constant hx-height
     key-home      of start-of-row go-to-byte endof
     key-end       of start-of-row hx-columns 1- + go-to-byte endof
     key-backspace of -1 move-by endof
+    nip false swap
+  endcase ;
+: selecting-key ( key -- ) \ With Shift, moving selects.
+  hx-length 0= if drop exit then
+  set-mark hx-mark { mark }  unshifted move-cursor drop  mark to hx-mark ;
+: hx-key ( key -- )
+  dup key-shift and if selecting-key tell-state exit then
+  dup move-cursor if drop exit then
+  case
     key-tab       of other-side endof
+    key-copy      of copy-bytes endof
+    key-paste     of paste-bytes endof
     key-undo      of take-back endof
     key-redo      of repeat-edit endof
     key-open      of open-dialog-here endof
@@ -108,33 +119,30 @@ hx-rows line-height * constant hx-height
 
 \ ---- The mouse
 
-: mouse-column ( -- column characters? )
-  mouse-x origin-x - { x }
-  x text-x < 0= if x text-x - char-size /  hx-columns 1- min  true exit then
-  x bytes-x - 0 max to x
-  x 8 byte-width * > if x middle-gap - to x then
-  x byte-width /  hx-columns 1- min  false ;
+: mouse-column { | x -- column } \ on the side where typing goes
+  mouse-x origin-x - to x
+  hx-text? if x text-x - 0 max char-size / else
+    x bytes-x - 0 max to x
+    x 8 byte-width * > if x middle-gap - to x then  x byte-width /
+  then hx-columns 1- min ;
+: mouse-byte ( -- offset )
+  mouse-y ry - line-height /  mouse-y ry < if 1- then  hx-top @ + 0 max  hx-columns * mouse-column +
+  hx-length 1- min ;
 : click-byte ( -- )
-  hex-frame to focus
-  mouse-column to hx-text?  mouse-y ry - line-height / hx-top @ + hx-columns * +  go-to-byte ;
+  hex-frame to focus  mouse-x origin-x - text-x < 0= to hx-text?  mouse-byte go-to-byte ;
+\ Selects from where the button went down. Above and below the bytes, this scrolls.
+: drag-bytes ( -- ) mouse-byte dup hx-cursor = if drop else select-to then ;
 
 \ ---- Drawing
 
 : put-text ( text length colour x y -- ) origin-y + swap origin-x + swap draw-text ;
 : put-box ( colour x y width height -- ) >r >r origin-y + swap origin-x + swap r> r> box ;
-create number-digits 24 allot
-: hex-text { n digits -- text length }
-  digits 0 ?do
-    n 15 and dup 10 < if [char] 0 else [char] a 10 - then +  number-digits digits 1- i - + c!
-    n 4 rshift to n
-  loop number-digits digits ;
-
-\ The cursor is on both sides. The darker one shows where typing goes.
+\ The cursor is on both sides. The darker one shows where typing goes. What is selected is dark on both.
 : draw-mark { offset y | column -- }
-  offset hx-cursor -  0 hx-found 1 max within 0= if exit then
+  offset selection over + within 0= if exit then
   offset hx-columns mod to column
-  hx-text? 0= hx-found or if selection-colour else button-colour then  column byte-x 4 -  y  byte-width  line-height  put-box
-  hx-text? hx-found or if selection-colour else button-colour then  column char-x  y  char-size  line-height  put-box ;
+  hx-text? 0= selected? or if selection-colour else button-colour then  column byte-x 4 -  y  byte-width  line-height  put-box
+  hx-text? selected? or if selection-colour else button-colour then  column char-x  y  char-size  line-height  put-box ;
 : draw-byte { offset y | byte column -- } \ Zeros are paler, so that the rest is easy to find.
   offset hx-at c@ to byte  offset hx-columns mod to column
   offset y draw-mark
@@ -160,6 +168,7 @@ create row-text hx-columns allot
   16 rows-y right-x 16 - hx-height place
   mouse-pressed hover? and hx-length 0<> and if click-byte else
     mouse-pressed hover? and if hex-frame to focus then
+    held? focus hex-frame = and hx-length 0<> and if drag-bytes then
   then
   focus hex-frame = pane
   hx-length 0= if
@@ -183,7 +192,8 @@ create hx-line 120 allot
   bytes value-fits? if bytes value-here add-number else s" -" add-text then ;
 : describe-place ( -- text length )
   s" Offset " begin-line  hx-cursor 8 hex-text add-text  s"  = " add-text  hx-cursor add-number
-  s"  of " add-text  hx-length add-number  hx-line count ;
+  s"  of " add-text  hx-length add-number
+  selected? if s" , selected: " add-text  selection nip add-number then  hx-line count ;
 : describe-values ( -- text length )
   s" " begin-line  1 add-value 2 add-value 4 add-value 8 add-value  hx-line count ;
 : draw-below ( -- )
@@ -207,6 +217,9 @@ items: hx-file-items
 items: hx-edit-items
   key-undo      presses: Undo|Ctrl-Z
   key-redo      presses: Redo|Ctrl-Y
+  key-copy      presses: Copy|Ctrl-C
+  key-paste     presses: Paste|Ctrl-V
+  ' select-all  runs: Select all
   key-tab       presses: Other side|Tab
 items: hx-go-items
   key-find      presses: Find...|Ctrl-F
@@ -239,7 +252,7 @@ create hx-title 80 allot
 
 : show-hex ( -- )
   hx-init  0 to hx-dialog  hex-frame begin-document
-  ['] draw-hex draw-with  hex-frame to focus ;
+  hex-frame copies-at  ['] draw-hex draw-with  hex-frame to focus ;
 : open-bytes ( name length -- ) doc-open  hex-frame to focus ;
 
 export show-hex open-bytes

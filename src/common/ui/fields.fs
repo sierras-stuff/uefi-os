@@ -58,9 +58,12 @@ memory: clip-memory
 : clip@ ( address size -- length ) \ copies it to there
   clip-length min tuck clipboard -rot move ;
 
-: paste-in-field ( -- ) \ as one line
-  clip-length 0 ?do
-    clipboard i + c@ dup printable? 0= if drop bl then insert-char
+\ As one line. The clipboard belongs to the kernel, so a process only gets a copy of what the field has room for.
+memory: field-clip
+: paste-in-field { | text -- }
+  field @ field-clip need-memory to text
+  text field @ clip@ 0 ?do
+    text i + c@ dup printable? 0= if drop bl then insert-char
   loop ;
 
 : edit-field ( key -- )
