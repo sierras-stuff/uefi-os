@@ -16,8 +16,8 @@ zeros-bytes buffer: zeros
   first mega-sectors n zeros-only? if first count + mega-sectors - mega-sectors n zeros-only? else false then ;
 
 : add-place { first count n | place -- }
-  place-count most-places =  count 2 mega-sectors * < or if exit then
-  place-count nth-place to place
+  count 2 mega-sectors * < if exit then
+  place-count ['] nth-place need-entry to place
   n place place-drive !  first place place-first !  count place place-sectors !
   first count n unused? place place-empty !
   \ A disk that is not empty can belong to any system.

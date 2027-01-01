@@ -32,12 +32,14 @@ names: conditions
 
 \ ---- The code so far
 
-16384 constant max-code
-create code-buffer max-code allot
+memory: code-memory
+0 value code-buffer  0 value code-size   \ its address and size
 variable code-length
+: grow-code ( -- ) code-size 1+ code-memory need-memory to code-buffer  code-memory memory-room to code-size ;
+: clear-code ( -- ) 0 to code-size  grow-code  0 code-length ! ;    \ A process does not have the memory of the kernel.
 
 : asm, ( byte -- )
-  code-length @ max-code >= abort" the code is too long"
+  code-length @ code-size = if grow-code then
   code-buffer code-length @ + c!  1 code-length +! ;
 : asm-number, ( n bytes -- ) 0 ?do dup asm, 8 rshift loop drop ;
 
@@ -45,19 +47,20 @@ variable code-length
 : fits32 ( n -- flag ) $-80000000 $80000000 within ;
 
 \ Labels. The position is -1 until the label is defined.
-64 constant max-labels
-create label-names max-labels 32 * allot
-create label-positions max-labels cells allot
-create label-words max-labels cells allot     \ see WORD-LABEL
+structure
+  32 bytes: >label-name
+  cell: >label-position
+  cell: >label-word                      \ see WORD-LABEL
+end-structure label-size
+64 label-size table: nth-label
 variable label-count
-: label-name ( n -- address ) 32 * label-names + ;
-: label-position ( n -- address ) cells label-positions + ;
-: label-word ( n -- address ) cells label-words + ;
+: label-name ( n -- address ) nth-label >label-name ;
+: label-position ( n -- address ) nth-label >label-position ;
+: label-word ( n -- address ) nth-label >label-word ;
 
 : new-label ( -- n )
-  label-count @ max-labels = abort" there are too many labels"
-  label-count @  1 label-count +!
-  0 over label-name c!  -1 over label-position !  0 over label-word ! ;
+  label-count @ dup ['] nth-label need-entry { label }  1 label-count +!
+  0 label >label-name c!  -1 label >label-position !  0 label >label-word ! ;
 
 : label-char? ( char -- flag )
   dup capital [char] A [char] Z 1+ within
@@ -103,17 +106,16 @@ variable label-count
 
 \ Distances. The CPU counts from the end of the instruction, which is not known
 \ when the 32-bit field is written. RIP-FIELD notes what goes there, and
-\ FINISH-RIP takes care of it after the instruction. If the target is a label,
-\ that has to wait until END-CODE.
+\ FINISH-RIP where the instruction ends. The rest has to wait until END-CODE, as only the length of the
+\ code says where it will be, and labels can come later.
 variable rip-at  variable rip-label  variable rip-target
-512 constant max-fixups
 structure
   cell: fixup-field                      \ these two are places in the code
   cell: fixup-end
-  cell: fixup-label
+  cell: fixup-label                      \ or -1 for an address
   cell: fixup-offset
 end-structure fixup-size
-max-fixups fixup-size table: fixup
+64 fixup-size table: fixup
 variable fixup-count
 
 : rip-field ( label | -1  offset | address -- )
@@ -121,23 +123,25 @@ variable fixup-count
 : fill-field ( distance field -- )
   over fits32 0= abort" that address is too far away; put it in a register"
   code-buffer + l! ;
-: finish-rip { | use -- }
+: finish-rip ( -- )
   rip-at @ 0< if exit then
-  rip-label @ 0< if
-    rip-target @ code-origin - code-length @ - rip-at @ fill-field
-  else
-    fixup-count @ max-fixups = abort" there are too many uses of labels"
-    fixup-count @ fixup to use  1 fixup-count +!
-    rip-at @ use fixup-field !     code-length @ use fixup-end !
-    rip-label @ use fixup-label !  rip-target @ use fixup-offset !
-  then -1 rip-at ! ;
-: resolve-labels { | use -- }
+  fixup-count @ ['] fixup need-entry { use }  1 fixup-count +!
+  rip-at @ use fixup-field !     code-length @ use fixup-end !
+  rip-label @ use fixup-label !  rip-target @ use fixup-offset !
+  -1 rip-at ! ;
+: target-place ( fixup origin -- n ) \ from the start of the code
+  over fixup-label @ 0< if swap fixup-offset @ swap - else drop dup fixup-label @ label-position @ swap fixup-offset @ + then ;
+: resolve-labels { | use origin -- }
   label-count @ 0 ?do
     i label-position @ 0< if
       i label-name count s" is not defined" error-about then
   loop
+  code-length @ code-room to origin
   fixup-count @ 0 ?do
     i fixup to use
-    use fixup-label @ label-position @  use fixup-offset @ +  use fixup-end @ -
-    use fixup-field @ fill-field
+    use origin target-place  use fixup-end @ -  use fixup-field @ fill-field
   loop ;
+\ For FORGET, an address that stays in a table would count as a use of the word.
+: forget-uses ( -- )
+  label-count @ 0 ?do 0 i label-word ! loop
+  fixup-count @ 0 ?do 0 i fixup fixup-offset ! loop ;

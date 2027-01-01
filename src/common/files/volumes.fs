@@ -1,10 +1,20 @@
 \ The volumes of FAT disks. Only the server for files reads what is on a disk, so it is asked for them.
 
-: volumes ( -- volumes n ) \ in the answer, where they stay until the next request
-  0 s" " files-volumes ask-files { text length n }
-  n listed-volume-size * length <> abort" the list of volumes is damaged"  text n ;
+\ Takes a list that can have several parts.
+: take-list { size kind memory | text length next count -- n }
+  0 to next  0 to count
+  begin
+    next 1 s" " kind ask-files to next to length to text
+    length size mod abort" that list is damaged"
+    text  count size * length + memory need-memory count size * +  length move
+    length size / +to count
+    next if next count <> abort" that list is damaged" then
+  next 0= until count ;
+memory: volume-list
+: volumes ( -- volumes n ) \ They stay there until this is called again.
+  listed-volume-size files-volumes volume-list take-list  volume-list memory-at @ swap ;
 : each-volume ( xt -- ) \ xt: volume n --. It must not use files or other servers.
-  { xt | volume }
+  alone { xt | volume }
   volumes swap to volume
   0 ?do volume i xt execute  listed-volume-size +to volume loop ;
 : volume-of ( name length -- volume ) \ the one that a name with a disk refers to

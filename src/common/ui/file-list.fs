@@ -14,7 +14,8 @@
 \ The list. Its entries are those of READ-FOLDER, and FX-ORDER has their addresses in the order in
 \ which they are shown.
 
-0 value fx-entries  0 value fx-order     \ memory for them
+memory: fx-entries
+memory: order-memory  0 value fx-order
 0 value fx-count
 
 : fx-entry   ( n -- entry ) cells fx-order + @ ;
@@ -32,11 +33,7 @@ variable fx-top                          \ the first one that is visible
 false value fx-sure                      \ Enter deletes the file, after the question whether to
 create fx-status 65 allot                \ a message
 
-\ The dialogs use the values above in the kernel. The process of the explorer has copies of them, but
-\ no pages of the kernel, so it needs its own.
 : fx-init ( -- )
-  fx-limit fx-entry-size * 4096 / 1+ pages to fx-entries
-  fx-limit cells 4096 / 1+ pages to fx-order
   0 fx-path c!  0 fx-query c!  0 fx-status c!  false to fx-disks?
   0 to fx-count  0 to fx-selected  0 fx-top !  false to fx-sure ;
 fx-init
@@ -79,7 +76,8 @@ fx-init
   fx-disks? if fx-entries read-disks else
     fx-query c@ if fx-query count fx-entries read-found else fx-path count fx-entries read-folder then
   then to fx-count
-  fx-count 0 ?do i fx-entry-size * fx-entries + i cells fx-order + ! loop
+  fx-count cells order-memory need-memory to fx-order
+  fx-count 0 ?do i fx-entry-size * fx-entries memory-at @ + i cells fx-order + ! loop
   fx-disks? fx-query c@ or 0= if sort-entries then ;    \ READ-FOUND has sorted the others.
 
 : fx-select ( n -- ) \ the nearest that there is, and scrolls to it
@@ -116,7 +114,6 @@ create fx-other max-path 1+ allot  0 fx-other c!
   dup 0= if 2drop exit then
   fx-query place-text  refresh
   fx-status c@ if exit then              \ an error
-  fx-count fx-limit = if s" only the first of many files are shown" fx-say exit then
   fx-count n>text fx-status place-text
   fx-count 1 = if s"  file" else s"  files" then fx-status append-text  s"  found" fx-status append-text ;
 : go-to-disks ( -- ) 0 fx-query c!  true to fx-disks?  0 to fx-selected  fx-quiet refresh ;

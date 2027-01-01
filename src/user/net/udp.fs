@@ -15,7 +15,7 @@ structure
   cell: socket-in                        \ how many messages were put in and taken out;
   cell: socket-out                       \ these count up forever
 end-structure socket-size
-max-sockets socket-size table: socket
+8 socket-size table: socket
 8 constant max-waiting                   \ messages in a socket; more are lost
 4 constant socket-pages
 structure
@@ -25,9 +25,9 @@ structure
   max-message bytes: message-text
 drop
 
-: socket-place ( socket -- place ) 0 socket - socket-size / max-connections + ;
+: socket-place ( socket -- place ) ['] socket entry-number 2* for-socket + ;
 : find-socket { port -- socket | 0 }
-  max-sockets 0 do
+  ['] socket room-of 0 do
     i socket socket-port @ port = if i socket exit then
   loop 0 ;
 : free-port ( -- port ) begin random 16384 mod 49152 + dup find-socket while drop repeat ;
@@ -35,15 +35,14 @@ drop
   swap ?dup 0= if free-port then { owner port | new }
   port 1 65536 within 0= abort" a port is a number up to 65535"
   port find-socket abort" that port is in use already"
-  0 find-socket to new  new 0= abort" too many sockets are open"
+  0 find-socket ?dup 0= if ['] socket another-entry then to new
   socket-pages pages dup 0= abort" there is no memory for a socket"
   new socket-size erase  new socket-memory !  port new socket-port !
   new socket-place owner new-handle drop  new ;
 : close-socket ( socket -- )
   dup socket-memory @ socket-pages free-pages  dup socket-place free-handle  0 swap socket-port ! ;
 : checked-socket ( handle -- socket )
-  max-connections max-handles check-handle 0= abort" that socket is not open"
-  max-connections - socket ;
+  for-socket check-handle 0= abort" that socket is not open"  socket ;
 
 : message ( n socket -- message )
   socket-memory @ swap max-waiting mod socket-pages 4096 * max-waiting / * + ;

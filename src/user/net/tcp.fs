@@ -66,9 +66,9 @@ end-structure connection-size
 \ Why it ended
 1 enum: refused no-answer cut-off
 
-max-connections connection-size table: connection
+16 connection-size table: connection
 : find-connection { near far address -- connection | 0 }
-  max-connections 0 do
+  ['] connection room-of 0 do
     i connection to tcp
     phase @ if
       far-address @ address =  far-port @ far = and  near-port @ near = and if tcp exit then
@@ -97,7 +97,7 @@ ring-size 2* 4096 / constant ring-pages
 : out-of-ring ( address length number ring -- ) ['] move-back move-ring ;
 
 : free-rings ( -- ) rings @ ?dup if ring-pages free-pages  0 rings ! then ;
-: connection-place ( -- place ) tcp 0 connection - connection-size / ;
+: connection-place ( -- place ) tcp ['] connection entry-number 2* ;
 : release-connection ( -- ) free-rings  connection-place free-handle  unused phase ! ;
 : break-off ( why -- ) \ the program hears of it when it uses the connection
   broken !  closing @ if release-connection else ended phase ! then ;

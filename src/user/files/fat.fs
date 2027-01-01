@@ -9,7 +9,6 @@
 
 \ The volumes. Each has these cells, and then its name.
 
-9 constant max-volumes                   \ so that one digit is enough
 0 value volume-count
 false value volumes-known
 0 value volume                           \ the one that the words below work on
@@ -32,7 +31,7 @@ structure                                \ in the current volume
   volume-cell: info-sector               \ has the number of free clusters, or 0
   volume-cell: volume-name               \ up to 11 characters
 8 + end-structure volume-size
-max-volumes volume-size table: nth-volume
+8 volume-size table: nth-volume
 
 : volume! ( n -- ) nth-volume to volume ;
 : cluster-sectors ( -- n ) cluster-bytes @ sector-bytes / ;
@@ -90,8 +89,7 @@ first-sector 510 + constant first-end-mark
   text length volume-name place-text ;
 
 : add-volume { drive sector | clusters info -- } \ described by FIRST-SECTOR
-  volume-count max-volumes = if exit then
-  volume-count volume!
+  volume-count ['] nth-volume need-entry to volume
   sector first-fat-place w@ + fat-start !
   fat-start @ fat-sectors first-fat-copies c@ * + root-start !
   first-root-entries w@ 32 * root-bytes !
@@ -340,16 +338,19 @@ create piece-places                      \ of the characters in an entry
   text bytes ;
 
 \ The name of a volume stands before a colon: "1:", or its label, as in "shared:docs".
+: digits>n { text length | n -- n } \ 0 if there is anything else
+  0 to n
+  length 1 10 within 0= if 0 exit then
+  text length bounds do
+    i c@ [char] 0 - dup 10 u< 0= if drop 0 exit then  n 10 * + to n
+  loop n ;
 
 : volume-named ( text length -- flag ) \ and makes it the current one
-  dup 1 = if
-    over c@ [char] 1 - dup 0 9 within if
-      dup volume-count < 0= abort" there is no disk of that number"
-      volume! 2drop true exit
-    then drop
-  then { text length }
+  { text length | n -- }
+  text length digits>n to n
+  n 1 volume-count 1+ within if n 1- volume! true exit then
   volume-count 0 ?do i volume!  text length volume-name count text= if true exit then loop
-  false ;
+  n 0> abort" there is no disk of that number"  false ;
 \ A name without a colon is on the disk with the shared folder.
 : on-shared? ( -- flag ) volume-drive @ shared-drive = ;    \ the current volume
 : shared-volume? ( -- flag ) \ whether there is one, and makes it the current one

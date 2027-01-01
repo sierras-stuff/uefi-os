@@ -3,18 +3,17 @@
 \ ---- Beginning
 
 : port-used? { port -- flag }
-  max-connections 0 do
+  ['] connection room-of 0 do
     i connection to tcp  phase @ 0<> near-port @ port = and if true exit then
   loop false ;
 : free-near-port ( -- port )
   begin random 16384 mod 49152 + dup port-used? while drop repeat ;
 : in-phase { wanted -- connection | 0 }
-  max-connections 0 do i connection to tcp  phase @ wanted = if tcp exit then loop 0 ;
+  ['] connection room-of 0 do i connection to tcp  phase @ wanted = if tcp exit then loop 0 ;
 : new-connection { address port mac | near new -- handle }
   port 1 65536 within 0= abort" a port is a number up to 65535"
   free-near-port to near
-  unused in-phase ?dup 0= if lingering in-phase then to new
-  new 0= abort" too many connections are open"
+  unused in-phase ?dup 0= if lingering in-phase then  ?dup 0= if ['] connection another-entry then to new
   ring-pages pages dup 0= abort" there is no memory for a connection"
   new to tcp  tcp connection-size erase  rings !
   near near-port !  mac far-mac move-mac  port far-port !  address far-address !
@@ -26,7 +25,7 @@
   over mac-for new-connection ;
 
 : choose-connection ( handle -- ) \ the one that the words above are about
-  0 max-connections check-handle 0= abort" that connection is not open"
+  for-connection check-handle 0= abort" that connection is not open"
   connection to tcp  closing @ abort" that connection is not open" ;
 : explain ( -- )
   broken @ dup refused = abort" nothing listens at that port"

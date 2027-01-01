@@ -3,8 +3,6 @@
 default-words file-words internals ui-words internals
 part download-words
 
-65536 1024 * constant most-download      \ 64 MiB. All of it is in memory before the file is written.
-
 \ A connection can end too early, and then only this length tells that something is missing.
 : whole-body ( -- text length )
   body  s" content-length" head-line dup 0= if 2drop exit then
@@ -18,11 +16,11 @@ part download-words
   0 to moves  begin-fetch
   begin
     begin fetch-step fetch-nothing <> while go-on repeat
-    raw-cut abort" that file is larger than 64 MiB"
+    raw-cut abort" there is not enough memory for that file"
     read-head
   moved? while follow-move repeat ;
 : save-target ( -- )
-  most-download to most-answer  true to any-kind?
+  true to any-kind?
   fetch-all check-answer whole-body { text length }
   text length download-name count -1 write-over      \ An existing file stays as it is.
   ." saved " download-name count type ." , " length . ." bytes" cr ;

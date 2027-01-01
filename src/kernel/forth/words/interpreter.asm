@@ -120,6 +120,7 @@ run_c:
     mov [rax + TASK_RP], r12
     mov [rax + TASK_IP], rbx
     ccall [rdi + WORD_DOES]
+..@load_registers:                ; This name leaves the scope of .other as it is.
     mov rax, [task]
     mov rbp, [rax + TASK_SP]
     mov r12, [rax + TASK_RP]
@@ -302,6 +303,10 @@ run_table:
 ; Enters the wordlist that the word is the name of.
 global run_wordlist:function hidden
 run_wordlist:
+    mov rax, [task]
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
     mov rdi, [rdi + WORD_BODY]
     ccall enter_wordlist
-    ret
+    jmp ..@load_registers

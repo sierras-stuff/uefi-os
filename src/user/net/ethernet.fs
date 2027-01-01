@@ -25,7 +25,6 @@ $ffffffff constant all-addresses
 
 \ ---- The cards that are known. They are asked again after a while, because they can change.
 
-16 constant max-neighbours
 60000 constant neighbour-ms
 structure
   cell: neighbour-address
@@ -34,20 +33,28 @@ structure
   cell: neighbour-asked                  \ how often it was asked since then, and when
   cell: neighbour-asked-at
 end-structure neighbour-size
-max-neighbours neighbour-size table: neighbour
-0 value next-neighbour                   \ the one that a new one replaces
+16 neighbour-size table: neighbour
 
 : find-neighbour { address -- entry | 0 }
-  max-neighbours 0 do
+  ['] neighbour room-of 0 do
     i neighbour neighbour-address @ address = if i neighbour exit then
   loop 0 ;
 : known? ( entry -- flag ) neighbour-time @ dup if uptime neighbour-ms - > then ;
-: neighbour-for { address | entry -- entry } \ also a new one
-  address find-neighbour ?dup if exit then
-  next-neighbour neighbour to entry  next-neighbour 1+ max-neighbours mod to next-neighbour
-  entry neighbour-size erase  address entry neighbour-address !  entry ;
-: learn ( mac address -- )
-  neighbour-for { mac entry }
+3 constant arp-tries  1000 constant arp-patience
+: waited-for ( entry -- ms ) neighbour-asked-at @ uptime swap - ;
+\ Its place can be used for another one if it has to be asked again, and nobody waits for its answer.
+: outdated? ( entry -- flag )
+  dup neighbour-address @ 0=  over known? 0= 2 pick waited-for 5 arp-patience * > and  or nip ;
+: free-neighbour ( -- entry | 0 )
+  ['] neighbour room-of 0 do i neighbour outdated? if i neighbour unloop exit then loop 0 ;
+: new-neighbour { address entry -- entry } entry neighbour-size erase  address entry neighbour-address !  entry ;
+: neighbour-for ( address -- entry ) \ also a new one
+  dup find-neighbour ?dup if nip exit then
+  free-neighbour ?dup 0= if ['] neighbour another-entry then new-neighbour ;
+\ Others decide how many ask for the OS. So the table does not grow for them, and it can ask them later.
+: learn { mac address | entry -- }
+  address find-neighbour to entry
+  entry 0= if free-neighbour ?dup 0= if exit then address swap new-neighbour to entry then
   uptime 1 max entry neighbour-time !  0 entry neighbour-asked !
   mac entry neighbour-mac move-mac ;
 
@@ -81,7 +88,7 @@ end-structure arp-bytes
   message arp-from net-l@ to sender
   sender 0= if exit then                 \ it only asks whether the OS exists
   message arp-to net-l@ our-address =  our-address 0<> and to for-us?
-  \ Others that ask for each other would fill the table.
+  \ Those that ask for each other do not matter.
   for-us?  sender find-neighbour or if message arp-from-mac sender learn then
   for-us?  message arp-kind net-w@ 1 = and if sender message arp-from-mac 2 send-arp then ;
 
@@ -90,9 +97,8 @@ end-structure arp-bytes
   dup our-address = abort" that is the address of this computer"
   dup our-address xor our-mask and 0= if exit then
   drop gateway dup 0= abort" there is no way to that address" ;
-3 constant arp-tries  1000 constant arp-patience
 : ask-neighbour { entry | waited -- }
-  uptime entry neighbour-asked-at @ - to waited
+  entry waited-for to waited
   waited 5 arp-patience * > if 0 entry neighbour-asked ! then      \ That was for somebody else.
   entry neighbour-asked @ 0<> waited arp-patience < and if exit then
   entry neighbour-asked @ arp-tries = if

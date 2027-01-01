@@ -1,19 +1,26 @@
 \ Getting a page or a file from a web server. A window that uses this has to be drawn meanwhile, so it never
 \ waits. In each frame, it goes on as far as it can in a few milliseconds.
 
-262144 value answer-room                 \ how much fits into it now
-262144 value most-answer                 \ the longest answer, for which ANSWER-ROOM can grow
+262144 constant first-room
+0 value most-answer                      \ How long an answer can be. 0 leaves that to the free memory.
 64 constant answer-end                   \ zeros behind it, so that looking for the end of something can
                                          \ go a little too far
 0 value raw  0 value raw-length          \ the answer
+0 value raw-room                         \ how much fits there now
+0 value answer-limit                     \ and how much it can become
 false value raw-cut                      \ whether there was more
 0 value raw-body                         \ where the page begins, after what is about it
-: new-raw ( -- address ) answer-room 4096 / 1+ pages dup 0= abort" there is not enough memory" ;
-: need-raw ( -- ) raw 0= if new-raw to raw then  0 to raw-length  false to raw-cut ;
-: grow-raw { | old old-pages -- }
-  raw to old  answer-room 4096 / 1+ to old-pages
-  answer-room 2* most-answer min to answer-room  new-raw to raw
-  old raw raw-length move  old old-pages free-pages ;
+\ A server could send data without an end, so a quarter of the free memory has to be enough.
+: set-limit ( -- ) most-answer ?dup 0= if pages-free 1024 * then to answer-limit ;
+: need-raw ( -- )
+  raw 0= if
+    first-room 4096 / 1+ pages dup 0= abort" there is not enough memory"  to raw  first-room to raw-room then
+  0 to raw-length  false to raw-cut  set-limit ;
+: grow-raw { | old old-room wanted -- }
+  raw to old  raw-room to old-room
+  old-room 2* answer-limit min to wanted
+  wanted 4096 / 1+ pages dup 0= abort" there is not enough memory"  to raw  wanted to raw-room
+  old raw raw-length move  old old-room 4096 / 1+ free-pages ;
 
 1200 constant max-request
 false value any-kind?                    \ whether it can be something else than a text
@@ -53,8 +60,8 @@ false value raw-ended                    \ whether all of it has come
   connection connected? dup if
     web-request field-text connection send-tcp  fetch-answer to fetch-step then ;
 : keep-part { text length | room -- }
-  begin raw-length length + answer-room >  answer-room most-answer < and while grow-raw repeat
-  answer-room raw-length - to room
+  begin raw-length length + raw-room >  raw-room answer-limit < and while grow-raw repeat
+  raw-room answer-limit min raw-length - 0 max to room
   length room > to raw-cut  length room min to length
   text raw raw-length + length move  length +to raw-length ;
 : receive-part ( -- done? )
@@ -121,6 +128,6 @@ false value raw-ended                    \ whether all of it has come
   web-target field-text web-base set-field
   s" location" head-line dup 0= wrong-answer follow-link  begin-fetch ;
 
-export body raw raw-length raw-cut raw-body most-answer any-kind?
+export body raw raw-length raw-room raw-cut raw-body most-answer any-kind?
 export fetch-step fetch-nothing connection
 export begin-fetch end-fetch go-on fetch-done? read-head head-line web-code wrong-answer moved? moves follow-move

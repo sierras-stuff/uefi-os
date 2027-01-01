@@ -30,7 +30,7 @@
     if dup recover  0 over ep-failures !  dup ring-bell then drop
   loop ;
 : repair-inputs ( -- )
-  max-devices 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
+  ['] usb-device room-of 0 do i usb-device dup dev-slot @ if repair-input else drop then loop ;
 : tend-usb ( -- )
   uptime ports-seen - port-interval > if look-at-controller repair-inputs  uptime to ports-seen then
   uptime hubs-seen - hub-interval > if look-at-hubs  uptime to hubs-seen then ;
@@ -59,7 +59,7 @@
 
 : usb-reply ( text length code -- text length status )
   dup usb-show = if
-    drop begin-request  0 number dup 0 max-devices within if usb-device show-device 0 else drop -1 no-text then exit
+    drop begin-request  0 number dup 0 ['] usb-device room-of within if usb-device show-device 0 else drop -1 no-text then exit
   then disk-reply ;
 : attend-usb { xt -- } \ which answers messages
   begin

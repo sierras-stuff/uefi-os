@@ -88,7 +88,7 @@ void execute(struct word *w);
 bool same_text(const char *a, cell length_a, const char *b, cell length_b);
 extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
-extern struct word word_exit, word_literal_run, word_string_run, word_w_report, word_w_code_pages, word_w_put_code,
+extern struct word word_exit, word_literal_run, word_string_run, word_w_report, word_w_code_pages, word_w_more_pages, word_w_put_code,
                    word_leave_process, word_w_go_on, word_locals_run, word_exit_locals,
                    word_local_run, word_alone, word_undisturbed;
 extern struct word *const last_built_in;
@@ -101,9 +101,12 @@ struct source_text {
     cell length, position;
 };
 
-/* Wordlists, in the order in which names are looked for. After the last one is NULL. */
-enum { ORDER_SIZE = 32 };
-struct search_order { struct wordlist *lists[ORDER_SIZE]; };
+/* Wordlists, in the order in which names are looked for */
+struct search_order {
+    struct wordlist **lists;
+    cell count, room;
+};
+enum { FEW_LISTS = 32 };        /* More than these are in pages. */
 
 enum { NUMBER_ROOM = 2 * 65 };  /* Two numbers in base 2, with a sign */
 
@@ -137,7 +140,8 @@ struct task {
     char number[NUMBER_ROOM];   /* For numbers.fs */
 
     /* Forth does not use what follows. */
-    struct wordlist *other_lists[ORDER_SIZE - 1];   /* The rest of the search order */
+    struct search_order order;  /* CURRENT_LIST is always the first. */
+    struct wordlist *few_lists[FEW_LISTS];      /* ORDER begins with this memory. */
     cell *stack_limit, *return_limit;
     struct word *assembler;     /* If set, reads the source instead of INTERPRET. */
     bool waiting;               /* It only looks whether it can go on. */
@@ -277,8 +281,8 @@ extern struct table_block *table_blocks;        /* of all tables */
 
 extern uint8_t *code_area;                  /* All machine code of the user is here. */
 
-/* Gives back the blocks for machine code that have no word of the list. */
-void free_code_blocks(const struct wordlist *list);
+/* Gives back the pages for machine code that have no word of the list. */
+void free_code_pages(struct wordlist *list);
 
 /* What run_c does on another processor. Of the words in C, only ERROR and THROW work there. */
 cell *throw_elsewhere(struct word *w, cell *sp);
@@ -295,8 +299,11 @@ void end_wordlist(void);
 struct wordlist *nth_available(cell n);         /* From 0. NULL after the last. */
 struct wordlist *available_to(const struct task *t, cell n);    /* The same for any task */
 
-void get_order(const struct task *t, struct search_order *order);
-void set_order(struct task *t, const struct search_order *order);
+/* False if there is not enough memory */
+bool copy_order(struct search_order *to, const struct search_order *from);
+void free_order(struct search_order *order);
+/* Gives the task an order that it had before. */
+void restore_order(const struct search_order *order);
 
 /* An error at the prompt takes back what the line did to the search order. */
 void remember_line_order(void);

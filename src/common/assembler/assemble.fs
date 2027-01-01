@@ -23,8 +23,7 @@ variable ins-name  variable ins-length
   dup >in +!
   2dup s" end-code" text= if
     2drop word-calls, resolve-labels code-buffer code-length @ finish-code
-    \ For FORGET, an address that stays here would count as a use of the word.
-    label-words max-labels cells erase  code-buffer max-code erase
+    forget-uses
     true exit then
   over c@ [char] . = if
     2dup last-char [char] : <> if s" needs a colon, if it is a label" error-about then
@@ -45,6 +44,6 @@ variable ins-name  variable ins-length
 
 : code ( "name" -- )
   ['] assemble start-code                \ waits if another task is doing this
-  0 code-length !  0 label-count !  0 fixup-count !  -1 rip-at ! ;
+  clear-code  0 label-count !  0 fixup-count !  -1 rip-at ! ;
 
 export code

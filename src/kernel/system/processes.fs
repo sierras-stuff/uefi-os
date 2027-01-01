@@ -154,6 +154,7 @@ create no-processors 0 ,
 0 0 service cr
 : caller-pages ( n -- address | 0 ) caller process-pages ;
 1 1 ' caller-pages service-by pages
+1 1 ' caller-pages service-by (more-pages)
 : free-caller-pages ( address n -- ) caller interrupt-helpers  caller free-process-pages ;
 2 0 ' free-caller-pages service-by free-pages
 \ Machine code that a process makes. It is on pages that the process can run and not write.

@@ -29,6 +29,9 @@ T{ pages-free pages-at-first = -> true }T
 
 \ Words that are used elsewhere stay, but their names are gone. The users here are
 \ words in Forth and in assembly, a word made with DOES>, a constant and data.
+\ SEE keeps the memory that it takes the first time.
+see nip
+: seen-once 1 2 + ;  see seen-once
 pages-free constant pages-before
 wordlist kept
 : inner 5 ;

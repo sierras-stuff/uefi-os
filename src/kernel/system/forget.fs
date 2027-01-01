@@ -224,7 +224,7 @@ create pages-used list-pages allot       \ whether something is in use on each
 : sweep ( -- )
   root-list list-sibling { link | list }
   begin link @ to list  list while
-    list drop-unused  list free-code-blocks
+    list drop-unused  list free-code-pages
     list @ if list list-sibling to link else
       list list-sibling @ link ! then    \ nothing is left of it
     list free-unused-pages

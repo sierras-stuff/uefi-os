@@ -158,7 +158,7 @@ copy notes shared:docs/              the same, to a folder in it
 edit shared:notes.txt                opens the file that is there
 folder 1:                            lists another disk
 copy 1:forth/load.fs                 copies a file from there</pre>
-<p><a href="words/files.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code>.
+<p><a href="words/files.html#disks"><code>disks</code></a> lists all disks. Each FAT disk has a number, which can stand for the name, as in <code>1:</code> or <code>12:</code>.
 The data disk has the name <code>data:</code>, which is rarely needed, because names without a disk refer to this one.
 <code>make run SHARED=other</code> uses another folder.</p>
 <p>Changes made in the OS are copied to the folder when QEMU ends, either after <code>shutdown</code> or when its window is closed. Files
@@ -181,17 +181,17 @@ the Forth window. The window shows the text of the page, with its links underlin
 <table>
 <tr><th>To</th><th>Do this</th></tr>
 <tr><td>Follow a link</td><td>Click it. While the mouse is over it, its address is at the bottom</td></tr>
-<tr><td>Go back</td><td>Back or Backspace, for up to 16 pages</td></tr>
+<tr><td>Go back</td><td>Back or Backspace</td></tr>
 <tr><td>Scroll</td><td>The wheel, the arrow keys, Page Up, Page Down or the space bar, Home and End</td></tr>
 <tr><td>Stop waiting for a page</td><td>Stop</td></tr>
 </table>
 <p>Only addresses with <code>http</code> work. Most web sites require <code>https</code>, which is not supported because it needs encryption. The window
-then shows a message. Pictures, colours, forms and scripts are left out, and only the first 256 KiB of a page are shown. The
+then shows a message. Pictures, colours, forms and scripts are left out. A page can use up to a quarter of the free memory. If it is longer, only its first part is shown. The
 history of visited pages is lost when the window closes.</p>
 <p>Download page in the menu File, or Ctrl-S, saves the page that is shown, as the server has sent it. Without a name, the file gets the last part of the address as its
 name. A page that is too long to be shown whole can only be saved with <code>download</code>.</p>
 <h3 id="download">Saving files from a web server</h3>
-<p><a href="words/network.html#download"><code>download</code></a> saves a file of any kind, with up to 64 MiB:</p>
+<p><a href="words/network.html#download"><code>download</code></a> saves a file of any kind. The file is in memory before it is written, and can use up to a quarter of the free memory:</p>
 <pre>download example.com/notes.txt               saves it as notes.txt
 download example.com/notes.txt letter        under another name
 download example.com/notes.txt shared:       on another disk</pre>
@@ -490,7 +490,7 @@ shared loop takes some tenths of a millisecond, so it is only faster than a norm
 
 <h2>Limits</h2>
 <ul>
-<li>A file in the editor can have up to 128 KiB. Output in the Forth window cannot be copied.</li>
+<li>Output in the Forth window cannot be copied.</li>
 <li>Folders cannot be created or deleted in the OS.</li>
 <li>Disks have to be SATA, <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks with sectors of 512 bytes and must be connected when the OS starts. The only
 keyboard layout is US.</li>

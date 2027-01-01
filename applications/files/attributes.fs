@@ -6,12 +6,9 @@ create at-file max-path 1+ allot         \ whose attributes they are
 
 \ ---- The list, a copy of what the server has sent
 
-4096 constant at-size                    \ An answer is shorter.
-at-size buffer: at-texts                 \ names and values, each with its length in front
+memory: at-memory                        \ names and values, each with its length in front
 0 value at-used
-\ The shortest attribute has a name and a value of one character.
-at-size 4 / constant most-attributes
-most-attributes 4 table: nth-at-place    \ where in AT-TEXTS
+64 4 table: nth-at-place                 \ where in that memory
 0 value at-count
 -1 value at-selected                     \ or -1 if none is
 variable at-top                          \ the first one that is visible
@@ -19,12 +16,12 @@ variable at-top                          \ the first one that is visible
 8 constant at-rows
 42 constant at-columns
 
-: add-text ( text length -- ) dup 1+ >r  at-texts at-used + place-text  r> +to at-used ;
+: add-text { text length -- }
+  text length  at-used length + 1+ at-memory need-memory at-used +  place-text  length 1+ +to at-used ;
 : add-attribute { name length value size -- }
-  at-used length + size + 2 + at-size >  at-count most-attributes = or if exit then
-  at-used at-count nth-at-place l!  1 +to at-count
+  at-used  at-count ['] nth-at-place need-entry  l!  1 +to at-count
   name length add-text  value size add-text ;
-: at-entry ( n -- name length value length ) nth-at-place l@ at-texts + count 2dup + count ;
+: at-entry ( n -- name length value length ) nth-at-place l@ at-memory memory-at @ + count 2dup + count ;
 : read-attributes ( -- )
   0 to at-used  0 to at-count  disk-changes to at-changes
   at-file count ['] add-attribute each-attribute ;

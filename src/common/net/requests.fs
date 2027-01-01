@@ -13,9 +13,7 @@
 1472 constant max-message                \ of UDP
 2040 constant max-chunk                  \ of a connection, in one request: a message without its number
 
-\ Sockets and connections are known by their handles, which are never used again. The last bits say which
+\ Sockets and connections are known by their handles, which are never used again. The lower bits say which
 \ place in a table it is.
-16 constant max-connections   8 constant max-sockets
-max-connections max-sockets + constant max-handles
-32 constant handle-step
+$100000 constant handle-step
 : handle-place ( handle -- n ) handle-step mod ;

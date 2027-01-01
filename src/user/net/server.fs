@@ -77,11 +77,11 @@ create request-words                     \ in the order of requests.fs
 1000 constant owner-check-ms  0 value owners-checked
 0 value others-own                       \ how many places belong to processes
 : close-place ( place -- )
-  dup max-connections < if connection to tcp end-tcp else max-connections - socket close-socket then ;
+  2 /mod swap for-connection = if connection to tcp end-tcp else socket close-socket then ;
 : check-owners ( -- )
   uptime owners-checked - owner-check-ms < if exit then  uptime to owners-checked
   0 to others-own
-  max-handles 0 do
+  ['] handle-entry room-of 0 do
     i handle-entry @ 0<>  i handle-owner @ dup 0= swap for-server = or 0= and if
       1 +to others-own
       i handle-owner @ sender-exists? 0= if i close-place  0 i handle-owner ! then
@@ -90,7 +90,7 @@ create request-words                     \ in the order of requests.fs
 
 \ When to go on, even if nothing comes: soon while a connection may have to send something again.
 : busy-connection? ( -- flag )
-  max-connections 0 do
+  ['] connection room-of 0 do
     i connection to tcp  phase @ dup unused <> swap ended <> and if true unloop exit then
   loop false ;
 : next-look ( -- time )

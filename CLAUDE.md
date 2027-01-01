@@ -81,6 +81,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   if the kernel's own files need it. The function has to be on an `EXTERN` line in `words/macros.asm`. Use `c-word:`
   for C that works with the stacks itself. Assembly goes in `common/language/code-words.fs`, with `inner` if it uses `rbx`, `r12`
   or `r15`, and in `words/` only what is needed before the assembler.
+- The registers of Forth are not saved in the task during a function called with `procedure:` or `function:`, so such a function must not `push`, `pop` or run a word. That needs `c-word:`.
+- The assembler only knows the final address of the code in `end-code` (`code-room`), so distances to fixed addresses are `fixup` entries, like labels.
 - `first.fs` is the first file, and defines even comments, `if` and `constant`: a line there can only use what is above it.
 - Words do not check the stack: unmapped pages around it cause a fault that is
   reported. So a word must read even an item that it only drops.

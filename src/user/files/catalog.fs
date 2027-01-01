@@ -16,15 +16,15 @@
 
 \ ---- Memory. All of it is given back when the catalog has to be read again.
 
-256 constant max-kept
 structure
   cell: kept-memory                      \ or 0
   cell: kept-bytes
 end-structure kept-size
-max-kept kept-size table: nth-kept
+32 kept-size table: nth-kept
 : data-memory { bytes | place -- address } \ filled with zeros
-  max-kept 0 do i nth-kept kept-memory @ 0= if i nth-kept to place leave then loop
-  place 0= abort" the catalog needs too much memory"
+  0 to place
+  ['] nth-kept room-of 0 do i nth-kept kept-memory @ 0= if i nth-kept to place leave then loop
+  place 0= if ['] nth-kept another-entry to place then
   bytes file-memory place kept-memory !  bytes place kept-bytes !
   place kept-memory @ bytes erase  place kept-memory @ ;
 : drop-kept ( place -- ) dup kept-memory @ over kept-bytes @ free-file  0 swap kept-memory ! ;
@@ -57,7 +57,7 @@ false value data-ready
 -1 value marked-length                   \ of the last query, or -1 after a change; see query.fs
 : drop-catalog ( -- )
   false to data-ready  -1 to marked-length
-  max-kept 0 do i nth-kept dup kept-memory @ if drop-kept else drop then loop ;
+  ['] nth-kept room-of 0 do i nth-kept dup kept-memory @ if drop-kept else drop then loop ;
 : area-bytes ( -- n ) area-blocks block-bytes * ;
 : contents-start ( -- block ) area-blocks 2* 1+ ;
 : area-sector ( n -- sector ) area-blocks * 1+ block-bytes * sector-bytes / ;

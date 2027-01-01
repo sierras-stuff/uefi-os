@@ -134,7 +134,7 @@ s" kind.txt" choose  enter-key
 : close-editors ( -- ) place-room 0 do i nth-place editor window-of? if i nth-place close-window then loop ;
 T{ s" 2:kind.txt" editor window-showing editor last-window = editor window-count -> true 1 }T
 s" 1:efi/boot" go-to enter-key
-\ expect: error: that file is too large to edit
+\ expect: error: that is not a text file
 here 4 erase here 4 s" zeros" write-file
 s" " go-to s" zeros" choose enter-key
 \ expect: error: that is not a text file

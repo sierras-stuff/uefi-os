@@ -134,5 +134,5 @@ ed-store
 T{ s" fat-copy" file-exists? ed-changed -> true false }T
 delete fat-copy
 s" 2:big.bin" ed-open
-\ expect: error: that file is too large to edit
+\ expect: error: that is not a text file
 new

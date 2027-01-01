@@ -1,10 +1,10 @@
 \ The text of the editor, with the cursor and the selection.
 
-clip-size constant ed-size               \ so that all of it can be copied
 22 constant ed-rows
 64 constant ed-columns
 
-ed-size buffer: ed-text
+memory: ed-memory
+: ed-text ( -- address ) ed-memory memory-at @ ;
 create ed-name max-path 1+ allot  0 ed-name c!
 create ed-status 65 allot  0 ed-status c!   \ a message, until the next change
 

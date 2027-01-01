@@ -20,8 +20,8 @@ DATA_MEGABYTES ?= 1024
 B := build
 
 # No SSE (interrupt handlers do not save it) and no red zone (interrupts would
-# overwrite it). The rest turns off features that need a C runtime.
-CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror \
+# overwrite it). The rest turns off features that need a C runtime, such as the checks that some compilers add to memcpy.
+CFLAGS := -std=gnu11 -O2 -g -Wall -Wextra -Werror -U_FORTIFY_SOURCE \
           -ffreestanding -fpie -fvisibility=hidden -mno-red-zone \
           -mgeneral-regs-only -fno-stack-protector -fcf-protection=none \
           -fno-asynchronous-unwind-tables -fwrapv -MMD -MP -Isrc/kernel

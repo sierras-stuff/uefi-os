@@ -167,13 +167,14 @@
   device dev-endpoints @ 0 ?do i device >endpoint drop-ring loop ;
 
 : known-device { port parent | device -- device | 0 }
-  max-devices 0 do
+  ['] usb-device room-of 0 do
     i usb-device to device
     device dev-used @  device dev-port @ port = and  device dev-parent @ parent = and
     if device exit then
   loop 0 ;
-: unused-device ( -- device | 0 )
-  max-devices 0 do i usb-device dev-used @ 0= if i usb-device unloop exit then loop 0 ;
+: unused-device ( -- device )
+  ['] usb-device room-of 0 do i usb-device dev-used @ 0= if i usb-device unloop exit then loop
+  ['] usb-device another-entry ;
 \ A slow device behind a fast hub needs that hub to translate.
 : translator { speed port parent -- n }
   parent 0=  speed high-speed < 0= or if 0 exit then
@@ -183,7 +184,7 @@
   port 15 min  parent dev-depth @ 4 * lshift  parent dev-route @ or ;
 \ One that does not work stays in the table, so that it is not tried again before it is connected anew.
 : add-device { speed port parent | device -- }
-  unused-device to device  device 0= if exit then
+  unused-device to device
   device device-bytes erase
   parent device dev-parent !  port device dev-port !
   speed device dev-speed !
@@ -193,7 +194,7 @@
   true device dev-used !
   speed if device ['] prepare catch if drop device disable then then ;
 : remove-device { device -- }
-  max-devices 0 do                       \ first what is connected to it
+  ['] usb-device room-of 0 do        \ first what is connected to it
     i usb-device dev-used @  i usb-device dev-parent @ device = and if i usb-device recurse then
   loop
   device forget-disk execute  device disable  device free-device ;
@@ -223,7 +224,7 @@
   loop ;
 : look-at-controller ( -- ) root-ports 1+ 1 ?do i look-at-root loop ;
 : look-at-hubs ( -- )
-  max-devices 0 do
+  ['] usb-device room-of 0 do
     i usb-device dev-used @  i usb-device dev-hub-ports @ 0<> and if i usb-device look-at-hub then
   loop ;
 : look-at-usb ( -- ) look-at-controller look-at-hubs ;

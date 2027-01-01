@@ -37,6 +37,5 @@ structure
   cell: place-empty
 end-structure place-size
 2048 constant mega-sectors               \ a MiB
-16 constant most-places
-most-places place-size table: nth-place
+16 place-size table: nth-place
 0 value place-count

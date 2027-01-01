@@ -2,8 +2,8 @@
 \ collects the mistakes of the OS. The messages to port 9 with "tcp-" are for it.
 net-words internals system-words internals
 \ These run in the process of the server.
-: count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
-: be-patient ( handle -- ) handle-place connection to tcp 240000 usual-time ! 0 usual-change ! new-patience ;
+: count-used 0 ['] connection room-of 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
+: be-patient ( handle -- ) handle-place 2/ connection to tcp 240000 usual-time ! 0 usual-change ! new-patience ;
 test-network  need-network
 0 value s  0 open-udp to s
 : get ( -- text length ) 2000 s receive-udp if 2drop else s" nothing" then ;
@@ -126,15 +126,17 @@ T{ 13 open to c 2000 c receive-tcp nip nip 50 ms c close-tcp all-closed -> true 
 T{ 1000 ' wait-for-end there! 8 open to c c close-tcp 200 ms in-use -> 1 }T
 T{ all-closed 10000 ' wait-for-end there! s" tcp-how?" order s" reset" text= -> true true }T
 
-\ There are 16 at a time. Those that have ended make room when it is needed.
-create many max-connections cells allot
-: open-many max-connections 0 do 7 open many i cells + ! loop ;
-: use-many max-connections 0 do many i cells + @ to c data 100 c send-tcp 100 until-amount 100 = swap 0= and and loop ;
-: close-many max-connections 0 do many i cells + @ close-tcp loop ;
+\ Any number can be open, also sockets beside them. Those that have ended make room when it is needed.
+40 constant how-many
+create many how-many cells allot
+: open-many how-many 0 do 7 open many i cells + ! loop ;
+: use-many how-many 0 do many i cells + @ to c data 100 c send-tcp 100 until-amount 100 = swap 0= and and loop ;
+: close-many how-many 0 do many i cells + @ close-tcp loop ;
 T{ open-many true use-many -> true }T
-7 open
-\ expect: error: too many connections are open
+: open-udps 0 how-many 0 do 0 open-udp dup many i cells + ! handle-place max loop ;
+: close-udps how-many 0 do many i cells + @ close-udp loop ;
 T{ close-many all-closed open-many true use-many close-many all-closed -> true true true }T
+T{ open-udps 2/ how-many 1- < close-udps -> false }T
 
 \ Ctrl-C while it waits for an answer leaves nothing behind.
 cr ." waiting" cr

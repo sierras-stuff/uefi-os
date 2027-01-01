@@ -2,5 +2,5 @@
 \ list. This happens as early as possible. If a later file has an error, there are still a keyboard and a screen.
 
 default-words system-words internals driver-words internals
-words-for-drivers note-words
+' words-for-drivers note-words
 start-drivers find-disks

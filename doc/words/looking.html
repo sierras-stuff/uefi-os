@@ -70,7 +70,7 @@
 <li><a href="#kernel-sp"><code>kernel-sp</code></a></li>
 <li><a href="#code-area"><code>code-area</code></a></li>
 <li><a href="#code-area-size"><code>code-area-size</code></a></li>
-<li><a href="#free-code-blocks"><code>free-code-blocks</code></a></li>
+<li><a href="#free-code-pages"><code>free-code-pages</code></a></li>
 <li><a href="#drop-wordlist"><code>drop-wordlist</code></a></li>
 <li><a href="#remember-line-order"><code>remember-line-order</code></a></li>
 </ul>
@@ -298,11 +298,11 @@ error: rp@ only works inside a definition</pre>
 <pre class="session"><kbd>code-area-size 1024 / .</kbd> 1024  ok
 <kbd>code nothing ret end-code</kbd>  ok
 <kbd>' nothing code-of drop code-area - 0 code-area-size within .</kbd> -1  ok</pre>
-<h2 id="free-code-blocks"><a href="../source/src/common/language/functions.fs.html#free-code-blocks"><code>free-code-blocks</code></a> <span class="effect"><code>wordlist --</code></span></h2>
-<p>Free the blocks of the code area that a list no longer uses.</p>
+<h2 id="free-code-pages"><a href="../source/src/common/language/functions.fs.html#free-code-pages"><code>free-code-pages</code></a> <span class="effect"><code>wordlist --</code></span></h2>
+<p>Free the pages of the code area that a list no longer uses.</p>
 <p><a href="wordlists.html#forget"><code>forget</code></a> calls it for each list that it changes.</p>
-<pre class="session"><kbd>current-wordlist free-code-blocks</kbd>  ok
-<kbd>code still-works ( -- n ) mov eax, 3 dpush rax ret end-code current-wordlist free-code-blocks still-works .</kbd> 3  ok</pre>
+<pre class="session"><kbd>current-wordlist free-code-pages</kbd>  ok
+<kbd>code still-works ( -- n ) mov eax, 3 dpush rax ret end-code current-wordlist free-code-pages still-works .</kbd> 3  ok</pre>
 <h2 id="drop-wordlist"><a href="../source/src/common/language/functions.fs.html#drop-wordlist"><code>drop-wordlist</code></a> <span class="effect"><code>wordlist --</code></span></h2>
 <p>Make a list unavailable for all tasks, even after an error.</p>
 <p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>

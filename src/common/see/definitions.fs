@@ -6,18 +6,16 @@
 
 \ ---- The text is collected in a buffer first.
 
-65536 constant max-see
-create see-buffer max-see allot
+memory: see-memory
 0 value see-length
 0 value last-line                        \ where in the buffer the line begins
-: see-text ( -- text length ) see-buffer see-length ;
-: clear-text ( -- ) 0 to see-length 0 to last-line ;
+: see-text ( -- text length ) see-memory memory-at @ see-length ;
+: clear-text ( -- ) 1 see-memory need-memory drop  0 to see-length 0 to last-line ;
 : out ( text length -- )
-  dup see-length + max-see > abort" this word is too long to show"
+  dup see-length + see-memory need-memory drop
   tuck see-text + swap move  +to see-length ;
 : out-char ( char -- )
-  see-length max-see >= abort" this word is too long to show"
-  see-text + c!  1 +to see-length ;
+  see-length 1+ see-memory need-memory  see-length + c!  1 +to see-length ;
 : out-line ( -- ) 10 out-char  see-length to last-line ;
 : column ( -- n ) see-length last-line - ;
 : out-spaces ( n -- ) 0 max 0 ?do bl out-char loop ;
@@ -67,8 +65,7 @@ create see-buffer max-see allot
 : next-item ( item -- item ) dup item-size + ;
 
 \ For each cell: 1 if an item starts there, plus 2 if something jumps to it
-16384 constant max-cells
-create item-map max-cells allot
+memory: map-memory  0 value item-map
 : item-flags ( address -- address ) items-start - 8 / item-map + ;
 : in-items? ( address -- flag ) items-start items-end within ;
 : item? ( address -- flag ) dup in-items? if item-flags c@ 1 and 0<> else drop false then ;
@@ -127,8 +124,8 @@ create item-map max-cells allot
 : set-item-flag ( flag address -- ) item-flags dup c@ rot or swap c! ;
 : map-items ( -- )
   { | item }
-  items-end items-start - 8 / max-cells > abort" this word is too long to show"
-  item-map max-cells erase
+  items-end items-start - 8 / map-memory need-memory to item-map
+  item-map  items-end items-start - 8 /  erase
   items-start to item
   begin item items-end u< while
     1 item set-item-flag
@@ -279,7 +276,7 @@ false value new-line-due
 \ The names of values are after the word that takes these from the stack. Other words only
 \ have the distance to the value: 8 bytes for the first one, 16 for the second.
 0 value names-item                       \ where the names are
-: value-names ( -- text length ) names-item 16 + names-item 10 + w@ ;
+: value-names ( -- text length ) names-item 16 + names-item 12 + l@ ;
 : value-name ( item -- text length )
   { item | nth -- }  item target negate 8 / to nth
   value-names begin

@@ -10,14 +10,19 @@ hex cr $0a09004d .address decimal cr
 
 \ Nothing is sent before something needs the network. Then DHCP gives the OS an address.
 driver-words internals system-words internals net-words internals
-: open-sockets 0 max-sockets 0 do i socket socket-port @ if 1+ then loop ;
-: socket-of ( handle -- socket ) handle-place max-connections - socket ;
+: open-sockets 0 ['] socket room-of 0 do i socket socket-port @ if 1+ then loop ;
+: socket-of ( handle -- socket ) handle-place 2/ socket ;
 : waiting-in ( handle -- n ) socket-of waiting ;
 : port-of ( handle -- port ) socket-of socket-port @ ;
 : gate-entry $0a090001 find-neighbour ;
 : forget-gate 0 gate-entry neighbour-address ! ;
 : miscount ( -- ) 100000 our-board board-written ! ;
 : distrust-gate 0 gate-entry neighbour-time ! ;
+: crowd ( -- flag )
+  60 0 do uptime $0a090100 i + neighbour-for neighbour-asked-at ! loop
+  true 60 0 do $0a090100 i + find-neighbour 0<> and loop ;
+: strangers ( -- flag ) \ whether they do not make the table grow
+  ['] neighbour room-of  100 0 do all-macs $0a090200 i + learn loop  ['] neighbour room-of = ;
 test-network
 card-driver stop-server
 T{ card-driver server-process @ network-server server-process @ -> 0 0 }T
@@ -230,6 +235,8 @@ T{ rest drop gateway echo nip network-server server-process @ first-server = -> 
 \ The first frames get lost. ARP asks again.
 T{ 0 0 ' distrust-gate there s" lose 1" order -> }T
 T{ 0 0 ' forget-gate there gateway echo nip -> true }T
+\ The OS can look for any number of computers, but others cannot fill the memory.
+T{ 0 1 ' crowd there 0 1 ' strangers there gateway echo nip -> true true true }T
 
 \ More frames than there is memory for at a time, in both directions
 : many-echoes 0 300 0 do gateway echo if drop 1+ then loop ;

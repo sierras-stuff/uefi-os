@@ -49,10 +49,11 @@ END_CODE
 INNER "(locals)", locals_run, COMPILE_ONLY | HAS_OPERAND
     rpush r15
     mov r15, r12
-    movzx ecx, byte [rbx]
-    movzx edx, byte [rbx + 1]
+    movzx ecx, word [rbx]
+    movzx edx, word [rbx + 2]
     mov eax, [rbx + 4]
-    lea rbx, [rbx + rax + 8]
+    lea rbx, [rbx + rax + 15]
+    and rbx, -8
     lea r8, [rbp + rcx * 8]
     neg rcx
     lea r12, [r12 + rcx * 8]

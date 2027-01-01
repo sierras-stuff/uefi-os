@@ -28,7 +28,7 @@
 0 1 ' caller-server service-by own-server
 : run-driver ( -- )
   true to from-system
-  own-server server-driver @ driver-file count read-part  words-for-drivers load-described
+  own-server server-driver @ driver-file count read-part  ['] words-for-drivers load-described
   s" start:" run-key ;
 
 \ ---- A server for each match

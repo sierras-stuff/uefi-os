@@ -58,7 +58,7 @@ in another list, so the lists form a tree. The name of a list can only be used w
 <p>Each task has a <strong>search order</strong>, which contains the available lists. <a href="source/src/kernel/forth/dictionary.c.html#find"><code>find</code></a> searches these lists in order, and
 each of them from the newest word to the oldest. The name of a list calls <a href="source/src/kernel/forth/wordlists.c.html#enter_wordlist"><code>enter_wordlist</code></a>, which puts the list first. The first
 list is the current one, to which new words are added. The outermost list is always the last. It only has the words that manage
-wordlists, and its name is <a href="words/wordlists.html#only"><code>only</code></a>, because entering it removes all others. The order has room for 32 lists. A new definition hides
+wordlists, and its name is <a href="words/wordlists.html#only"><code>only</code></a>, because entering it removes all others. Any number of lists can be available. A new definition hides
 an
 older one of the same name, and words that already use the old one keep it.</p>
 <p>A new task starts with the search order of the task that starts it, and a process with that of the task that creates it. After
@@ -85,7 +85,7 @@ At the end of a file, <a href="words/wordlists.html#export"><code>export</code><
 needs. <a href="words/wordlists.html#default-words"><code>default-words</code></a> makes all parts available that exist at this point, and <code>ui-words internals</code>, for example, adds the
 internal words of another folder. Words that belong in <code>forth</code> or the outermost list are moved there with <a href="source/src/common/language/wordlists.fs.html#move-words"><code>move-words</code></a>.</p>
 <p>A list can only grow, until <a href="source/src/kernel/system/forget.fs.html#forget"><code>forget</code></a> removes it together with all lists inside it.</p> <p>Machine code is stored in a separate
-area, as it must not be writable. A list gets a block of 64 KiB from this area when it first needs one (<a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a>). In a process, the block belongs to the process, which can run it and not write to it. The kernel copies finished words there.</p>
+area, as it must not be writable. The area has 1 MiB. A list takes pages from this area when it needs them, and the code of one word is in adjacent pages (<a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a>). In a process, these pages belong to the process, which can run them and not write to them. The kernel copies finished words there.</p>
 
 <h2>Forgetting</h2>
 <p>After <a href="words/wordlists.html#forget"><code>forget</code></a>, the names in the list can no longer be found, so new definitions cannot use its words. Words that are still

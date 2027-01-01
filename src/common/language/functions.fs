@@ -68,8 +68,8 @@ c-word: unshare-pages w_unshare_pages
 \ Memory for machine code, and what FORGET needs
 kernel' code_area @ constant code-area
 $100000 constant code-area-size          \ CODE_AREA_PAGES in internal.h
-: code-origin ( -- address ) current-wordlist 24 + @ ;   \ where the next code will be
-1 procedure: free-code-blocks free_code_blocks           \ wordlist --
+c-word: code-room w_code_room            \ length -- address : where code of this length will be
+1 procedure: free-code-pages free_code_pages             \ wordlist --
 1 function: available nth_available                      \ n -- wordlist | 0
 2 function: available-to available_to                    \ task n -- wordlist | 0
 1 procedure: drop-wordlist drop_wordlist                 \ wordlist --
@@ -99,6 +99,6 @@ export show-cursor capture erase-char transcript transcript-lines
 export transcript-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
 export start-task pause stop-task wait-turn check-stop new-process
 export copy-to-process copy-from-process copy-rows process-pages free-process-pages process-code write-code
-export call-handler first-process code-area code-area-size code-origin
-export free-code-blocks available pages-free program-length program-finished acpi-table
+export call-handler first-process code-area code-area-size code-room
+export free-code-pages available pages-free program-length program-finished acpi-table
 forth-list move-words page text>n

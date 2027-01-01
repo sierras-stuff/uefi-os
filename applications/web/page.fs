@@ -4,32 +4,29 @@
 \ breaking one only means to write down where it ends. For each character, there is a number
 \ that says which link it belongs to, and whether it is part of a heading.
 
-262144 constant text-room
-0 value web-text
-0 value web-marks
-$8000 constant mark-heading
-$7fff constant mark-link
-16384 constant max-lines
-0 value web-lines
-4096 constant max-links                  \ the first is not used, as 0 means none
-0 value web-links
-: page-memory ( -- ) \ in the process, which does not have the pages of the kernel
-  text-room 4096 / pages to web-text  text-room 2* 4096 / pages to web-marks
-  max-lines 8 * 4096 / pages to web-lines  max-links 16 * 4096 / pages to web-links ;
+memory: text-memory  0 value web-text
+memory: marks-memory  0 value web-marks
+0 value text-room                        \ how many characters fit
+$80000000 constant mark-heading
+$7fffffff constant mark-link
+: more-text ( -- ) \ for twice as many characters
+  text-room 2* 65536 max  dup text-memory need-memory to web-text
+  dup 4 * marks-memory need-memory to web-marks  to text-room ;
+: page-memory ( -- ) 0 to text-room more-text ;    \ in the process, which does not have the pages of the kernel
 
 0 value line-count
 0 value link-count
 0 value columns
 create web-title 64 allot
 
-: web-line ( n -- address ) 8 * web-lines + ;
+1024 8 table: web-line
 4 offset: line-length                    \ after the place where it starts
 6 offset: line-indent
 structure
   cell: link-text
   cell: link-length
 end-structure link-size
-: web-link ( n -- address ) link-size * web-links + ;
+64 link-size table: web-link             \ The first is not used, as 0 means none.
 : link-address ( n -- text length ) web-link dup link-text @ swap link-length @ ;
 
 0 value source  0 value source-end       \ what is left of the page
@@ -45,18 +42,16 @@ false value in-title
 \ ---- Lines
 
 : end-line-at { end next | line -- }
-  line-count max-lines < if
-    line-count web-line to line
-    line-begin line l!  end line-begin - line line-length w!  indent line line-indent w!
-    1 +to line-count
-  then next to line-begin ;
+  line-count ['] web-line need-entry to line
+  line-begin line l!  end line-begin - line line-length w!  indent line line-indent w!
+  1 +to line-count  next to line-begin ;
 : wrap ( -- ) \ at the last blank, if there is one
   out 1- begin dup line-begin > while
     dup web-text + c@ bl = if dup 1+ end-line-at exit then 1-
   repeat drop  out 1- dup end-line-at ;
 : put ( char -- )
-  out text-room >= if drop exit then
-  out web-text + c!  mark out 2* web-marks + w!  1 +to out
+  out text-room >= if more-text then
+  out web-text + c!  mark out 4 * web-marks + l!  1 +to out
   in-title 0=  out line-begin - columns indent - > and if wrap then ;
 
 : break-line ( -- ) out dup end-line-at  false to gap ;
@@ -226,8 +221,8 @@ false value closing-tag
   then ;
 : start-link ( -- )
   0 to mark  s" href" attribute 0= if exit then
-  link-count 1+ max-links >= if 2drop exit then
-  1 +to link-count  link-count web-link link-length !  link-count web-link link-text !
+  1 +to link-count  link-count ['] web-link need-entry { entry }
+  entry link-length !  entry link-text !
   link-count to mark ;
 : end-link ( -- ) mark mark-heading and to mark ;
 : do-image ( -- )

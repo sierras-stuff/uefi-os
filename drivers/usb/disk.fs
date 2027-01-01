@@ -67,7 +67,7 @@
   device dev-name @ disk-facts !  device dev-root @ 20 lshift device dev-route @ or disk-facts cell+ !
   sectors disk-facts 2 cells + !  disk-facts 3 cells checksum 1 or ;
 : disk-device { place -- device | 0 }
-  max-devices 0 do
+  ['] usb-device room-of 0 do
     i usb-device  dup dev-used @  over dev-disk @ place = and if unloop exit then  drop
   loop 0 ;
 

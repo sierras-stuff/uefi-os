@@ -188,8 +188,26 @@ static uint8_t *stack_end(struct process *p, int which)
     return p->stacks[which] + STACK_PAGES * PAGE_SIZE;
 }
 
+/* Gives the first task of the process the search order of this one. */
+static bool copy_order_to(struct process *p, struct task *first)
+{
+    const struct search_order *order = &task->order;
+    uint64_t size = order->count * sizeof(*order->lists);
+
+    first->order = (struct search_order){ main_task.few_lists, order->count, FEW_LISTS };
+    if (order->count <= FEW_LISTS) {
+        memcpy(first->few_lists, order->lists, size);
+        return true;
+    }
+    uint64_t pages = (size + PAGE_SIZE - 1) / PAGE_SIZE;
+    first->order.lists = space_pages(p->space, pages, SPACE_OWN);
+    first->order.room = pages * PAGE_SIZE / sizeof(*order->lists);
+    return first->order.lists &&
+           space_copy(p->space, (uint64_t)first->order.lists, order->lists, size, true);
+}
+
 /* The variables that must not be as they are in the kernel */
-static void set_variables(struct process *p)
+static bool set_variables(struct process *p)
 {
     struct task first = {
         .stack_base = (cell *)stack_end(p, DATA_STACK),
@@ -199,7 +217,8 @@ static void set_variables(struct process *p)
         .base = 10, .current_list = task->current_list, .next = &main_task,
     };
 
-    memcpy(first.other_lists, task->other_lists, sizeof(first.other_lists));
+    if (!copy_order_to(p, &first))
+        return false;
     copy_out(p, &main_task, &first, sizeof(first));
     SET(p, user_mode, true);
     SET(p, task, &main_task);
@@ -209,6 +228,7 @@ static void set_variables(struct process *p)
     SET(p, turn_owed, false);
     SET(p, stop_running, false);
     SET(p, input_interrupted, false);
+    return true;
 }
 
 static bool fill_process(struct process *p)
@@ -221,7 +241,7 @@ static bool fill_process(struct process *p)
         if (!(p->stacks[i] = new_stack(p)))
             return false;
     p->mail = space_pages(p->space, 1, SPACE_OWN);
-    return p->mail;
+    return p->mail && set_variables(p);
 }
 
 static void free_process(struct process *p)
@@ -246,7 +266,6 @@ WORD(w_new_process)
     }
     if (!p)
         fail("there is not enough memory for a process");
-    set_variables(p);
     p->number = ++last_number;
     *link_to(NULL) = p;
     push((cell)p);

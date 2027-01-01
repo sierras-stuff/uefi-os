@@ -10,8 +10,7 @@
 \ While a definition is open, the interpreter hands all source text to ASSEMBLE
 \ instead of looking for Forth words, so that instructions like AND do not
 \ clash with them. The code is put together in a buffer. END-CODE copies it to
-\ its place in executable memory, whose address, CODE-ORIGIN, is known from the
-\ start.
+\ its place in executable memory.
 
 default-words
 part asm-words

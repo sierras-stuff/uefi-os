@@ -26,7 +26,7 @@ create own-app-file max-path 1+ allot    \ which file describes it
 : set-app-file ( name length system? -- ) to from-system  own-app-file place-text ;
 \ Applications and libraries can also be on the main disk. Their text stays in memory as long as the process.
 ' read-file to user-reader  ' file-exists? to user-file?
-: load-program ( -- ) own-app-file count program-part words-for-applications load-described ;
+: load-program ( -- ) own-app-file count program-part ['] words-for-applications load-described ;
 : load-app ( -- )
   load-program  s" start:" run-key
   app-drawer 0= abort" the application has not said what draws its window"  focus to app-focus ;

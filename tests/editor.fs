@@ -103,28 +103,26 @@ create some-keys
 : random-keys 0 ?do 20 random some-keys + c@ ed-key loop ;
 : there-and-back ( -- flag ) redo-all sum ed-length undo-all redo-all ed-length = swap sum = and ;
 3000 random-keys
-T{ there-and-back ed-length ed-size <= -> true true }T
+T{ there-and-back -> true }T
 
-\ When the list of changes is full, the oldest are dropped and the rest still works.
-\ Each round makes two steps, so this fills it more than once.
+\ The list of changes grows, and undo goes back to the start. Each round makes two steps.
 : fill-list 20000 0 do [char] a ed-type end-step key-backspace ed-key loop ;
-fill-list
-T{ changes-done max-changes <= changes-done max-changes 2/ >= there-and-back -> true true true }T
-\ The same with long pieces of text, which fill the space for the characters.
+forget-changes fill-list
+T{ changes-done there-and-back -> 40000 true }T
+\ The same with long pieces of text, which need much space for the characters
 : all 0 to ed-mark ed-length to ed-cursor ;
 : to-end ed-length to ed-cursor select-none ;
 : double to-end all key-copy ed-key to-end key-paste ed-key ;
 s" 12345678|" lines ed-text swap move 9 to ed-length forget-changes to-end
-: grow begin ed-length 2* ed-size <= while double repeat ; grow
-T{ ed-length -> 73728 }T
+: grow begin ed-length 150000 < while double repeat ; grow
+T{ ed-length -> 294912 }T
 all key-copy ed-key to-end
 : paste-often 12 0 do all key-paste ed-key loop ; paste-often
-T{ changes-done 2 > changed-text-end max-changed-text <= there-and-back -> true true true }T
+T{ changed-text-end 24 ed-length * >= there-and-back -> true true }T
 
-\ What does not fit is not pasted, and the selection stays.
-all key-copy ed-key to-end key-left shift key-paste ed-key
-T{ ed-status count s" the text is too long" text= ed-length ed-size <= selected? -> true true true }T
-to-end
+\ Without enough memory, nothing is changed.
+T{ 1 40 lshift 0 room-for? ed-length -> false 294912 }T
+\ expect: error: there is not enough memory
 
 \ The Forth window pastes the same text, as one line.
 30 field: line
@@ -268,12 +266,14 @@ s" plum" find:  replace-all
 T{ s" not found" status? s" xaaaax" text? -> true true }T
 s" " find:  replace-all
 T{ s" there is nothing to look for" status? -> true }T
-\ As long as the text can be, and one more than that
-ed-text ed-size char z fill  ed-size to ed-length  at-start forget-changes
+\ A long text, which becomes longer
+: many-z ( n -- ) dup ed-memory need-memory over [char] z fill  to ed-length ;
+200000 many-z  at-start forget-changes
 s" z" find:  s" y" with:  replace-all
-T{ ed-length 0 ed-at c@ ed-size 1- ed-at c@ -> ed-size char y char y }T
+T{ ed-length 0 ed-at c@ 199999 ed-at c@ -> 200000 char y char y }T
 s" y" find:  s" yy" with:
-T{ pages-free replace-all pages-free = s" the text would be too long" status? ed-length ed-size = -> true true true }T
+replace-all
+T{ s" replaced 200000" status? ed-length 399999 ed-at c@ ed-undo ed-length -> true 400000 char y 200000 }T
 
 \ The dialogs. Tab goes from one field to the other, and Enter in the second one replaces.
 s" one two one" text:  close-ed-dialog  s" one" find:
@@ -360,11 +360,12 @@ T{ cursor-there -> 1 19 }T
 discard
 T{ s" : six 6 ; six|" lines there? -> true }T
 
-\ A text as long as it can be, there and back
-here ed-size allot  dup ed-size char z fill  dup ed-size s" large" write-file  drop
+\ A long text, there and back
+300000 constant long-size
+here long-size allot  dup long-size char z fill  dup long-size s" large" write-file  drop
 s" large" open
-T{ s" ed-contents" 2 at-editor ed-fetch 2dup checksum -rot tuck free-file -> here ed-size - ed-size checksum ed-size }T
-0 ed-size - allot
+T{ s" ed-contents" 2 at-editor ed-fetch 2dup checksum -rot tuck free-file -> here long-size - long-size checksum long-size }T
+long-size negate allot
 current close-window
 delete large
 

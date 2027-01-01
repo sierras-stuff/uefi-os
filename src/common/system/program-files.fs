@@ -31,27 +31,29 @@
 \ words with the same names as others that the program uses. So it only keeps what was there at an earlier time: for drivers
 \ when they started first, and for applications when the system was complete.
 
-128 constant max-noted
 structure
-  cell: noted-count
-  max-noted 16 * bytes: noted-lists      \ for each list, its address and its newest word
-end-structure noted-bytes
-noted-bytes buffer: words-for-drivers
-noted-bytes buffer: words-for-applications
-: nth-noted ( n noted -- address ) noted-lists swap 16 * + ;
-: note-words { noted | list -- }
-  0 noted noted-count !  0 to list
-  begin list next-wordlist to list  list while
-    noted noted-count @ max-noted = abort" the system has too many wordlists"
-    noted noted-count @ noted nth-noted  list over !  list @ swap cell+ !  1 noted noted-count +!
+  cell: noted-list                       \ 0 after the last one
+  cell: noted-word                       \ the newest word in it
+end-structure noted-size
+64 noted-size table: words-for-drivers
+64 noted-size table: words-for-applications
+: note-words { noted | list n -- } \ NOTED is one of these tables.
+  0 to n  0 to list
+  begin list next-wordlist to list
+    list  n noted need-entry noted-list !
+  list while
+    list @  n noted execute noted-word !  1 +to n
   repeat ;
-: noted-newest { list noted -- word | 0 }
-  noted noted-count @ 0 ?do  i noted nth-noted dup @ list = if cell+ @ unloop exit then drop  loop 0 ;
+: noted-newest { list noted | n -- word | 0 }
+  0 to n
+  begin n noted execute dup noted-list @ while
+    dup noted-list @ list = if noted-word @ exit then  drop 1 +to n
+  repeat drop 0 ;
 \ FORGET can have freed a list of the system, and its address can be that of another one now. Then the word is not in it.
 : forget-newer { list noted | word -- }
   list noted noted-newest to word
   word 0= if 0 list ! exit then  word list link-to if word list ! then ;
-\ There is only room for a few parts, and the program needs some of it.
+\ The program does not search these either.
 : forget-parts { noted | n list -- }
   part-count to n
   begin n while  -1 +to n  n >part @ to list  list noted noted-newest 0= if list drop-part then  repeat ;

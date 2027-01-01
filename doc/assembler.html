@@ -74,10 +74,10 @@ such as the opcode, so that <code>add</code> and <code>sub</code> can share the 
 operands. Names in Forth may contain operators, so it tries the longest text first. If there is a word called <code>a-b</code>, then <code>a-b</code>
 refers to this word.</li>
 <li>The bytes are written to <a href="source/src/common/assembler/code.fs.html#code-buffer"><code>code-buffer</code></a>. For a jump to a label that comes later, the distance is left empty and recorded in <a href="source/src/common/assembler/code.fs.html#fixup"><code>fixup</code></a>.</li>
-<li><code>end-code</code> fills in the distances with <a href="source/src/common/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/kernel/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
-executable memory. During this step, the memory is writable, and nothing in it can run.</li> </ol> <p><a href="source/src/kernel/forth/code.c.html#find_code_room"><code>find_code_room</code></a> reserves
-the memory in advance. The final address is therefore known from the start (<a href="source/src/common/language/functions.fs.html#code-origin"><code>code-origin</code></a>), and distances to the kernel are
-correct although the code is assembled in another place.</p>
+<li><code>end-code</code> chooses the place for the code, whose length is known now (<a href="source/src/common/language/functions.fs.html#code-room"><code>code-room</code></a>). It then fills in the distances with <a href="source/src/common/assembler/code.fs.html#resolve-labels"><code>resolve-labels</code></a>, and <a href="source/src/kernel/forth/code.c.html#w_finish_code"><code>w_finish_code</code></a> copies the result to
+executable memory. During this step, the memory is writable, and nothing in it can run.</li> </ol>
+<p>Distances to the kernel depend on the final address as well. They are also recorded in <code>fixup</code> and filled in at the end. The code can have any length for which the
+<a href="forth.html#wordlists">area for machine code</a> has room.</p>
 
 <h2>Calling Forth from assembly</h2>
 <p>Words in Forth have no machine code that could be called. For each such word that is used, <a href="source/src/common/assembler/code.fs.html#word-call%2C"><code>word-call,</code></a> adds three instructions

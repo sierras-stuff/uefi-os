@@ -239,7 +239,10 @@ WORD(w_catch)
         .undisturbed = task->undisturbed,
     };
 
-    get_order(task, &new.order);
+    /* On the stack, this memory lasts as long as the catcher. */
+    new.order.count = task->order.count;
+    new.order.lists = __builtin_alloca(new.order.count * sizeof(*new.order.lists));
+    memcpy(new.order.lists, task->order.lists, new.order.count * sizeof(*new.order.lists));
     if (__builtin_setjmp(new.context) == 0) {
         task->catcher = &new;
         execute(w);
@@ -260,7 +263,7 @@ WORD(w_catch)
         if (!task->alone && turn_owed)
             attention = true;
         task->source = self->source;
-        set_order(task, &self->order);
+        restore_order(&self->order);
         push(thrown);
     }
 }

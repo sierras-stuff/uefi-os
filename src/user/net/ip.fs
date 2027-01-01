@@ -76,17 +76,21 @@ end-structure ip-header
 
 8 constant echo-question
 $464f constant echo-name                 \ whose question it is: that of the OS
-8 constant max-echoes                    \ of which the server still knows when they were sent
+3000 constant echo-kept-ms               \ how long the server knows when one was sent
 structure
   cell: echo-asked                       \ the number of the question
   cell: echo-sent
   cell: echo-arrived                     \ when that was, or 0
 end-structure echo-size
-max-echoes echo-size table: nth-echo
+8 echo-size table: nth-echo
 0 value echo-number
-: echo-for ( number -- echo ) max-echoes mod nth-echo ;
+: echo-for { number -- echo | 0 }
+  ['] nth-echo room-of 0 do i nth-echo echo-asked @ number = if i nth-echo unloop exit then loop 0 ;
+: new-echo ( -- echo )
+  ['] nth-echo room-of 0 do i nth-echo echo-sent @ uptime echo-kept-ms - < if i nth-echo unloop exit then loop
+  ['] nth-echo another-entry ;
 : note-answer ( number -- )
-  dup echo-for swap over echo-asked @ = if uptime 1 max swap echo-arrived ! else drop then ;
+  echo-for ?dup if uptime 1 max swap echo-arrived ! then ;
 
 : finish-echo ( -- )
   ip-data dup put-length net-checksum ip-data 2 + w!  send-packet ;
@@ -95,7 +99,7 @@ max-echoes echo-size table: nth-echo
   echo-number 1+ $ffff and to echo-number
   echo-question put-c 0 put-c  0 put-w  echo-name put-w  echo-number put-w  32 put-zeros
   finish-echo
-  echo-number dup echo-for { echo }
+  echo-number new-echo { echo }
   echo-number echo echo-asked !  uptime echo echo-sent !  0 echo echo-arrived ! ;
 : answer-echo ( -- )
   in-length max-ip-data > if exit then
@@ -111,5 +115,5 @@ max-echoes echo-size table: nth-echo
 
 : echo-time { number | echo -- ms } \ how long the answer took
   number echo-for to echo
-  echo echo-asked @ number = if echo echo-arrived @ 0= else true then if later then
+  echo if echo echo-arrived @ 0= else true then if later then
   echo echo-arrived @ echo echo-sent @ - 0 max ;

@@ -133,8 +133,8 @@ s" set=t1 sort:" found
 \ expect: error: the attribute to sort by is missing, as in sort:year
 s" set=t1 sort:year>3" found
 \ expect: error: the attribute to sort by is missing, as in sort:year
-s" sort:a sort:b sort:c sort:d sort:e sort:f sort:g sort:h sort:i" found
-\ expect: error: these are too many attributes to sort by
+s" set=t1 sort:a sort:b sort:c sort:d sort:e sort:f sort:g sort:h sort:i sort:year" found
+\ expect: found: t three;t-two;t-one; ok
 look-for set=t1 author="Ann
 \ expect: error: a value has no quote at its end
 \ These have no meaning in a setting.

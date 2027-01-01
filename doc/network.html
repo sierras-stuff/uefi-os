@@ -117,8 +117,8 @@ does not accept any data, <code>send-tcp</code> waits until it does.</li>
 <li><a href="words/network.html#receive-tcp"><code>receive-tcp</code></a> returns all data that has arrived, and waits until there is at least one byte. This can be less or more than the
 other side sent in one step, because TCP does not separate messages. A length of 0 means that the other side has closed the
 connection. The text stays valid until the next <code>receive-tcp</code>.</li>
-<li><a href="words/network.html#close-tcp"><code>close-tcp</code></a> returns at once. Data that was sent before still arrives. Without <code>close-tcp</code>, the connection stays open, and
-there can be at most 16 connections.</li>
+<li><a href="words/network.html#close-tcp"><code>close-tcp</code></a> returns at once. Data that was sent before still arrives. Without <code>close-tcp</code>, the connection stays open and
+keeps its memory until the program ends.</li>
 </ul>
 <h3 id="no-waiting">Without waiting</h3>
 <p>A program with a window has to draw it many times per second, so it cannot use words that wait. <a href="words/network.html#try-address"><code>try-address</code></a>, <a href="words/network.html#try-open"><code>try-open</code></a> and
@@ -145,7 +145,7 @@ answer of a name server, the server does the work that is possible now, for exam
 <a href="source/src/common/net/requests.fs.html#later-code"><code>later-code</code></a>. The sender then repeats the request every millisecond, until there is a result or an error. The server therefore
 does not have to keep track of who is waiting. If a request is no longer repeated, the server discards the question to the name
 server. Inside the server, <a href="source/src/user/net/frames.fs.html#later"><code>later</code></a> throws an error that <a href="source/src/user/net/server.fs.html#network-reply"><code>network-reply</code></a> converts to this answer.</p>
-<p>Sockets and connections are identified by numbers, called handles, which are never used again. A process cannot use the sockets
+<p>Sockets and connections are identified by numbers, called handles, which are never used again. There can be any number of them, as long as there is memory. A process cannot use the sockets
 and connections of another process, and its own are closed when it ends (<a href="source/src/user/net/server.fs.html#check-owners"><code>check-owners</code></a>). A request that is
 still waiting when its process ends is skipped.</p>
 <p>If one of the two servers fails, the one with the protocols ends in any case, as both use the same memory. All waiting programs get the error <q>the server has ended</q>, and the next request starts both again. The

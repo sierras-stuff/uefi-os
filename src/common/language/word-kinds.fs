@@ -42,7 +42,7 @@ here kinds - 8 / constant kind-count
   item @ word-flags operand-flag and 0= if 8 exit then
   item @ case
     ['] (s") of item cell+ @ 23 + -8 and endof
-    ['] (locals) of item 12 + l@ 16 + endof      \ see struct locals in locals.c
+    ['] (locals) of item 12 + l@ 23 + -8 and endof      \ see struct locals in locals.c
     drop 16 0
   endcase ;
 

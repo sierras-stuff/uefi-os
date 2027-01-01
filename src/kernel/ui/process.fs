@@ -62,6 +62,7 @@ variable passing
 
 1 0 service pass-key
 : clip!-for ( text length -- ) borrow clip! ;
+0 1 service clip-size
 2 0 ' clip!-for service-by clip!
 : clip@-for ( address size -- length )
   clip-length min  tuck clipboard -rot to-caller ;

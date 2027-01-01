@@ -70,8 +70,7 @@ create commands ring-bytes allot
 0 value command-slot
 
 0 enum: for-control for-disk-in for-disk-out for-keyboard for-mouse    \ what an endpoint is good for
-48 constant max-devices
-6 constant max-endpoints
+31 constant max-endpoints                \ that a device can have
 structure
   ring-bytes bytes: ep-ring
   cell: ep-device
@@ -110,7 +109,7 @@ end-structure device-bytes
 
 : input? ( endpoint -- flag ) ep-purpose @ for-keyboard < 0= ;
 
-max-devices device-bytes table: usb-device
+8 device-bytes table: usb-device
 : from-big ( address n -- n ) 0 -rot bounds ?do 8 lshift i c@ or loop ;     \ Devices have the highest byte first.
 : find-purpose { purpose device -- endpoint | 0 }
   device dev-endpoints @ 0 ?do
@@ -146,7 +145,7 @@ max-devices device-bytes table: usb-device
 \ ---- Events
 
 : find-endpoint { number slot | device -- endpoint | 0 }
-  max-devices 0 do
+  ['] usb-device room-of 0 do
     i usb-device to device
     device dev-used @  device dev-slot @ slot = and if
       device dev-endpoints @ 0 ?do
@@ -326,7 +325,7 @@ $20000 constant port-changed  $200000 constant port-was-reset  $10 constant port
   main-registers 8 + l@ 1 and 0= abort" a USB controller needs larger pages"
   take-page to usb-memory  take-page to input-context
   input-context reaches? 0= abort" a USB controller cannot reach the memory"
-  base-registers 4 + l@ 255 and max-devices min  main-registers $38 + l!
+  base-registers 4 + l@ 255 and  main-registers $38 + l!
   give-memory
   commands new-ring  commands ring-memory @ 1 or  main-registers $18 + usb-address!
   start-events

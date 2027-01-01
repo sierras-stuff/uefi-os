@@ -23,17 +23,15 @@
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 
 : ed-init ( -- )
-  max-changes change-size * 4096 / pages to changes
-  max-changed-text 4096 / pages to changed-text
-  clip-size 4096 / pages to pasted
+  1 ed-memory need-memory drop  1 changed-memory need-memory drop  1 changes need-memory drop
   0 ed-name c!  0 to ed-length  0 ed-top !  new-text-loaded ;
 
 : ed-load { name length | stamp text size -- }
   name length file-stamp to stamp  0 to size
   stamp -1 <> if
     name length read-file to size to text
-    size ed-size > if text size free-file true abort" that file is too large to edit" then
     text size 0 count-char if text size free-file true abort" that is not a text file" then
+    size 1+ ed-memory ['] need-memory catch if 2drop text size free-file true abort" there is not enough memory" then drop
     text ed-text size move  text size free-file
   then
   stamp to ed-stamp  size to ed-length
@@ -53,7 +51,7 @@
 \ LOAD joins files together, so the last line has to be complete.
 create line-feed 10 c,
 : complete-text ( -- )
-  ed-length 0> ed-length ed-size < and if
+  ed-length if
     ed-length 1- ed-at c@ 10 <> if
       ed-cursor  ed-length to ed-cursor
       other-step new-step  line-feed 1 ed-insert  to ed-cursor

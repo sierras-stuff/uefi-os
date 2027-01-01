@@ -12,13 +12,12 @@
 
 #include "forth/internal.h"
 
-enum { MAX_LOCALS = 16 };
-
 /* words/compiling.asm and common/see/definitions.fs know this, too. */
+enum { MOST_LOCALS = UINT16_MAX };  /* The return stack is full much earlier. */
+
 struct locals {
-    uint8_t taken, others;      /* how many come from the stack, and how many do not */
-    uint16_t length;            /* of the names */
-    uint32_t size;              /* the same, up to the next cell of the definition */
+    uint16_t taken, others;     /* how many come from the stack, and how many do not */
+    uint32_t length;            /* of the names. The definition goes on at the next cell. */
     char names[];
 };
 _Static_assert(sizeof(struct locals) == sizeof(cell), "layout");
@@ -59,7 +58,7 @@ WORD(w_locals)
             continue;
         if (same_text(name, length, "|", 1))
             taken = false;
-        else if (locals->taken + locals->others == MAX_LOCALS || length > 255)
+        else if (locals->taken + locals->others == MOST_LOCALS || length > 255)
             fail("too many names, or a name that is too long");
         else if (taken)
             locals->taken++;
@@ -68,7 +67,6 @@ WORD(w_locals)
         add_name(locals, name, length);
     }
     align_here();
-    locals->size = task->current_list->here - (uint8_t *)locals->names;
     task->locals = locals;
 }
 

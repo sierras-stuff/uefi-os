@@ -109,4 +109,4 @@
     connected of serve-connected endof
     lingering of due? if release-connection then endof
   endcase ;
-: serve-connections ( -- ) max-connections 0 do i connection serve loop ;
+: serve-connections ( -- ) ['] connection room-of 0 do i connection serve loop ;

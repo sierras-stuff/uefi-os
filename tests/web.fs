@@ -6,7 +6,7 @@ include applications/web/main.fs
 default-words
 net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end
-: count-used 0 max-connections 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
+: count-used 0 ['] connection room-of 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
 file-words internals ui-words internals gui-words internals http-words internals page-words internals
 page-memory  70 to columns  10 to web-rows
@@ -114,15 +114,20 @@ s" gate.test/none" view-page show-lines
 T{ web-status count s" The server reports problem 404" text= -> true }T
 T{ s" gate.test/a b" view-page line-count -> 1 }T
 
-\ Too much for the memory: the first part is shown.
-T{ s" gate.test/long" view-page raw-cut line-count 3000 > -> true true }T
+\ A long page is shown to its end. Too much for the memory: only the first part is.
+T{ s" gate.test/long" view-page raw-cut out line-count 5000 > -> false 399999 true }T
+262144 to most-answer
+T{ s" gate.test/long" view-page raw-cut raw-length line-count 3000 > -> true 262144 true }T
 T{ web-status count s" This is only the first part of the page." text= -> true }T
-T{ s" gate.test/lines" view-page line-count max-lines = -> true }T
+download-page
+T{ web-status count s" This page is too long here. Use the command download." text= -> true }T
+0 to most-answer
+T{ s" gate.test/lines" view-page line-count -> 20000 }T
 
 \ Damaged pages: there is always something to show, and what is around it stays intact.
 : damaged ( n -- ) s" gate.test/random" web-request set-field n>text web-request add-to web-request field-text view-page ;
 : many-damaged 60 0 do i damaged loop ;
-T{ many-damaged s" gate.test" view-page line-count 10 > past-count -> true max-past }T
+T{ many-damaged s" gate.test" view-page line-count 10 > past-count 60 > -> true true }T
 
 \ A server that does not answer can be stopped, and does not hold up anything else.
 s" gate.test/slow" set-target false start-loading
@@ -179,13 +184,11 @@ web gate.test/long
 web gate.test/plain
 \ expect: error: a page is still loading
 frames-until-loaded
-T{ s" http://gate.test/long" there? ' line-count value-of 3000 > ' raw-cut value-of -> true true true }T
-\ That one is too long to be saved whole. Another one is saved as it came, under the name in its address or another.
+T{ s" http://gate.test/long" there? ' line-count value-of 5000 > ' raw-cut value-of -> true true false }T
+\ A page is saved as it came, under the name in its address or another.
 : run-job ( -- ) job @ 0 job ! dup 0= abort" there is no job" execute ;
 : key-in ( key -- ) 1 0 ['] web-key host host-process @ in-process ;
 : status-is ( text length -- flag ) web-status 65 host host-process @ from-process drop count text= ;
-key-download key-in
-T{ job @ s" This page is too long here. Use the command download." status-is -> 0 true }T
 web gate.test/plain
 frames-until-loaded
 key-download key-in

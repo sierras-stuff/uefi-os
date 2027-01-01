@@ -119,7 +119,6 @@
 : >body         ( word -- address ) 40 + ;
 : recurse       newest , ; immediate compile-only
 3 function: create-word create           \ name length machine-code -- word
-1 procedure: enter-wordlist enter_wordlist
 0 procedure: end-wordlist end_wordlist
 1 function: next-wordlist next_wordlist  \ goes through all. 0 is the start and the end
 
@@ -128,6 +127,7 @@
 : c-word:       ( "name" "function" -- ) [kernel'] run_c (create) kernel' newest 16 + ! first-only ;
 c-word: { w_locals  immediate compile-only
 c-word: find-local w_find_local
+c-word: enter-wordlist w_enter_wordlist  \ wordlist --
 c-word: start-code w_start_code
 c-word: finish-code w_finish_code
 c-word: evaluate w_evaluate

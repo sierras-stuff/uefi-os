@@ -58,16 +58,16 @@ structure
   cell: held-length
   cell: held-before                      \ how much of a connection was read before this
 end-structure held-size
-max-handles held-size table: nth-held
+32 held-size table: nth-held
 \ The place can still have the page of a handle that was never closed. It may be one of the kernel, of which
 \ a process has a copy, so it is not freed here.
 : begin-holding { handle | held -- handle }
   1 pages dup 0= abort" there is not enough memory"
-  handle handle-place max-handles 1- min nth-held to held
+  handle handle-place ['] nth-held need-entry to held
   held held-size erase  held held-text !  handle held held-handle !  handle ;
 : held-by { handle | held -- held | 0 }
-  handle handle-place dup max-handles < if nth-held else drop 0 nth-held then to held
-  held held-handle @ handle =  handle 0<> and if held else 0 then ;
+  handle handle-place nth-held to held  handle 0= held 0= or if 0 exit then
+  held held-handle @ handle = if held else 0 then ;
 : end-holding ( held -- ) dup held-text @ 1 free-pages  0 swap held-handle ! ;
 : hold ( text length held -- text length ) \ a copy, as the answer of the server does not stay
   { text length held }

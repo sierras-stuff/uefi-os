@@ -4,7 +4,9 @@
 0 value at                               \ what to decode next
 
 \ For each byte: 1 if something jumps to it, plus 2 if an instruction starts there
-create code-map max-code 32 + allot
+memory: code-map-memory  0 value code-map
+: clear-map ( -- )
+  code-full-end code-start - 32 + { length }  length code-map-memory need-memory to code-map  code-map length erase ;
 : map-at ( address -- address ) code-start - code-map + ;
 : mark ( bit address -- ) map-at dup c@ rot or swap c! ;
 : label-number ( address -- n )
@@ -392,7 +394,7 @@ $fe $ff decoded-by jump-group
 
 : see-code ( xt -- )
   dup code-of over + to code-full-end to code-start  find-end
-  code-map max-code 32 + erase
+  clear-map
   clear-text decode-all                  \ finds the labels
   clear-text s" code " out dup word-name out out-line
   decode-all s" end-code" out out-flags ;

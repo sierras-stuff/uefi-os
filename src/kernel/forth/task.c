@@ -33,6 +33,7 @@ extern __attribute__((visibility("hidden"))) uint8_t stack_guard[], stack_top[];
  * with. */
 struct task main_task = {
     .base = 10, .current_list = &root_list,
+    .order = { main_task.few_lists, 1, FEW_LISTS }, .few_lists = { &root_list },
     .stack_guard = stack_guard, .stack_top = stack_top, .next = &main_task,
 };
 struct task *task = &main_task;
@@ -132,6 +133,7 @@ void tasks_init(void)
 static void free_task(struct task *t)
 {
     /* The next owner of the pages has to be able to use all of them. */
+    free_order(&t->order);
     set_executable(t, TASK_PAGES, false);
     pages_free(t, TASK_PAGES);
 }
@@ -243,7 +245,12 @@ WORD(w_start_task)
     struct task *t = (struct task *)pages;
     *t = (struct task){
         .base = 10, .current_list = task->current_list, .word = w, .next = task,
+        .order = { t->few_lists, 0, FEW_LISTS },
     };
+    if (!copy_order(&t->order, &task->order)) {
+        pages_free(pages, TASK_PAGES);
+        fail("there is not enough memory for another task");
+    }
     pages += PAGE_SIZE;
     t->stack_guard = pages;
     t->stack_top = make_stack(&pages, KERNEL_STACK_PAGES) +
@@ -258,8 +265,6 @@ WORD(w_start_task)
     for (int i = 0; i < SAVED_REGISTERS; i++)
         *--top = 0;
     t->kernel_sp = top;
-
-    memcpy(t->other_lists, task->other_lists, sizeof(t->other_lists));
 
     struct task *last = task;
     while (last->next != task)

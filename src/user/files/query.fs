@@ -13,8 +13,7 @@ structure
   cell: term-entry                       \ a place in the index, or -1 if that has no use for the term
   cell: term-after-or                    \ whether it begins another group
 end-structure term-size
-32 constant max-terms
-max-terms term-size table: nth-term
+16 term-size table: nth-term
 0 value term-count
 : name-of  ( term -- text length ) dup term-name @ swap term-name-length @ ;
 : value-of ( term -- text length ) dup term-value @ swap term-value-length @ ;
@@ -24,8 +23,7 @@ structure
   cell: key-name  cell: key-name-length
   cell: key-reverse                      \ whether the largest value comes first
 end-structure key-size
-8 constant max-keys
-max-keys key-size table: nth-key
+8 key-size table: nth-key
 0 value key-count
 
 \ ---- Reading them
@@ -73,8 +71,7 @@ max-keys key-size table: nth-key
 : next-or? ( -- flag )
   terms-length 2 > if terms 2 + c@ bl > if false exit then then  s" or" next-word? ;
 : read-key { reverse | key -- }
-  key-count max-keys = abort" these are too many attributes to sort by"
-  key-count nth-key to key  reverse key key-reverse !
+  key-count ['] nth-key need-entry to key  reverse key key-reverse !
   read-name key key-name-length ! key key-name !
   key key-name-length @ 0= next-char bl > or abort" the attribute to sort by is missing, as in sort:year"
   1 +to key-count ;
@@ -85,8 +82,7 @@ false value after-or                     \ Then a term has to follow.
   next-or? if read-or exit then
   s" sort:" next-word? if false read-key exit then
   s" reverse:" next-word? if true read-key exit then
-  term-count max-terms = abort" these are too many attributes at once"
-  term-count nth-term read-term  after-or term-count nth-term term-after-or !
+  term-count ['] nth-term need-entry read-term  after-or term-count nth-term term-after-or !
   false to after-or  1 +to term-count ;
 : read-terms ( text length -- )
   to terms-length to terms  0 to term-count  0 to key-count  false to after-or

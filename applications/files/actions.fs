@@ -10,17 +10,17 @@
   path-of s" Editor" open-with ;
 
 create disk-text 64 allot
+memory: disk-entries
 : other-disk ( -- path length ) \ the first other disk that can be changed, or an empty text
-  { | list n name }
-  fx-limit fx-entry-size * 4095 + 4096 / to n  n pages to list  list 0= abort" there is not enough memory"
+  { | name }
   0 to name
-  list read-disks 0 ?do
+  disk-entries read-disks 0 ?do
     name 0= if
-      i fx-entry-size * list + fx-name disk-text place-text  [char] : disk-text append-char
+      i fx-entry-size * disk-entries memory-at @ + fx-name disk-text place-text  [char] : disk-text append-char
       disk-text count plain-name nip if disk-text count can-change? if true to name then then
     then
   loop
-  list n free-pages  name if disk-text count else s" " then ;
+  name if disk-text count else s" " then ;
 : find-other ( -- ) \ if no folder of another disk was shown
   fx-other c@ if exit then
   other-disk fx-other place-text

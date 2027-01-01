@@ -158,8 +158,21 @@ default-words
 extra
 \ expect: error: extra is not defined
 
-\ The order has an end.
-: many-lists 40 0 do s" wordlist nested" evaluate loop ;
+\ Any number of lists can be available, also in a process, after an error, and in another task.
+only default-words system-words internals
+: lists-available ( -- n ) 0 begin dup available while 1+ repeat ;
+lists-available constant few-lists
+: outermost? ( -- flag ) lists-available 1- available root-list = ;
+: many-lists 600 0 do i 20 mod 0= if s" wordlist nested" evaluate then loop ;
+wordlist crowd
 many-lists
-\ expect: error: too many wordlists are available; begin again with only
-T{ 1 -> 1 }T
+T{ lists-available few-lists - outermost? -> 31 true }T
+: fail-below ( -- ) s" only forth  77 throw" evaluate ;
+T{ ' fail-below catch lists-available few-lists - outermost? -> 77 31 true }T
+variable seen-there
+: count-there ( -- ) lists-available seen-there ! ;
+T{ ' count-there start-task drop 50 ms seen-there @ few-lists - -> 31 }T
+: in-user ( i*x in out xt -- j*x ) process >r r@ ['] in-process catch  r> end-process throw ;
+T{ 0 1 ' lists-available in-user few-lists - -> 31 }T
+: enter-there ( -- n flag ) s" wordlist inner" evaluate lists-available outermost? ;
+T{ 0 2 ' enter-there in-user swap few-lists - -> true 32 }T

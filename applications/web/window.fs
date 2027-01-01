@@ -12,17 +12,13 @@ create web-status 65 allot  0 web-status c!
 
 \ ---- The pages before this one
 
-16 constant max-past
 url-size 3 cells + 7 + 8 / 8 * constant past-size
-create past max-past past-size * allot
+16 past-size table: past-page            \ fields
 0 value past-count
 false value going-back
-: past-page ( n -- field ) past-size * past + ;
 : remember-page ( -- )
   web-url field-text nip 0= if exit then
-  past-count max-past = if
-    1 past-page 0 past-page max-past 1- past-size * move  -1 +to past-count then
-  past-count past-page url-size over !  web-url field-text rot set-field  1 +to past-count ;
+  past-count ['] past-page need-entry  url-size over !  web-url field-text rot set-field  1 +to past-count ;
 
 \ ---- Loading a page. The old one stays until the new one is there.
 
@@ -33,12 +29,13 @@ false value going-back
   s" text/" starts? 0= abort" that is not a text"  false ;
 \ The answer of the server arrives in memory of its own, as the links of the page that is shown still point
 \ into the old one. Then the two change places.
-0 value shown-raw  0 value shown-length
+0 value shown-raw  0 value shown-length  0 value shown-room
 0 value page-start  0 value page-length  \ the page without what the server says about it
 false value page-cut                     \ whether there is more of it
 : show-raw ( -- )
   body to page-length to page-start  raw-cut to page-cut
-  shown-raw raw to shown-raw to raw  raw-length to shown-length ;
+  shown-raw raw to shown-raw to raw  shown-room raw-room to shown-room to raw-room
+  raw-length to shown-length ;
 : show-page ( html? -- )
   \ The address is remembered only now, as an error leaves everything as it was.
   going-back if -1 +to past-count else remember-page then
@@ -94,7 +91,7 @@ false value page-cut                     \ whether there is more of it
 \ ---- Drawing
 
 : web-scroll ( n -- ) web-top @ +  line-count web-rows - min 0 max web-top ! ;
-: mark-at ( n -- mark ) 2* web-marks + w@ ;
+: mark-at ( n -- mark ) 4 * web-marks + l@ ;
 : mark-colour ( mark -- colour )
   dup mark-link and if drop accent-colour else
     mark-heading and if $a03020 else text-colour then then ;
@@ -138,8 +135,8 @@ false value page-cut                     \ whether there is more of it
     key-page-up   of 2 web-rows - web-scroll endof
     key-page-down of web-rows 2 - web-scroll endof
     bl            of web-rows 2 - web-scroll endof
-    key-home      of max-lines negate web-scroll endof
-    key-end       of max-lines web-scroll endof
+    key-home      of line-count negate web-scroll endof
+    key-end       of line-count web-scroll endof
     key-backspace of ['] go-back web-try endof
     key-switch    of next-window endof
     key-download  of download-page endof

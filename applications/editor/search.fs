@@ -82,38 +82,34 @@ false value find-fresh                   \ typing replaces what is in the field
 \ Replacing all of them builds the new text elsewhere, from the first match to the end of the
 \ last one. Then that takes the place of the old one. So the rest of the text is moved only once,
 \ and it is one step for undo.
-0 value built  0 value built-length
+memory: built-memory  0 value built-length
 0 value replaced-count
-: build ( text length -- ) \ counts on when there is no more room
-  built-length over + ed-size > if nip else
-    tuck built built-length + swap move then
-  +to built-length ;
+: build { text length -- }
+  built-length length + built-memory need-memory built-length +  text swap length move
+  length +to built-length ;
 : build-until { position match -- position } \ copies up to it, and adds the new text
   position ed-at  match position -  build
   replace-field field-text build  1 +to replaced-count  match sought nip + ;
-: replace-all { | start end -- }
+: (replace-all) { | start end -- }
   0 to built-length  0 to replaced-count  end-step
   sought nip 0= if s" there is nothing to look for" say exit then
   0 match-after to start
   start 0< if s" not found" say exit then
-  ed-size 4096 / pages to built
+  1 built-memory need-memory drop
   start to end
   begin end match-after dup 0< 0= while end swap build-until to end repeat drop
-  ed-length end start - - built-length + ed-size > if
-    s" the text would be too long" say
-  else
-    start to ed-mark  end to ed-cursor
-    other-step new-step  built built-length ed-replace  end-step
-    select-none set-goal show-cursor
-    s" replaced " ed-status place-text  replaced-count n>text ed-status append-text
-  then
-  built ed-size 4096 / free-pages ;
+  built-length end start - room-for? 0= if exit then
+  start to ed-mark  end to ed-cursor
+  other-step new-step  built-memory memory-at @ built-length ed-replace  end-step
+  select-none set-goal show-cursor
+  s" replaced " ed-status place-text  replaced-count n>text ed-status append-text ;
+: replace-all ( -- ) ['] (replace-all) catch if say-error then ;
 
 \ Going to a line
 
 : typed-line ( -- n ) \ other characters than digits do not count
   0 line-field field-text over + swap ?do
-    i c@ [char] 0 - dup 10 u< if swap 10 * + ed-size min else drop then
+    i c@ [char] 0 - dup 10 u< if swap 10 * + ed-length 1+ min else drop then
   loop ;
 : go-to-line ( -- )
   typed-line 1- 0 max ed-lines 1- min 0 cursor-to

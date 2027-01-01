@@ -3,8 +3,9 @@
 CWORD "(run-process)", w_go_on, COMPILE_ONLY
 CWORD "(report)", w_report, COMPILE_ONLY
 
-; code.c uses these two. In a process, they are services.
+; code.c and wordlists.c use these. In a process, they are services.
 CWORD "(code-pages)", w_code_pages, COMPILE_ONLY
+CWORD "(more-pages)", w_more_pages, COMPILE_ONLY
 CWORD "(put-code)", w_put_code, COMPILE_ONLY
 
 ; What a process calls when it is done. The kernel looks for it before all others.

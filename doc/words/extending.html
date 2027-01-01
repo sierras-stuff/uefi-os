@@ -73,7 +73,7 @@
 <li><a href="#%3Ebool"><code>&gt;bool</code></a></li>
 <li><a href="#start-code"><code>start-code</code></a></li>
 <li><a href="#finish-code"><code>finish-code</code></a></li>
-<li><a href="#code-origin"><code>code-origin</code></a></li>
+<li><a href="#code-room"><code>code-room</code></a></li>
 <li><a href="#word-value"><code>word-value</code></a></li>
 <li><a href="#find-callable"><code>find-callable</code></a></li>
 <li><a href="#program-text"><code>program-text</code></a></li>
@@ -272,11 +272,11 @@ error: ticks only works on the first processor
 <pre class="session"><kbd>see finish-code</kbd>
 <var class="lines">c-word: finish-code w_finish_code</var>
  ok</pre>
-<h2 id="code-origin"><a href="../source/src/common/language/functions.fs.html#code-origin"><code>code-origin</code></a> <span class="effect"><code>-- address</code></span></h2>
-<p>The final address of the code.</p>
+<h2 id="code-room"><a href="../source/src/common/language/functions.fs.html#code-room"><code>code-room</code></a> <span class="effect"><code>length -- address</code></span></h2>
+<p>The address that the next machine code will have, if it has this length. There is an error if the area for machine code has no room for it.</p>
 <pre class="session"><kbd>code some-code ret end-code</kbd>  ok
-<kbd>code-origin code-area - 0 code-area-size within .</kbd> -1  ok
-<kbd>code-origin code more-code ret end-code code-origin &lt;&gt; .</kbd> -1  ok</pre>
+<kbd>100 code-room code-area - 0 code-area-size within .</kbd> -1  ok
+<kbd>1 code-room code more-code ret end-code ' more-code code-of drop = .</kbd> -1  ok</pre>
 <h2 id="word-value"><a href="../source/src/common/language/word-kinds.fs.html#word-value"><code>word-value</code></a> <span class="effect"><code>name length -- n true, or false</code></span></h2>
 <p>The value that a name stands for in assembly.</p>
 <p>In assembly, the name of a constant or a variable stands for its number.</p>

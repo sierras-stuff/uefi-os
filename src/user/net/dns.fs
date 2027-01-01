@@ -65,8 +65,7 @@ structure
   cell: query-length
   dns-room bytes: query-text
 end-structure query-size
-4 constant max-queries                   \ Others need sockets, too.
-max-queries query-size table: nth-query
+4 query-size table: nth-query
 3 constant max-query-tries  2000 constant query-patience
 
 : end-query ( query -- ) dup query-socket @ close-socket  0 swap query-socket ! ;
@@ -75,23 +74,20 @@ max-queries query-size table: nth-query
   query query-server @ dns-server =
   query query-text query query-length @  dns-message dns-length text= and ;
 : end-old-queries ( -- ) \ for which nobody asks any more
-  max-queries 0 do
+  ['] nth-query room-of 0 do
     i nth-query dup query-socket @ 0<>  over query-used @ uptime query-patience - < and
     if end-query else drop then
   loop ;
-: new-query { | query -- query }
-  end-old-queries
-  max-queries 0 do
-    i nth-query to query
-    query query-socket @ 0= if
-      0 for-server open-socket query query-socket !  random $ffff and query query-number !
-      dns-server query query-server !  0 query query-tries !
-      dns-length query query-length !  dns-message query query-text dns-length move
-      query exit
-    then
-  loop later ;
+: free-query ( -- query )
+  ['] nth-query room-of 0 do i nth-query query-socket @ 0= if i nth-query unloop exit then loop
+  ['] nth-query another-entry ;
+: new-query ( -- query )
+  end-old-queries  free-query { query }
+  0 for-server open-socket query query-socket !  random $ffff and query query-number !
+  dns-server query query-server !  0 query query-tries !
+  dns-length query query-length !  dns-message query query-text dns-length move  query ;
 : this-query ( -- query )
-  max-queries 0 do i nth-query dup same-query? if unloop exit then drop loop  new-query ;
+  ['] nth-query room-of 0 do i nth-query dup same-query? if unloop exit then drop loop  new-query ;
 
 : send-query { query | mac -- } \ again, if there was no answer for some time
   query query-tries @ 0<>  uptime query query-sent @ - query-patience < and if exit then

@@ -50,11 +50,11 @@
 
 \ What was copied last. It has pages of its own, so that FORGET does not have to
 \ search it for addresses.
-131072 constant clip-size
-clip-size 4096 / pages constant clipboard
+memory: clip-memory
 0 value clip-length
-: clip! ( text length -- )
-  clip-size min dup to clip-length clipboard swap move ;
+: clipboard ( -- address ) clip-memory memory-at @ ;
+: clip! ( text length -- ) dup clip-memory need-memory  over to clip-length  swap move ;
+: clip-size ( -- length ) clip-length ;
 : clip@ ( address size -- length ) \ copies it to there
   clip-length min tuck clipboard -rot move ;
 

@@ -84,9 +84,9 @@ looks for volumes on them, and the kernel and processes ask it for these (<a hre
 <tr><td><code>files-attributes</code></td><td>All <a href="data.html#attributes">attributes</a> of a file. On a FAT disk, these are its name, size, date and time</td></tr>
 <tr><td><code>files-set</code></td><td>Changes attributes on the data disk</td></tr>
 <tr><td><code>files-query</code></td><td>As <code>files-list</code>, for the files of the data disk that fit a query</td></tr>
-<tr><td><code>files-volumes</code></td><td>The list of all volumes of FAT disks, for <code>disks</code> and the file explorer</td></tr>
+<tr><td><code>files-volumes</code></td><td>As many volumes of FAT disks as fit in a message, and the number of the next one, for <code>disks</code> and the file explorer</td></tr>
 <tr><td><code>files-volume</code></td><td>The volume that the name of a file refers to</td></tr>
-<tr><td><code>files-places</code></td><td>The places where a <a href="data.html#create">data disk</a> can be created</td></tr>
+<tr><td><code>files-places</code></td><td>As <code>files-volumes</code>, for the places where a <a href="data.html#create">data disk</a> can be created</td></tr>
 <tr><td><code>files-format</code></td><td>Writes an empty catalog to a new data disk. The server refuses this if the disk already has one</td></tr>
 <tr><td><code>files-wait</code></td><td>Sent when all previous requests are done. <code>shutdown</code> waits for this</td></tr>
 </table>

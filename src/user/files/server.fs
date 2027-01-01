@@ -155,20 +155,27 @@ mail-size buffer: reply
   text size data-name? 0= abort" only files on the data disk can have attributes of their own"
   text size without-disk  text length size /string  data-set  0 no-text ;
 
+\ A list can be too long for one answer. The number in the request says where to go on, first 0, and that in the
+\ answer where the next part begins, or 0 at the end.
+: reply-list { count size put | first part -- text length next } \ put: n address --
+  0 number 0 max count min to first
+  mail-size size /  count first - min to part
+  part 0 ?do first i +  i size * reply +  put execute loop
+  reply part size *  first part + dup count = if drop 0 then ;
+
 \ Volumes, as they are for others
 : put-volume { place -- } \ the current one
   place listed-volume-size erase
   volume-drive @ place listed-drive !  volume-sectors @ place listed-sectors !
   fat-copies @ 0<> place listed-changeable? !  on-shared? place listed-shared? !
   volume-name count place listed-label place-text ;
-: for-volumes ( -- text length n )
-  find-volumes
-  volume-count 0 ?do i volume!  i listed-volume-size * reply + put-volume loop
-  reply volume-count listed-volume-size *  volume-count ;
+: reply-volume ( n address -- ) swap volume! put-volume ;
+: for-volumes ( -- text length next ) find-volumes  volume-count listed-volume-size ['] reply-volume reply-list ;
 : for-volume ( -- text length n ) 0 data-after fat-path 2drop  reply put-volume  reply listed-volume-size 0 ;
 
 \ Creating a data disk (new-data.fs)
-: for-places ( -- text length n ) find-new-places  0 nth-place place-count place-size *  place-count ;
+: reply-place ( n address -- ) swap nth-place swap place-size move ;
+: for-places ( -- text length next ) 0 number 0= if find-new-places then  place-count place-size ['] reply-place reply-list ;
 : for-format ( -- text length n ) make-empty  false to data-ready  0 no-text ;
 
 \ In the order of common/files/requests.fs: how many numbers come before the name, the word for FAT
@@ -183,9 +190,9 @@ create file-words-for
   0 , ' for-attributes , ' data-for-attributes ,
   1 , ' for-set ,    ' for-set ,
   1 , ' for-query ,  ' for-query ,
-  0 , ' for-volumes , ' for-volumes ,
+  1 , ' for-volumes , ' for-volumes ,
   0 , ' for-volume , ' for-volume ,
-  0 , ' for-places , ' for-places ,
+  1 , ' for-places , ' for-places ,
   0 , ' for-format , ' for-format ,
 : do-file-request ( code -- text length n )
   dup 0 file-requests within 0= abort" the server for files knows no such request"

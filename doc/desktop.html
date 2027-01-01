@@ -189,8 +189,9 @@ are not saved. To open another file, the editor calls <a href="words/desktop.htm
 change and the characters that were added or removed (<a href="source/applications/editor/changes.fs.html#add-change"><code>add-change</code></a>). Undoing an insertion means removing the same characters, and
 vice versa, so <a href="source/applications/editor/changes.fs.html#repeat-change"><code>repeat-change</code></a> can go through the list in both directions.</p>
 <p>Undoing single characters would be tedious, so several consecutive changes form one step (<a href="source/applications/editor/changes.fs.html#new-step"><code>new-step</code></a>). A step is, for example,
-the text typed in one line, or the deletion of a selection together with the text that replaced it. If the list is full, the older
-half is discarded (<a href="source/applications/editor/changes.fs.html#drop-changes"><code>drop-changes</code></a>). Only <a href="source/applications/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without recording this, and it clears the list.</p>
+the text typed in one line, or the deletion of a selection together with the text that replaced it. The list
+grows as long as there is memory. <a href="source/applications/editor/changes.fs.html#take-room"><code>take-room</code></a> takes the memory for a change before anything is changed, so if there is too little, the
+text stays as it was. Only <a href="source/applications/editor/files.fs.html#ed-load"><code>ed-load</code></a> replaces the text without recording this, and it clears the list.</p>
 <h3>Keys and copying</h3>
 <p>In <a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a>, <a href="source/applications/editor/keys.fs.html#ed-key"><code>ed-key</code></a> handles the keys. With Shift, an arrow key has another code (see
 <a href="devices.html">Devices</a>), and <a href="source/applications/editor/keys.fs.html#selecting-key"><code>selecting-key</code></a> selects. The
@@ -278,7 +279,7 @@ are in the library <code>http</code>, which the command <a href="words/network.h
 leave out the parts that are the same as in the address of its page.</p>
 <p><a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a> gets the answer of a web server over a <a href="network.html#connections">connection</a>. The window has to be drawn in the meantime, so
 this code must not wait. It uses <a href="network.html#no-waiting">words that return at once</a>, and divides the work into small steps: finding the address of the
-server, opening the connection, and reading the answer in parts, up to 256 KiB. <a href="source/libraries/http/fetch.fs.html#next-step"><code>next-step</code></a> performs one of these steps. In each
+server, opening the connection, and reading the answer in parts. The answer can use up to a quarter of the free memory, as a server could send data without an end. <a href="source/libraries/http/fetch.fs.html#next-step"><code>next-step</code></a> performs one of these steps. In each
 frame, <a href="source/libraries/http/fetch.fs.html#fetch-done%3F"><code>fetch-done?</code></a> performs as many steps as it can in 5 milliseconds. Without input, there are normally only ten frames per
 second, so it requests the next one early with <a href="source/src/common/ui/interface.fs.html#frame-soon"><code>frame-soon</code></a>. The first part of the answer contains the status and the type of the
 text that follows (<a href="source/libraries/http/fetch.fs.html#read-head"><code>read-head</code></a>). If the process ends, the server for the network closes its connection.</p>

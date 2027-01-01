@@ -2,10 +2,10 @@
 \ A second data disk would not be used, or hide the first one, so there is only one. The server for files looks at the
 \ disks and writes to the new one (user/files/new-data.fs).
 
+memory: place-list
 : get-places ( -- ) \ The list from the server goes to the one of the kernel.
-  0 s" " files-places ask-files { list length n }
-  n 0 most-places 1+ within  n place-size * length = and 0= abort" the list of places is damaged"
-  list 0 nth-place length move  n to place-count ;
+  place-size files-places place-list take-list to place-count
+  place-count 0 ?do i place-size * place-list memory-at @ +  i ['] nth-place need-entry  place-size move loop ;
 
 : .place { place -- }
   place place-first @ if ." a partition on " then
