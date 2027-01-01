@@ -476,7 +476,10 @@ def wait(process, path, wanted, text, meanwhile):
         line = missing(output, wanted)
         if line is None:
             return None
-        if time.time() > end or process.poll() is not None or any(h in output for h in hopeless):
+        unexpected = output
+        for error in (w for w in wanted if w.startswith("error: ")):
+            unexpected = unexpected.replace(error, "")      # More may come after these.
+        if time.time() > end or process.poll() is not None or any(h in unexpected for h in hopeless):
             return line
         if text and not typed and READY in output:
             typed = True

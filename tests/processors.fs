@@ -272,7 +272,10 @@ create stacks-seen 64 cells allot  variable who-next
 : who ( n -- ) sp@ 16384 / swap cells stacks-seen + !  200000 0 do loop ;
 : different ( n -- n ) \ how many of the first n are not in the list again after them
   { n } 0 n 0 do true n i 1+ ?do stacks-seen i cells + @ stacks-seen j cells + @ <> and loop if 1+ then loop ;
-T{ 64 0 ' who shared-loop 64 different processor-count >= -> true }T
+\ On a busy host, a processor of QEMU can come too late for one loop, so there are several attempts.
+: all-take-part? ( -- flag )
+  10 0 do 64 0 ['] who shared-loop  64 different processor-count >= if true unloop exit then loop false ;
+T{ all-take-part? -> true }T
 
 \ One that has other work, or results that nobody has taken, is left out and keeps them.
 T{ 6 1 ' negate 1 run-on 1000 0 ' same shared-sum 1 processor-results -> 499500 -6 }T
