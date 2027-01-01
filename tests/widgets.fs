@@ -57,6 +57,11 @@ T{ 160 120 edge-at wide drag-window wide window-x @ size-of drop-edge -> 110 300
 T{ 397 250 to mouse-y to mouse-x only-height hot-edges 395 295 to mouse-y to mouse-x only-height hot-edges -> 0 2 }T
 \ If the screen becomes smaller, so does the window. An edge that was not taken does not move with the mouse.
 T{ 9999 wide window-width ! 9999 wide window-height ! 0 0 edge-at size-of -> screen-width screen-height top-edge - }T
+\ It gets its size back when the screen is larger again, unless the mouse has changed it in the meantime.
+0 wide window-cut-width !  0 wide window-cut-height !
+300 wide window-width ! 200 wide window-height !
+: with-screen ( width height -- ) screen-height screen-width 2swap to screen-height to screen-width  step-frame  to screen-width to screen-height ;
+T{ 250 180 with-screen size-of step-frame size-of -> 250 180 top-edge - 300 200 }T
 \ A double click on the title makes the window fill the screen, and another one returns it to its place. Nothing else
 \ of the window reacts to that click.
 100 100 300 200 window: full

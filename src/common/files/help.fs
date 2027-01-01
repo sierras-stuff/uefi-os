@@ -54,11 +54,11 @@
 18 constant name-column
 : first-sentence { line size -- line size }
   size 1 ?do line i + 1- c@ [char] . =  line i + c@ bl = and if line i exit then loop  line size ;
-create short-line transcript-width 1+ allot
+create short-line 256 allot
 : shortened { line size room -- text length } \ whole sentences end with a full stop
   size 0= if line 0 exit then
   size room > 0= if line size last-char [char] . = if line size exit then then
-  line  size room 3 - min  short-line place-text  s" ..." short-line append-text  short-line count ;
+  line  size room 3 - min 252 min  short-line place-text  s" ..." short-line append-text  short-line count ;
 : .shortened ( line size room -- ) shortened type ;
 : summary-column ( entry length -- n ) help-name nip 1+ name-column max ;
 : after-empty-line ( text length -- rest length ) \ behind the first line and the empty one that follows
@@ -69,7 +69,7 @@ create short-line transcript-width 1+ allot
   line size 2 /string first-sentence  columns entry length summary-column -  shortened ;
 : .summary { entry length -- }
   entry length help-name type
-  entry length transcript-width summary  dup if entry length summary-column entry length help-name nip - spaces then  type cr ;
+  entry length output-width summary  dup if entry length summary-column entry length help-name nip - spaces then  type cr ;
 : .mentions { query query-size text length | entry found? -- found? }
   begin length 0> while
     text length help-size to entry

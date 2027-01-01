@@ -14,6 +14,7 @@
 0 function: transcript-newest transcript_newest         \ the number of that line, which no other one gets
 1 test: transcript-continues? transcript_continues      \ line -- flag
 64 constant transcript-width             \ see transcript.h
+64 value output-width                    \ how long a line can be without being broken in the Forth window
 
 \ The screen. See struct framebuffer in boot.h. Each pixel of the width and the height is SCREEN-SCALE by
 \ SCREEN-SCALE pixels at SCREEN, and SCREEN-STRIDE counts the latter. SET-SCALE (kernel/ui/scale.fs) changes
@@ -98,7 +99,7 @@ kernel' starting_processor constant starting-processor
   0 -rot  sp@ cell+ cell+ (text>n) dup 0= if nip then ;
 
 export show-cursor capture erase-char transcript transcript-lines transcript-newest transcript-continues?
-export transcript-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
+export transcript-width output-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
 export start-task pause stop-task wait-turn check-stop new-process
 export copy-to-process copy-from-process copy-rows process-pages free-process-pages process-code write-code
 export call-handler first-process code-area code-area-size code-room

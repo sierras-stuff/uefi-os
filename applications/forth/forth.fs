@@ -19,7 +19,7 @@ include applications/forth/output.fs
   history-at lines-entered = if command clear-field
   else history-at entered-line command set-field then ;
 
-90 110 transcript-width text-width 56 + lines-height 104 +
+90 110 output-columns text-width 56 + lines-height 104 +
 window: forth-frame
 
 \ Keys
@@ -74,8 +74,10 @@ create suggested max-line 1+ allot  0 suggested c!    \ the one that was put the
   command field-text enter-line  command clear-field  select-nothing
   as-suggested? if next-suggestion else 0 suggested c!  0 to suggested-end then ;
 
-: fit-forth ( -- ) \ The lines of the output have a fixed length, so only the height can change.
-  0 260 forth-frame resizable  forth-frame window-height @ 104 - line-height / to visible-lines ;
+: fit-forth ( -- )
+  480 260 forth-frame resizable
+  forth-frame window-width @ 56 - char-size / to output-columns
+  forth-frame window-height @ 104 - line-height / to visible-lines  update-output ;
 : draw-forth ( -- )
   fit-forth  s" Forth" forth-frame window
   follow-lines  wheel-here -3 * scroll-back
@@ -86,12 +88,12 @@ create suggested max-line 1+ allot  0 suggested c!    \ the one that was put the
     focus command = if
       command pass-typed  ui-key if ui-key command-key 0 to ui-key then
     then
-    s" Running. It gets the typed keys. Ctrl-C stops it."
+    s" Running. It gets the typed keys. Ctrl-C stops it." output-columns min
     24 lines-height 32 + label
   else
     take-keys
     \ The keys are gone, so this only draws the field and handles the mouse.
-    command 16 lines-height 24 + transcript-width text-width 24 + text-field
+    command 16 lines-height 24 + output-columns text-width 24 + text-field
     or if enter-command frame-soon then
   then ;
 : show-prompt ( -- ) lines-entered dup to seen-lines to history-at  ['] draw-forth draw-with  command to focus ;

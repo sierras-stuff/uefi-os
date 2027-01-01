@@ -58,5 +58,6 @@ create line-end 10 c,
   place-changed? 0= if 2drop exit then  false to place-changed?
   remembered-window maximised? to saved-maximised?
   remembered-window saved-maximised? if window-normal then  saved-place window-size move
+  remembered-window window-cut-width @ saved-place window-width +!  remembered-window window-cut-height @ saved-place window-height +!
   main-disk? if places-file can-change? else false then
   if ['] write-place catch if 2drop then else 2drop then ;

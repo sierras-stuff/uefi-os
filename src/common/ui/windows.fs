@@ -14,8 +14,11 @@ end-structure window-size
 \ After these, it has the same values once more: while it fills the screen, those that it will return to. The width is 0
 \ there at other times.
 : window-normal ( window -- address ) window-size + ;
+\ The last two say how much of the width and the height is missing because the screen is too small, for a larger one.
+: window-cut-width  ( window -- address ) window-size 2* + ;
+: window-cut-height ( window -- address ) window-cut-width 8 + ;
 : window: ( x y width height "name" -- )
-  create 2swap swap , , swap , ,  here window-size dup allot erase ;
+  create 2swap swap , , swap , ,  here window-size 16 + dup allot erase ;
 : maximised? ( window -- flag ) window-normal window-width @ 0<> ;
 
 : window-rect ( window -- )
@@ -83,13 +86,17 @@ false value place-changed?
 \ with the edges says what is resized.
 : dragged-edges ( window -- edges ) dragged swap -  dup 1 4 within mouse-down and 0= if drop 0 then ;
 : fit-between ( n least most -- n ) 2 pick min  max nip ;
+: fit-size { size cut least most | wanted -- } \ The first two are addresses.
+  size @ cut @ + to wanted  wanted least most fit-between size !  wanted size @ - 0 max cut ! ;
 : drag-edges { least-width least-height window | edges -- }
   window dragged-edges to edges
   edges right-edge and if
+    0 window window-cut-width !
     mouse-x drag-x + window window-x @ -  least-width  screen-width window window-x @ -  fit-between  window window-width !
     window window-x @ window window-width @ + 1- to press-x    \ stays on the edge, and so away from all widgets
   then
   edges bottom-edge and if
+    0 window window-cut-height !
     mouse-y drag-y + window window-y @ -  least-height  screen-height window window-y @ -  fit-between  window window-height !
     window window-y @ window window-height @ + 1- to press-y
   then ;
@@ -119,8 +126,8 @@ false value place-changed?
   window least-width least-height first-place
   least-width least-height or if window double-press? if window change-maximised then then
   window maximised? if  least-width least-height window fill-screen  0 to hot-edges  exit then
-  least-width if window window-width @ least-width screen-width fit-between window window-width ! then
-  least-height if window window-height @ least-height screen-height top-edge - fit-between window window-height ! then
+  least-width if window window-width window window-cut-width least-width screen-width fit-size then
+  least-height if window window-height window window-cut-height least-height screen-height top-edge - fit-size then
   window edges-here
   least-width if right-edge else 0 then  least-height if bottom-edge else 0 then  or and to edges
   mouse-pressed edges and if

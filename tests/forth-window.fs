@@ -30,7 +30,7 @@ T{ 600 transcript-continues? 600 transcript nip -> false 0 }T
 \ Selecting. The newest line is the last of the 20 in the window.
 true canvas
 : mouse! ( x y -- ) origin-y + to mouse-y origin-x + to mouse-x ;
-: frame ( -- ) transcript-newest to newest  select-output ;
+: frame ( -- ) update-output  select-output ;
 : press-at ( column row -- )
   line-height * 22 + swap char-size * 18 + swap mouse!
   mouse-x to press-x mouse-y to press-y  forth-frame dup to current-window dup to top-window to press-window
@@ -38,7 +38,7 @@ true canvas
 : drag-to ( column row -- ) line-height * 22 + swap char-size * 18 + swap mouse!  frame ;
 : let-go ( -- ) false to mouse-down  frame ;
 : copied? ( text length -- flag ) clip-length if clipboard else here then clip-length text= ;
-: clipped ( -- ) s" " clip!  copy-output ;
+: clipped ( -- ) s" " clip!  update-output copy-output ;
 100 to origin-x  60 to origin-y
 ' first-lines printed
 T{ 2 15 press-at selected? let-go focus command = -> false true }T
@@ -60,7 +60,7 @@ T{ 3 25 press-at 3 15 drag-to let-go selected? -> false }T
 ' more printed
 T{ clipped s" e two|three" lines copied? -> true }T
 ' page printed
-T{ draw-output selected? -> false }T
+T{ update-output draw-output selected? -> false }T
 \ Of a selection that is partly too old, the rest is copied. All lines are kept for 512 lines.
 ' first-lines printed  2 15 press-at 0 19 drag-to let-go
 : many ( -- ) 508 0 do cr loop ;
@@ -74,16 +74,16 @@ T{ 0 15 press-at 3 19 drag-to let-go clipped clip-length clipboard 150 is-digits
 T{ clipboard 150 + c@ clipboard 215 + c@ clipboard 216 + 3 s" end" text= -> 10 10 true }T
 
 \ Dragging above the output scrolls back, and below it forward.
-' page printed ' many printed
+' page printed ' many printed update-output
 0 scrolled !
 T{ 0 5 press-at 0 -3 drag-to scrolled @ 0 -3 drag-to scrolled @ -> 3 6 }T
 T{ 0 22 drag-to scrolled @ 0 25 drag-to scrolled @ let-go -> 3 0 }T
 \ The box is where the text is. With the selection in rows 2 and 3, these have other colours than row 5.
 ' page printed ' more printed
 1 2 press-at 3 3 drag-to let-go
-T{ 2 row-line 4 selected-part 3 row-line 4 selected-part 5 row-line 4 selected-part -> 1 5 0 3 0 0 }T
+T{ 2 shown-row selected-part 3 shown-row selected-part 5 shown-row selected-part -> 1 5 0 3 0 0 }T
 \ The whole window can be drawn like this.
-T{ draw-output depth start @ - -> 0 }T
+T{ update-output draw-output depth start @ - -> 0 }T
 select-nothing  no-window  0 to focus  0 to origin-x 0 to origin-y
 false canvas page
 
@@ -146,21 +146,71 @@ lines-to-try count s" Forth" open-with
 console
 \ expect: 4 twice . 8  ok
 
-\ ---- The height of the window decides how many lines it shows. The kernel sends them in parts.
+\ ---- The size of the window decides how many rows it shows, and how long they are.
 look-inside forth-window-words internals
 true canvas
-: numbers ( -- ) 70 0 do i . cr loop ;
+: size-to ( columns rows -- ) \ with everything else that a frame does before drawing
+  line-height * 104 + forth-frame window-height !  text-width 56 + forth-frame window-width !
+  20 forth-frame window-x !  60 forth-frame window-y !  fit-forth ;
+: shows? ( text length n -- flag ) shown-row dup 0< if drop 0= nip else row-text text= then ;
+: numbers ( -- ) page 70 0 do i . cr loop ;
 ' numbers printed
-: row-output ( row -- text length ) output-part 2dup 10 first-of nip ;
-forth-frame window-height @
-30 line-height * 104 + forth-frame window-height !  60 forth-frame window-y !  fit-forth  0 scrolled !
-T{ visible-lines 0 row-output s" 41 " text= 24 row-output s" 65 " text= 25 row-output s" 66 " text= 29 row-output nip -> 30 true true true 0 }T
+0 scrolled !
+T{ 64 30 size-to visible-lines row-count s" 41 " 0 shows? s" 69 " 28 shows? s" " 29 shows? -> 30 71 true true true }T
 T{ draw-output depth start @ - -> 0 }T
 3 scrolled !
-T{ 0 row-output s" 38 " text= 29 row-output s" 67 " text= -> true true }T
-forth-frame window-height !  fit-forth  0 scrolled !
-T{ visible-lines -> 20 }T
+T{ s" 38 " 0 shows? s" 67 " 29 shows? -> true true }T
 \ The smallest window has a few lines left.
-10 forth-frame window-height !  fit-forth  T{ visible-lines -> 7 }T
-20 line-height * 104 + forth-frame window-height !  fit-forth
+T{ 10 1 size-to output-columns visible-lines -> 26 7 }T
+
+\ A narrow window breaks lines again, and a wide one joins what the transcript has divided.
+: two-lines ( -- ) page 150 digits cr ." end" ;
+: digits-from ( first n -- text length ) { first n } n 0 ?do first i + 10 mod [char] 0 + order i + c! loop order n ;
+' two-lines printed
+T{ 64 20 size-to row-count 0 64 digits-from 16 shows? 64 64 digits-from 17 shows? 128 22 digits-from 18 shows? s" end" 19 shows? -> 4 true true true true }T
+T{ 40 20 size-to row-count 40 40 digits-from 16 shows? 120 30 digits-from 18 shows? s" end" 19 shows? -> 5 true true true }T
+T{ 70 20 size-to row-count 0 70 digits-from 16 shows? 70 70 digits-from 17 shows? 140 10 digits-from 18 shows? -> 4 true true true }T
+\ A line of exactly the width takes one row, and an empty one, too.
+: exact-lines ( -- ) page 40 digits cr cr 80 digits cr 128 digits cr ;
+' exact-lines printed
+T{ 40 20 size-to row-count 64 20 size-to row-count -> 9 7 }T
+\ The newest line grows, and can get shorter.
+: grow ( -- ) ." abcd" ;  : shrink ( -- ) erase-char ;
+' grow printed
+T{ update-output s" abcd" 19 shows? ' shrink printed update-output s" abc" 19 shows? -> true true }T
+\ All the text is there at any width, also when lines are gone.
+: many-lengths ( -- ) 700 0 do i 7 * 200 mod digits cr loop ;
+' many-lengths printed
+: all-length ( -- n ) 0 last-piece 1+ first-piece do i piece piece-length @ + loop ;
+: rows-length ( -- n ) 0 row-count 0 do i nth-row row-length @ + loop ;
+: rows-right? { | at -- flag } \ Each row begins with what follows the one before, and only the last one of a line is short.
+  row-count 1 do
+    i 1- nth-row row-ends? @ 0= if
+      i 1- nth-row row-length @ output-columns <> if false exit then
+      i 1- row-text last-char [char] 0 - 1+ 10 mod  i row-text drop c@ [char] 0 - <> if false exit then
+    then
+  loop true ;
+: complete? ( columns -- flag ) 20 size-to  rows-length all-length =  rows-right? and ;
+T{ 26 complete? 40 complete? 63 complete? 64 complete? 65 complete? 76 complete? last-piece first-piece - -> true true true true true true 511 }T
+\ With another width, the same text stays at the bottom.
+64 20 size-to  100 scrolled !  19 shown-row nth-row row-spot @ value bottom-spot
+: bottom-stays? ( -- flag ) 19 shown-row dup nth-row row-spot @ bottom-spot > 0= swap 1+ nth-row row-spot @ bottom-spot > and ;
+T{ 30 20 size-to bottom-stays? 76 20 size-to bottom-stays? scrolled @ 0> -> true true true }T
+0 scrolled !
+
+\ A selection belongs to the text, so it is the same after the width has changed. What is copied has the lines as they were printed.
+100 to origin-x  60 to origin-y
+' two-lines printed  40 20 size-to
+T{ 5 16 press-at 10 17 drag-to let-go clipped clip-length clipboard clip-length 5 45 digits-from text= -> 45 true }T
+: selected-sum ( -- n ) 0 20 0 do i shown-row dup 0< if drop else selected-part swap - + then loop ;
+T{ selected-sum 76 20 size-to selected-sum 30 20 size-to selected-sum -> 45 45 45 }T
+T{ clipped clipboard clip-length 5 45 digits-from text= -> true }T
+76 20 size-to
+T{ 70 17 press-at 2 19 drag-to let-go clipped clip-length clipboard 80 70 80 digits-from text= clipboard 80 + 3 s" |en" lines text= -> 83 true true }T
+select-nothing
+
+\ Lists of words follow the width. The kernel gets it from the window.
+T{ 40 20 size-to output-width 64 20 size-to output-width -> 40 64 }T
+90 forth-frame window-x !  110 forth-frame window-y !
+0 to origin-x  0 to origin-y
 no-window  0 to focus  false canvas page

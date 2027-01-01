@@ -141,7 +141,7 @@ false value more-follows?                \ whether the last one is only the firs
 : show-offer { text length | quotes columns -- } \ on the next line if it does not fit
   text length has-blank? 1 and to quotes
   length quotes 2* + to columns
-  shown-columns columns + 1+ transcript-width > if cr 0 to shown-columns then
+  shown-columns columns + 1+ output-width > if cr 0 to shown-columns then
   shown-columns if space 1 +to shown-columns then  columns +to shown-columns
   quotes if [char] " emit then  text length type  quotes if [char] " emit then ;
 : show-offers { | at shown -- }

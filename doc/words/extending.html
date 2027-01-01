@@ -90,6 +90,7 @@
 <li><a href="#transcript-newest"><code>transcript-newest</code></a></li>
 <li><a href="#transcript-continues%3F"><code>transcript-continues?</code></a></li>
 <li><a href="#transcript-width"><code>transcript-width</code></a></li>
+<li><a href="#output-width"><code>output-width</code></a></li>
 </ul>
 <h2 id="postpone"><a href="../source/src/common/language/first.fs.html#postpone"><code>postpone</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Compile an immediate word, or make the definition compile a word that is not immediate.</p>
@@ -365,10 +366,19 @@ three
 <kbd>continues? .</kbd> 
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-1  ok</pre>
 <h2 id="transcript-width"><a href="../source/src/common/language/functions.fs.html#transcript-width"><code>transcript-width</code></a> <span class="effect"><code>-- n</code></span></h2>
-<p>The greatest length of a line in the transcript.</p>
+<p>The greatest length of a line in the transcript. A longer one takes several, which the Forth window joins again.</p>
 <pre class="session"><kbd>transcript-width .</kbd> 64  ok
 <kbd>: fits? ( text length -- flag ) nip transcript-width &lt;= ;</kbd>  ok
 <kbd>s" a short line" fits? .</kbd> -1  ok</pre>
+<h2 id="output-width"><a href="../source/src/common/language/functions.fs.html#output-width"><code>output-width</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>How many characters fit next to each other in the Forth window.</p>
+<p>It changes with the width of the window. Without the desktop, it keeps the last value, or is 64.</p>
+<pre class="session"><kbd>output-width 20 &lt; .</kbd> 0  ok</pre>
+<p>A word that prints a list can use the whole width with it.</p>
+<pre class="session"><kbd>: ruler ( -- ) cr output-width 0 do [char] - emit loop cr ;</kbd>  ok
+<kbd>ruler</kbd>
+<var>----------------------------------------------------------------</var>
+ ok</pre>
 </main>
 </body>
 </html>

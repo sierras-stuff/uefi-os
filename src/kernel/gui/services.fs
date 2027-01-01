@@ -27,19 +27,24 @@
 : entered-line-for ( n -- text length ) check-commands entered-line answer ;
 1 2 ' entered-line-for service-by entered-line
 0 1 service transcript-lines
-\ Several lines at once, each with a line end, from the oldest to the newest. LINE is how far the last one is from the end.
+\ Several lines at once, from the one with this number on. Each has a line end, unless it continues in the next one. One
+\ that is gone is empty.
 create gathered-lines mail-size allot
 0 value gathered-length
-: transcript-part ( line count -- text length )
-  dup 0 mail-size transcript-width 1+ / 1+ within 0= abort" these are too many lines"
+: transcript-part { line count | age -- text length }
+  count 0 mail-size transcript-width 1+ / 1+ within 0= abort" these are too many lines"
   0 to gathered-length
-  { line count }
   count 0 ?do
-    line count + 1- i - transcript  gathered-lines gathered-length + swap dup 1+ +to gathered-length  move
-    10 gathered-lines gathered-length + 1- c!
+    transcript-newest line i + - to age
+    age transcript  gathered-lines gathered-length + swap dup +to gathered-length  move
+    age transcript-continues? 0= if 10 gathered-lines gathered-length + c!  1 +to gathered-length then
   loop gathered-lines gathered-length ;
 : transcript-part-for ( line count -- text length ) transcript-part answer ;
 2 2 ' transcript-part-for service-by transcript-part
+\ The window tells its width to words that print lists.
+: set-output-width ( n -- ) 20 max 250 min to output-width ;
+: set-output-width-for ( n -- ) check-commands set-output-width ;
+1 0 ' set-output-width-for service-by set-output-width
 
 \ A window only gets typed keys while FOCUS is in it, and the desktop has the screen. Those for a command are handed over
 \ to it, as far as there is room. Ctrl-W is never for a command, so that ends up in UI-KEY.
@@ -183,5 +188,5 @@ end-structure note-size
 : start ( "title" -- ) rest-of-line start-application ;
 
 export next-window
-export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-part
+export typed-key pass-typed unread-key complete-line lines-entered entered-line transcript-part set-output-width
 export start enter-line run-text runs-text-of? start-application open-with keep-note note
