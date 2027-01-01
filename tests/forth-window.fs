@@ -145,3 +145,22 @@ lines-to-try count s" Forth" open-with
 
 console
 \ expect: 4 twice . 8  ok
+
+\ ---- The height of the window decides how many lines it shows. The kernel sends them in parts.
+look-inside forth-window-words internals
+true canvas
+: numbers ( -- ) 70 0 do i . cr loop ;
+' numbers printed
+: row-output ( row -- text length ) output-part 2dup 10 first-of nip ;
+forth-frame window-height @
+30 line-height * 104 + forth-frame window-height !  60 forth-frame window-y !  fit-forth  0 scrolled !
+T{ visible-lines 0 row-output s" 41 " text= 24 row-output s" 65 " text= 25 row-output s" 66 " text= 29 row-output nip -> 30 true true true 0 }T
+T{ draw-output depth start @ - -> 0 }T
+3 scrolled !
+T{ 0 row-output s" 38 " text= 29 row-output s" 67 " text= -> true true }T
+forth-frame window-height !  fit-forth  0 scrolled !
+T{ visible-lines -> 20 }T
+\ The smallest window has a few lines left.
+10 forth-frame window-height !  fit-forth  T{ visible-lines -> 7 }T
+20 line-height * 104 + forth-frame window-height !  fit-forth
+no-window  0 to focus  false canvas page

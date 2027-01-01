@@ -357,3 +357,12 @@ delete sample
 delete second-sample
 delete empty
 0 to focus
+
+\ The height of the window decides how many rows there are. The width stays the same.
+look-inside
+: size-hex ( rows -- )
+  line-height * rows-y + 110 + hex-frame window-height !  60 hex-frame window-y !  fit-hex ;
+hex-frame window-width @
+T{ 30 size-hex hx-rows -> 30 }T
+T{ 12 size-hex hx-rows over hex-frame window-width @ = -> 12 true }T
+drop 22 size-hex

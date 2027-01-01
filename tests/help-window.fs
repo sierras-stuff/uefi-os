@@ -95,7 +95,7 @@ sample count lay-out
 T{ row-count 4 nth-row row-length @ 5 nth-row row-length @ 5 nth-row row-text @ c@ -> 6 64 40 char 0 }T
 T{ 0 example-row? 2 example-row? 4 example-row? 5 example-row? -> false false true true }T
 \ Examples to try. A mark ends what is typed, and is not shown. An example can have several lines.
-create marked-sample 200 allot  s" " marked-sample place-text
+create marked-sample 200 allot  s" twice" marked-sample place-text  10 marked-sample append-char
 : sample-typed { text length mark output size -- } \ a line: what is typed, and the output
   s"     " marked-sample append-text  text length marked-sample append-text  mark marked-sample append-char
   output size marked-sample append-text  10 marked-sample append-char ;
@@ -104,12 +104,12 @@ s" : twice" typed-goes-on no-output sample-typed  s"   dup + ;" typed-goes-on no
 : output-line ( -- ) s"     more output" marked-sample append-text 10 marked-sample append-char ;
 output-line  s" 5 twice" typed-ends no-output sample-typed
 marked-sample count lay-out
-T{ row-count 2 nth-row row-length @ 2 nth-row row-typed @ 3 nth-row row-typed @ -> 5 19 13 0 }T
-T{ 2 nth-row row-text @ 13 + 3 s"  8 " text= -> true }T
+T{ row-count 3 nth-row row-length @ 3 nth-row row-typed @ 4 nth-row row-typed @ -> 6 19 13 0 }T
+T{ 3 nth-row row-text @ 13 + 3 s"  8 " text= -> true }T
 create wanted 100 allot  s" : twice" wanted place-text 10 wanted append-char
 s" dup + ;" wanted append-text 10 wanted append-char  s" 4 twice ." wanted append-text 10 wanted append-char
 : is-wanted? ( line -- flag ) example-at wanted count text= ;
-T{ 0 is-wanted? 1 is-wanted? 2 is-wanted? 4 example-at 1- s" 5 twice" text= -> true true true true }T
+T{ 1 is-wanted? 2 is-wanted? 3 is-wanted? 5 example-at 1- s" 5 twice" text= -> true true true true }T
 \ The first line has the name, even if that is as short as the indentation of an example.
 T{ s" :" entry-of nth-entry lay-out  0 example-row? -> false }T
 \ HELP does not print the marks.
@@ -127,6 +127,27 @@ T{ all-fit? -> true }T
 : lines-in ( text length -- n ) 0 -rot bounds ?do i c@ 10 = if 1+ then loop ;
 : first-example ( -- text length ) line-count 0 do i nth-line line-typed @ if i example-at leave then loop ;
 T{ s" code" entry-of nth-entry lay-out  first-example lines-in -> 9 }T
+
+\ A paragraph fills the width of the window. It is broken between words, and a word that is too long anywhere.
+create prose 200 allot  s" name" prose place-text  10 prose append-char  10 prose append-char
+s"   one two three" prose append-text  10 prose append-char  s"   four five" prose append-text  10 prose append-char
+10 prose append-char  s"   abcdefghijklmnopqrstuvwxyz" prose append-text
+: row? ( text length n -- flag ) nth-row dup row-text @ swap row-length @ text= ;
+prose count lay-out
+T{ row-count s"   one two three four five" 2 row? -> 5 true }T
+12 to help-columns make-rows
+T{ s"   one two" 2 row? s" three four" 3 row? s" five" 4 row? 3 nth-row row-indent @ -> true true true 2 }T
+T{ row-count s" uvwxyz" row-count 1- row? -> 9 true }T
+64 to help-columns
+\ At any width, no part of an entry gets lost: counted without blanks.
+: visible-characters ( text length -- n ) 0 -rot bounds ?do i c@ bl > if 1+ then loop ;
+: row-characters ( -- n ) 0 row-count 0 ?do i nth-row dup row-text @ swap row-length @ visible-characters + loop ;
+: rows-fit? ( -- flag ) row-count 0 ?do i nth-row dup row-length @ swap row-indent @ + help-columns > if false exit then loop true ;
+: same-characters? { n columns | before -- flag }
+  64 to help-columns  n nth-entry lay-out  row-characters to before
+  columns to help-columns make-rows  row-characters before =  rows-fit? and  64 to help-columns ;
+: all-same? ( columns -- flag ) word-count 0 do i over same-characters? 0= if drop false unloop exit then loop drop true ;
+T{ 40 all-same? 100 all-same? -> true true }T
 
 \ The word under the mouse, in a text, at the ends and between words
 : part ( column -- text length ) >r s" ab  cde f" r> word-around ;
@@ -159,6 +180,14 @@ s" nip" open-help
 T{ hot-start hot-end 6 example-row? -> 6 6 true }T
 30 2 mouse-at draw  help-frame to top-window  draw
 T{ hot-start -> -1 }T
+\ Another size of the window: the text fills it, and the chosen row and the links stay right.
+help-frame window-width @ help-frame window-height @
+: size-help ( width height -- ) help-frame window-height ! help-frame window-width ! draw ;
+s" nip" open-help  700 300 size-help
+T{ help-columns visible-rows row-count 7 > -> 40 7 true }T
+100 100 size-help T{ help-frame window-width @ help-frame window-height @ -> 696 280 }T
+12 4 click T{ s" .s" shown? -> true }T
+size-help T{ help-columns -> 64 }T
 \ The stack is as before, in all kinds of pictures.
 T{ draw s" over" open-help draw s" stack" looks-for draw s" zebra" looks-for draw -> }T
 0 to focus false canvas page

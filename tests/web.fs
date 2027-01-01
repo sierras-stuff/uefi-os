@@ -301,6 +301,19 @@ delete "three letters"
 delete shared:exact
 delete data.bin
 delete moved-file
+
+\ A window of another size gets other lines, and shows the same part of the page.
+create long-page 10000 allot
+: fill-page ( -- ) 2000 0 do s" word " long-page i 5 * + swap move loop ;
+fill-page  long-page to page-start  10000 to page-length  true to page-is-html
+: size-web ( columns rows -- )
+  line-height * web-bar + bar-height + title-height + 44 + web-frame window-height !
+  text-width 56 + web-frame window-width !  60 web-frame window-y !  20 web-frame window-x !  fit-web ;
+30 12 size-web lay-out-page
+T{ columns web-rows line-count 325 345 within -> 30 12 true }T
+line-count value narrow-lines  line-count 2/ web-top !
+T{ 60 12 size-web columns line-count 2* narrow-lines - abs 4 < line-count 2/ web-top @ - abs 3 < -> 60 true true }T
+70 10 size-web  0 to page-start  0 web-top !
 normal-network
 default-words
 new

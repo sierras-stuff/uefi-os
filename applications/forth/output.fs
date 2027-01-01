@@ -1,7 +1,7 @@
 \ The output in the Forth window: scrolling, selecting with the mouse, and copying
 
-20 constant visible-lines
-visible-lines line-height * constant lines-height
+20 value visible-lines
+: lines-height ( -- n ) visible-lines line-height * ;
 variable scrolled                        \ lines scrolled back from the newest
 variable lines-above                     \ the same, as the scroll bar counts
 : max-scroll ( -- n ) transcript-lines visible-lines - 0 max ;
@@ -58,12 +58,17 @@ variable lines-above                     \ the same, as the scroll bar counts
     selection-colour  first text-width origin-x + 16 +  row line-height * origin-y + 10 +
     last first - text-width line-height box
   then ;
-: draw-output ( -- )
+\ The kernel sends as many lines at once as fit in a message.
+25 constant lines-at-once
+: output-part ( row -- text length ) \ from this row on
+  visible-lines over - lines-at-once min  { row count }
+  scrolled @ visible-lines + row - count -  count transcript-part ;
+: draw-output { | text length size -- }
   select-from 0< 0= mouse-pressed or if transcript-newest to newest then
   select-output
   selected? if selection nip oldest-spot < if select-nothing then then    \ These lines are gone.
-  scrolled @ visible-lines transcript-part { text length | size }
   visible-lines 0 do
+    i lines-at-once mod 0= if i output-part to length to text then
     text length 10 first-of to size
     i size draw-selected
     text size 16 i line-height * 12 + label

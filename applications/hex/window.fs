@@ -8,7 +8,7 @@
 16 8 text-width + 24 + constant bytes-x
 bytes-x hx-columns byte-width * + middle-gap + 16 + constant text-x
 text-x hx-columns text-width + constant right-x
-hx-rows line-height * constant hx-height
+: hx-height ( -- n ) hx-rows line-height * ;
 100 90 right-x 40 +  rows-y hx-height + 110 +  window: hex-frame    \ also FOCUS for the bytes
 0 0 0 0 window: hx-dialog-place
 
@@ -239,8 +239,11 @@ create hx-title 80 allot
   s" Hex editor" hx-title place-text
   doc-name c@ if s" : " hx-title append-text  doc-name count 45 min hx-title append-text then
   doc-changed if s"  (changed)" hx-title append-text then  hx-title count ;
+: fit-hex ( -- ) \ The width follows from the 16 bytes in a row.
+  0 260 hex-frame resizable
+  hex-frame window-height @ rows-y - 110 - line-height /  dup hx-rows <> if to hx-rows 0 scroll-bytes else drop then ;
 : draw-hex ( -- )
-  title-text hex-frame window  send-key
+  fit-hex  title-text hex-frame window  send-key
   wheel-here ?dup if 3 * scroll-bytes then
   hx-top hx-lines hx-rows right-x 12 + rows-y 2 - hx-height 4 + scrollbar
   draw-bytes draw-below draw-menus

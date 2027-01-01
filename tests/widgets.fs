@@ -28,6 +28,41 @@ T{ 200 scroll 0 scroll 999 scroll -> 40 0 80 }T
 T{ press-title 170 140 drag-to w @ w cell+ @ press-x press-y -> 120 130 170 140 }T
 T{ 500 500 drag-to w @ -> 120 }T
 
+\ A window of another size. The mouse drags the right edge, the bottom edge or the corner.
+100 100 300 200 window: wide
+: step-frame ( -- ) 200 150 wide resizable  wide to top-window ;
+: edge-at ( x y -- ) to mouse-y to mouse-x  step-frame ;
+: take-edge ( x y -- ) edge-at  true to mouse-down true to mouse-pressed step-frame false to mouse-pressed ;
+: drop-edge ( -- ) false to mouse-down  wide drag-window  step-frame ;
+: size-of ( -- width height ) wide window-width @ wide window-height @ ;
+wide to top-window
+T{ 250 250 edge-at hot-edges 397 250 edge-at hot-edges 250 297 edge-at hot-edges 390 290 edge-at hot-edges -> 0 1 2 3 }T
+\ The title only moves the window, and behind another window nothing happens.
+T{ 398 110 edge-at hot-edges 0 to top-window 397 250 to mouse-y to mouse-x 200 150 wide resizable hot-edges -> 0 0 }T
+wide to top-window
+T{ 397 250 take-edge 447 280 edge-at size-of drop-edge 500 300 edge-at size-of -> 350 200 350 200 }T
+T{ 250 297 take-edge 300 347 edge-at size-of drop-edge -> 350 250 }T
+T{ 445 345 take-edge 395 295 edge-at size-of hot-edges -> 300 200 3 }T
+\ Not smaller than the least size, and not beyond the screen. The place of the press stays on the edge.
+T{ 0 0 edge-at size-of press-x press-y -> 200 150 299 249 }T
+T{ 5000 5000 edge-at size-of -> screen-width 100 - screen-height 100 - }T
+T{ 395 295 edge-at size-of drop-edge -> 300 200 }T
+\ Dragging the title does not change the size.
+150 110 to mouse-y to mouse-x  150 to press-x 110 to press-y
+true to mouse-down true to mouse-pressed step-frame wide drag-window false to mouse-pressed
+T{ 160 120 edge-at wide drag-window wide window-x @ size-of drop-edge -> 110 300 200 }T
+100 wide window-x ! 100 wide window-y !
+\ A direction without a least size stays the same.
+: only-height ( -- ) 0 150 wide resizable ;
+T{ 397 250 to mouse-y to mouse-x only-height hot-edges 395 295 to mouse-y to mouse-x only-height hot-edges -> 0 2 }T
+\ If the screen becomes smaller, so does the window. An edge that was not taken does not move with the mouse.
+T{ 9999 wide window-width ! 9999 wide window-height ! 0 0 edge-at size-of -> screen-width screen-height top-edge - }T
+\ A title that is too long ends before the x.
+0 to top-window  w window-width @ 100 w window-width !
+: long-title ( -- ) s" a title that is too long for it" w window ;
+T{ long-title -> }T
+w window-width !  no-window
+
 \ A text field: typing, moving, deleting, and what happens when it is full
 10 field: f
 : type-key f to field edit-field ;

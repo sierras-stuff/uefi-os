@@ -82,12 +82,15 @@ false value try-failed?                  \ whether the last example could not be
 : row-here ( -- n | -1 ) \ under the mouse
   hover? 0= if -1 exit then
   mouse-y ry - line-height / top-row @ +  dup help-rows < 0= if drop -1 then ;
+: row-place ( row -- x y ) rx swap top-row @ - line-height * ry + ;    \ of a visible one
+: column-here ( row -- n ) \ in the text of this row
+  nth-row row-indent @  mouse-x rx - char-size /  swap - ;
 : link-at { row column -- entry | -1 } \ The name of the shown word itself leads nowhere.
   row nth-row row-text @ row nth-row row-length @ column word-around named-entry
   dup shown-entry = if drop -1 then ;
 : link-here { | row -- entry | -1 }
   row-here to row  row 0< if -1 exit then
-  row  mouse-x rx - char-size /  link-at ;
+  row  row column-here  link-at ;
 \ An example goes to the window for commands, which puts it in its field. There, Enter runs it.
 : example-here { | row -- line | -1 } \ one with something to type
   shows-list? if -1 exit then
@@ -114,17 +117,17 @@ $606060 constant output-colour           \ of what nobody types
   line 0< if -1 to hot-start -1 to hot-end else
     line first-of-example to hot-start  line last-of-example to hot-end then ;
 : hot-row? ( row -- flag ) row>line hot-start hot-end 1+ within  hot-start 0< 0= and ;
-: row-place ( row -- x y ) rx swap top-row @ - line-height * ry + ;    \ of a visible one
 : draw-listed { row | entry text length -- }
   row nth-listed to entry
   row chosen = if selection-colour row row-place help-columns text-width line-height box then
   entry nth-name accent-colour row row-place 2 + draw-text
-  entry nth-entry summary to length to text
+  entry nth-entry help-columns summary to length to text
   text length text-colour  row row-place 2 + swap entry nth-entry summary-column text-width + swap draw-text ;
 : draw-row { row | place typed -- }
   row nth-row to place
   row example-row? 0= if
-    place row-text @ place row-length @  row if text-colour else accent-colour then  row row-place 2 + draw-text exit
+    place row-text @ place row-length @  row if text-colour else accent-colour then
+    row row-place 2 + swap  place row-indent @ text-width + swap  draw-text exit
   then
   row hot-row? if hover-colour else example-colour then  row row-place help-columns text-width line-height box
   place row-typed @ to typed
@@ -145,10 +148,10 @@ $606060 constant output-colour           \ of what nobody types
   loop ;
 : underline-link { | row column start length -- } \ the word under the mouse, if a click opens its entry
   link-here 0< if exit then
-  row-here to row  mouse-x rx - char-size / to column
+  row-here to row  row column-here to column
   row nth-row row-text @ row nth-row row-length @ column word-around to length to start
   accent-colour
-  row row-place 18 + swap  start row nth-row row-text @ - text-width + swap
+  row row-place 18 + swap  start row nth-row row-text @ -  row nth-row row-indent @ +  text-width + swap
   length text-width 1 box ;
 : draw-help ( -- )
   16 help-y help-columns text-width visible-rows line-height * place
@@ -194,7 +197,16 @@ items: help-go-items
   s" File" menu if help-file-items ['] press-help menu-items then
   s" Go" menu if help-go-items ['] press-help menu-items then ;
 
+40 constant least-columns
+: fit-help ( -- )
+  least-columns text-width 56 +  280  help-frame resizable
+  help-frame window-height @ help-y - 44 - title-height - line-height / to visible-rows
+  help-frame window-width @ 56 - char-size /  dup help-columns <> if
+    to help-columns  shows-list? 0= if make-rows then
+  else drop then
+  top-row @ scroll-to ;
 : draw-help-window ( -- )
+  fit-help
   help-title help-frame window
   open-bar current-window = 0= if send-key then    \ Otherwise, Esc closes the menu.
   s" Back" 10 36 90 32 button if go-back then
@@ -202,14 +214,13 @@ items: help-go-items
   wheel-here 3 * ?dup if top-row @ + scroll-to then
   top-row help-rows visible-rows help-columns text-width 28 + help-y visible-rows line-height * scrollbar
   draw-help
-  say-state 12 help-y visible-rows line-height * + 14 + label
+  say-state help-columns min 12 help-y visible-rows line-height * + 14 + label
   draw-help-menus ;
 
-: fit-rows ( -- ) \ The window gets as high as there is room for.
-  screen-height 280 - line-height / 30 min 8 max to visible-rows
-  help-y visible-rows line-height * + 44 + title-height + help-frame window-height ! ;
+: first-size ( -- ) \ The window gets as high as there is room for.
+  screen-height 120 -  help-y 30 line-height * + 44 + title-height +  min  help-frame window-height ! ;
 : begin-help ( -- )
-  help-text read-entries  fit-rows
+  help-text read-entries  first-size
   search-field clear-field  0 found-for c!  -1 to shown-entry  0 to past-count  0 to chosen  0 top-row !  fill-rows ;
 : show-help ( -- ) begin-help  ['] draw-help-window draw-with  search-field to focus ;
 : open-help { name size -- } \ the entry of a word, or else what mentions it

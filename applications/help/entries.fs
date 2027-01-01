@@ -63,20 +63,12 @@ memory: listed
     loop
   loop ;
 
-\ ---- The lines of an entry as they are shown. One that is too long goes on in the next row, as in the Forth window.
+\ ---- The lines of an entry, without the marks. The text breaks descriptions into short lines. These are put together
+\ again here, one line for each paragraph, as the window can have any width.
 
-64 constant help-columns
 structure
-  cell: row-text
-  cell: row-length
-  cell: row-typed                        \ how many characters of it are typed, in an example
-  cell: row-line                         \ the number of its line
-end-structure row-size
-memory: entry-rows
-0 value row-count
-: nth-row ( n -- address ) row-size * entry-rows memory-at @ + ;
-structure
-  cell: line-text                        \ without the marks
+  cell: line-text
+  cell: line-length
   cell: line-typed                       \ how much of it is typed
   cell: line-example?
   cell: line-goes-on?                    \ whether the next line belongs to the same example
@@ -87,38 +79,81 @@ memory: entry-lines
 memory: shown-text                       \ a copy of the entry without the marks
 0 value shown-length
 
-: add-row { text length typed -- }
-  row-count 1+ row-size * entry-rows need-memory drop
-  text row-count nth-row row-text !  length row-count nth-row row-length !  typed 0 max length min row-count nth-row row-typed !  line-count 1- row-count nth-row row-line !
-  1 +to row-count ;
-: copy-shown ( text length -- ) \ The memory is large enough from the start, so it does not move.
+: copy-shown ( text length -- ) \ to the end of the last line. The memory is large enough from the start, so it does not move.
+  dup line-count 1- nth-line line-length +!
   tuck  shown-text memory-at @ shown-length +  swap move  +to shown-length ;
 : mark-place ( text length -- n ) \ or the length
   dup { text length size } length 0 ?do text i + c@ mark? if i exit then loop size ;
-: add-line { text length | typed start line -- }
-  line-count 1+ entry-line-size * entry-lines need-memory drop  line-count nth-line to line  1 +to line-count
-  shown-text memory-at @ shown-length + to start
+: new-line ( example? -- )
+  line-count 1+ entry-line-size * entry-lines need-memory drop
+  line-count nth-line { is-example line }  1 +to line-count
+  line entry-line-size erase  is-example line line-example? !
+  shown-text memory-at @ shown-length + line line-text ! ;
+: in-paragraph? { | line -- flag } \ whether the last line is part of a description. The first one of an entry has the name.
+  line-count 2 < if false exit then
+  line-count 1- nth-line to line  line line-example? @ 0=  line line-length @ 0<> and ;
+: add-example { text length | typed -- }
+  true new-line
   text length mark-place to typed
-  start line line-text !  text length example? line-count 1 > and line line-example? !    \ The first line has the name.
-  typed length < if
-    text typed + c@ typed-goes-on = line line-goes-on? !  typed line line-typed !
-    text typed copy-shown  text length typed 1+ /string copy-shown
-  else
-    false line line-goes-on? !  0 line line-typed !  text length copy-shown
-  then
-  shown-text memory-at @ shown-length + start - to length  line line-typed @ to typed
+  typed length = if text length copy-shown exit then
+  text typed + c@ typed-goes-on = line-count 1- nth-line line-goes-on? !  typed line-count 1- nth-line line-typed !
+  text typed copy-shown  text length typed 1+ /string copy-shown ;
+: add-line ( text length -- )
+  2dup example? line-count 0<> and if add-example exit then
+  dup 0<> in-paragraph? and if 1 /string copy-shown exit then    \ One of the two blanks at the start separates the words.
+  false new-line copy-shown ;
+
+\ ---- The rows of the window. A paragraph is broken between words, and everything else anywhere, as in the Forth window.
+
+64 value help-columns
+2 constant paragraph-indent
+structure
+  cell: row-text
+  cell: row-length
+  cell: row-indent                       \ how many blanks come before it
+  cell: row-typed                        \ how many characters of it are typed, in an example
+  cell: row-line                         \ the number of its line
+end-structure row-size
+memory: entry-rows
+0 value row-count
+: nth-row ( n -- address ) row-size * entry-rows memory-at @ + ;
+: add-row { text length indent typed line | row -- }
+  row-count 1+ row-size * entry-rows need-memory drop  row-count nth-row to row  1 +to row-count
+  text row row-text !  length row row-length !  indent row row-indent !
+  typed 0 max length min row row-typed !  line row row-line ! ;
+: leading-blanks { text length | n -- n }
+  begin n length < if text n + c@ bl = else false then while 1 +to n repeat n ;
+: fitting-words { text length room | least -- n } \ how many characters. Blanks at the start make no row of their own.
+  length room > 0= if length exit then
+  text length leading-blanks to least
+  room begin dup least > if text over + c@ bl <> else false then while 1- repeat  dup least > 0= if drop room then ;
+: add-paragraph { text length line | indent size -- }
+  0 to indent
   begin
-    start length help-columns min typed add-row
-    help-columns negate +to typed
-    start length help-columns over min /string to length to start
+    text length help-columns indent - fitting-words to size
+    text size indent 0 line add-row
+    text length size /string to length to text  paragraph-indent to indent
+    text length 2dup leading-blanks /string to length to text
   length 0= until ;
+: add-pieces { text length typed line -- }
+  begin
+    text length help-columns min 0 typed line add-row  help-columns negate +to typed
+    text length help-columns over min /string to length to text
+  length 0= until ;
+: add-rows { n | line -- } \ of this line
+  n nth-line to line
+  line line-example? @ 0= n 0<> and if line line-text @ line line-length @ n add-paragraph
+  else line line-text @ line line-length @ line line-typed @ n add-pieces then ;
+: make-rows ( -- ) \ for the width of the window, without empty ones at the end
+  0 to row-count  line-count 0 ?do i add-rows loop
+  begin row-count if row-count 1- nth-row row-length @ 0= else false then while -1 +to row-count repeat ;
 : lay-out { text length | size -- }
-  0 to row-count  0 to line-count  0 to shown-length  length shown-text need-memory drop
+  0 to line-count  0 to shown-length  length shown-text need-memory drop
   begin length 0> while
     text length line-size to size  text size add-line
     text length size 1+ length min /string to length to text
   repeat
-  begin row-count 0> while row-count 1- nth-row row-length @ 0= while -1 +to row-count repeat then ;    \ no empty lines at the end
+  make-rows ;
 
 : row>line ( row -- line ) nth-row row-line @ ;
 : example-row? ( row -- flag ) row>line nth-line line-example? @ ;
@@ -130,7 +165,7 @@ memory: shown-text                       \ a copy of the entry without the marks
 : last-of-example { line -- line } begin line nth-line line-goes-on? @ while 1 +to line repeat line ;
 memory: example-text  0 value example-length
 : add-typed { text length -- }
-  begin length if text c@ bl = else false then while text length 1 /string to length to text repeat
+  text length 2dup leading-blanks /string to length to text
   text  example-text memory-at @ example-length +  length move  length +to example-length
   10 example-text memory-at @ example-length + c!  1 +to example-length ;
 : example-at { line -- text length } \ what is typed, with a line end after each line
@@ -142,7 +177,7 @@ memory: example-text  0 value example-length
 
 : blank-at? ( address -- flag ) c@ bl > 0= ;
 : word-around { text length column | start end -- name length } \ up to the blanks on both sides, or empty
-  column length < 0= if text 0 exit then
+  column 0 length within 0= if text 0 exit then
   text column + blank-at? if text 0 exit then
   column to start  column to end
   begin start 0> if text start + 1- blank-at? 0= else false then while -1 +to start repeat

@@ -50,6 +50,9 @@
 <li><a href="#menu-items"><code>menu-items</code></a></li>
 <li><a href="#window%3A"><code>window:</code></a></li>
 <li><a href="#window"><code>window</code></a></li>
+<li><a href="#resizable"><code>resizable</code></a></li>
+<li><a href="#window-width"><code>window-width</code></a></li>
+<li><a href="#window-height"><code>window-height</code></a></li>
 <li><a href="#label"><code>label</code></a></li>
 <li><a href="#button"><code>button</code></a></li>
 <li><a href="#checkbox"><code>checkbox</code></a></li>
@@ -140,6 +143,37 @@ items: apple-items
 <pre class="code">: named-window ( -- )               \ the title can change
   uptime 1000 / 2 mod if s" Tick" else s" Tock" then tool-frame window ;</pre>
 <pre class="session"><kbd>' named-window open-window</kbd>  ok</pre>
+<h2 id="resizable"><a href="../source/src/common/ui/windows.fs.html#resizable"><code>resizable</code></a> <span class="effect"><code>width height window --</code></span></h2>
+<p>Let the mouse change the size of a window, which never becomes smaller than this width and height.</p>
+<p>It has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged.</p>
+<pre class="code">500 300 300 160 window: paper-frame
+: paper-window ( -- )
+  200 120 paper-frame resizable
+  s" Paper" paper-frame window
+  s" Drag the corner" 20 20 label ;</pre>
+<pre class="session"><kbd>' paper-window open-window</kbd>  ok</pre>
+<p>A direction with 0 keeps its size. This window only changes its height.</p>
+<pre class="code">: strip-window ( -- )
+  0 120 paper-frame resizable  s" Strip" paper-frame window ;</pre>
+<pre class="session"><kbd>' strip-window open-window</kbd>  ok</pre>
+<h2 id="window-width"><a href="../source/src/common/ui/windows.fs.html#window-width"><code>window-width</code></a> <span class="effect"><code>window -- address</code></span></h2>
+<p>The place where the width of a window is stored.</p>
+<pre class="session"><kbd>paper-frame window-width @ .</kbd> <var>300</var>  ok</pre>
+<p>A program reads it in each frame, so that the contents follow the size of the window. Here, a button fills the width.</p>
+<pre class="code">: wide-button ( -- )
+  200 120 paper-frame resizable  s" Wide" paper-frame window
+  s" Press" 20 20  paper-frame window-width @ 40 -  40 button drop ;</pre>
+<pre class="session"><kbd>' wide-button open-window</kbd>  ok</pre>
+<h2 id="window-height"><a href="../source/src/common/ui/windows.fs.html#window-height"><code>window-height</code></a> <span class="effect"><code>window -- address</code></span></h2>
+<p>The place where the height of a window is stored.</p>
+<pre class="session"><kbd>paper-frame window-height @ .</kbd> <var>160</var>  ok</pre>
+<p>The title is part of the height. This window shows as many numbered lines as fit.</p>
+<pre class="code">: numbered-window ( -- )
+  200 120 paper-frame resizable  s" Lines" paper-frame window
+  paper-frame window-height @ 50 - 20 / 0 do
+    i n&gt;text 20 i 20 * 10 + label
+  loop ;</pre>
+<pre class="session"><kbd>' numbered-window open-window</kbd>  ok</pre>
 <h2 id="label"><a href="../source/src/common/ui/widgets.fs.html#label"><code>label</code></a> <span class="effect"><code>text length x y --</code></span></h2>
 <p>Draw a text.</p>
 <pre class="code">: label-window ( -- )

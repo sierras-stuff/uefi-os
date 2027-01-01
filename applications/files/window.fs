@@ -76,10 +76,15 @@ create new-place place-size allot
   fx-place place-size erase  s" Files" note place-size min fx-place swap move
   fx-place c@ 0<> to fx-disks?  fx-place 1+ count fx-path place-text  fx-place second-text count fx-other place-text ;
 
+: fit-explorer ( -- ) \ The list gets what the size of the window leaves.
+  480 260 explorer-frame resizable
+  explorer-frame window-width @ 56 - char-size /  explorer-frame window-height @ bar-height - 80 - line-height /
+  { columns rows }
+  columns fx-columns <> rows fx-rows <> or if columns to fx-columns  rows to fx-rows  fx-selected fx-select then ;
 : explorer-window ( -- )
-  fx-title explorer-frame window  send-keys
+  fit-explorer  fx-title explorer-frame window  send-keys
   bar-height +to origin-y  focus fx-path = draw-list if fx-path to focus then
-  fx-dialog 0= if fx-status count 12 fx-height 22 + label then  bar-height negate +to origin-y
+  fx-dialog 0= if fx-status count fx-columns min 12 fx-height 22 + label then  bar-height negate +to origin-y
   draw-menus
   fx-open-next if false to fx-open-next ['] (open) try then
   note-place  draw-fx-dialog ;

@@ -1,7 +1,7 @@
 \ The text of the editor, with the cursor and the selection.
 
-22 constant ed-rows
-64 constant ed-columns
+22 value ed-rows                         \ how much of the text is visible
+64 value ed-columns
 
 memory: ed-memory
 : ed-text ( -- address ) ed-memory memory-at @ ;
@@ -13,7 +13,7 @@ memory: ed-memory
 variable ed-top                          \ first visible line
 0 value ed-left                          \ first visible column
 
-ed-rows line-height * constant ed-height
+: ed-height ( -- n ) ed-rows line-height * ;
 40 constant text-y                       \ the text is below the menu bar
 180 190 ed-columns text-width 56 +  text-y ed-height + 72 +  window: editor-frame   \ also FOCUS for the text
 0 0 0 0 window: dialog-place             \ for a dialog, of which there is one at a time

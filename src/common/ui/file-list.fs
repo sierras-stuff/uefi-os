@@ -7,8 +7,8 @@
 \ The explorer has its list in a process and the dialogs have theirs in the kernel. All else is
 \ the same.
 
-16 constant fx-rows
-46 constant fx-columns
+16 value fx-rows                         \ The explorer changes these with the size of its window.
+46 value fx-columns
 10 constant size-columns                 \ of these, for the size
 
 \ The list. Its entries are those of READ-FOLDER, and FX-ORDER has their addresses in the order in
@@ -154,7 +154,7 @@ create fx-file max-path 1+ allot
 
 \ Drawing it
 
-fx-rows line-height * constant fx-height
+: fx-height ( -- n ) fx-rows line-height * ;
 
 500 constant double-click-ms
 0 value last-click
@@ -166,13 +166,14 @@ false value fx-open-next                 \ open the entry after drawing
   dup fx-selected = uptime last-click - double-click-ms < and to fx-open-next
   uptime to last-click  fx-select ;
 
-create fx-label 80 allot
+250 constant max-label
+create fx-label max-label 2 + allot
 \ Large sizes are in KiB.
 : size-text ( n -- text length )
   dup 10000000 < if n>text else
     1024 / n>text fx-label place-text  [char] K fx-label append-char  fx-label count then ;
 : draw-name ( entry y -- )
-  >r dup fx-name fx-columns size-columns - 1- min fx-label place-text
+  >r dup fx-name fx-columns size-columns - 1- min max-label min fx-label place-text
   fx-folder? if [char] / fx-label append-char then
   fx-label count 16 r> label ;
 : draw-size ( entry y -- ) \ at the right

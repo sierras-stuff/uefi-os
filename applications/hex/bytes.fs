@@ -1,7 +1,7 @@
 \ The bytes of the file, the cursor, and changes
 
 16 constant hx-columns                   \ bytes in a row
-22 constant hx-rows                      \ rows that are visible
+22 value hx-rows                         \ rows that are visible
 
 memory: hx-memory
 0 value hx-length

@@ -538,3 +538,17 @@ close-all
 delete first
 delete second
 0 to focus
+
+\ The text area follows the size of the window, and the cursor stays visible.
+look-inside ed-init
+: many-lines ( -- ) 60 0 do i n>text ed-insert s" |" lines ed-insert loop ;
+many-lines
+: size-editor { columns rows -- }
+  columns text-width 56 + editor-frame window-width !  rows line-height * text-y + 72 + editor-frame window-height !
+  60 editor-frame window-y !  20 editor-frame window-x !  fit-editor ;
+T{ 70 25 size-editor ed-columns ed-rows cursor-line ed-top @ - -> 70 25 24 }T
+T{ 50 12 size-editor ed-columns ed-rows cursor-line ed-top @ - -> 50 12 11 }T
+\ More room at the end of the text shows earlier lines.
+T{ 64 22 size-editor ed-columns ed-rows ed-top @ -> 64 22 39 }T
+T{ 1 1 size-editor editor-frame window-width @ editor-frame window-height @ -> 480 260 }T
+64 22 size-editor  ed-init

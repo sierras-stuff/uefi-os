@@ -32,6 +32,56 @@ end-structure window-size
   dup window-y dup @  screen-height title-height - min  top-edge max swap !
   dup window-width @ seen-width - negate  over window-x @ max  screen-width seen-width - min  swap window-x ! ;
 
+\ Windows whose size can change. RESIZABLE comes before WINDOW in each frame. It lets the mouse drag the right edge, the
+\ bottom edge, or the corner between them, and keeps the window on the screen. What is drawn after that can read the size
+\ from the window. A least width or height of 0 means that this one always stays the same.
+
+6 constant edge-size                     \ how near to the edge the mouse has to be
+16 constant corner-size
+1 constant right-edge  2 constant bottom-edge      \ The corner is both.
+0 value sized-window                     \ the one that WINDOW draws next with a mark at the corner, or 0
+0 value hot-edges                        \ those that the mouse would move, or moves now
+: edges-here { window | right bottom -- edges } \ under the mouse
+  window to current-window  window window-rect
+  hover? 0=  mouse-y ry - title-height < or if 0 exit then
+  rx rw + mouse-x - to right  ry rh + mouse-y - to bottom
+  right corner-size > 0=  bottom corner-size > 0= and if right-edge bottom-edge or exit then
+  right edge-size > 0= if right-edge exit then
+  bottom edge-size > 0= if bottom-edge else 0 then ;
+\ DRAGGED is the window while it is moved. No window has an odd address or one that is not a multiple of 8, so the sum
+\ with the edges says what is resized.
+: dragged-edges ( window -- edges ) dragged swap -  dup 1 4 within mouse-down and 0= if drop 0 then ;
+: fit-between ( n least most -- n ) 2 pick min  max nip ;
+: drag-edges { least-width least-height window | edges -- }
+  window dragged-edges to edges
+  edges right-edge and if
+    mouse-x drag-x + window window-x @ -  least-width  screen-width window window-x @ -  fit-between  window window-width !
+    window window-x @ window window-width @ + 1- to press-x    \ stays on the edge, and so away from all widgets
+  then
+  edges bottom-edge and if
+    mouse-y drag-y + window window-y @ -  least-height  screen-height window window-y @ -  fit-between  window window-height !
+    window window-y @ window window-height @ + 1- to press-y
+  then ;
+: resizable { least-width least-height window | edges -- }
+  least-width if window window-width @ least-width screen-width fit-between window window-width ! then
+  least-height if window window-height @ least-height screen-height top-edge - fit-between window window-height ! then
+  window edges-here
+  least-width if right-edge else 0 then  least-height if bottom-edge else 0 then  or and to edges
+  mouse-pressed edges and if
+    window edges + to dragged
+    window window-x @ window window-width @ + mouse-x - to drag-x
+    window window-y @ window window-height @ + mouse-y - to drag-y
+  then
+  least-width least-height window drag-edges
+  window dragged-edges dup 0= if drop mouse-down if 0 else edges then then to hot-edges
+  window to sized-window ;
+: draw-corner ( -- ) \ of the current rectangle: three short lines of dots, and the edges under the mouse
+  4 1 do
+    i 0 ?do  edge-colour  rx rw + 5 - i 4 * -  ry rh + 5 - j 1- i - 4 * -  2 2 box  loop
+  loop
+  hot-edges right-edge and if accent-colour rx rw + 2 - ry 2 rh box then
+  hot-edges bottom-edge and if accent-colour rx ry rh + 2 - rw 2 box then ;
+
 \ Draws a window and moves the origin to below its title.
 : window ( title length window -- )
   dup to current-window
@@ -41,7 +91,8 @@ end-structure window-size
   window-colour rect box
   title-colour rx ry rw title-height box
   edge-colour rect frame
-  title-text-colour rx 8 + ry 8 + draw-text
+  current-window sized-window = if draw-corner then  0 to sized-window
+  rw 44 - char-size / 0 max min  title-text-colour rx 8 + ry 8 + draw-text    \ not behind the x
   rx to origin-x  ry title-height + to origin-y
   s" x" rw 28 - -28 24 24 button if true to closed then ;
 
@@ -87,4 +138,4 @@ variable clicks  variable fancy  variable amount
 
 export origin-x origin-y frame line ui-key close-ui run-ui label button
 export checkbox slider scrollbar progress field: field-text clear-field
-export set-field text-field window: window ui-demo
+export set-field text-field window: window resizable window-width window-height ui-demo

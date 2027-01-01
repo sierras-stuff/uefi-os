@@ -63,13 +63,13 @@ create short-line transcript-width 1+ allot
 : summary-column ( entry length -- n ) help-name nip 1+ name-column max ;
 : after-empty-line ( text length -- rest length ) \ behind the first line and the empty one that follows
   2dup line-size 2 + over min /string ;
-: summary { entry length | line size -- text length } \ empty if there is no description
+: summary { entry length columns | line size -- text length } \ for a row of so many columns. Empty if there is no description
   entry length after-empty-line  2dup line-size to size drop to line
   size 0=  line size example?  or if line 0 exit then
-  line size 2 /string first-sentence  transcript-width entry length summary-column -  shortened ;
+  line size 2 /string first-sentence  columns entry length summary-column -  shortened ;
 : .summary { entry length -- }
   entry length help-name type
-  entry length summary  dup if entry length summary-column entry length help-name nip - spaces then  type cr ;
+  entry length transcript-width summary  dup if entry length summary-column entry length help-name nip - spaces then  type cr ;
 : .mentions { query query-size text length | entry found? -- found? }
   begin length 0> while
     text length help-size to entry

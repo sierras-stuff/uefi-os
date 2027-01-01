@@ -31,18 +31,20 @@ false value going-back
 \ into the old one. Then the two change places.
 0 value shown-raw  0 value shown-length  0 value shown-room
 0 value page-start  0 value page-length  \ the page without what the server says about it
+false value page-is-html
 false value page-cut                     \ whether there is more of it
 : show-raw ( -- )
   body to page-length to page-start  raw-cut to page-cut
   shown-raw raw to shown-raw to raw  shown-room raw-room to shown-room to raw-room
   raw-length to shown-length ;
+: lay-out-page ( -- ) page-start page-length  page-is-html if read-html else read-plain then ;
 : show-page ( html? -- )
   \ The address is remembered only now, as an error leaves everything as it was.
   going-back if -1 +to past-count else remember-page then
   show-raw
   web-target field-text web-url set-field  web-url field-text web-address set-field
   0 to line-count  0 web-top !
-  page-start page-length  rot if read-html else read-plain then ;
+  to page-is-html  lay-out-page ;
 : page-arrived ( -- )
   read-head  moved? if follow-move exit then
   false to fetching  html? show-page
@@ -153,7 +155,17 @@ items: web-go-items
   s" File" menu if web-file-items ['] web-key menu-items then
   s" Go" menu if web-go-items ['] web-key menu-items then ;
 
+\ Another width needs other lines. The place in the page stays about the same.
+: change-columns { new | top lines -- }
+  web-top @ to top  line-count to lines  new to columns
+  page-start if lay-out-page  top line-count lines 1 max */ web-top ! then ;
+: fit-web ( -- )
+  480 300 web-frame resizable
+  web-frame window-width @ 56 - char-size /  dup columns <> if change-columns else drop then
+  web-frame window-height @ web-bar - bar-height - title-height - 44 - line-height / to web-rows  0 web-scroll ;
+
 : web-window ( -- )
+  fit-web
   web-title c@ if web-title count else s" Web" then web-frame window
   check-loading
   web-frame key-for? if ui-key web-key  0 to ui-key then
@@ -168,7 +180,7 @@ items: web-go-items
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
   draw-page
   \ Where a link under the mouse leads to is more interesting.
-  link-under if link-under link-address 64 min else web-status count then
+  link-under if link-under link-address columns min else web-status count columns min then
   12 web-bar web-rows line-height * + 14 + label
   bar-height negate +to origin-y  draw-web-menus ;
 
@@ -179,7 +191,7 @@ items: web-go-items
   web-rows line-height * web-bar + bar-height + title-height + 44 + web-frame window-height ! ;
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
   page-memory start-page fit-screen
-  0 to raw  0 to shown-raw  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
+  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
 : show-web ( -- ) begin-web  ['] web-window draw-with  web-address to focus ;
 

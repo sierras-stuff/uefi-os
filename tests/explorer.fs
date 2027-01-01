@@ -417,3 +417,14 @@ delete apple
 delete fig
 delete plum
 new
+
+\ The list follows the size of the window, and the chosen file stays visible.
+look-at-explorer fx-init s" 3:many files" go-to
+: size-explorer ( columns rows -- )
+  line-height * bar-height + 80 + explorer-frame window-height !  text-width 56 + explorer-frame window-width !
+  60 explorer-frame window-y !  20 explorer-frame window-x !  fit-explorer ;
+100 fx-select
+: choice-visible? ( -- flag ) fx-selected fx-top @ - fx-rows 0 swap within ;
+T{ 70 25 size-explorer fx-columns fx-rows choice-visible? -> 70 25 true }T
+T{ 48 10 size-explorer fx-columns fx-rows choice-visible? -> 48 10 true }T
+46 16 size-explorer  s" " go-to

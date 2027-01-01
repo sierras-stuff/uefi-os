@@ -74,8 +74,10 @@ create suggested max-line 1+ allot  0 suggested c!    \ the one that was put the
   command field-text enter-line  command clear-field  select-nothing
   as-suggested? if next-suggestion else 0 suggested c!  0 to suggested-end then ;
 
+: fit-forth ( -- ) \ The lines of the output have a fixed length, so only the height can change.
+  0 260 forth-frame resizable  forth-frame window-height @ 104 - line-height / to visible-lines ;
 : draw-forth ( -- )
-  s" Forth" forth-frame window
+  fit-forth  s" Forth" forth-frame window
   follow-lines  wheel-here -3 * scroll-back
   draw-scrollbar draw-output tell-copies
   \ Without a focus, a key could get past those that were typed before it.

@@ -107,6 +107,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - The editor is an application whose windows each have a process. In `tests/editor.fs`, `at-editor` runs a text in the last one, and the words that the tests have
   included into the kernel (`tests/tester.fs`) have other variables.
+- A window that the mouse can resize calls `resizable` before `window` in each frame, and then counts its rows and columns from `window-width` and `window-height` (`fit-editor`), which are values and never constants.
+  Nothing may be drawn with the old size. Kernel tests share these values with later ones, so they set the size back.
 - Windows of processes (`kernel/ui/hosts.fs`: applications, and apps of `open-app` and `process-app`) are drawn on any processor, and may be late.
   They must not wait: for the network, they use `try-address`, `try-open` and `connected?`, and ask for the next frame with `frame-soon`.
   A value that such a window changes has to be in `shared-values`. In a frame made by hand in a test, call `begin-hosts` first.

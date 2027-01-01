@@ -92,10 +92,18 @@ items: search-items
 : draw-bottom ( -- ) \ the line, and a message
   s" Line" 12 text-y ed-height + 14 + label
   cursor-line 1+ n>text 92 text-y ed-height + 14 + label
-  doc-status count 220 text-y ed-height + 14 + label ;
+  doc-status count editor-frame window-width @ 240 - char-size / min  220 text-y ed-height + 14 + label ;
+
+\ The text gets what the size of the window leaves. The cursor stays visible when that changes.
+: fit-editor ( -- )
+  480 260 editor-frame resizable
+  editor-frame window-width @ 56 - char-size /  editor-frame window-height @ text-y - 72 - line-height /  { columns rows }
+  columns ed-columns <> rows ed-rows <> or if
+    columns to ed-columns  rows to ed-rows  show-cursor  0 scroll-text
+  then ;
 
 : draw-editor ( -- )
-  title-text editor-frame window
+  fit-editor  title-text editor-frame window
   editor-frame key-for? if
     own-text-runs? if editor-frame pass-typed then
     ui-key ?dup if ed-key then

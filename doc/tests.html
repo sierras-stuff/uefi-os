@@ -105,16 +105,16 @@ which they run. Basic features are tested first, so the first failure is usually
 and errors in code</td></tr>
 <tr><td><a href="source/tests/see.fs.html"><code>see</code></a></td><td>The output of <code>see</code> has to define the same word again. This is tested with every word of the system</td></tr>
 <tr><td><a href="source/tests/help.fs.html"><code>help</code></a></td><td>Finding entries of the word reference and searching it, and names that have none</td></tr>
-<tr><td><a href="source/tests/help-window.fs.html"><code>help-window</code></a></td><td>The help window: lists, searching, going back, rows, links, and its window in the kernel and in its process</td></tr>
+<tr><td><a href="source/tests/help-window.fs.html"><code>help-window</code></a></td><td>The help window: lists, searching, going back, rows at any width, links, and its window in the kernel and in its process</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
 <tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, including beyond the edges, and the canvas, on which several processors have to produce the
 same picture as one. Also the driver of the screen: starting it again, requests of other processes, drawing in groups, and the pictures of windows that the kernel draws</td></tr>
 <tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The drivers of the keyboard, the mouse and the serial port: codes, messages, the way through the controller, Ctrl-C while
 a driver is busy or hangs, and starting it again after errors. Also reports of USB keyboards and mice, a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
-<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, menus and text
+<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows and their sizes, menus and text
 fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
-<tr><td><a href="source/tests/forth-window.fs.html"><code>forth-window</code></a></td><td>Selecting and copying output in the Forth window, lines that are too long or gone, and pasting into the command line</td></tr>
+<tr><td><a href="source/tests/forth-window.fs.html"><code>forth-window</code></a></td><td>Selecting and copying output in the Forth window, lines that are too long or gone, pasting into the command line, and the height of the window</td></tr>
 <tr><td><a href="source/tests/completion.fs.html"><code>completion</code></a></td><td>Completing names and arguments with Tab, and completers of programs</td></tr>
 <tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, and starting them from the menu bar; the menu System</td></tr>
 <tr><td><a href="source/tests/order.fs.html"><code>order</code></a></td><td>What the desktop keeps to itself: the order of the windows, and the dialog for a question</td></tr>
@@ -129,8 +129,8 @@ server that ends while it writes</td></tr>
 <tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
 <tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
 <tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
-<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, and questions before something is lost</td></tr>
-<tr><td><a href="source/tests/hex.fs.html"><code>hex</code></a></td><td>The hex editor: moving, selecting, changing bytes, undo, copying, pasting, finding, offsets, saving, and its window in the kernel and in its process</td></tr>
+<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, the size of the window, and questions before something is lost</td></tr>
+<tr><td><a href="source/tests/hex.fs.html"><code>hex</code></a></td><td>The hex editor: moving, selecting, changing bytes, undo, copying, pasting, finding, offsets, saving, and its window with any height, in the kernel and in its process</td></tr>
 <tr><td><a href="source/tests/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, queries, attributes, copying, deleting,
 and the window and its menus with a simulated mouse, in the kernel and in its process</td></tr>
 <tr><th>Tasks</th><th></th></tr>
