@@ -59,7 +59,7 @@ Running whole tasks on them would require locks for the dictionary, memory and d
 <a href="devices.html#disks">disks</a> and <a href="devices.html#usb">USB</a> and the <a href="network.html#card">network card</a> away from all other memory.
 An IOMMU can also check the interrupts that devices send, which the OS does not use yet.</p>
 <p>The desktop itself still runs in the kernel: the menu, the dialogs, the order of the windows and the windows of
-<a href="words/desktop.html#open-window"><code>open-window</code></a>. It could become a process as well, like the <a href="desktop.html#hosts">applications</a>.</p>
+<a href="words/desktop.html#open-window"><code>open-window</code></a>. Its state is <a href="desktop.html#order">separate</a> from that of the kernel, so it could become a process as well, like the <a href="desktop.html#hosts">applications</a>.</p>
 <p>The IOMMU of AMD computers works on a real computer. The kind of Intel has only been tested in QEMU.</p>
 
 <h2>4. Real computers</h2>

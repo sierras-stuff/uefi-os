@@ -186,7 +186,7 @@ the answer. That word returns the flag, or asks another question:</p>
 : tidy ( signal -- flag ) drop s" Stop the game?" s" Stop|Go on" false ['] answered ask-user  false ;
 </pre>
 <p><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a> sends the signal to all processes, one after the other (<a href="source/src/kernel/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about
-unsaved definitions from the prompt (<a href="source/src/kernel/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/kernel/gui/stop.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no
+unsaved definitions from the prompt (<a href="source/src/kernel/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/kernel/gui/question.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no
 desktop.</p>
 <p>No process ends before all have agreed. Choosing Cancel, even in the last question, therefore leaves everything unchanged,
 except that some texts may have been saved.

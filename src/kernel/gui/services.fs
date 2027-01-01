@@ -44,7 +44,7 @@ create gathered-lines mail-size allot
 \ A window only gets typed keys while FOCUS is in it, and the desktop has the screen. Those for a command are handed over
 \ to it, as far as there is room. Ctrl-W is never for a command, so that ends up in UI-KEY.
 : gets-keys? ( focus -- flag )
-  focus =  focus 0<> and  desktop-alive? and  ui-task @ desktop-task = and  dialog-open 0= and ;
+  focus =  focus 0<> and  desktop-alive? and  ui-task @ desktop-task = and  open-question 0= and ;
 : typed-key ( focus -- key | 0 ) gets-keys? typed? and if take-typed else 0 then ;
 : hand-over ( focus -- key | 0 )
   gets-keys? 0= if 0 exit then

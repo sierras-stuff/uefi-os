@@ -1,4 +1,4 @@
-\ The desktop itself: what a frame consists of, and the task that draws it.
+\ The task of the desktop, and the commands that start and end it. DESKTOP-WORD draws a frame (kernel/desktop).
 
 \ Without a focus, a key would get lost. A command may be about to open a window, and the Forth window takes the
 \ focus in its next frame.
@@ -8,14 +8,6 @@
 : must-wait? ( -- flag ) focus if keys-wait? else keys-wait? busy? or prompt-draws? or then ;
 
 false value desktop-works                \ whether it was drawn since it started
-: draw-desktop ( -- )
-  bar-height to top-edge
-  menu-open ui-key key-escape = and if 0 to menu-open  0 to ui-key then
-  false to copies  0 to app-index  -1 to raised
-  hold-windows  begin-hosts
-  begin app-index app-count < while app-index run-app repeat
-  must-wait? to hold-keys  raise-app  draw-dialog  draw-menu-bar  copies key-copies? or  busy? 0= and takes-ctrl-c !  true to desktop-works ;
-' draw-desktop to desktop-word
 
 \ The task that draws the desktop. It ends after CONSOLE, or if it fails.
 0 value desktop-task
@@ -29,9 +21,10 @@ false value desktop-works                \ whether it was drawn since it started
   forth                                  \ so that any other list can be forgotten
   finish-frames                          \ of the last time
   begin in-desktop @ while
-    keep-running run-processes  desktop-step 0= if 1 ms then
+    keep-running run-processes  desktop-step if true to desktop-works else 1 ms then
   repeat ;
-: desktop-main ( -- ) ['] desktop-loop catch drop  ['] finish-frames catch drop  0 to desktop-task ;
+: desktop-main ( -- ) ['] desktop-loop catch drop  ['] finish-frames catch drop
+  false to hold-keys  0 to desktop-task ;
 
 \ Starts it if it is not there. If it could not draw even once, only the text prompt
 \ is left.
@@ -43,9 +36,9 @@ false value desktop-works                \ whether it was drawn since it started
     false in-desktop !  ." The desktop does not work." cr
   then ;
 
-\ A command may have had the screen, and may have ended with an error.
+\ A command may have had the screen, and may have ended with an error, or after CLOSE-UI.
 : return-screen ( -- )
-  alone desktop-alive? if desktop-task ui-task !  2 to frames-due then ;
+  alone desktop-alive? if desktop-task ui-task !  in-desktop @ to ui-running  2 to frames-due then ;
 
 : run-job ( -- )
   job @ catch dup if

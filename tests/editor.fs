@@ -537,4 +537,4 @@ no-window false canvas page
 close-all
 delete first
 delete second
-0 to focus  0 to raise-word
+0 to focus

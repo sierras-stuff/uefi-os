@@ -1,4 +1,5 @@
-\ Applications, and the menu bar at the top of the desktop that starts them.
+\ What the menus of the desktop contain: the applications, and commands for the computer. The desktop draws them
+\ (kernel/desktop/menu-bar.fs).
 \
 \ An application is a word that has been registered under a name. For each, there are
 \ the word, a second word that gets it and starts it, and the name. There can be a third word that opens a file.
@@ -11,7 +12,6 @@ structure
   max-title 8 + bytes: entry-title
 end-structure application-size
 24 application-size table: application
-0 application constant applications
 0 value application-count
 create app-title max-title 1+ allot      \ see app-files.fs
 
@@ -74,49 +74,12 @@ create app-title max-title 1+ allot      \ see app-files.fs
   system-count ['] system-entry need-entry fill-entry
   1 +to system-count ;
 
-\ The menu bar. It is drawn after all windows and acts like one that is always on top.
-\ The number that stands for it among the windows is the address of the list.
+\ ---- What the desktop uses. Both menus have a number.
 
-max-title 2 + text-width constant menu-width
-0 value menu-open                        \ the table with the entries of the open menu, or 0
-0 value menu-count                       \ how many these are
-0 value menu-x
+1 constant applications-menu  2 constant system-menu
+: menu-size ( menu -- n ) system-menu = if system-count else application-count then ;
+: menu-entry ( n menu -- entry ) system-menu = if system-entry else application then ;
+: entry-name ( n menu -- text length ) menu-entry entry-title count ;
+: start-entry ( n menu -- ) menu-entry  dup entry-word @ swap entry-starter @ catch if drop then ;
 
-: on-top ( -- ) mouse-x mouse-y inside? if applications to top-so-far then ;
-: menu-title { entries size title length x -- }
-  x 0 length 2 + text-width bar-height place
-  mouse-pressed hover? and if
-    entries menu-open = if 0 else entries then to menu-open
-  then
-  entries menu-open = if
-    size to menu-count  rx to menu-x  pressed-colour rect box
-  else hover? if hover-colour rect box then then
-  title length text-colour centred ;
-
-\ Letting go of the mouse chooses, so both clicking twice and dragging work.
-: start-entry ( entry -- )
-  0 to menu-open  dup entry-word @ swap entry-starter @ catch if drop then ;
-\ A menu that is too long for the screen goes on in another column.
-: menu-rows ( -- n ) screen-height bar-height - row-height / 1 max ;
-: menu-row ( n -- )
-  dup menu-rows /mod menu-width * menu-x +  swap row-height * bar-height +  menu-width row-height place
-  menu-open execute
-  hover? if hover-colour else field-colour then rect box
-  dup entry-title count text-colour rx char-size + ry 4 + draw-text
-  mouse-released hover? and if start-entry else drop then ;
-: draw-menu ( -- )
-  menu-x bar-height  menu-count menu-rows 1- + menu-rows / menu-width *  menu-count menu-rows min row-height *  place on-top
-  rect
-  \ Choosing an entry closes the menu.
-  menu-count 0 ?do menu-open if i menu-row then loop
-  rect! edge-colour rect frame ;
-
-: draw-menu-bar ( -- )
-  applications to current-window  0 to origin-x  0 to origin-y
-  mouse-pressed press-window applications <> and if 0 to menu-open then
-  0 0 screen-width bar-height place on-top
-  window-colour rect box
-  edge-colour 0 bar-height 1- screen-width 1 box
-  ['] application application-count s" Applications" 0 menu-title
-  ['] system-entry system-count s" System" 14 text-width menu-title
-  menu-open if draw-menu then ;
+export max-title applications-menu system-menu menu-size entry-name start-entry

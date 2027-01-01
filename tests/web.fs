@@ -229,7 +229,7 @@ web gate.test/slow
 T{ 30 frames requests ' web-window close-window ' web-window own-host -> 1 0 }T
 T{ all-ended process-count before = -> true true }T
 false canvas page
-0 to raise-word  0 to focus
+0 to focus
 
 \ Saving files. They get the last part of the address as their name, or the one that is given.
 : reads? ( name length text length -- flag ) 2swap read-file 2dup >r >r text= r> r> free-file ;

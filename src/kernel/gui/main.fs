@@ -20,10 +20,8 @@ include kernel/gui/completion.fs
 default-words file-words internals ui-words internals gui-words internals
 
 include kernel/gui/commands.fs
-include common/ui/folders.fs
-include common/ui/file-list.fs
-include kernel/gui/dialog.fs
 include kernel/gui/desktop.fs
+include kernel/gui/question.fs
 include kernel/gui/stop.fs
 include kernel/gui/services.fs
 

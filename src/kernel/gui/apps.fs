@@ -1,27 +1,39 @@
 \ The open windows of the desktop, and the work for the first task.
 
-\ The open windows, from the bottom to the top. Each is a word that draws one.
+\ The open windows. Each is a word that draws one. In which order they lie on top of each other is up to the desktop
+\ (kernel/desktop/order.fs), which only gets their numbers. No number is used twice.
 
-16 8 table: app                          \ n -- address
+structure
+  cell: app-word
+  cell: app-number
+  cell: app-asked                        \ the last request to bring it to the top, or 0
+  cell: app-used                         \ when it was last opened, brought to the top or clicked. Larger is later.
+end-structure app-size
+16 app-size table: app
 0 value app-count
-0 value app-index                        \ the one being drawn
-0 value app-depth                        \ how many numbers it found on the stack
-\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
-\ Ctrl-C stops that all the same.
-false value copies
--1 value raised                          \ the one to bring to the top, or -1
-0 value raise-word                       \ the same, as its word, or 0
+0 value app-time                         \ counts for the last three of these
+: app-now ( -- n ) 1 +to app-time  app-time ;
 
-: add-app ( xt -- ) app-count ['] app need-entry !  1 +to app-count ;
+: find-app ( xt -- address | 0 )
+  app-count 0 ?do dup i app app-word @ = if drop i app unloop exit then loop drop 0 ;
+: opened? ( xt -- flag ) find-app 0<> ;
+: add-app ( xt -- )
+  app-count ['] app need-entry { new }
+  new app-word !  app-now new app-number !  0 new app-asked !  app-now new app-used !  1 +to app-count ;
 : remove-app ( n -- )
-  app-count 1- swap ?do i 1+ app @ i app ! loop
+  app-count 1- swap ?do i 1+ app i app app-size move loop
   -1 +to app-count
-  0 app-count app ! ;                    \ so that FORGET can free its words
-: opened? ( xt -- flag )
-  false app-count 0 ?do over i app @ = or loop nip ;
+  app-count app app-size erase ;         \ so that FORGET can free its words
 
 : open-window ( xt -- )
-  alone dup opened? if drop else add-app then ;
+  alone dup opened? if drop else add-app frame-soon then ;
+\ Opens a window, or brings it to the top.
+: show-window ( xt -- )
+  alone dup open-window  find-app { entry }
+  app-now dup entry app-asked !  entry app-used !  frame-soon ;
+: when-used ( xt -- n ) find-app dup if app-used @ then ;      \ 0 if it is not open
+: newest-app { | found used -- xt | 0 }  \ the one that was used last
+  app-count 0 ?do  i app app-used @ used > if i app app-word @ to found  i app app-used @ to used then  loop found ;
 
 \ A window can have a process of its own, which then ends with it. It draws the window, maybe on
 \ another processor. The other windows are drawn by the task of the desktop (DRAW-WINDOW in kernel/graphics/canvas.fs).
@@ -47,7 +59,7 @@ false value copies
 \ For the first task. The desktop never stops in the middle of a frame.
 : close-window ( xt -- )
   alone app-count 0 ?do
-    dup i app @ = if i remove-app  0 to focus  leave then
+    dup i app app-word @ = if i remove-app  0 to focus  leave then
   loop end-own ;
 
 \ Jobs. The desktop leaves a word here for the first task to run.
@@ -55,10 +67,6 @@ false value copies
 variable job  0 job !
 \ Whether typed keys are for a command instead of the desktop
 : busy? ( -- flag ) job @ 0<>  key-task @ first-task <>  or ;
-
-\ Opens a window, or brings it to the top. That has to wait until all of them
-\ have been drawn.
-: show-window ( xt -- ) alone dup open-window to raise-word ;
 
 \ The same with a process. The word works there with copies of its variables. The first word, if it
 \ is not 0, prepares these before the window is drawn for the first time.
@@ -85,48 +93,41 @@ variable job  0 job !
     xt to closing-app  close-app-word job !
   then false ;
 
-\ One that is on top and does not respond gets no keys, except that Ctrl-C closes it. If it is only
+\ A window that copies with Ctrl-C sets this in every frame. While a command runs,
+\ Ctrl-C stops that all the same.
+false value copies
+\ The one on top gets no keys if it does not respond, except that Ctrl-C closes it. If it is only
 \ late, it gets them later (KEYS-WAIT?).
 : check-top { host -- }
-  app-index 1+ app-count = 0= if exit then
   host unresponsive? if  true to copies  ui-key 3 = if true to closed  0 to ui-key then then ;
-: show-window-of ( host -- ) dup show-host check-top ;
-: draw-app { xt | host -- }
+: draw-app { xt top? | host -- }
   xt own-host to host
-  host if host show-window-of else xt draw-window if 2 to frames-due then then ;
+  host if host show-host  top? if host check-top then
+  else xt draw-window if 2 to frames-due then then ;
 
-\ A window that causes an error is closed. Anything it leaves on the stack is
-\ removed, or the stack would soon be full.
-: run-app ( n -- )
-  0 to current-window  app @
-  depth 1- to app-depth
+\ ---- What the desktop uses. It calls BEGIN-WINDOWS, DRAW-OPEN-WINDOW for each of them, and END-WINDOWS.
+
+: open-count ( -- n ) app-count ;
+: open-window-number ( n -- window ) app app-number @ ;
+: numbered-app ( window -- address | 0 )
+  app-count 0 ?do dup i app app-number @ = if drop i app unloop exit then loop drop 0 ;
+: window-asked ( window -- n | -1 ) numbered-app dup if app-asked @ else drop -1 then ;     \ -1 if it is closed
+: window-used ( window -- ) numbered-app ?dup if app-now swap app-used ! then ;
+
+: begin-windows ( -- ) false to copies  begin-hosts ;
+\ A window that causes an error is closed. Anything it leaves on the stack is removed, or the stack would soon be full.
+0 value depth-before  0 value drawn-app
+: draw-open-window ( window top? -- open? )
+  0 to current-window  swap numbered-app dup 0= if nip exit then  app-word @ dup to drawn-app swap
+  depth 2 - to depth-before
   ['] draw-app catch
-  begin depth 1- app-depth > while nip repeat
+  begin depth 1- depth-before > while nip repeat
   dup if ." That window has been closed." cr then
-  dup 0= closed and if app-index app @ may-close? to closed then
-  closed or if
-    app-index app @ end-own
-    app-index remove-app  -1 to raised  0 to focus  false to closed
-  else
-    \ Its menu counts as well.
-    mouse-pressed press-window 0<> and
-    press-window current-window = press-window current-window 1+ = or and
-    if app-index to raised then
-    1 +to app-index
-  then ;
-
-: raise-app ( -- )
-  raise-word if
-    app-count 0 ?do i app @ raise-word = if i to raised then loop
-    0 to raise-word
-  then
-  raised 0< 0= if raised app @ raised remove-app add-app then ;
+  dup 0= closed and if drawn-app may-close? to closed then
+  closed or dup if drawn-app close-window  false to closed then  0= ;
 
 \ Shows the Forth window, which is defined later.
 0 value show-forth-word
 
-\ Errors go to the transcript, where the last one is now on line 1. Leaves out the
-\ "error: " that it starts with.
-: last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;
-
 export open-app allow-commands
+export open-count open-window-number window-asked window-used begin-windows draw-open-window

@@ -39,14 +39,13 @@ T{ many-more application-count count-before - s" 99" title? s" 50" find-applicat
 true canvas
 : mouse! ( x y x y -- ) to mouse-y to mouse-x to press-y to press-x ;
 : frame-with ( pressed? released? -- ) to mouse-released to mouse-pressed draw-menu-bar false to mouse-pressed false to mouse-released ;
-: on-bar applications to top-window applications to press-window ;
+: on-bar bar-window to top-window bar-window to press-window ;
 : press-bar on-bar 20 10 20 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar menu-open ' application = press-bar menu-open -> true 0 }T
+T{ press-bar menu-open applications-menu = press-bar menu-open -> true 0 }T
 \ Letting go on an entry starts it. A window opens, or comes to the top.
 : choose ( title length -- ) press-bar find-application row-height * bar-height + 5 + 20 swap 2dup mouse! false true frame-with ;
-0 to raise-word
 s" Snake" choose
-T{ raise-word ' snake = menu-open raised -> true 0 raised }T
+T{ newest-app ' snake = menu-open -> true 0 }T
 \ A press anywhere else closes the menu.
 press-bar
 0 to press-window 600 400 600 400 mouse! true false frame-with
@@ -54,7 +53,7 @@ T{ menu-open -> 0 }T
 \ With too many entries for one column, the menu has another one beside it.
 : choose-right ( title length -- )
   press-bar find-application menu-rows /mod menu-width * 20 + swap row-height * bar-height + 5 + 2dup mouse! false true frame-with ;
-T{ press-bar menu-count menu-rows > menu-open 0<> -> true true }T
+T{ press-bar menu-open menu-size menu-rows > menu-open 0<> -> true true }T
 on-bar  0 to press-window 600 400 600 400 mouse! true false frame-with
 snakes @ constant snakes-before
 T{ s" 99" choose-right menu-open snakes @ snakes-before - -> 0 100 }T
@@ -63,13 +62,13 @@ T{ drop-numbers application-count count-before = s" 3" title? s" Forth" title? s
 \ The second menu turns the computer off or restarts it. Pressing the other title goes
 \ from one menu to the other.
 : press-system on-bar 240 10 240 10 mouse! true false frame-with false true frame-with ;
-T{ press-bar press-system menu-open ' system-entry = menu-count -> true 2 }T
+T{ press-bar press-system menu-open system-menu = menu-open menu-size -> true 2 }T
 : choose-system ( row -- ) row-height * bar-height + 5 + 240 swap 2dup mouse! false true frame-with ;
 T{ 0 choose-system menu-open job @ ' run-started = started ' reboot = -> 0 true true }T
 0 job !
 T{ press-system 1 choose-system started ' shutdown = -> true }T
 0 job !
-T{ press-system press-bar menu-open ' application = press-bar menu-open -> true 0 }T
+T{ press-system press-bar menu-open applications-menu = press-bar menu-open -> true 0 }T
 \ With unsaved work, it asks. 3 is Cancel.
 : unsaved ;
 cr started execute

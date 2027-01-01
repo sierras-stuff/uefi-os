@@ -154,7 +154,7 @@ variable agrees
 : told ( signal -- flag ) close-signal = agrees @ and ;
 : polite-app ['] told on-signal ;
 : set-agrees ( n -- ) ['] agrees execute ['] polite-app find-host host-process @ send-value ;
-' polite-app open-app  0 to raise-word  ' polite-app frame-of
+' polite-app open-app  ' polite-app frame-of
 T{ ' polite-app may-close? closing-app ' polite-app = job @ ' close-app-job = -> false true true }T
 0 job !  close-app-job
 T{ ' polite-app opened? -> true }T

@@ -175,7 +175,7 @@ error: divide error on another processor</pre>
 <p>Restart the computer, after asking about unsaved work.</p>
 <pre>reboot
 save-settings reboot             for settings that need a restart</pre>
-<h2 id="ask"><a href="../source/src/kernel/gui/stop.fs.html#ask"><code>ask</code></a> <span class="effect"><code>question length choices length name? -- name length choice</code></span></h2>
+<h2 id="ask"><a href="../source/src/kernel/gui/question.fs.html#ask"><code>ask</code></a> <span class="effect"><code>question length choices length name? -- name length choice</code></span></h2>
 <p>Ask the user a question, in a dialog or at the text prompt. The choices are separated by <code>|</code>, and the answer is the number of the chosen one, starting at 0. If NAME? is true, the user can also choose or type the name of a file.</p>
 <pre>s" Delete everything?" s" Yes|No" false ask nip nip .</pre>
 <pre class="code">: really? ( -- flag ) s" Are you sure?" s" Yes|No" false ask nip nip 0= ;</pre>

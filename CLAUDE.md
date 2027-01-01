@@ -47,7 +47,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   the words that start its process, which run in the kernel.
 - `src/kernel`: `boot` loader and `kernel_main`; `cpu` interrupts and faults; `platform` ACPI, APIC; `memory`; `display` console
   and font; `forth` the C and assembly parts of Forth, with the built-in words in `words/`; `drivers`; `graphics` the canvas; `system` tasks, processes, servers and disks; `files`;
-  `ui` windows of processes; `gui` the desktop, and its services for applications.
+  `ui` windows of processes; `gui` the kernel's part of the desktop, and its services for applications; `desktop` the desktop itself.
 - `src/common`: `language`, `system` (talking to servers, loading programs), `graphics` (drawing), `drivers` (what drivers share with those who use them), `assembler`, `net`, `files`, `see`, `ui`. `src/user`: `net` and `files`.
 - `applications/` has a folder for each application, with its program and `.app` file. New applications go there. Some have windows, and others are commands without one, such as `download`.
   `drivers/` has a folder for each driver, with its program and a `.driver` file that says which hardware it is for (`doc/servers.html#driver-files`). New drivers go there.
@@ -119,6 +119,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   Keys reach a window with each frame, and wait while the window with the focus is late (`keys-wait?`), or while nothing has the focus and a command runs (`must-wait?`). Whoever sets `focus` for a window of a process calls `gives-focus`.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
+- The desktop itself (`kernel/desktop`) has the order of the windows, the menu bar and the dialogs, and is going to be a process. It only uses words that `kernel/gui` exports, and nothing else uses its words.
+  The kernel leaves numbered requests and questions that it looks at in each frame (`show-window`, `open-question`). It knows windows by numbers.
 - The list of files (`common/ui/file-list.fs`) is used by dialogs in the kernel and by the explorer in its process. The variables are
   the same, so words of the explorer that run in the kernel, as in tests, change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks

@@ -35,15 +35,13 @@ window-place: a-window
 : window-of? { xt program -- flag } xt >body place-program @ program =  xt own-host 0<> and ;
 : place? ( xt -- flag ) ['] window-entry entry-number 0< 0= ;
 : window-count { program -- n } 0 place-room 0 do i nth-place program window-of? if 1+ then loop ;
-\ The one that was used last. One that was just shown is not on top before the next frame.
-: last-window { program | xt n -- xt | 0 }
-  raise-word place? if raise-word program window-of? if raise-word exit then then
-  app-count to n
-  begin n while
-    -1 +to n  n app @ to xt
-    xt place? if xt program window-of? if xt exit then then
-  repeat
-  place-room 0 do i nth-place program window-of? if i nth-place exit then loop 0 ;    \ It may have lost its place on the desktop.
+\ The one that was used last
+: last-window { program | xt found used -- xt | 0 }
+  -1 to used
+  place-room 0 do
+    i nth-place to xt
+    xt program window-of? if xt when-used used > if xt to found  xt when-used to used then then
+  loop found ;
 
 \ A process that asks for a window does not count, as it waits for the answer.
 : other-window-of? { xt program -- flag }
@@ -130,4 +128,8 @@ window-place: a-window
     loop
   then false ;
 
+\ After the last window of a frame. TAKES-CTRL-C says whether Ctrl-C is a key.
+: end-windows ( -- ) copies key-copies? or  busy? 0= and takes-ctrl-c ! ;
+
+export end-windows
 export shows shown-elsewhere? window-number copies-at

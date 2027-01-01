@@ -276,4 +276,4 @@ delete nothing.app
 T{ read-applications s" Own" listed? s" Broken" listed? s" Clock" listed? -> false false true }T
 T{ first-process @ before = -> true }T
 false canvas page
-0 to raise-word  0 to focus
+0 to focus

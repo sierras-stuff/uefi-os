@@ -25,7 +25,7 @@
 0 value prompt-program                   \ or 0
 : show-forth ( -- ) prompt-program ?dup if show-program then ;
 : show-forth-behind ( -- ) \ what was opened before stays in front
-  raise-word focus { front keys }  show-forth  front if front to raise-word  keys to focus then ;
+  newest-app focus { front keys }  show-forth  front if front show-window  keys to focus then ;
 ' show-forth to show-forth-word
 
 23 constant key-switch                   \ Ctrl-W, which is never for a command

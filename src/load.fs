@@ -29,3 +29,4 @@ include kernel/files/main.fs
 include common/ui/main.fs
 include kernel/ui/main.fs
 include kernel/gui/main.fs
+include kernel/desktop/main.fs

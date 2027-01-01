@@ -122,11 +122,10 @@ look-inside
 
 \ The dialog on the desktop, with a simulated mouse and keys. Windows below get neither.
 true canvas
-: dialog-with ( key -- ) to ui-key hold-windows draw-dialog 0 to ui-key ;
-: prepare ( name? -- )
-  to dialog-named  dialog-name clear-field
-  s" Save|Don't save|Cancel" dialog-choices place-text  s" A question" dialog-question place-text ;
-T{ false prepare choice-count last-choice 1 choice-text s" Don't save" text= -> 3 2 true }T
+: dialog-with ( key -- ) to ui-key hold-windows draw-question 0 to ui-key ;
+: prepare ( name? -- ) >r s" A question" s" Save|Don't save|Cancel" r> set-question ;
+: choice-text ( n -- text length ) question-choices rot nth-choice ;
+T{ false prepare question-choices choice-count last-choice 1 choice-text s" Don't save" text= -> 3 2 true }T
 T{ 0 choice-text s" Save" text= 2 choice-text s" Cancel" text= -> true true }T
 0 value other-focus  123 to focus
 open-dialog

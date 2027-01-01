@@ -31,8 +31,9 @@ file-words internals current-wordlist forth inner-lists !
 ui-words internals current-wordlist forth inner-lists 1 cells + !
 gui-words internals current-wordlist forth inner-lists 2 cells + !
 editor-words internals current-wordlist forth inner-lists 3 cells + !
+desktop-words internals current-wordlist forth inner-lists 4 cells + !
 default-words
-: look-inside definition-changes @ 4 0 do inner-lists i cells + @ enter-wordlist loop definition-changes ! ;
+: look-inside definition-changes @ 5 0 do inner-lists i cells + @ enter-wordlist loop definition-changes ! ;
 
 \ The network has a process, in which its variables are. TEST-NETWORK starts it again with one more request,
 \ and THERE makes that: it runs a word there, which has to be defined before TEST-NETWORK.

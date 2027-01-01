@@ -163,18 +163,23 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/ui/hosts.fs.html"><code>src/kernel/ui/hosts.fs</code></a></td><td>Windows of processes, which other processors can draw</td></tr>
 <tr><td><a href="source/src/kernel/ui/scale.fs.html"><code>src/kernel/ui/scale.fs</code></a></td><td>Changing how much everything is enlarged</td></tr>
 <tr><td><a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a></td><td>Commands that change the settings and save them</td></tr>
-<tr><td><a href="source/src/kernel/gui/main.fs.html"><code>src/kernel/gui/main.fs</code></a></td><td>The desktop: its wordlist and its files</td></tr>
+<tr><td><a href="source/src/kernel/gui/main.fs.html"><code>src/kernel/gui/main.fs</code></a></td><td>The kernel's part of the desktop: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/kernel/gui/apps.fs.html"><code>src/kernel/gui/apps.fs</code></a></td><td>Desktop: the open windows, work for the first task</td></tr>
-<tr><td><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a></td><td>Applications and the menu bar</td></tr>
+<tr><td><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a></td><td>The applications and commands in the menus</td></tr>
 <tr><td><a href="source/src/kernel/gui/app-windows.fs.html"><code>src/kernel/gui/app-windows.fs</code></a></td><td>Desktop: the applications that have a file, and their windows</td></tr>
 <tr><td><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a></td><td>Desktop: the files of applications, and the commands in them</td></tr>
 <tr><td><a href="source/src/kernel/gui/completion.fs.html"><code>src/kernel/gui/completion.fs</code></a></td><td>Completing names and arguments with Tab</td></tr>
 <tr><td><a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a></td><td>What can be an argument of the commands for files, the network and wordlists</td></tr>
 <tr><td><a href="source/src/kernel/gui/commands.fs.html"><code>src/kernel/gui/commands.fs</code></a></td><td>Desktop: commands that are entered in windows, and the lines so far</td></tr>
-<tr><td><a href="source/src/kernel/gui/dialog.fs.html"><code>src/kernel/gui/dialog.fs</code></a></td><td>Questions to the user</td></tr>
-<tr><td><a href="source/src/kernel/gui/desktop.fs.html"><code>src/kernel/gui/desktop.fs</code></a></td><td>A frame of the desktop, and its task</td></tr>
+<tr><td><a href="source/src/kernel/gui/question.fs.html"><code>src/kernel/gui/question.fs</code></a></td><td>Questions to the user, on the desktop or at the text prompt</td></tr>
+<tr><td><a href="source/src/kernel/gui/desktop.fs.html"><code>src/kernel/gui/desktop.fs</code></a></td><td>The task of the desktop, and the commands that start and end it</td></tr>
 <tr><td><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a></td><td><code>shutdown</code> and <code>reboot</code>, which ask first</td></tr>
 <tr><td><a href="source/src/kernel/gui/services.fs.html"><code>src/kernel/gui/services.fs</code></a></td><td>What applications can ask of the desktop: commands, questions, other applications, notes</td></tr>
+<tr><td><a href="source/src/kernel/desktop/main.fs.html"><code>src/kernel/desktop/main.fs</code></a></td><td>The desktop itself: its wordlist and its files</td></tr>
+<tr><td><a href="source/src/kernel/desktop/order.fs.html"><code>src/kernel/desktop/order.fs</code></a></td><td>The order of the windows</td></tr>
+<tr><td><a href="source/src/kernel/desktop/menu-bar.fs.html"><code>src/kernel/desktop/menu-bar.fs</code></a></td><td>The menu bar</td></tr>
+<tr><td><a href="source/src/kernel/desktop/dialog.fs.html"><code>src/kernel/desktop/dialog.fs</code></a></td><td>The dialog for a question</td></tr>
+<tr><td><a href="source/src/kernel/desktop/frame.fs.html"><code>src/kernel/desktop/frame.fs</code></a></td><td>What a frame consists of</td></tr>
 </table>
 
 <h3 id="files-common">Both sides</h3>
@@ -237,6 +242,7 @@ similar widgets</td></tr>
 <tr><td><a href="source/src/common/ui/windows.fs.html"><code>src/common/ui/windows.fs</code></a></td><td>Windows, and an example</td></tr>
 <tr><td><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a></td><td>Menus of a window</td></tr>
 <tr><td><a href="source/src/common/ui/app-files.fs.html"><code>src/common/ui/app-files.fs</code></a></td><td>Application files, and loading an application in its process</td></tr>
+<tr><td><a href="source/src/common/ui/choices.fs.html"><code>src/common/ui/choices.fs</code></a></td><td>The choices for a question</td></tr>
 <tr><td><a href="source/src/common/ui/folders.fs.html"><code>src/common/ui/folders.fs</code></a></td><td>Reading folders for the list of files</td></tr>
 <tr><td><a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a></td><td>The files of a folder, for the explorer and dialogs</td></tr>
 </table>

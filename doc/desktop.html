@@ -67,11 +67,15 @@ contents. The drawing words, such as <a href="words/drawing.html#box"><code>box<
 <a href="words/widgets.html#origin-x"><code>origin-x</code></a> and <a href="words/widgets.html#origin-y"><code>origin-y</code></a>.</p>
 
 <h2>The desktop</h2>
-<p>The folder <code>src/kernel/gui/</code> contains one interface that draws all the others. <a href="source/src/kernel/gui/apps.fs.html#app"><code>app</code></a> is a table of words that each draw a
-window, ordered from the bottom to the top. <a href="words/desktop.html#open-window"><code>open-window</code></a> adds one.</p>
-<p><a href="source/src/kernel/gui/apps.fs.html#run-app"><code>run-app</code></a> runs a window under <a href="words/errors.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
+<p>The desktop is one interface that draws all the others. It has two parts. The kernel has the open windows, the applications and the open question, in <code>src/kernel/gui/</code>. <a href="source/src/kernel/gui/apps.fs.html#app"><code>app</code></a> is a table of words that each draw a window. <a href="words/desktop.html#open-window"><code>open-window</code></a> adds one.
+The desktop itself, in <code>src/kernel/desktop/</code>, has the order of the windows, the menu bar and the dialogs. <a href="source/src/kernel/desktop/frame.fs.html#draw-desktop"><code>draw-desktop</code></a> draws a frame.</p>
+<p>The desktop keeps its state to itself. It only uses words that the kernel exports, and the kernel uses none of its words. Both still run in the kernel, but this separation allows the desktop to become a process.</p>
+<h3 id="order">The order of the windows</h3>
+<p>The desktop knows a window only by its number. <a href="source/src/kernel/desktop/order.fs.html#layer"><code>layer</code></a> is a list of these numbers, from the bottom to the top. At the beginning of a frame, <a href="source/src/kernel/desktop/order.fs.html#follow-windows"><code>follow-windows</code></a> compares it with the windows of
+the kernel: it removes those that have closed, and puts new ones on top. A program that wants its window on top uses <a href="source/src/kernel/gui/apps.fs.html#show-window"><code>show-window</code></a>, which only notes the request. Requests are numbered, so the desktop follows each of them once, and in the right order.</p>
+<p>A window that is clicked comes to the top after all windows have been drawn (<a href="source/src/kernel/desktop/order.fs.html#draw-windows"><code>draw-windows</code></a>). The desktop reports this to the kernel (<a href="source/src/kernel/gui/apps.fs.html#window-used"><code>window-used</code></a>), which needs to know which window of an application was used last.</p>
+<p><a href="source/src/kernel/gui/apps.fs.html#draw-open-window"><code>draw-open-window</code></a> draws one window under <a href="words/errors.html#catch"><code>catch</code></a>. A window that causes an error is closed, and the others continue. Items that it left on
 the stack are removed.
-<a href="source/src/kernel/gui/apps.fs.html#raise-app"><code>raise-app</code></a> brings a clicked window to the top after all windows have been drawn.
 The Forth window is an application with a process, like the editor (<a href="source/applications/forth/forth.fs.html"><code>applications/forth/forth.fs</code></a>).</p>
 <h3 id="forth-window">The Forth window</h3>
 <p><a href="source/applications/forth/forth.fs.html#draw-forth"><code>draw-forth</code></a> shows the output and a field for commands. The commands run in the kernel. The output and the lines that were entered are also kept there,
@@ -112,14 +116,14 @@ the meantime.</p>
 open until the process has agreed
 (<a href="source/src/kernel/gui/apps.fs.html#may-close%3F"><code>may-close?</code></a>).</p>
 <h3>The menu bar</h3>
-<p><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a> has a list of <a href="source/src/kernel/gui/menu.fs.html#applications"><code>applications</code></a>. Each is a word, a name, and a second word that starts the first
+<p><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a> has a list of applications, <a href="source/src/kernel/gui/menu.fs.html#application"><code>application</code></a>. Each is a word, a name, and a second word that starts the first
 (<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words/desktop.html#window-app"><code>window-app</code></a> registers a word that draws a window. <a href="words/desktop.html#process-app"><code>process-app</code></a> does the same for a window with its own process.
 <a href="words/desktop.html#command-app"><code>command-app</code></a> registers a word that runs as a command. This has to happen in the first task
 (<a href="source/src/kernel/gui/menu.fs.html#start-command"><code>start-command</code></a>), so the word cannot start while another command is running.</p>
-<p><a href="source/src/kernel/gui/menu.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
+<p><a href="source/src/kernel/desktop/menu-bar.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> asks the kernel for the names of the entries, and runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
 below it do not react to the mouse. Windows cannot be dragged behind it
 (<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>). A menu with more entries than fit below each other has several columns
-(<a href="source/src/kernel/gui/menu.fs.html#menu-rows"><code>menu-rows</code></a>).</p>
+(<a href="source/src/kernel/desktop/menu-bar.fs.html#menu-rows"><code>menu-rows</code></a>).</p>
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
@@ -140,15 +144,17 @@ process, waits until it is done, and ends it, also after an error or Ctrl-C. Onl
 <p><strong>Libraries.</strong> <a href="servers.html#driver-files">Drivers</a> are described by files as well, and the code that both need is in <a href="source/src/common/system/program-files.fs.html"><code>src/common/system/program-files.fs</code></a>. <a href="source/src/common/system/program-files.fs.html#need-library"><code>need-library</code></a> loads the libraries of an application into its process, each of them once. So every process has its own copy of a library and of its variables.</p>
 
 <h3 id="dialog">Dialogs</h3>
-<p><a href="source/src/kernel/gui/dialog.fs.html"><code>src/kernel/gui/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name.
-<a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before the windows are drawn, <a href="source/src/kernel/gui/dialog.fs.html#hold-windows"><code>hold-windows</code></a> makes the dialog the target of the
+<p><a href="source/src/kernel/desktop/dialog.fs.html"><code>src/kernel/desktop/dialog.fs</code></a> shows a question with a button for each choice, and a field if the answer needs a name.
+<a href="source/src/kernel/desktop/frame.fs.html#draw-desktop"><code>draw-desktop</code></a> draws it after all other windows. Before the windows are drawn, <a href="source/src/kernel/desktop/dialog.fs.html#hold-windows"><code>hold-windows</code></a> makes the dialog the target of the
 mouse and the keyboard, so the windows do not react. Enter stands for the first choice, and Esc for the last one.
-The task of the desktop draws the dialog, while the command that asked waits in the first task (<a href="source/src/kernel/gui/stop.fs.html#ask"><code>ask</code></a> in <a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a>).</p>
-<p>If the answer is the name of a file, the dialog also shows a list of files (<a href="source/src/kernel/gui/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It uses the same code as the
+The task of the desktop draws the dialog, while the command that asked waits in the first task (<a href="source/src/kernel/gui/question.fs.html#ask"><code>ask</code></a> in <a href="source/src/kernel/gui/question.fs.html"><code>src/kernel/gui/question.fs</code></a>).</p>
+<p>The kernel only has the texts of the question and its number. The desktop opens a dialog when it sees a new number (<a href="source/src/kernel/desktop/dialog.fs.html#follow-question"><code>follow-question</code></a>), and gives the number back with the answer (<a href="source/src/kernel/gui/question.fs.html#answer-question"><code>answer-question</code></a>), so a late answer cannot be taken for
+that of another question. If the command is stopped while it waits, the question is gone, and the dialog closes.</p>
+<p>If the answer is the name of a file, the dialog also shows a list of files (<a href="source/src/kernel/desktop/dialog.fs.html#draw-file-part"><code>draw-file-part</code></a>). It uses the same code as the
 file explorer, <a href="source/src/common/ui/file-list.fs.html"><code>src/common/ui/file-list.fs</code></a>, but shows its own folder, because the list of the explorer is in another process.
 Entering the name of a folder opens that folder and keeps the dialog open
-(<a href="source/src/kernel/gui/dialog.fs.html#accept-name"><code>accept-name</code></a>). The same field takes a query
-(<a href="source/src/kernel/gui/dialog.fs.html#find-typed"><code>find-typed</code></a>), as all keys go to this field while the dialog is open.</p>
+(<a href="source/src/kernel/desktop/dialog.fs.html#accept-name"><code>accept-name</code></a>). The same field takes a query
+(<a href="source/src/kernel/desktop/dialog.fs.html#find-typed"><code>find-typed</code></a>), as all keys go to this field while the dialog is open.</p>
 <h3>Menus in windows</h3>
 <p><a href="source/src/common/ui/menus.fs.html"><code>src/common/ui/menus.fs</code></a> provides menus for any window. While a menu is open, <a href="source/src/common/ui/menus.fs.html#menu-item"><code>menu-item</code></a> tells the interface that the mouse is
 over another window, <a href="source/src/common/ui/menus.fs.html#menu-window"><code>menu-window</code></a>, so the widgets below the menu do not react. This window does not really exist. Its address is
@@ -171,7 +177,7 @@ returns a key while the focus is in the window that asks. While a job runs, the 
 (<a href="source/applications/forth/forth.fs.html#next-typed"><code>next-typed</code></a>).</p>
 <p>A window that is late could lose a key, so the desktop keeps all keys until the window with the focus is ready (<a href="source/src/kernel/ui/hosts.fs.html#keys-wait%3F"><code>keys-wait?</code></a>). A new window gets the focus when its program is loaded, and the keys wait for that, too, for up to five seconds.
 They also wait while no window has the focus and a command runs, because the command may be about to open a window (<a href="source/src/kernel/gui/desktop.fs.html#must-wait%3F"><code>must-wait?</code></a>). A dialog that a command opens first
-takes the keys that have already been passed on to the command (<a href="source/src/kernel/gui/dialog.fs.html#earlier-key"><code>earlier-key</code></a>). <a href="source/src/kernel/ui/hosts.fs.html#gives-focus"><code>gives-focus</code></a> notes which window that is.</p>
+takes the keys that have already been passed on to the command (<a href="source/src/kernel/desktop/dialog.fs.html#earlier-key"><code>earlier-key</code></a>). <a href="source/src/kernel/ui/hosts.fs.html#gives-focus"><code>gives-focus</code></a> notes which window that is.</p>
 <p><strong>The screen.</strong> A command can also run an interface. In this case, <a href="words/desktop.html#run-ui"><code>run-ui</code></a> stores its task in <a href="words/desktop.html#ui-task"><code>ui-task</code></a>, and
 <a href="source/src/common/ui/interface.fs.html#ui-step"><code>ui-step</code></a> does nothing in the desktop until the interface ends. Each frame is drawn under <a href="words/tasks.html#alone"><code>alone</code></a>, so the two never draw at the
 same time.</p>
@@ -207,7 +213,7 @@ text stays as it was. Only <a href="source/applications/editor/files.fs.html#ed-
 any text field. The editor reaches it with two services, <code>clip!</code> and
 <a href="source/src/common/ui/fields.fs.html#clip%40"><code>clip@</code></a>.</p>
 <p>Ctrl-C has two meanings. The editor says with <a href="words/desktop.html#copies-at"><code>copies-at</code></a> that it is a key while the text has the keyboard focus. If no command runs,
-<a href="source/src/kernel/gui/desktop.fs.html#draw-desktop"><code>draw-desktop</code></a> then sets
+<a href="source/src/kernel/gui/app-windows.fs.html#end-windows"><code>end-windows</code></a> then sets
 <a href="words/desktop.html#takes-ctrl-c"><code>takes-ctrl-c</code></a>, and Ctrl-C arrives as a key. Otherwise it stops the command.</p>
 <h3>Finding and replacing</h3>
 <p><a href="source/applications/editor/search.fs.html"><code>applications/editor/search.fs</code></a> compares the text at every position, which takes about 15 milliseconds for the longest text on a real processor.

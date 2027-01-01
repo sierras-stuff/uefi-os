@@ -2,42 +2,6 @@
 \ its work, ask the user, or refuse. Nothing ends before all have agreed, so if the user cancels
 \ the last question, everything is still there.
 
-\ Asking the user, on the desktop or at the text prompt
-
-: wait-for-choice ( -- )
-  begin dialog-choice 0< while
-    desktop-alive? 0= abort" the desktop has ended"  1 ms
-  repeat ;
-: ask-on-desktop ( -- choice )
-  open-dialog ['] wait-for-choice catch close-dialog throw  dialog-choice ;
-
-255 buffer: typed-name
-: typed-choice ( -- choice ) \ 1 is the first. Esc is for the last
-  begin
-    key dup key-escape = if drop choice-count else [char] 0 - then
-    dup 1 choice-count 1+ within 0=
-  while drop repeat 1- ;
-: ask-in-text ( -- choice )
-  cr dialog-question count type cr
-  choice-count 0 do i 1+ . i choice-text type 2 spaces loop
-  typed-choice dup 1+ . cr
-  dup 0= dialog-named and if
-    ." Name: " typed-name dup 255 accept dialog-path place-text cr
-  then ;
-
-\ Returns the name that was typed, if there is one, and the number of the choice, from 0. The
-\ last choice should be the one that changes nothing, as Esc stands for it.
-\ Without a question, it is the error that has just happened. At the prompt, that stands above.
-: on-desktop? ( -- flag ) in-desktop @ desktop-alive? and ;
-: or-error ( question length -- question length )
-  dup if exit then 2drop  on-desktop? if last-error else s" Try again?" then ;
-: ask ( question length choices length name? -- name length choice )
-  this-task first-task <> abort" only the first task can ask"
-  to dialog-named  dialog-name clear-field  0 dialog-path c!
-  99 min dialog-choices place-text  or-error 239 min dialog-question place-text
-  on-desktop? if ask-on-desktop else ask-in-text then
-  dialog-path count rot ;
-
 \ Processes
 
 \ As long as the process asks, the flag of the last answer replaces the one before.
@@ -103,4 +67,4 @@
 ' reboot s" Restart" system-command
 ' shutdown s" Shut down" system-command
 
-export shutdown reboot ask save-choices ask-process
+export shutdown reboot save-choices ask-process
