@@ -235,5 +235,6 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - Before a commit, run `make test` once in one piece: files can disturb later ones, which runs of some of them do not show.
+  A change that cannot affect the tests, such as to pictures, the text of pages or tools that they do not use, only needs the checks for what it touches: `make doc` for pages, and `make learn LESSONS="..."` for changed examples.
 - After changes to timing, interrupts or the interpreter, also test with `ACCEL=tcg`
   and with `MEMORY=6G`. After changes to processors or processes, also test with `PROCESSORS=1`.
