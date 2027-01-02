@@ -129,9 +129,13 @@ all testing is done in QEMU, so some hardware may not work.</p>
 <li>In the settings of the firmware, turn off Secure Boot, because the OS is not signed.</li>
 <li>Restart, and choose the stick in the boot menu of the firmware.</li>
 </ol>
+<p>Building the OS is not necessary for this. The <a href="https://github.com/sierras-stuff/uefi-os/releases/tag/current">current version</a> on GitHub has the file <code>uefi-os-stick.img.gz</code>, which replaces the first step. This command unpacks and writes the file:</p>
+<pre>gunzip -c uefi-os-stick.img.gz | sudo dd of=/dev/NAME bs=4M conv=fsync</pre>
 <p>Files saved in the OS are stored on the stick. This command installs a newer version of the OS and keeps these files and the <a href="#settings">settings</a>:</p>
 <pre>tools/update-stick.sh /dev/NAME</pre>
 <p><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a> runs <code>make</code> and copies <code>build/esp</code> to the first FAT partition of the stick. If there is no uefi-os on this partition, the script changes nothing. The script asks for the password, because only root can mount a disk.</p>
+<p>Without the source code, the file <code>uefi-os-update.zip</code> from the same page does this on any computer. Open the first partition of the stick, unpack the file there, and replace all files that already exist.</p>
+<p><code>make release</code> creates both files in <code>build/</code>. GitHub runs this command after each change (<code>.github/workflows/stick.yml</code>), but not the tests.</p>
 <p>The name of the partition itself is that of the stick with <code>1</code> or <code>p1</code> at the end. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
 replaces it completely. The settings are then lost.</p>
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files on the stick. The same program can also <a href="data.html#partition">extract</a> them.</p>

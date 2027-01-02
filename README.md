@@ -27,6 +27,7 @@ UEFI firmware.
 |---|---|
 | `make` | Builds the OS and the documentation |
 | `make run` | Boots it in a QEMU window, with serial output in the terminal. The first time, this creates the data disk `data.img` |
+| `make release` | Creates the two files that GitHub offers for download: a packed image for sticks, and a ZIP file for updating them |
 | `make stick` | Creates `build/stick.img`, from which a real computer can start. It has a partition for files |
 | `make test` | Boots it without a window and runs the tests in it (`doc/tests.html`) |
 | `make learn` | Checks only the examples of the lessons and the word reference |
@@ -54,6 +55,8 @@ start from SATA, USB and NVMe disks.
 To start the OS on a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
 `sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`.
 Later, `tools/update-stick.sh /dev/NAME` installs a newer version and keeps the files on the stick.
+
+The [current version](https://github.com/sierras-stuff/uefi-os/releases/tag/current) on GitHub has a finished image, and a ZIP file that updates a stick.
 The section "Starting on a real computer" of `doc/using.html` has the details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. Nearly all testing is done in QEMU.
 
 ## Lessons

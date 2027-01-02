@@ -71,7 +71,7 @@ KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
 PROGRAMS := $(wildcard applications/*/*.* drivers/*/*.* libraries/*/*.*)
 
-.PHONY: all run stick test learn doc site clean
+.PHONY: all run stick release test learn doc site clean
 all: $(BOOT) doc
 
 run: $(BOOT) $(B)/vars.fd $(DATA)
@@ -83,6 +83,13 @@ run: $(BOOT) $(B)/vars.fd $(DATA)
 STICK_MEGABYTES ?= 1024
 stick: $(BOOT)
 	tools/make-stick.py $(B)/esp $(B)/stick.img $(STICK_MEGABYTES)
+
+# The files that GitHub offers for download (.github/workflows/stick.yml): an image for new sticks, and for older ones
+# everything that is on the partition with the system, without settings.
+release: stick
+	rm -f $(B)/uefi-os-update.zip
+	gzip -9nc $(B)/stick.img > $(B)/uefi-os-stick.img.gz
+	python3 -m zipfile -c $(B)/uefi-os-update.zip $(B)/esp/*
 
 $(DATA):
 	tools/data_disk.py create $@ $(DATA_MEGABYTES)

@@ -1,0 +1,49 @@
+# Builds the OS after each push to main, and puts an image for USB sticks and a ZIP file for updating them into the release
+# "current", which always has the newest version. The tests do not run here.
+name: Stick
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A release that is being changed is finished before the next one begins.
+concurrency:
+  group: stick
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the assembler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nasm
+      - name: Build both files
+        run: make release
+      # The tag moves to this version, so that the source code that GitHub adds to the release is the same.
+      - name: Publish both files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          Built from ${GITHUB_SHA}. The automatic tests have not run for this build.
+
+          - \`uefi-os-stick.img.gz\` is for a new USB stick. Writing it deletes everything on the stick.
+          - \`uefi-os-update.zip\` is for a stick that already has uefi-os. Unpack it into the first partition and replace the files there. Saved files and settings stay.
+
+          Both are explained in the documentation: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/doc/using.html#real
+          EOF
+          git tag --force current
+          git push --force origin refs/tags/current
+          if gh release view current > /dev/null 2>&1; then
+            gh release edit current --notes-file notes.md
+          else
+            gh release create current --prerelease --title "Current version" --notes-file notes.md
+          fi
+          gh release upload current build/uefi-os-stick.img.gz build/uefi-os-update.zip --clobber

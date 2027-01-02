@@ -18,6 +18,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 
 - `make`: OS and docs. `make run`: QEMU window. `make doc`: only the docs.
 - `make stick`: `build/stick.img` for a real computer, with a data partition. `tools/update-stick.sh /dev/NAME` updates such a stick and keeps its files. Only the user runs this.
+- `make release`: a packed image and a ZIP file for updates, which `.github/workflows/stick.yml` puts into the release `current` after each push.
 - `make site`: the web site in `build/site`, as GitHub publishes it. `tools/make-site.py` adds the elements for link previews, with the first paragraph of each page as the description.
 - `make learn`: types the examples of `learn/` and `doc/words/` into the OS. `make learn LESSONS="numbers words/stack"` runs only these. `make test` includes it.
 - `make test`: checks the docs, boots without a window and types the files of `tests/`
