@@ -51,6 +51,7 @@ struct process {
     struct process *owner;      /* The process that this helps, whose space it uses, or NULL */
     struct processor *helper;   /* Then the memory of the helper, which the owner can change */
     cell quiet;                 /* Only for Forth: whether it waits for nothing but a message or a time */
+    struct process *command;    /* Only for Forth: runs a command of an application for it, or NULL */
     struct port_range *ports;   /* in PORT_PAGES pages, or NULL */
     uint64_t port_count, port_pages;
     uint64_t *space;
@@ -75,6 +76,7 @@ _Static_assert(offsetof(struct process, rights) == 272, "layout");
 _Static_assert(offsetof(struct process, owner) == 280, "layout");
 _Static_assert(offsetof(struct process, helper) == 288, "layout");
 _Static_assert(offsetof(struct process, quiet) == 296, "layout");
+_Static_assert(offsetof(struct process, command) == 304, "layout");
 
 bool user_mode;
 

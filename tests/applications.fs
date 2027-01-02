@@ -222,9 +222,28 @@ some words
 \ expect: base some words some words ok
 cr tell-ten
 \ expect: base 10  ok
-safely tell-ten
-\ expect: error: a process cannot run the commands of applications
+\ A process can use commands, too. Their errors are thrown there, and they can read keys if it can. Afterwards, nothing is left.
+cr safely tell-ten
+\ expect: base 10  ok
 decimal  : accept first-accept execute ;
+: tell-twice cr s" tell-two one two" evaluate ['] tell-error catch cr ." caught " . cr ;
+safely tell-twice
+\ expect: base two one 7 base 
+\ expect: error: it did not work
+\ expect: caught -1 
+: tell-keys cr ." keys:" tell-key ;
+safely tell-keys
+x
+\ expect: keys:base x10  ok
+: hang-there cr ." hangs inside" cr tell-never ;
+safely hang-there
+\ until: hangs inside
+\ wait: 0.3
+\ press: ctrl-c
+\ until: stopped
+T{ first-process @ before = key-reader -> true 0 }T
+safely edit
+\ expect: error: a process can only run commands without a window
 lines: uses: no-such-library
 lines: load: tool-program
 lines: command: tell-error nothing fail-here

@@ -56,8 +56,13 @@
     ['] save-program catch  dup -28 = if throw then
   while 2drop s" " true repeat true ;
 
+\ A job has nothing to answer with, so the user decides.
+: jobs-ready? ( -- flag )
+  job-total 0= if true exit then
+  s" Jobs are still running. Stop them?" s" Stop them|Cancel" false ask  nip nip 0= ;
+
 : may-stop? ( -- flag )
-  processes-ready? if program-ready? else false then
+  jobs-ready? if processes-ready? else false then  dup if drop program-ready? then
   dup 0= if ." The system goes on." cr then ;
 \ With ALONE, nobody asks for more after the last file is written.
 : turn-off ( -- ) alone ['] finish-files catch drop  (shutdown) ;

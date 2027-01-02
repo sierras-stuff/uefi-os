@@ -23,6 +23,7 @@
 280 offset: process-owner                \ the process that this helps, or 0
 288 offset: process-helper               \ then its memory, like that of a processor
 296 offset: process-quiet                \ -1 if it waits for a message, so that POST has to come first, or a time until then, or 0
+304 offset: process-command              \ the process of a command that it waits for, or 0 (kernel/gui/app-files.fs)
   1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting

@@ -134,6 +134,12 @@ on the requested processor (<a href="source/src/kernel/drivers/processors.fs.htm
 <p>The data that a processor needs during an interrupt must be mapped in the page tables of the process that it is running.
 <a href="source/src/kernel/forth/process.c.html#process_add_tables"><code>process_add_tables</code></a> therefore adds the <a href="source/src/kernel/cpu/cpu.c.html#struct-cpu_tables">tables of the processor</a> before it runs a process for the first time.</p>
 
+<h3 id="jobs">Jobs</h3>
+<p><a href="words/processes.html#meanwhile"><code>meanwhile</code></a> (<a href="source/src/kernel/gui/jobs.fs.html"><code>src/kernel/gui/jobs.fs</code></a>) runs a line in a new process, and does not wait for it. This lets other processors run whole
+commands, although the dictionary, the tasks and the drivers belong to the first one and have no locks: the process has a copy of the dictionary, and asks servers and the kernel for the rest.
+While there are jobs, the task <a href="source/src/kernel/gui/jobs.fs.html#watch-jobs"><code>watch-jobs</code></a> calls <code>schedule-here</code>, as nothing else would do so while the prompt waits for a line without a desktop.
+The task reports the end of each job, ends its process, and ends itself after the last job.</p>
+
 <h2 id="services">Services</h2>
 <p>Some words need the kernel, for example those for printing, files and the screen. They are called services. A table in
 <a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a> defines how many numbers each service takes and returns, and which word the kernel runs for
@@ -189,7 +195,7 @@ the answer. That word returns the flag, or asks another question:</p>
 : answered ( name length choice -- flag ) nip nip  0= ;
 : tidy ( signal -- flag ) drop s" Stop the game?" s" Stop|Go on" false ['] answered ask-user  false ;
 </pre>
-<p><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a> sends the signal to all processes, one after the other (<a href="source/src/kernel/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>), and then asks about
+<p><a href="source/src/kernel/gui/stop.fs.html"><code>src/kernel/gui/stop.fs</code></a> first asks whether running <a href="#jobs">jobs</a> may be stopped. Then the signal goes to all processes, one after the other (<a href="source/src/kernel/gui/stop.fs.html#processes-ready%3F"><code>processes-ready?</code></a>). The last question is about
 unsaved definitions from the prompt (<a href="source/src/kernel/gui/stop.fs.html#program-ready%3F"><code>program-ready?</code></a>). <a href="source/src/kernel/gui/question.fs.html#ask"><code>ask</code></a> shows the question in a <a href="desktop.html#dialog">dialog</a>, or as text if there is no
 desktop.</p>
 <p>No process ends before all have agreed. Choosing Cancel, even in the last question, therefore leaves everything unchanged,

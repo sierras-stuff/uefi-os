@@ -204,6 +204,17 @@ the dictionary and the drivers are only used by the first processor. The others 
 instruction, and no other processor draws there</td></tr>
 <tr><td>Words with <code>run-on</code></td><td>They are checked before they run</td></tr>
 </table>
+<p>With <a href="../doc/words/processes.html#meanwhile"><code>meanwhile</code></a>, a whole line becomes a process, which the OS calls a job. Another processor runs the job, and the prompt is free at once:</p>
+<pre class="session">
+<kbd>: long-sum ( -- ) 500 ms 30000000 sum . ;</kbd>  ok
+<kbd>meanwhile long-sum</kbd> job 1 has started
+ ok
+<kbd>6 7 * .</kbd> 42  ok
+<kbd>finish-jobs</kbd> 449999985000000 
+job 1 is done: long-sum
+ ok
+</pre>
+<p>In contrast to <code>run-on</code>, the line can use any word, as <code>.</code> shows here. The process stops at <code>.</code>, and the first processor prints the number for it.</p>
 <p>The disadvantage is that the first processor can be busy while the others have no work. If, for example, a tenth of the work
 has to be done by a single processor, then even a thousand processors cannot make the whole work more than ten times faster. This
 is known as Amdahl's law.</p>

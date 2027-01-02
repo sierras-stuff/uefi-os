@@ -32,6 +32,13 @@ structure
 end-structure command-size
 32 command-size table: nth-command
 : argument-kind ( n command -- address ) command-kinds memory-at @ swap cells + ;
+\ A process has the table, but not the memory with these numbers.
+: kind-of ( n command-number -- kind )
+  { n number }
+  number 0 ['] nth-command room-of within 0= abort" there is no such command"
+  n 0 number nth-command command-count @ within 0= abort" the command has no such argument"
+  n number nth-command argument-kind @ ;
+2 1 service kind-of
 : last-kind ( command -- kind ) dup command-count @ 1- 0 max  swap argument-kind @ ;
 
 \ The name of the word and the arguments share one piece of mail. Each is a counted text.
@@ -48,9 +55,10 @@ mail-size buffer: for-process
     defined-kind of ' base @ swap decimal n>text rot base ! endof
     parse-name rot
   endcase ;
-: take-arguments { command -- }
+: take-arguments { number | command -- }
+  number nth-command to command
   0 to for-process-length  command command-action count add-counted
-  command command-count @ 0 ?do i command argument-kind @ take-argument add-counted loop ;
+  command command-count @ 0 ?do i number kind-of take-argument add-counted loop ;
 : first-argument ( -- text length ) for-process count + for-process-length for-process c@ 1+ = if 0 else count then ;
 
 : run-in-window { program n | process -- }
@@ -64,6 +72,30 @@ mail-size buffer: for-process
   key-reader to before  program new-process to new  new to key-reader
   n new ['] run-and-finish catch  dup if nip nip then
   before to key-reader  new end-process  throw ;
+\ The same for a command in a process, such as that of a job. The process waits for this service until the command
+\ is done. COMMAND-FOR runs again each time that the service is tried.
+: end-child { process | child -- }
+  process process-command @ to child  0 process process-command !
+  child 0= if exit then
+  child key-reader = if process to key-reader then  child end-process ;
+' end-child when-process-ends
+: finish-child { child -- } \ and throws its error
+  child process-finished @ 0= if not-yet then
+  child ['] finish-process catch dup if nip then  caller end-child  throw ;
+: start-child { address length n | program child -- }
+  caller process-started @ 0= abort" the kernel waits for this process, so a command cannot run"
+  n 0 ['] nth-command room-of within if n nth-command command-program @ to program then
+  program 0= abort" the application of this command is gone"
+  program program-windowed @ abort" a process can only run commands without a window"
+  address length check-mail borrow to length to address
+  program new-process to child  child caller process-command !
+  caller key-reader = if child to key-reader then
+  address length child mail drop  n nth-command command-count @  2 0 ['] run-program child start-in-process ;
+: command-for ( address length n -- )
+  caller process-command @ ?dup if >r 2drop drop r> finish-child else start-child not-yet then ;
+: ask-for-command ( address length n -- ) true abort" only a process needs this" ;
+3 0 ' command-for service-by ask-for-command
+
 \ For the system itself: the first command of this program, which has to take a file
 : run-with-file { name length program | command -- }
   ['] nth-command room-of 0 do
@@ -80,10 +112,11 @@ mail-size buffer: for-process
   else program show-program then
   in-desktop @ 0=  starting 0= and if show-forth-behind  enter-desktop then ;
 : run-app-command { n | command program -- }
-  user-mode c@ abort" a process cannot run the commands of applications"
   n nth-command to command  command command-program @ to program
   program 0= abort" the application of this command is gone"
-  command take-arguments
+  user-mode c@ if program program-windowed @ abort" a process can only run commands without a window" then
+  n take-arguments
+  user-mode c@ if for-process for-process-length n ask-for-command exit then
   program program-windowed @ 0= if program command command-count @ run-without-window exit then
   command command-action c@ if program command command-count @ run-in-window exit then
   program  0 command argument-kind @  open-argument ;

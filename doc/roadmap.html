@@ -55,8 +55,10 @@ computer. This would only be suitable for trusted networks, as the OS can only b
 <h2>2. Work for the other processors</h2>
 <p>The other processors run <a href="using.html#processors">words that need nothing from the first processor</a> and <a href="desktop.html#hosts">the
 windows of processes</a>, and help the driver to <a href="display.html#strips">draw the screen</a>.
-A process can also divide its work between several processors with <a href="processes.html#helpers">helpers</a>.
-Running whole tasks on them would require locks for the dictionary, memory and drivers.</p>
+A process can also divide its work between several processors with <a href="processes.html#helpers">helpers</a>, and <a href="using.html#jobs">jobs</a> run whole commands there.</p>
+<p>The first processor still does everything that processes ask the kernel for, and runs the lines of the prompt that are no jobs. Services that only read something, such as a message
+that has already arrived, could run on the processor that calls them. Each of these would need a lock, or data that can be read while it changes.
+Running <a href="using.html#tasks">tasks</a> on other processors would require locks for the dictionary, memory and drivers.</p>
 
 <h2>3. Drivers and the desktop in user mode</h2>
 <p>All drivers except those for the timers, the text of the console and the output of the serial port are in <a href="servers.html">user mode</a>. The <a href="servers.html#iommu">IOMMU</a> keeps the controllers of

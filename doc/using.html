@@ -244,7 +244,7 @@ Only examples of the documentation and the lessons can be clicked, because nobod
 <pre>download example.com/notes.txt               saves it as notes.txt
 download example.com/notes.txt letter        under another name
 download example.com/notes.txt shared:       on another disk</pre>
-<p>The prompt waits until the file is complete, and Ctrl-C stops the download. Files that exist already are never replaced. If the server reports
+<p>The prompt waits until the file is complete, and Ctrl-C stops the download. As a <a href="#jobs">job</a>, the download leaves the prompt free. Files that exist already are never replaced. If the server reports
 a problem, or the connection ends too early, nothing is saved.</p>
 
 <h2 id="explorer">The file explorer</h2>
@@ -330,6 +330,18 @@ other task runs until such a word ends, so keep it short:</p>
 which has to be entered before <code>start-task</code>. <code>save</code> does not include the words that a task defines.</p>
 <p><strong>Keys.</strong> Typed keys go to the command that was entered at the prompt. Another task receives them only after it
 has run <code>this-task key-task !</code>.</p>
+
+<h3 id="jobs">Jobs</h3>
+<p>A command that takes long can run as a job, while the prompt accepts other lines. <a href="words/processes.html#meanwhile"><code>meanwhile</code></a> takes the rest of the line for that:</p>
+<pre>meanwhile download example.com/big.zip big.zip
+jobs                               lists the jobs that are running
+1 stop-job                         ends job 1
+finish-jobs                        waits until all are done</pre>
+<p>A message says when a job is done or has failed. The output of a job appears between that of other commands. A job cannot read keys.</p>
+<p>In contrast to a task, a job can run on any processor, so several jobs calculate at the same time, and the prompt does not become slower. Each job runs in a <a href="processes.html">process</a> with a copy
+of all words and variables. Definitions and changes of variables therefore end with the job, and results have to be printed or written to a file.
+The line can use words that were defined at the prompt, and <a href="#app-commands">commands</a> of applications that have no window.
+<code>shutdown</code> asks before it stops jobs.</p>
 
 <h2 id="editing">Editing files</h2>
 <p><code>edit name</code> opens a file, or starts a new one. The menus File, Edit and Search contain all commands of the editor. The most
@@ -539,7 +551,7 @@ command: twice file print-twice</pre>
 <p>and this the file <code>twice</code></p>
 <pre>: print-twice ( name length -- ) read-file  2dup type cr  type ;</pre>
 <p>then <code>twice letter</code> prints the file <code>letter</code> two times. The command runs in a process of its own, which loads the program and ends when the word is done. The command can print, and read keys with <code>key</code> and <code>accept</code>. Ctrl-C stops it. An error or an endless loop in it cannot damage the rest of the system.
-Such a word can be part of other definitions, but only the kernel can start processes. Applications and words after <code>safely</code> therefore cannot use it.</p>
+Such a word can be part of other definitions. Applications, <a href="#jobs">jobs</a> and words after <code>safely</code> can use it, too.</p>
 <p>After the name of the command come its arguments. Each is <code>file</code>, <code>address</code>, <code>computer</code>, <code>word</code>, <code>defined</code>, <code>line</code> or <code>settings</code>. A command without arguments has <code>nothing</code> there. They also decide what Tab
 <a href="#completion">completes</a>. The word at the end gets each argument as an address and a length. An argument that was not typed is empty.
 <code>defined</code> is a word that has to exist, and the command gets its address as a number. <code>line</code> is the whole rest of the line, for a command that reads its arguments itself. <code>settings</code> is the same, for attributes of the file before it. Another line says what Tab can add to <code>line</code>:</p>

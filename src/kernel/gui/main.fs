@@ -14,9 +14,10 @@ include kernel/gui/apps.fs
 include kernel/gui/menu.fs
 include kernel/gui/app-windows.fs
 
-\ This one looks through the wordlists.
+\ These look through the wordlists, or work with processes.
 system-words internals gui-words internals
 include kernel/gui/completion.fs
+include kernel/gui/jobs.fs
 default-words file-words internals ui-words internals gui-words internals
 
 include kernel/gui/commands.fs

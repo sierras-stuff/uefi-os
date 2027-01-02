@@ -43,6 +43,11 @@
 <ul class="columns">
 <li><a href="#safely"><code>safely</code></a></li>
 <li><a href="#run-apart"><code>run-apart</code></a></li>
+<li><a href="#meanwhile"><code>meanwhile</code></a></li>
+<li><a href="#run-meanwhile"><code>run-meanwhile</code></a></li>
+<li><a href="#jobs"><code>jobs</code></a></li>
+<li><a href="#finish-jobs"><code>finish-jobs</code></a></li>
+<li><a href="#stop-job"><code>stop-job</code></a></li>
 <li><a href="#process"><code>process</code></a></li>
 <li><a href="#in-process"><code>in-process</code></a></li>
 <li><a href="#start-in-process"><code>start-in-process</code></a></li>
@@ -91,6 +96,54 @@ error: cannot access address $100000</pre>
 <kbd>' greet run-apart</kbd> Hello from a process ok
 <kbd>: long-sum ( -- ) 0 10000000 0 do i + loop . ;</kbd>  ok
 <kbd>' long-sum run-apart</kbd> 49999995000000  ok</pre>
+<h2 id="meanwhile"><a href="../source/src/kernel/gui/jobs.fs.html#meanwhile"><code>meanwhile</code></a> <span class="effect"><code>"line" --</code></span></h2>
+<p>Run the rest of the line in a process of its own, while the prompt accepts other lines. <a href="../using.html#jobs">Using the OS</a> explains such jobs. A message says when the job is done.</p>
+<pre class="session"><kbd>: slow-sum ( n -- ) 500 ms 0 swap 0 do i + loop . ;</kbd>  ok
+<kbd>meanwhile 1000 slow-sum</kbd> job 1 has started
+ ok
+<kbd>1 2 + .</kbd> 3  ok
+<kbd>finish-jobs</kbd> 499500 
+job 1 is done: 1000 slow-sum
+ ok</pre>
+<p>The line can also be a command of an application without a window:</p>
+<pre>meanwhile download example.com/index.html page.html</pre>
+<h2 id="run-meanwhile"><a href="../source/src/kernel/gui/jobs.fs.html#run-meanwhile"><code>run-meanwhile</code></a> <span class="effect"><code>text length --</code></span></h2>
+<p>Like <code>meanwhile</code>, for a line that a program has as a text.</p>
+<pre class="session"><kbd>: both ( -- ) s" 500 ms 2 3 * ." run-meanwhile s" 1000 ms 4 5 * ." run-meanwhile ;</kbd>  ok
+<kbd>both</kbd> job 1 has started
+job 2 has started
+ ok
+<kbd>finish-jobs</kbd> 6 
+job 1 is done: 500 ms 2 3 * .
+20 
+job 2 is done: 1000 ms 4 5 * .
+ ok</pre>
+<h2 id="jobs"><a href="../source/src/kernel/gui/jobs.fs.html#jobs"><code>jobs</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List the jobs that are running, with the seconds since their start.</p>
+<pre class="session"><kbd>: endless ( -- ) begin again ;</kbd>  ok
+<kbd>meanwhile endless</kbd> job 1 has started
+ ok
+<kbd>jobs</kbd>
+job 1, <var>0</var> s: endless
+ ok
+<kbd>1 stop-job jobs</kbd>
+No jobs are running.
+ ok</pre>
+<h2 id="finish-jobs"><a href="../source/src/kernel/gui/jobs.fs.html#finish-jobs"><code>finish-jobs</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Wait until no job is running. Ctrl-C ends the waiting, and the jobs continue.</p>
+<pre class="session"><kbd>: three-waits ( -- ) 3 0 do s" 500 ms" run-meanwhile loop finish-jobs ;</kbd>  ok
+<kbd>: seconds ( xt -- ) uptime >r execute uptime r> - 1000 / . ;</kbd>  ok
+<kbd>' three-waits seconds</kbd> job 1 has started
+<var>...</var>
+0  ok</pre>
+<p>The three jobs wait at the same time, so this takes less than a second.</p>
+<h2 id="stop-job"><a href="../source/src/kernel/gui/jobs.fs.html#stop-job"><code>stop-job</code></a> <span class="effect"><code>n --</code></span></h2>
+<p>End a job before it is done.</p>
+<pre class="session"><kbd>meanwhile 60000 ms</kbd> job 1 has started
+ ok
+<kbd>1 stop-job</kbd>  ok
+<kbd>1 stop-job</kbd>
+error: there is no job with this number</pre>
 <h2 id="process"><a href="../source/src/kernel/system/processes.fs.html#process"><code>process</code></a> <span class="effect"><code>-- process</code></span></h2>
 <p>Create a process with a copy of all words and variables.</p>
 <pre class="session"><kbd>variable stock 10 stock !</kbd>  ok
