@@ -1,0 +1,2 @@
+uses: assembler
+load: libraries/crypto/main.fs

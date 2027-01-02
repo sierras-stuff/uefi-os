@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encryption - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+<li><a href="../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="encryption.html">Encryption</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+<li><a href="backgrounds.html">Backgrounds</a></li>
+<li><a href="yuefi.html">Yuefi</a></li>
+</ul>
+</nav>
+<main>
+<h1>Encryption</h1>
+<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has hashes and the derivation of keys. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
+
+<h2 id="tls">What an encrypted connection needs</h2>
+<p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
+<table>
+<tr><th>Task</th><th>Method</th><th>State</th></tr>
+<tr><td>Identify a text, and detect changes to the first messages</td><td>SHA-256</td><td>Done</td></tr>
+<tr><td>Make keys from a shared secret</td><td>HMAC and HKDF</td><td>Done</td></tr>
+<tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Missing</td></tr>
+<tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Missing</td></tr>
+<tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Missing</td></tr>
+<tr><td>The messages of TLS</td><td></td><td>Missing</td></tr>
+<tr><td>Check that the web site is the right one</td><td>Certificates, with RSA and ECDSA</td><td>Missing</td></tr>
+</table>
+
+<h2 id="hash">Hashes</h2>
+<p>A hash is a number that is calculated from a text of any length. SHA-256 returns 32 bytes, and nobody knows how to find two texts with the same result. <a href="source/libraries/crypto/hash.fs.html#sha256"><code>sha256</code></a> takes the address and length of the text, and the address for the result:</p>
+<pre>create result digest-size allot
+s" abc" result sha256
+result digest-size dump</pre>
+<p>For a text that arrives in pieces, <a href="source/libraries/crypto/hash.fs.html#start-hash"><code>start-hash</code></a>, <a href="source/libraries/crypto/hash.fs.html#add-to-hash"><code>add-to-hash</code></a> and <a href="source/libraries/crypto/hash.fs.html#finish-hash"><code>finish-hash</code></a> use memory with <code>hash-size</code> bytes. <code>finish-hash</code> works on a copy, so more pieces can follow. TLS needs this, as it uses the hash of all messages so far at several moments.</p>
+<p><a href="source/libraries/crypto/hash.fs.html#add-blocks"><code>add-blocks</code></a> processes 64 bytes at a time in machine code.</p>
+
+<h2 id="keys">Keys</h2>
+<p>HMAC is a hash of a text together with a key. Only those who know the key can calculate the hash, so a correct one proves that the text comes from one of them. The words are <a href="source/libraries/crypto/keys.fs.html#start-hmac"><code>start-hmac</code></a>, <a href="source/libraries/crypto/keys.fs.html#add-to-hmac"><code>add-to-hmac</code></a> and <a href="source/libraries/crypto/keys.fs.html#finish-hmac"><code>finish-hmac</code></a>.</p>
+<p>HKDF uses HMAC to make keys. <a href="source/libraries/crypto/keys.fs.html#extract-key"><code>extract-key</code></a> turns a secret into a key of 32 bytes. <a href="source/libraries/crypto/keys.fs.html#expand-key"><code>expand-key</code></a> turns this key into as many bytes as needed. A text says what the bytes are for, so that each direction of a connection gets a key of its own.</p>
+<p>The <a href="source/tests/crypto.fs.html">tests</a> compare the results with the examples of the standards.</p>
+</main>
+</body>
+</html>
