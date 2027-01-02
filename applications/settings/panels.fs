@@ -52,10 +52,10 @@ create choice-text 64 allot
 create picture-state list-state allot  0 picture-state list-top !  -1 picture-state list-chosen !
 : placing-text ( -- text length )
   placing-choice case
-    0 of s" Fills it, edges cut off" endof
-    1 of s" All, with a plain edge" endof
-    2 of s" All, in another shape" endof
-    3 of s" Real size, in the middle" endof
+    0 of s" Fills the screen" endof
+    1 of s" All of the picture" endof
+    2 of s" Stretched to the screen" endof
+    3 of s" Real size, in the centre" endof
     drop s" Real size, repeated" 0
   endcase ;
 : draw-background { | rows current half below -- }

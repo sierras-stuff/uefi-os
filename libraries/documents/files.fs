@@ -62,7 +62,7 @@ true value new-files?                    \ whether it can begin a file that does
   else doc-name count doc-load then ;
 
 : doc-store ( -- )
-  doc-unnamed? abort" it has no name yet"
+  doc-unnamed? abort" the file has no name yet"
   doc-name count check-writable file-stamp doc-stamp <>
   abort" the file was changed elsewhere; save it under another name"
   contents-word execute doc-name count write-file

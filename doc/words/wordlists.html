@@ -52,7 +52,7 @@
 <li><a href="#wordlists"><code>wordlists</code></a></li>
 </ul>
 <h2 id="wordlist"><a href="../source/src/kernel/system/forget.fs.html#wordlist"><code>wordlist</code></a> <span class="effect"><code>"name" --</code></span></h2>
-<p>Create a wordlist inside the current one, and enter it. Its name enters it again later.</p>
+<p>Create a wordlist inside the current one, and enter it. The name enters the list again later.</p>
 <pre class="session"><kbd>wordlist shapes</kbd>  ok
 <kbd>: area ( w h -- n ) * ;</kbd>  ok
 <kbd>3 4 area .</kbd> 12  ok
@@ -85,7 +85,7 @@ error: + is not defined</pre>
 <p>Make the lists available that are available after the start, and enter <code>forth</code>.</p>
 <pre class="session"><kbd>only forth default-words</kbd>  ok
 <kbd>s" wide" nip .</kbd> 4  ok</pre>
-<p>It is useful at the start of a file, which then does not depend on what was available before.</p>
+<p><code>default-words</code> is useful at the start of a file, which then does not depend on what was available before.</p>
 <pre>default-words
 wordlist my-program</pre>
 <h2 id="export"><a href="../source/src/common/language/wordlists.fs.html#export"><code>export</code></a> <span class="effect"><code>"names" --</code></span></h2>

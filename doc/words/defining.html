@@ -101,7 +101,7 @@
 <p>End a definition.</p>
 <pre class="session"><kbd>: three ( -- n ) 3 ;</kbd>  ok
 <kbd>three three * .</kbd> 9  ok</pre>
-<p>Outside of a definition, it has no meaning.</p>
+<p>Outside of a definition, <code>;</code> has no meaning.</p>
 <pre class="session"><kbd>;</kbd>
 error: ; only works inside a definition</pre>
 <h2 id="{"><a href="../source/src/common/language/first.fs.html#%7B"><code>{</code></a> <span class="effect"><code>names --</code></span></h2>
@@ -111,7 +111,7 @@ error: ; only works inside a definition</pre>
 <kbd>: average3 { a b c | sum } a b + c + to sum sum 3 / ;</kbd>  ok
 <kbd>10 20 60 average3 .</kbd> 30  ok</pre>
 <h2 id="variable"><a href="../source/src/common/language/first.fs.html#variable"><code>variable</code></a> <span class="effect"><code>"name" --</code></span></h2>
-<p>Create a variable with the initial value 0. Its name returns its address.</p>
+<p>Create a variable with the initial value 0. The name of the variable returns its address.</p>
 <pre class="session"><kbd>variable score</kbd>  ok
 <kbd>score @ .</kbd> 0  ok
 <kbd>10 score ! 5 score +! score @ .</kbd> 15  ok
@@ -149,7 +149,7 @@ error: ; only works inside a definition</pre>
 <kbd>days-of-month 1+ c@ .</kbd> 28  ok
 <kbd>create title 20 allot</kbd>  ok
 <kbd>s" Example" title place-text title count type</kbd> Example ok</pre>
-<p>Together with <a href="#does%3E"><code>does&gt;</code></a>, it makes words that define others.</p>
+<p>Together with <a href="#does%3E"><code>does&gt;</code></a>, <code>create</code> makes words that define others.</p>
 <h2 id="does&gt;"><a href="../source/src/common/language/code-words.fs.html#does%3E"><code>does&gt;</code></a> <span class="effect"><code>--</code></span></h2>
 <p>In a definition: words made with <code>create</code> run the part after <code>does&gt;</code>, with their address on the stack.</p>
 <pre class="session"><kbd>: multiplier ( n "name" -- ) create , does&gt; @ * ;</kbd>  ok
@@ -178,7 +178,7 @@ end-structure person-size</pre>
 <kbd>36 ann &gt;age ! s" Ann" ann &gt;name place-text</kbd>  ok
 <kbd>ann &gt;name count type space ann &gt;age @ .</kbd> Ann 36  ok</pre>
 <h2 id="c:"><a href="../source/src/common/language/core.fs.html#c%3A"><code>c:</code></a> <span class="effect"><code>offset &quot;name&quot; -- offset</code></span></h2>
-<p>Define a part of one byte, for <code>c@</code>. Its name adds the offset of the part to an address.</p>
+<p>Define a part of one byte, for <code>c@</code>. The name of the part adds the offset of the part to an address.</p>
 <pre class="session"><kbd>structure c: &gt;red c: &gt;green c: &gt;blue end-structure rgb-size</kbd>  ok
 <kbd>rgb-size .</kbd> 3  ok
 <kbd>create sky 100 c, 150 c, 250 c,</kbd>  ok
@@ -268,7 +268,7 @@ Structures that are already there keep their contents and their addresses.</p>
 <pre class="session"><kbd>100 64 table: nth-reading stays-in-kernel</kbd>  ok
 <kbd>1000 ' nth-reading need-entry drop ' nth-reading room-of 1000 &gt; .</kbd> -1  ok</pre>
 <h2 id="memory:"><a href="../source/src/common/language/tables.fs.html#memory%3A"><code>memory:</code></a> <span class="effect"><code>&quot;name&quot; --</code></span></h2>
-<p>Define a name for memory whose size can grow. It has none at first. To use it as a part of a structure, reserve <code>memory-size</code> bytes with <a href="#bytes%3A"><code>bytes:</code></a>.</p>
+<p>Define a name for memory whose size can grow. The name has no memory at first. To use it as a part of a structure, reserve <code>memory-size</code> bytes with <a href="#bytes%3A"><code>bytes:</code></a>.</p>
 <pre class="session"><kbd>memory: letters letters memory-room .</kbd> 0  ok
 <kbd>5 letters need-memory 5 char x fill</kbd>  ok
 <kbd>letters memory-at @ 5 type</kbd> xxxxx ok</pre>

@@ -195,14 +195,14 @@
 <kbd>extra end-process</kbd>  ok</pre>
 <h2 id="(in-process)"><a href="../source/src/common/language/functions.fs.html#%28in-process%29"><code>(in-process)</code></a> <span class="effect"><code>i*x in out xt process -- j*x</code></span></h2>
 <p>Like <code>in-process</code>, for a process that is not running anything else.</p>
-<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<p><code>(in-process)</code> is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
 <pre class="session"><kbd>system-words internals</kbd>  ok
 <kbd>process constant quick</kbd>  ok
 <kbd>6 7 2 1 ' * quick (in-process) .</kbd> 42  ok
 <kbd>quick end-process</kbd>  ok
 <kbd>end-wordlist forth</kbd>  ok</pre>
 <h2 id="call-handler"><a href="../source/src/common/language/functions.fs.html#call-handler"><code>call-handler</code></a> <span class="effect"><code>-- address</code></span></h2>
-<p>A variable: the word that carries out services. It gets the process and the called word.</p>
+<p>A variable: the word that carries out services. This word gets the process and the called word.</p>
 <pre class="session"><kbd>call-handler @ word-name type</kbd> handle-call ok
 <kbd>call-handler @ word-exists? .</kbd> -1  ok</pre>
 <h2 id="runs-in-kernel"><a href="../source/src/common/language/code-words.fs.html#runs-in-kernel"><code>runs-in-kernel</code></a> <span class="effect"><code>-- address</code></span></h2>
@@ -229,7 +229,7 @@ error: no_such_thing is not in the kernel</pre>
 <kbd>key-owner first-task = .</kbd> -1  ok</pre>
 <h2 id="any-processor"><a href="../source/src/common/language/first.fs.html#any-processor"><code>any-processor</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Permit other processors to run the newest word, for functions in C that work on all processors.</p>
-<p>Without it, a word for a function in C only runs on the first processor.</p>
+<p>Without <code>any-processor</code>, a word for a function in C only runs on the first processor.</p>
 <pre class="session"><kbd>0 function: ticks uptime_ms</kbd>  ok
 <kbd>0 ' ticks 1 run-on</kbd>
 error: ticks only works on the first processor
@@ -352,7 +352,7 @@ error: ticks only works on the first processor
 <kbd>transcript-lines ." another line" cr transcript-lines swap - 0 max 2 &lt; .</kbd> another line
 -1  ok</pre>
 <h2 id="transcript-newest"><a href="../source/src/common/language/functions.fs.html#transcript-newest"><code>transcript-newest</code></a> <span class="effect"><code>-- n</code></span></h2>
-<p>The number of the newest line. It counts all lines since the start, so that no two lines have the same number, even after <code>page</code>.</p>
+<p>The number of the newest line. The number counts all lines since the start, so that no two lines have the same number, even after <code>page</code>.</p>
 <pre class="session"><kbd>: lines-of ( xt -- n ) transcript-newest swap execute transcript-newest swap - ;</kbd>  ok
 <kbd>: three-lines ." one" cr ." two" cr ." three" cr ;</kbd>  ok
 <kbd>true capture ' three-lines lines-of . false capture</kbd> one
@@ -372,7 +372,7 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-1  ok</pr
 <kbd>s" a short line" fits? .</kbd> -1  ok</pre>
 <h2 id="output-width"><a href="../source/src/common/language/functions.fs.html#output-width"><code>output-width</code></a> <span class="effect"><code>-- n</code></span></h2>
 <p>How many characters fit next to each other in the Forth window.</p>
-<p>It changes with the width of the window. Without the desktop, it keeps the last value, or is 64.</p>
+<p>The value changes with the width of the window. Without the desktop, the last value stays, or 64 is used.</p>
 <pre class="session"><kbd>output-width 20 &lt; .</kbd> 0  ok</pre>
 <p>A word that prints a list can use the whole width with it.</p>
 <pre class="session"><kbd>: ruler ( -- ) cr output-width 0 do [char] - emit loop cr ;</kbd>  ok

@@ -297,7 +297,7 @@ mail-size buffer: marked-query
   key-count 0<>
   term-count 0 ?do i nth-term term-after-or @ or loop
   abort" a setting needs an equals sign, as in kind=text"
-  term-count 0= abort" there is nothing to set; write it as in kind=text"
+  term-count 0= abort" there is nothing to set; write a setting as in kind=text"
   name length data-find to old  old 0= abort" there is no file of that name"
   term-count 0 do old record-file l@ i nth-term check-setting loop
   kind-file old record-file l@ begin-record

@@ -71,7 +71,7 @@
 <h2 id="drop"><a href="../source/src/kernel/forth/words/stack.asm.html#drop"><code>drop</code></a> <span class="effect"><code>n --</code></span></h2>
 <p>Remove the top item.</p>
 <pre class="session"><kbd>1 2 3 drop .s 2drop</kbd> &lt;2&gt; 1 2  ok</pre>
-<p>It is often used for a result that is not needed. <a href="arithmetic.html#/mod"><code>/mod</code></a> leaves the remainder and the quotient, and here only the remainder is wanted.</p>
+<p><code>drop</code> is often used for a result that is not needed. <a href="arithmetic.html#/mod"><code>/mod</code></a> leaves the remainder and the quotient, and here only the remainder is wanted.</p>
 <pre class="session"><kbd>17 5 /mod drop .</kbd> 2  ok</pre>
 <h2 id="swap"><a href="../source/src/kernel/forth/words/stack.asm.html#swap"><code>swap</code></a> <span class="effect"><code>a b -- b a</code></span></h2>
 <p>Exchange the top two items.</p>
@@ -108,7 +108,7 @@
 <h2 id="-rot"><a href="../source/src/kernel/forth/words/stack.asm.html#-rot"><code>-rot</code></a> <span class="effect"><code>a b c -- c a b</code></span></h2>
 <p>Move the top item below the next two.</p>
 <pre class="session"><kbd>1 2 3 -rot .s 2drop drop</kbd> &lt;3&gt; 3 1 2  ok</pre>
-<p>It is the opposite of <a href="#rot"><code>rot</code></a>.</p>
+<p><code>-rot</code> is the opposite of <a href="#rot"><code>rot</code></a>.</p>
 <pre class="session"><kbd>1 2 3 rot -rot .s 2drop drop</kbd> &lt;3&gt; 1 2 3  ok
 <kbd>: between ( char text length -- ) -rot over emit type emit ;</kbd>  ok</pre>
 <h2 id="?dup"><a href="../source/src/kernel/forth/words/stack.asm.html#%3Fdup"><code>?dup</code></a> <span class="effect"><code>n -- n n, or 0 -- 0</code></span></h2>
@@ -159,7 +159,7 @@
 <kbd>+ .s</kbd> &lt;2&gt; 10 10  ok
 <kbd>2drop .s</kbd> &lt;0&gt;  ok</pre>
 <h2 id="&gt;r"><a href="../source/src/kernel/forth/words/stack.asm.html#%3Er"><code>&gt;r</code></a> <span class="effect"><code>n --</code></span></h2>
-<p>Move the top item to the return stack. It has to be removed from there before the definition ends.</p>
+<p>Move the top item to the return stack. The item has to be removed from there before the definition ends.</p>
 <p>The return stack also holds the place where a definition continues. An item that is left there would be used as this place.</p>
 <pre class="session"><kbd>: under+ ( a b c -- a+c b ) swap &gt;r + r&gt; ;</kbd>  ok
 <kbd>1 2 10 under+ .s 2drop</kbd> &lt;2&gt; 11 2  ok

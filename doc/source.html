@@ -49,7 +49,7 @@ commands:</p>
 <table>
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>make</code></td><td>Builds the OS and these pages</td></tr>
-<tr><td><code>make run</code></td><td>Boots it in a QEMU window, with serial output in the terminal</td></tr>
+<tr><td><code>make run</code></td><td>Boots the OS in a QEMU window, with serial output in the terminal</td></tr>
 <tr><td><code>make test</code></td><td>Checks these pages, boots the OS without a window, and runs the <a href="tests.html">tests</a> in it. Then it checks the <a href="../learn/index.html">lessons</a></td></tr>
 <tr><td><code>make learn</code></td><td>Only checks the examples in the lessons</td></tr>
 <tr><td><code>make doc</code></td><td>Only checks these pages and makes the copy of the source</td></tr>
@@ -260,9 +260,9 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/user/files/fat.fs.html"><code>src/user/files/fat.fs</code></a></td><td>Reading FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/fat-write.fs.html"><code>src/user/files/fat-write.fs</code></a></td><td>Changing FAT disks</td></tr>
 <tr><td><a href="source/src/user/files/catalog.fs.html"><code>src/user/files/catalog.fs</code></a></td><td>The data disk: its format, and the records of its catalog</td></tr>
-<tr><td><a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a></td><td>Its free blocks, and moving contents</td></tr>
-<tr><td><a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a></td><td>Finding its files by an attribute</td></tr>
-<tr><td><a href="source/src/user/files/data.fs.html"><code>src/user/files/data.fs</code></a></td><td>Reading its catalog, and changing its files</td></tr>
+<tr><td><a href="source/src/user/files/blocks.fs.html"><code>src/user/files/blocks.fs</code></a></td><td>The free blocks of the data disk, and moving contents</td></tr>
+<tr><td><a href="source/src/user/files/index.fs.html"><code>src/user/files/index.fs</code></a></td><td>Finding files of the data disk by an attribute</td></tr>
+<tr><td><a href="source/src/user/files/data.fs.html"><code>src/user/files/data.fs</code></a></td><td>Reading the catalog of the data disk, and changing files there</td></tr>
 <tr><td><a href="source/src/user/files/query.fs.html"><code>src/user/files/query.fs</code></a></td><td>Changing attributes, and queries</td></tr>
 <tr><td><a href="source/src/user/files/new-data.fs.html"><code>src/user/files/new-data.fs</code></a></td><td>Creating a data disk: the possible places, and its first contents</td></tr>
 <tr><td><a href="source/src/user/files/server.fs.html"><code>src/user/files/server.fs</code></a></td><td>The server for files: its data in memory, and its requests</td></tr>
@@ -339,6 +339,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/applications/web/page.fs.html"><code>applications/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
 <tr><td><a href="source/applications/web/loading.fs.html"><code>applications/web/loading.fs</code></a></td><td>Page viewer: going from page to page, getting pages and images, and saving a page</td></tr>
 <tr><td><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
+<tr><td><a href="source/applications/web/tables.fs.html"><code>applications/web/tables.fs</code></a></td><td>Page viewer: tables, and how wide their columns are</td></tr>
+<tr><td><a href="source/applications/web/examples.fs.html"><code>applications/web/examples.fs</code></a></td><td>Page viewer: examples that a click puts in the Forth window</td></tr>
+<tr><td><a href="source/applications/web/disk-pages.fs.html"><code>applications/web/disk-pages.fs</code></a></td><td>Page viewer: pages on a disk, and the links between them</td></tr>
+<tr><td><a href="source/applications/web/documentation.app.html"><code>applications/web/documentation.app</code></a></td><td>Page viewer: the application file that opens the documentation</td></tr>
+<tr><td><a href="source/applications/web/lessons.app.html"><code>applications/web/lessons.app</code></a></td><td>Page viewer: the application file that opens the lessons</td></tr>
 </table>
 
 <h3 id="files-drivers">Drivers</h3>

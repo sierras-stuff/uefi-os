@@ -147,9 +147,20 @@ $(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(
 	tools/make-help.py $(FORTH)/help.txt
 	install -m 644 src/load.fs $@
 
+# The application Web shows the documentation and the lessons from the disk. The pages with the source code are made here, without
+# the checks of "make doc", so that a page that needs an update does not prevent a test.
+PAGES := $(wildcard doc/*.* doc/words/*.html doc/images/*.* learn/*.*)
+SOURCES := $(wildcard src/*.* src/*/*.* src/*/*/*.* src/*/*/*/*.* tests/*.* tools/*.*) $(PROGRAMS) linker.ld
+$(B)/pages/made: $(PAGES) $(SOURCES) Makefile
+	rm -rf $(B)/pages
+	tools/make-docs.py --pages $(B)/pages
+	touch $@
+
 # This also undoes what the OS has changed on that disk. The backgrounds are images for the desktop.
 BACKGROUNDS := $(wildcard backgrounds/*.jpg)
-$(BOOT): $(EFI) $(FORTH)/load.fs $(BACKGROUNDS) backgrounds tools/make-boot.py tools/fat.py
+$(BOOT): $(EFI) $(FORTH)/load.fs $(B)/pages/made $(BACKGROUNDS) backgrounds tools/make-boot.py tools/fat.py
+	rm -rf $(B)/esp/doc $(B)/esp/learn
+	cp -r $(B)/pages/doc $(B)/pages/learn $(B)/esp/
 	rm -rf $(B)/esp/backgrounds
 	install -D -m 644 -t $(B)/esp/backgrounds $(BACKGROUNDS)
 	tools/make-boot.py $(B)/esp $@

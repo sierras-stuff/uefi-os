@@ -177,7 +177,7 @@ error: only the driver can read these</pre>
 <pre class="session"><kbd>s" x" 1 type-serial</kbd>
 error: only the driver can type these</pre>
 <h2 id="screen"><a href="../source/src/common/language/functions.fs.html#screen"><code>screen</code></a> <span class="effect"><code>-- address</code></span></h2>
-<p>The framebuffer, with 32 bits per pixel. Its pixels can be <a href="../display.html#large">smaller</a> than those of <code>pixel</code>.</p>
+<p>The framebuffer, with 32 bits per pixel. The pixels there can be <a href="../display.html#large">smaller</a> than those of <code>pixel</code>.</p>
 <pre class="session"><kbd>screen 0&lt;&gt; .</kbd> -1  ok
 <kbd>$ff0000 screen l!</kbd>  ok
 <kbd>: white-line ( row -- ) screen-stride * 4 * screen + screen-stride 4 * 255 fill ;</kbd>  ok

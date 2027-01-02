@@ -77,7 +77,7 @@ code, and has converted it to a letter with the help of a table.</p>
 <tr><td>1</td><td>The keyboard sends a code, and the controller raises an interrupt</td><td><a href="devices.html">Devices</a></td></tr>
 <tr><td>2</td><td>The processor interrupts the current program, even if it is a process, and runs a handler in the kernel. <a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a> counts the interrupt</td>
 <td><a href="interrupts.html">Interrupts</a></td></tr>
-<tr><td>3</td><td>The driver runs in a process that is waiting for the interrupt. It continues, and reads the code from the port</td><td><a href="servers.html">Servers</a></td></tr>
+<tr><td>3</td><td>The driver runs in a process that is waiting for the interrupt. The driver continues, and reads the code from the port</td><td><a href="servers.html">Servers</a></td></tr>
 <tr><td>4</td><td><a href="../doc/source/libraries/input/keyboard.fs.html#decode-key"><code>decode-key</code></a> looks up the letter, and keeps track of the Shift key</td><td><a href="driver.html">A driver</a></td></tr>
 <tr><td>5</td><td><a href="../doc/words/text.html#type-key"><code>type-key</code></a> passes the letter back to the kernel, which puts it in a queue</td><td><a
 href="user-mode.html">User mode</a></td></tr>

@@ -31,7 +31,7 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
 : end-setting ( -- ) 10 settings-text settings-length + c!  1 +to settings-length ;
 : write-settings ( name length -- )
   0 to settings-length
-  s" # Read when the system starts. It decides about what is missing here." add-setting  end-setting
+  s" # Read when the system starts. The system decides about settings that are missing here." add-setting  end-setting
   chosen-scale if s" scale=" add-setting  chosen-scale n>text add-setting end-setting then
   chosen-width if
     s" resolution=" add-setting  chosen-width n>text add-setting

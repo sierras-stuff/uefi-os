@@ -105,9 +105,10 @@ dig example.com mx               the mail servers
 dig example.com any @1.1.1.1     everything, from another name server
 dig 1.1.1.1                      the name that belongs to an address</pre>
 <h2 id="web"><a href="../source/applications/web/web.app.html"><code>web</code></a> <span class="effect"><code>&quot;address&quot; --</code></span></h2>
-<p>Show a web page or an image from a web server in a window. Without an address, only open the window. <a href="../using.html#web">More</a>.</p>
+<p>Show a web page or an image in a window. The address can also be the name of an HTML file on a disk. Without an address, the window is empty. <a href="../using.html#web">More</a>.</p>
 <pre>web example.com
 web example.com/page?name=value
+web UEFI-OS:doc/index.html       the documentation
 web                              only opens the window</pre>
 <h2 id="download"><a href="../source/applications/download/download.app.html"><code>download</code></a> <span class="effect"><code>&quot;address&quot; &quot;name&quot; --</code></span></h2>
 <p>Save a file from a web server. Without a name, the file gets the last part of the address as its name. An existing file is not replaced. <a href="../using.html#download">More</a>.</p>
@@ -148,7 +149,7 @@ download example.com/notes.txt shared:</pre>
 <kbd>mailbox close-udp</kbd>  ok
 <kbd>0 open-udp close-udp</kbd>  ok</pre>
 <h2 id="close-udp"><a href="../source/src/common/net/network.fs.html#close-udp"><code>close-udp</code></a> <span class="effect"><code>socket --</code></span></h2>
-<p>Close a socket. It stays open until then, even after an error.</p>
+<p>Close a socket. The socket stays open until then, even after an error.</p>
 <pre class="session"><kbd>5000 open-udp close-udp 5000 open-udp close-udp</kbd>  ok</pre>
 <p>This word closes the socket in any case:</p>
 <pre class="code">: with-socket ( xt -- )

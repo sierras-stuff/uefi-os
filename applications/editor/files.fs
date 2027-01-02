@@ -41,4 +41,4 @@ create line-feed 10 c,
   ed-contents  ed-file dup 0= if 2drop s" new file" then  ['] ed-ran run-text ;
 : ed-run ( -- )
   busy? if say-busy exit then
-  ['] start-text catch if say-error else s" running; Ctrl-C stops it" say then ;
+  ['] start-text catch if say-error else s" the text is running; Ctrl-C stops the text" say then ;

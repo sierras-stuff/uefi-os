@@ -66,7 +66,7 @@ shop end-process
 <p>A process has its own page tables, which <a href="source/src/kernel/memory/paging.c.html#space_new"><code>space_new</code></a> creates. They map the following:</p>
 <table>
 <tr><th>What</th><th>In the process</th></tr>
-<tr><td>Code and constants of the kernel, and words written with <code>code</code></td><td>The same memory. It can be read and run, but not changed</td></tr>
+<tr><td>Code and constants of the kernel, and words written with <code>code</code></td><td>The same memory. These pages can be read and run, but not changed</td></tr>
 <tr><td>Variables of the kernel, and all wordlists</td><td>A copy at the same addresses, made when the process was created. The
 process can change it. This includes the blocks of <a href="forth.html#tables">tables</a> that have grown</td></tr>
 <tr><td>Stacks, and memory from <code>pages</code></td><td>Its own</td></tr>
@@ -118,7 +118,7 @@ to handle this</td></tr>
 <tr><td><code>state-waiting</code></td><td>It has called a service that cannot be completed yet, such as <code>ms</code>. See <a href="servers.html#waiting">Waiting</a></td></tr>
 <tr><td><code>state-held</code></td><td>The first processor is handling its request, or a task is waiting for the process with <code>in-process</code></td></tr>
 </table>
-<p>All decisions are made on the first processor, in <a href="words/processes.html#schedule"><code>schedule</code></a>. It first handles the stopped processes (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>) and checks
+<p>All decisions are made on the first processor, in <a href="words/processes.html#schedule"><code>schedule</code></a>. <code>schedule</code> first handles the stopped processes (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>) and checks
 whether waiting ones can continue. Then it assigns free processors to the processes that are ready, starting with the one that has
 waited longest. The assigned processor runs <a href="source/src/kernel/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>, which enters user mode. At the first interrupt or exception, it
 records the reason, marks the process as stopped, and wakes the first processor. Services therefore still run one at a time on the
@@ -126,7 +126,7 @@ first processor, and the dictionary and the drivers need no locks.</p>
 <p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> interrupts the one that has run longest, provided
 that it has run for at least 10 milliseconds. This also works for loops in machine code.
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
-<p>Ctrl-C has no effect until <code>attend</code> is done. It is meant for the running command, and would otherwise end the process.</p>
+<p>Ctrl-C has no effect until <code>attend</code> is done. Ctrl-C is meant for the running command, and would otherwise end the process.</p>
 <p>Processes only make progress if some word calls <code>schedule</code>. The desktop calls it continuously, and so does every word that
 waits for a process. <a href="servers.html">Servers</a> can have a separate task that does this. Work from <a href="words/computer.html#run-on"><code>run-on</code></a> has priority: it interrupts the process
 on the requested processor (<a href="source/src/kernel/drivers/processors.fs.html#vacate"><code>vacate</code></a>), which then continues on another one.</p>
@@ -179,7 +179,7 @@ turned off, <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
 : tidy ( signal -- flag ) stop-signal = if finish-work then true ;
 ' tidy on-signal           in the process
 </pre>
-<p><a href="words/processes.html#on-signal"><code>on-signal</code></a> sets the word that handles signals. It returns true if the system may stop, and false if not. A process without
+<p><a href="words/processes.html#on-signal"><code>on-signal</code></a> sets the word that handles signals. This word returns true if the system may stop, and false if not. A process without
 such a word always agrees. <a href="words/processes.html#send-signal"><code>send-signal</code></a> runs the word and returns its flag.</p>
 <p>The kernel waits for the answer, so the process must not wait for the user. If it needs a decision from the user, the word can
 call <a href="words/processes.html#ask-user"><code>ask-user</code></a> with a question, the choices, and a second word. The kernel shows the question, and then runs the second word with

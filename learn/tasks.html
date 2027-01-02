@@ -56,13 +56,13 @@
 shows how several programs share one processor, and which kind of mistake can result from this.</p>
 
 <h2>A second task</h2>
-<p>This word never ends. It repeatedly adds 1 to a variable:</p>
+<p>This word never ends. The word repeatedly adds 1 to a variable:</p>
 <pre class="code">
 variable beats
 : beating begin 1 beats +! again ;
 </pre>
 <p>If it were entered at the prompt, it would block the prompt until Ctrl-C is pressed. <a href="../doc/words/tasks.html#start-task"><code>start-task</code></a> runs it in the background
-instead. It takes an xt, and returns a number that identifies the new task:</p>
+instead. <code>start-task</code> takes an xt, and returns a number that identifies the new task:</p>
 <pre class="session">
 <kbd>' beating start-task constant beater</kbd>  ok
 <kbd>beats @ .</kbd> <var>5120</var>  ok
@@ -83,7 +83,7 @@ instead. It takes an xt, and returns a number that identifies the new task:</p>
 
 <h2>How a turn ends</h2>
 <p>Only one task runs at any moment. A timer interrupts the processor every millisecond, and its handler sets a variable to show
-that the turn is over. The interpreter checks this variable between two words. If it is set, the next task continues at the place
+that the turn is over. The interpreter checks this variable between two words. If the variable is set, the next task continues at the place
 where it was stopped.</p>
 <p>Only a small amount of data has to be saved for this. A task is always in the middle of a definition, and its current state is
 on its stacks. Each task therefore has its own stacks, and a switch only exchanges the registers that point to them: <code>rbp</code> for the
@@ -118,7 +118,7 @@ variable parcel   0 parcel !
 <p>After this, <code>deliver</code> has ended, and so has its task.</p>
 
 <h2>When a turn ends at the wrong moment</h2>
-<p>A turn can end between any two words, which can cause problems. This program simulates a small bank. It has one account, and
+<p>A turn can end between any two words, which can cause problems. This program simulates a small bank. The bank has one account, and
 two tasks each make a million deposits of 1:</p>
 <pre class="code">
 variable balance

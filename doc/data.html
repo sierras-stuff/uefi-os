@@ -42,10 +42,10 @@
 <h1>The data disk</h1>
 <p class="lead">This disk has its own format, without folders. Each file has a name and can have other attributes. The
 catalog, which lists all files, works like a small database.</p>
-<p>It is the main place for files. A name without a disk, such as <code>letter</code>, refers to this disk, and <code>data:letter</code> is the same
+<p>The data disk is the main place for files. A name without a disk, such as <code>letter</code>, refers to this disk, and <code>data:letter</code> is the same
 file. All <a href="files.html">words for files</a> work with it. The <a href="files.html#server">server</a> for files handles both this format and FAT, and chooses between them by the
 name of the file. Writing to the data disk is always permitted, as no other system uses the format.</p>
-<p>A name has up to 255 characters. It cannot contain a slash, a colon or a quote. Capital and small letters are treated as equal.</p>
+<p>A name has up to 255 characters. A name cannot contain a slash, a colon or a quote. Capital and small letters are treated as equal.</p>
 
 <h2 id="attributes">Attributes and queries</h2>
 <pre>set letter kind=text author="Ann Lee" year=2026
@@ -57,7 +57,7 @@ find kind=text or kind=mail          lists the files of both kinds
 set letter author=                   removes an attribute
 set letter name=post                 gives the file another name</pre>
 <p>The name of an attribute consists of up to 31 letters, digits, dots, hyphens and underscores. The value is a text of up to 255
-characters. If it contains spaces, it needs quotes. Capital and small letters are treated as equal in both.</p>
+characters. A value with spaces needs quotes. Capital and small letters are treated as equal in both.</p>
 <table>
 <tr><th>In a query</th><th>True for files with</th></tr>
 <tr><td><code>year=2026</code>, <code>year&lt;&gt;2026</code></td><td>this value, or another one or none</td></tr>
@@ -89,10 +89,9 @@ s" kind=text size&gt;100000" ' .name each-found</pre>
 partition must have the type <code>EC6D0A7C-3E8E-4421-9EA5-208D6BC5D694</code>. This number was chosen at random, and no other system uses
 it. The contents are the same as on a
 whole disk. The OS can only write inside of the partition, and the rest of the disk stays protected.</p>
-<p>A data disk on a stick can also be connected later. Its files are then available at once, but <code>startup</code> and the <a href="using.html#app-files">applications</a> on it are only loaded at the start of the system.
+<p>A data disk on a stick can also be connected later. The files on the stick are then available at once, but <code>startup</code> and the <a href="using.html#app-files">applications</a> on it are only loaded at the start of the system.
 <a href="words/desktop.html#read-applications"><code>read-applications</code></a> loads the applications later.</p>
-<p>If there are several data disks, the OS uses the first one that it finds. It checks SATA disks first, then USB disks, and NVMe
-disks last. A partition of this type is ignored if the mark at its start is missing.</p>
+<p>If there are several data disks, the OS uses the first one that it finds. The search begins with SATA disks, continues with USB disks, and ends with NVMe disks. A partition of this type is ignored if the mark at its start is missing.</p>
 
 <h2 id="create">Creating a data disk</h2>
 <p>On a computer without a data disk, <a href="words/files.html#create-data-disk"><code>create-data-disk</code></a> lists the places where the OS can create one. A number chooses
@@ -111,11 +110,11 @@ for partitions on another system, such as <code>sgdisk</code> on Linux.</li>
 OS uses up to 256 GiB, because it keeps a <a href="#memory">byte in memory</a> for each block. If there is a data disk already, the word causes an error, as the OS only uses one.
 The <a href="files.html#server">server for files</a> looks for the places and writes the catalog (<a href="source/src/user/files/new-data.fs.html"><code>src/user/files/new-data.fs</code></a>). The kernel
 only adds the disk to its list and allows changes to it. The server writes zeros to the catalog areas first and the block with the mark last. If the power fails before that, there is no data disk. The word can then be used again, but a whole
-disk may no longer count as empty, because a part of the catalog has been written. It then needs zeros in its first MiB.</p>
+disk may no longer count as empty, because a part of the catalog has been written. The disk then needs zeros in its first MiB.</p>
 <p><code>make run</code> creates <code>data.img</code> with 1 GiB if this file does not exist, and never replaces or deletes it. The image only takes up
 as much space on the real disk as has been written to it. <code>DATA_MEGABYTES=4096</code> creates a larger one, and <code>DATA=other.img</code> uses
 another file.</p>
-<p><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> creates this image. It can also list, extract and check the files while
+<p><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a> creates this image. The same program can also list, extract and check the files while
 the OS is not running:</p>
 <pre>tools/data_disk.py list data.img
 tools/data_disk.py extract data.img letter letter.txt
@@ -174,8 +173,7 @@ term compares all files.</p>
 <p><a href="source/src/user/files/query.fs.html#sort-by"><code>sort-by</code></a> sorts the files that were found with a merge sort, which keeps the order of files with the same value. For
 several attributes, the server sorts by the least important one first and by the most important one last. A long list is sent in several
 messages. The server keeps the sorted list until the next change or the next query, so it only has to sort once.</p>
-<p>The server reads the catalog again after an error in the middle of a change, and when something else has written to a disk. Its
-data in memory therefore always matches the disk.</p>
+<p>The server reads the catalog again after an error in the middle of a change, and when something else has written to a disk. The data of the server in memory therefore always matches the disk.</p>
 <p>With 10,000 files, reading the catalog takes about 30 ms in QEMU with KVM. Finding a file takes about as long as with a single file on the disk.
 A query for a rare value takes about 0.05 ms, and one that compares all files about 10 ms.
 Sorting all 10,000 files by their names takes about 0.1 seconds.</p>

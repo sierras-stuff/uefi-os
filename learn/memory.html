@@ -75,8 +75,7 @@ the memory in which Forth stores its words.</p>
 <p><code>apples</code> alone only returns the address. <code>@</code> gets the number that is stored there, and <a href="../doc/words/memory.html#%2B%21"><code>+!</code></a> adds to it.</p>
 
 <h2>How a number is stored in memory</h2>
-<p>A box has room for one byte, but a number on the stack has eight. <code>!</code> therefore uses eight consecutive boxes. <a href="../doc/words/memory.html#dump"><code>dump</code></a> shows them. It takes an
-address and a number of bytes:</p>
+<p>A box has room for one byte, but a number on the stack has eight. <code>!</code> therefore uses eight consecutive boxes. <a href="../doc/words/memory.html#dump"><code>dump</code></a> shows them. <code>dump</code> takes an address and a number of bytes:</p>
 <pre class="session">
 <kbd>$1122334455667788 apples !</kbd>  ok
 <kbd>apples 8 dump</kbd>
@@ -137,8 +136,7 @@ in this example.</p>
 <kbd>' square 24 + @ 6 type</kbd> square ok
 </pre>
 <p>The eight bytes at offset 24 of the description contain another address, that of the name. An address that is stored in memory
-is called a pointer. Pointers connect nearly all data in a computer. The first eight bytes are also a pointer. It leads to the
-word that was defined before this one. The dictionary is therefore a chain, and looking up a word means following this chain:</p>
+is called a pointer. Pointers connect nearly all data in a computer. The first eight bytes are also a pointer. This pointer leads to the word that was defined before this one. The dictionary is therefore a chain, and looking up a word means following this chain:</p>
 <pre class="session">
 <kbd>' square @ 24 + @ 8 type</kbd> greeting ok
 </pre>
@@ -155,7 +153,7 @@ of 4096 bytes. <a href="../doc/words/memory.html#pages"><code>pages</code></a> r
 <kbd>room @ 40960 $ff fill</kbd>  ok
 <kbd>room @ 10 free-pages pages-free .</kbd> <var>245724</var>  ok
 </pre>
-<p>How does the kernel know which pages are free? It has one bit for each page, which is 1 while the page is in use. For 1 GiB,
+<p>How does the kernel know which pages are free? The kernel has one bit for each page, which is 1 while the page is in use. For 1 GiB,
 that takes only 32 KiB.
 The search for free pages checks 64 bits at once, with the operations from <a href="numbers.html">Numbers</a>. The code is short enough to read:
 <a href="../doc/source/src/kernel/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a>.</p>

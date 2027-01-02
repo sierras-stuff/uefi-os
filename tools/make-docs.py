@@ -11,7 +11,8 @@ move. This script gives every definition such an anchor, and fails if
 - a source file is not mentioned in doc/, or
 - a word in src/kernel/forth/words/, first.fs or core.fs is missing from doc/words.html.
 
-It needs nothing but Python. Usage: make-docs.py, or just "make doc".
+It needs nothing but Python. Usage: make-docs.py, or just "make doc". With --pages FOLDER, it checks nothing and puts a copy of
+doc/ and learn/ with the source pages there, for the disk of the OS.
 """
 import posixpath
 import re
@@ -131,6 +132,15 @@ def forth_tokens(text):
             end = text.find("\n", start)
             at = len(text) if end < 0 else end
             yield "comment", text[start:at]
+        elif word == "{":                      # the names of values, which can be any words
+            end = text.find("}", at)
+            at = len(text) if end < 0 else end + 1
+            yield "other", text[start:at]
+        elif word == "for-tags:":              # the names of HTML tags follow, such as "code"
+            end = text.find("\n", start)
+            at = len(text) if end < 0 else end
+            yield "name", word
+            yield "string", text[start + len(word):at]
         elif word == "(" or word in TAKES_TEXT:
             end = text.find(TAKES_TEXT.get(word, ")"), at + 1)
             at = len(text) if end < 0 else end + 1
@@ -501,16 +511,21 @@ def main():
              for folder in PAGE_FOLDERS
              for name in sorted(f"{folder}/{p.name}" for p in (ROOT / folder).glob("*.html"))}
     problems, mentions = check(pages, sources)
-    if problems:
+    output = OUTPUT
+    if sys.argv[1:2] == ["--pages"]:
+        for folder in "doc", "learn":
+            shutil.copytree(ROOT / folder, Path(sys.argv[2]) / folder, ignore=shutil.ignore_patterns("source", "*.css"))
+        output = Path(sys.argv[2]) / "doc/source"
+    elif problems:
         print("The pages in doc/ and learn/ need an update:", file=sys.stderr)
         print("\n".join(problems), file=sys.stderr)
         return 1
 
     linker = Linker(sources)
     nav = nav_of(pages["doc/index.html"].text)
-    shutil.rmtree(OUTPUT, ignore_errors=True)
+    shutil.rmtree(output, ignore_errors=True)
     for path, source in sources.items():
-        file = OUTPUT / (path + ".html")
+        file = output / (path + ".html")
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(source_page(source, linker,
                                     sorted(mentions[path].items()), nav))

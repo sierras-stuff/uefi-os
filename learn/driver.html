@@ -58,10 +58,10 @@ driver, and then shows how to write a small driver from scratch.</p>
 <h2>From a key to a number</h2>
 <p>A key press is processed in these steps:</p>
 <ol>
-<li>The keyboard sends the number of the key, called its scan code. It has no information about letters.</li>
+<li>The keyboard sends the number of the key, called its scan code. The keyboard has no information about letters.</li>
 <li>The keyboard controller puts the code in port <code>$60</code> and raises interrupt 1.</li>
 <li>The processor runs the handler in the kernel, which counts the interrupt and returns.</li>
-<li>The driver has been waiting for this. It reads the port, because the port can only hold one code.</li>
+<li>The driver has been waiting for this. The driver reads the port, because the port can only hold one code.</li>
 <li>The driver converts the code to a character, and passes it to the kernel.</li>
 </ol>
 <p>The word that converts a code can be tried at the prompt. The system does not have this word at the prompt, because each driver is loaded in its own process. The
@@ -83,7 +83,7 @@ does not type anything, so the result is 0. The left Shift key has the code <cod
 <p>The meaning of a code depends on the keys that were pressed before. The driver has to remember whether Shift is held down. <a href="../doc/source/libraries/input/keyboard.fs.html#decode-key"><code>decode-key</code></a> does this, and looks up the character in a table. A keyboard for another language would only need another table.</p>
 
 <h2>Why the driver has two halves</h2>
-<p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. It should therefore do as little as possible, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel. It only counts the interrupts (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and is the same for many devices. The second half is a program in user mode
+<p>A handler interrupts a program that is not prepared for this, and it blocks all other interrupts while it runs. A handler should therefore do as little as possible, and leave the rest for later. Drivers in most operating systems are divided in this way. Here, the first half is in the kernel. This half only counts the interrupts (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html#count-irq"><code>count-irq</code></a>), and is the same for many devices. The second half is a program in user mode
 (<a href="../doc/source/drivers/ps2/ps2.fs.html"><code>ps2.fs</code></a>). A mistake there cannot harm the kernel.</p>
 <p>The count needs no lock, because each side only changes its own number: the handler counts the interrupts that have
 arrived, and the other side those that the driver has noticed. The difference shows whether there is work to do.</p>
@@ -91,14 +91,14 @@ arrived, and the other side those that the driver has noticed. The difference sh
 <p>The disadvantage of a driver in user mode is that it needs a turn. While a program lets nothing else run, no key arrives, not even Ctrl-C.</p>
 
 <h2>A driver from scratch</h2>
-<p>The clock from the lesson on <a href="devices.html">devices</a> can do more than store the time. It can also interrupt 1024
+<p>The clock from the lesson on <a href="devices.html">devices</a> can do more than store the time. The same clock can also interrupt 1024
 times per second, a feature that the OS does not use. Two registers are needed for this:</p>
 <table>
 <tr><th>Register</th><th>What it does</th></tr>
 <tr><td>11, bit 6</td><td>Turns the periodic interrupts on</td></tr>
 <tr><td>12</td><td>Contains the reason for the interrupt. The clock does not interrupt again until this register has been read</td></tr>
 </table>
-<p>The clock is connected to line 8. The first part of the driver is the handler. It counts the interrupts, and reads register 12
+<p>The clock is connected to line 8. The first part of the driver is the handler. The handler counts the interrupts, and reads register 12
 to permit the next one:</p>
 <pre class="code">
 : clock@ ( register -- n ) $70 port-c! $71 port-c@ ;
@@ -137,11 +137,11 @@ The problem is that each access to the clock takes two steps:</p>
 <tr><td>Reads port <code>$71</code>, and gets register 12</td><td></td></tr>
 </table>
 <p><code>beats-off</code> would then use the wrong number and write the result to register 11, which also controls how the clock counts. Such
-a mistake is called a race condition: the result depends on which of two sides is faster. It may only occur once in a thousand
+a mistake is called a race condition: the result depends on which of two sides is faster. The mistake may only occur once in a thousand
 runs, so it is hard to find by testing. The best protection is to examine every place where two sides use the same data or
 device.</p>
 <p>The driver of the OS that reads the time uses the same ports. While <code>beats-on</code> is in effect, this driver can also be
-interrupted between its two steps. It repeats the reading until two results are the same, so a single wrong result does no harm.
+interrupted between its two steps. The driver repeats the reading until two results are the same, so a single wrong result does no harm.
 In a permanent driver, both uses of the clock would have to go through the same code.</p>
 
 <h2>A visible example</h2>
@@ -166,16 +166,16 @@ no longer be read.</p>
 <h2>Rules for handlers</h2>
 <p>A handler can run in the middle of any other word, even one that is currently changing the same data. The following rules result from this (<a href="../doc/source/src/kernel/drivers/interrupts.fs.html"><code>interrupts.fs</code></a>):</p>
 <ul>
-<li>It has to be short, because everything else waits for it.</li>
-<li>It must not wait for anything, because the event may only happen after the interrupted word continues.</li>
-<li>It must not cause an error, because there is no prompt to return to. The kernel would halt with a report.</li>
-<li>The data that it shares with other words must be consistent at every moment.</li>
+<li>The handler has to be short, because everything else waits for it.</li>
+<li>The handler must not wait for anything, because the event may only happen after the interrupted word continues.</li>
+<li>The handler must not cause an error, because there is no prompt to return to. The kernel would halt with a report.</li>
+<li>The data that the handler shares with other words must be consistent at every moment.</li>
 </ul>
 
 <h2>Exercises</h2>
 <ol class="exercises">
 <li>Bits 0 to 3 of register 10 set the rate of the interrupts. The value 6 stands for 1024 per second, and each higher value
-halves the rate. Set it to 64 per second, measure it, and restore the old value.
+halves the rate. Set the rate to 64 per second, measure it, and restore the old value.
 <details><summary>Answer</summary>
 <pre class="code">
 : rate ( n -- )

@@ -176,7 +176,7 @@ set data:t-four kind=other what
 set data:t-four kind>other
 \ expect: error: a setting needs an equals sign, as in kind=text
 set data:t-four
-\ expect: error: there is nothing to set; write it as in kind=text
+\ expect: error: there is nothing to set; write a setting as in kind=text
 set data:absent kind=text
 \ expect: error: there is no file of that name
 set 2:kind.txt kind=text

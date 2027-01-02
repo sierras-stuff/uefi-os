@@ -88,7 +88,7 @@ create suggested max-line 1+ allot  0 suggested c!    \ the one that was put the
     focus command = if
       command pass-typed  ui-key if ui-key command-key 0 to ui-key then
     then
-    s" Running. It gets the typed keys. Ctrl-C stops it." output-columns min
+    s" A command is running and gets the typed keys. Ctrl-C stops the command." output-columns min
     24 lines-height 32 + label
   else
     take-keys

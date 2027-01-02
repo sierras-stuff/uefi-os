@@ -56,7 +56,7 @@
 reacts to keys, timers and errors.</p>
 
 <h2>Polling and interrupts</h2>
-<p>A program that waits for a key could check the keyboard repeatedly. However, it cannot do other work while it checks, and it
+<p>A program that waits for a key could check the keyboard repeatedly. However, the program cannot do other work while it checks, and it
 does not notice a key while it does other work. An interrupt solves this problem: the device sends a signal, and the processor
 pauses the current program, runs a piece of code called a handler, and then continues the program at the same place.</p>
 <p>Interrupts happen all the time, even if the system seems idle. This word reads the processor's cycle counter in a loop, and
@@ -98,10 +98,10 @@ The other gaps occur when the computer that runs QEMU interrupts the whole virtu
 <p>Each kind of interrupt has a number from 0 to 255, called a vector. The kernel prepares a table with an entry for each vector,
 the IDT, and gives its address to the processor. When an interrupt arrives, the processor automatically performs these steps:</p>
 <ol>
-<li>It finishes the current instruction.</li>
-<li>It gets the address of the handler from the table, and the address of a stack.</li>
-<li>It pushes <code>rip</code>, <code>rsp</code>, the flags and two more registers on that stack.</li>
-<li>It turns off further interrupts, and jumps to the handler.</li>
+<li>The processor finishes the current instruction.</li>
+<li>The processor gets the address of the handler from the table, and the address of a stack.</li>
+<li>The processor pushes <code>rip</code>, <code>rsp</code>, the flags and two more registers on that stack.</li>
+<li>The processor turns off further interrupts, and jumps to the handler.</li>
 </ol>
 <p>The instruction <code>iretq</code> at the end of the handler restores these registers from the stack. The interrupted program can only
 notice the interruption by checking a clock.</p>

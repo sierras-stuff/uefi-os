@@ -61,11 +61,14 @@ details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. 
 
 `learn/index.html` is the start of a course about how a computer works, with this OS as the example. It begins with bits, memory
 and the processor, and continues with how an OS takes control of the machine. The examples are typed in the Forth window. Run
-`make` before opening it, because it links to the documentation.
+`make` before opening the course in a browser, because the lessons have links to the documentation.
 
 ## Documentation
 
-After `make`, open `doc/index.html` in a browser. It contains a guide to using the OS, a
+The documentation and the lessons are on the disk of the OS as well, as the applications Documentation and Lessons.
+A click on an example there puts the example in the Forth window.
+
+After `make`, open `doc/index.html` in a browser. The documentation contains a guide to using the OS, a
 reference of the Forth words, and an explanation of how each part works, with
 links to the code.
 

@@ -12,13 +12,17 @@ create web-status 65 allot  0 web-status c!
 
 \ ---- The pages before this one
 
-url-size 3 cells + 7 + 8 / 8 * constant past-size
-16 past-size table: past-page            \ fields
+url-size 3 cells + 7 + 8 / 8 * constant past-url-size
+past-url-size cell+ constant past-size
+16 past-size table: past-page            \ a field with the address, and then the line that was at the top
+: past-top ( n -- address ) past-page past-url-size + ;
 0 value past-count
 false value going-back
 : remember-page ( -- )
   web-url field-text nip 0= if exit then
-  past-count ['] past-page need-entry  url-size over !  web-url field-text rot set-field  1 +to past-count ;
+  past-count ['] past-page need-entry  url-size over !  web-url field-text rot set-field
+  web-top @ past-count past-top !  1 +to past-count ;
+: on-screen? ( text length -- flag ) web-url field-text text= ;       \ whether this is the address of the page that is shown
 
 \ ---- Loading a page. The old one stays until the new one is there.
 
@@ -36,6 +40,8 @@ false value going-back
 0 value shown-raw  0 value shown-length  0 value shown-room
 0 value page-start  0 value page-length  \ the page without what the server says about it
 plain-page value page-kind
+: kind-of-file ( -- kind ) \ RAW
+  body image-kind nip if image-page else web-target field-text page-name? if html-page else plain-page then then ;
 false value page-cut                     \ whether there is more of it
 : show-raw ( -- )
   body to page-length to page-start  raw-cut to page-cut
@@ -56,18 +62,24 @@ false value page-cut                     \ whether there is more of it
   web-top @ at same-source - to below
   lay-out-page  at same-source below + web-top ! ;
 
+: go-to-line ( n -- ) line-count web-rows - min 0 max web-top ! ;
+: go-to-place ( -- ) \ WANTED-PLACE, if the page has it. Only the next layout finds it.
+  wanted-place c@ 0= if exit then
+  lay-out-page  0 wanted-place c!  place-line 0< 0= if place-line go-to-line then ;
+
 \ The first image of the table is the page itself, if that is an image.
 : decode-web-image { text length entry -- }
   text length decode-image entry image-high ! entry image-wide ! entry image-pixels !
   entry image-pixels @ if image-there else image-fails then entry image-state ! ;
-: show-page ( kind -- )
+: show-page { kind | top -- }
   \ The address is remembered only now, as an error leaves everything as it was.
-  going-back if -1 +to past-count else remember-page then
-  show-raw  forget-images
+  going-back if -1 +to past-count  past-count past-top @ to top else remember-page then
+  show-raw  forget-images  forget-folds
   web-target field-text web-url set-field  web-url field-text web-address set-field
   0 to line-count  0 web-top !
-  to page-kind
-  page-kind image-page = if page-start page-length 2dup find-image decode-web-image then  lay-out-page ;
+  kind to page-kind  web-url field-text system-page? to examples?
+  page-kind image-page = if page-start page-length 2dup find-image decode-web-image then  lay-out-page
+  going-back if top go-to-line else place-line 0< 0= if place-line go-to-line then then  0 wanted-place c! ;
 : page-arrived ( -- )
   read-head  moved? if follow-move exit then
   false to fetching  kind-of-page show-page
@@ -83,10 +95,14 @@ false value page-cut                     \ whether there is more of it
   2dup s" https://" starts? if 2drop false else other-kind? 0= then ;
 : next-image ( -- entry | 0 )
   image-count 0 ?do i web-image image-state @ image-waits = if i web-image unloop exit then loop 0 ;
+: image-failed ( -- ) fetched-image if image-fails fetched-image image-state !  0 to fetched-image then  end-fetch ;
 : request-image ( -- ) \ FETCHED-IMAGE
   web-url field-text web-base set-field
-  fetched-image image-source @ fetched-image image-source-length @ follow-link  0 to moves  begin-fetch ;
-: image-failed ( -- ) fetched-image if image-fails fetched-image image-state !  0 to fetched-image then  end-fetch ;
+  fetched-image image-source @ fetched-image image-source-length @ follow-address
+  web-target field-text on-disk? 0= if 0 to moves  begin-fetch exit then
+  web-target field-text file-exists? 0= if image-failed exit then
+  web-target field-text read-file { text length }
+  text length fetched-image decode-web-image  text length free-file  0 to fetched-image  lay-out-again  frame-soon ;
 : start-image ( entry -- )
   to fetched-image
   fetched-image image-source @ fetched-image image-source-length @ can-fetch? 0= if image-failed exit then
@@ -105,20 +121,41 @@ false value page-cut                     \ whether there is more of it
   ['] fetch-done? catch if last-error give-up exit then
   if ['] page-arrived catch if last-error give-up then then ;
 : start-loading ( back? -- ) \ of WEB-TARGET
-  to going-back  0 to moves  0 to fetched-image  begin-fetch  true to fetching  s" Loading" web-say ;
+  to going-back  0 to moves  0 to fetched-image
+  web-target field-text on-disk? if end-fetch  read-target  kind-of-file show-page  s" " web-say exit then
+  begin-fetch  true to fetching  s" Loading" web-say ;
 : stop-loading ( -- ) s" stopped" give-up ;
 
 \ An error here is about the address, and is shown in the window.
 : web-try ( xt -- ) fetching if drop exit then catch if last-error web-say then ;
-: open-typed ( -- ) web-address field-text set-target  false start-loading ;
+: open-typed ( -- ) web-address field-text set-address  false start-loading ;
 : go-back ( -- )
   past-count 0= if exit then
-  past-count 1- past-page field-text set-target  true start-loading ;
+  past-count 1- past-page field-text on-screen? if -1 +to past-count  past-count past-top @ go-to-line exit then
+  past-count 1- past-page field-text set-address  true start-loading ;
 0 value chosen-link
+\ Another place on the same page is a step as well, so that Back returns from there.
+: open-place ( text length -- ) take-place 2drop  remember-page go-to-place ;
+: open-address-of ( text length -- )
+  2dup s" #" starts? if open-place exit then
+  web-url field-text web-base set-field  follow-address  false start-loading ;
+: put-example ( link -- )
+  typed-example s" Forth" ['] open-with catch if 2drop 2drop s" There is no window for the example." web-say then ;
 : open-link ( -- )
-  chosen-link link-address
-  2dup s" #" starts? if 2drop exit then  \ a place on the same page
-  web-url field-text web-base set-field  follow-link  false start-loading ;
+  chosen-link web-link link-kind @ case
+    to-page of chosen-link link-address open-address-of endof
+    to-fold of chosen-link web-link link-text @ toggle-fold lay-out-again endof
+    chosen-link put-example
+  endcase ;
+\ What a click on a link does
+: link-says ( n -- text length )
+  dup web-link link-kind @ case
+    to-page of link-address endof
+    to-fold of drop s" Show or hide this part" endof
+    nip s" Put the example in the Forth window" rot
+  endcase ;
+: open-home ( -- ) documentation set-address false start-loading ;
+: open-lessons ( -- ) lessons set-address false start-loading ;
 
 \ ---- Saving the page that is shown, as the server sent it
 
@@ -133,6 +170,7 @@ false value page-cut                     \ whether there is more of it
   ['] save-page catch if 2drop s" " ask-page-name then true ;
 ' page-named to save-answer
 : download-page ( -- )
+  web-url field-text on-disk? if s" This page is a file already." web-say exit then
   web-url field-text nip 0= if s" There is no page yet." web-say exit then
   page-cut if s" This page is too long here. Use the command download." web-say exit then
   s" Save the page under which name? Without one, it gets the name in its address." ['] ask-page-name catch

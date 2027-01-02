@@ -340,7 +340,7 @@ s" name-dialog-here" 0 at-hex
 : run-job ( -- ) job @ 0 job ! execute ;
 cr run-job
 1second-sample
-\ expect: Save it under which name?
+\ expect: Save the file under which name?
 T{ s" second-sample" read-file tuck free-file s" second-sample" program window-showing 0<> -> 1000 true }T
 \ An empty file has no bytes, and its window can be drawn.
 s" " s" empty" write-file

@@ -49,7 +49,7 @@ create doc-question 240 allot
 : try-question ( question length xt -- )
   busy? if 2drop drop say-busy exit then  catch if 2drop say-error then ;
 : open-dialog-here ( -- ) s" Open which file?" ['] ask-which try-question ;
-: name-dialog-here ( -- ) s" Save it under which name?" ['] ask-new-name try-question ;
+: name-dialog-here ( -- ) s" Save the file under which name?" ['] ask-new-name try-question ;
 ' name-dialog-here to ask-name
 
 \ The word that prepares the window calls this.

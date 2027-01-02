@@ -64,17 +64,17 @@ FAIL stack          21 tests    0 lines of output   0.1 s
 connects to its serial port. Text that it sends arrives in the same queue as the keys of a keyboard (see <a href="devices.html">Devices</a>), and the
 output of the OS is sent back. A test therefore covers the whole system: drivers, prompt, interpreter and the tested word.</p>
 <ol>
-<li><a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a> is typed first. It defines the words that the tests use.</li>
+<li><a href="source/tests/tester.fs.html"><code>tests/tester.fs</code></a> is typed first. This file defines the words that the tests use.</li>
 <li>The other files follow without a restart of the OS. A file starts at an empty prompt, but memory and dictionary are in the
 state in which the previous file left them. This reveals words that do not clean up.</li>
 <li>At the end of each file, the script compares the output with what the file expects.</li>
 <li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
 <li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> checks the disks for damage, and checks that the right files are on them and in the
-shared folder. It has its own code for the formats, because the OS could make the same mistake in reading and writing.</li>
+shared folder. This script has its own code for the formats, because the OS could make the same mistake in reading and writing.</li>
 <li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
 missing or has a mistake, one where a <a href="servers.html#driver-files">driver file</a> has a mistake, and some where the applications, all drivers, or folders that nothing else needs are missing. The OS has to report the problem,
 or start without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
-<li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs outside of the OS. It simulates the firmware with different monitors, and checks which
+<li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs outside of the OS. This program simulates the firmware with different monitors, and checks which
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
 <li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts the OS on simulated computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
 connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
@@ -165,8 +165,9 @@ with ports and interrupts</td></tr>
 <tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the
 network, and the permissions of its server</td></tr>
 <tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, including those in an unreliable network and with a partner that violates the protocol</td></tr>
-<tr><td><a href="source/tests/web.fs.html"><code>web</code></a></td><td>Saving files from a server, and the page viewer: addresses, damaged pages, images, and the
+<tr><td><a href="source/tests/web.fs.html"><code>web</code></a></td><td>Saving files from a server, and the page viewer: addresses, damaged pages, tables, lists, examples, images, and the
 window with a simulated mouse, in the kernel and in its process</td></tr>
+<tr><td><a href="source/tests/documentation.fs.html"><code>documentation</code></a></td><td>The documentation and the lessons in the page viewer: every page and every link, places, images, examples, and answers that are hidden</td></tr>
 <tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops only the code that hangs, and copies in the editor</td></tr>
 <tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
 </table>
@@ -190,7 +191,7 @@ of a line:</p>
 <tr><td><code>\ wait: </code>seconds</td><td>Waits before typing more</td></tr>
 <tr><td><code>\ press: </code>key</td><td>Types a character, <code>ctrl-c</code> or another letter with Ctrl, <code>escape</code> or <code>backspace</code>, without a new line</td></tr>
 <tr><td><code>\ restart</code></td><td>Turns the OS off and starts it again with the same disk</td></tr>
-<tr><td><code>\ reboot</code></td><td>Restarts it with <a href="words/computer.html#reboot"><code>reboot</code></a>, while QEMU goes on</td></tr>
+<tr><td><code>\ reboot</code></td><td>Restarts the OS with <a href="words/computer.html#reboot"><code>reboot</code></a>, while QEMU goes on</td></tr>
 </table>
 
 <h3>Rules</h3>
@@ -200,8 +201,7 @@ of a line:</p>
 <li>Delete the files that a test has written, so that they do not change the result of later ones.</li>
 <li>Do not measure exact times or count how often tasks switch, as this depends on the computer. Wait until
 something has happened.</li>
-<li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in this process. It only knows words that
-were defined before <code>test-network</code>, which starts it.</li>
+<li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in this process. The process only knows words that were defined before <code>test-network</code>, which starts it.</li>
 <li>Make sure that each new test can fail, for example by running it without the change that it tests.</li>
 <li>Keep lines under 200 characters. The prompt does not accept longer ones.</li>
 <li>Add a new file to <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and to the table above.</li>
@@ -216,7 +216,7 @@ an example. Elements without a class are not tested:</p>
 <tr><td><code>&lt;pre class="session"&gt;</code></td><td>Lines to type and the output, as they appear in the Forth window</td></tr>
 <tr><td><code>&lt;kbd&gt;</code></td><td>Text to type in a session, with one element for each line</td></tr>
 <tr><td><code>&lt;kbd class="key"&gt;</code></td><td>A key that is pressed half a second later, while the line before is running</td></tr>
-<tr><td><code>&lt;var&gt;</code></td><td>Output that is different each time or on other computers. If it contains only three dots, it stands for any
+<tr><td><code>&lt;var&gt;</code></td><td>Output that is different each time or on other computers. If the element contains only three dots, it stands for any
 number of lines</td></tr>
 <tr><td><code>&lt;var class="lines"&gt;</code></td><td>The same for any number of lines, with some of them as a sample</td></tr>
 <tr><td><code>&lt;pre class="code"&gt;</code></td><td>Lines to type that print nothing but <code>ok</code> or <code>compiled</code></td></tr>
@@ -224,7 +224,7 @@ number of lines</td></tr>
 <p>The <a href="desktop.html#examples">help window</a> also uses these classes to find out what is typed. In a <code>pre</code> element without a class, a line is typed up to the first place with three or more blanks, and
 an explanation can follow there. Output alone has the class <code>output</code>.</p>
 <p>The contents of <code>var</code> are not compared, so they can be wrong without causing an error. The complete output is in
-<code>build/learn.log</code>. Check it if a lesson draws a conclusion from such numbers. Each page has its own wordlist, which other
+<code>build/learn.log</code>. Check this file if a lesson draws a conclusion from such numbers. Each page has its own wordlist, which other
 pages cannot use. A page therefore has to define all words that it needs, and also works on its own. Examples of lessons must not write
 to a disk, as readers may have files there. The page about <a href="words/files.html">files</a> has to, and warns the reader.
 Pages about several processors are skipped if the computer has fewer than they need.</p>

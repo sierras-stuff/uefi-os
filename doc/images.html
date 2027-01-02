@@ -40,7 +40,7 @@
 </nav>
 <main>
 <h1>Images</h1>
-<p class="lead">The library <code>images</code> turns PNG, JPEG, BMP and ICO files into pixels. It is not a part of the system. An application that shows images has the line <code>uses: images</code> in its <a href="using.html#app-files">application file</a>, as <a href="desktop.html#photos">Photos</a> and the <a href="desktop.html#web">page viewer</a> have.</p>
+<p class="lead">The library <code>images</code> turns PNG, JPEG, BMP and ICO files into pixels. The library is not a part of the system. An application that shows images has the line <code>uses: images</code> in its <a href="using.html#app-files">application file</a>, as <a href="desktop.html#photos">Photos</a> and the <a href="desktop.html#web">page viewer</a> have.</p>
 
 <h2 id="use">Showing an image</h2>
 <pre>: get-photo ( -- pixels width height )
@@ -87,7 +87,7 @@ in <a href="source/libraries/images/pixels.fs.html#red-at"><code>red-at</code></
 <ol>
 <li><a href="source/libraries/images/jpeg.fs.html#take-parts"><code>take-parts</code></a> goes through the parts of the file: tables, the size of the image, and one or more scans.</li>
 <li><a href="source/libraries/images/jpeg.fs.html#read-pieces"><code>read-pieces</code></a> reads a scan. In a progressive file, each scan only adds some of the numbers, or one more bit of them, so the numbers of all blocks stay in memory. The words that read a block, such as <a href="source/libraries/images/jpeg-blocks.fs.html#read-whole"><code>read-whole</code></a>, are machine code.</li>
-<li><a href="source/libraries/images/jpeg-blocks.fs.html#block%3Esamples"><code>block&gt;samples</code></a> turns the numbers of a block into samples. It uses whole numbers and rounds in the same way as the library of the Independent JPEG Group, so the result is exactly the same.</li>
+<li><a href="source/libraries/images/jpeg-blocks.fs.html#block%3Esamples"><code>block&gt;samples</code></a> turns the numbers of a block into samples. <code>block&gt;samples</code> uses whole numbers and rounds in the same way as the library of the Independent JPEG Group, so the result is exactly the same.</li>
 <li><a href="source/libraries/images/jpeg-colours.fs.html#colours%3Epixels"><code>colours&gt;pixels</code></a> converts brightness and colours to red, green and blue. If there are fewer samples for the colours than pixels, they are repeated.</li>
 <li><a href="source/libraries/images/jpeg.fs.html#turn-pixels"><code>turn-pixels</code></a> turns the image if the camera was not held upright.</li>
 </ol>

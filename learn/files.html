@@ -83,7 +83,7 @@ room 22 + w@ constant table-sectors
 <kbd>room 54 + 8 type</kbd> FAT16 ok
 <kbd>cluster-sectors . reserved . tables . root-entries . table-sectors .</kbd> 4 1 2 224 98  ok
 </pre>
-<p>This format is called FAT. It was designed for floppy disks, and nearly every device can still read it. For this reason, the
+<p>This format is called FAT. FAT was designed for floppy disks, and nearly every device can still read it. For this reason, the
 firmware of a PC expects it on the disk that it starts from. The five numbers are sufficient to calculate the location of all
 other parts:</p>
 <pre class="code">
@@ -112,10 +112,12 @@ for the type, and further on the location and the size. An entry that begins wit
 UEFI-OS           0         0
 EFI               2         0
 FILE~1 <var>208</var>         0
-FILE~2 <var>2582</var>         0 ok
+FILE~2 <var>2600</var>         0
+FILE~3 <var>11602</var>         0
+FILE~4 <var>12434</var>         0 ok
 </pre>
-<p><code>UEFI-OS</code> is the name of the disk, and the other three are folders. The actual names of the last two are <code>backgrounds</code> and <code>forth</code>, and the next
-section shows where these names are stored. The first number shows where the contents begin. It is the number of a cluster, which is
+<p><code>UEFI-OS</code> is the name of the disk, and the others are folders. The actual names of the last four are <code>backgrounds</code>, <code>doc</code>, <code>forth</code> and <code>learn</code>, and the next
+section shows where these names are stored. The first number shows where the contents begin. This is the number of a cluster, which is
 a group of four sectors on this disk. The first cluster has the number 2:</p>
 <pre class="code">
 : sector-of ( cluster -- sector ) 2 - cluster-sectors * data-start + ;
@@ -130,7 +132,7 @@ a group of four sectors on this disk. The first cluster has the number 2:</p>
 <p>In 1981, names with eleven capital letters were considered sufficient. When longer names were introduced, old programs still
 had to work with the same disks. For this reason, the long name is stored in additional entries before the real one. In these
 entries, byte 11 is 15, a value that was not used before, and old programs skip such entries. They only see a generated short
-name, such as <code>FILE~2</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
+name, such as <code>FILE~3</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
 because byte 11 and some others were already in use:</p>
 <pre class="code">
 create places 1 c, 3 c, 5 c, 7 c, 9 c, 14 c, 16 c, 18 c, 20 c, 22 c, 24 c, 28 c, 30 c,
@@ -152,16 +154,18 @@ create long-name 20 allot
 <kbd>root-start read-at list-long</kbd>
 EFI               2         0
 backgrounds     <var>208</var>         0
-forth    <var>2582</var>         0 ok
-<kbd>s" FILE~2     " cluster-of sector-of read-at list-long</kbd>
-applications     <var>210</var>         0
-common    <var>278</var>         0
-drivers   <var>402</var>         0
-help.txt  <var>467</var>    <var>169421</var>
-kernel    <var>550</var>         0
-libraries     <var>719</var>         0
-load.fs   <var>740</var>      <var>1308</var>
-user      <var>741</var>         0 ok
+doc     <var>2600</var>         0
+forth    <var>11602</var>         0
+learn    <var>12434</var>         0 ok
+<kbd>s" FILE~3     " cluster-of sector-of read-at list-long</kbd>
+applications     <var>11603</var>         0
+common    <var>11794</var>         0
+drivers   <var>11856</var>         0
+help.txt  <var>11923</var>    <var>188848</var>
+kernel    <var>12016</var>         0
+libraries     <var>12201</var>         0
+load.fs   <var>12303</var>      <var>1408</var>
+user      <var>12304</var>         0 ok
 </pre>
 <p>A folder is a file that contains such a table. The last number is the size of a file. <code>load.fs</code> loads the rest of Forth, and <code>help.txt</code> has the text for <a href="../doc/words/looking.html#help"><code>help</code></a>. The next
 step is to read this file. The following word goes through the pieces of names to find a file by its long name:</p>
@@ -175,7 +179,7 @@ step is to read this file. The following word goes through the pieces of names t
   32 +loop  true abort" there is no such name" ;
 </pre>
 <pre class="session">
-<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>740</var>  ok
+<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>12303</var>  ok
 <kbd>room 60 type</kbd> \ What the system loads when it starts, from the folder fort ok
 </pre>
 <p>These are all the steps from sector 0 to the contents of a file. <a href="../doc/words/files.html#view"><code>view</code></a> performs the same steps to show this file, whose full
@@ -183,8 +187,7 @@ name is <code>1:forth/load.fs</code>.</p>
 
 <h2>Files with more than one piece</h2>
 <p>A cluster has 2048 bytes here, and most files are larger. After files have been created and deleted for some time, there may be
-no large free area left, so the clusters of a file can be spread over the disk. The table at <code>table-start</code> connects them. It has
-two bytes for each cluster, which contain the number of the next cluster of the same file, or a value of <code>fff8</code> or higher for the
+no large free area left, so the clusters of a file can be spread over the disk. The table at <code>table-start</code> connects them. The table has two bytes for each cluster, which contain the number of the next cluster of the same file, or a value of <code>fff8</code> or higher for the
 last one:</p>
 <pre class="code">
 create piece 512 allot
@@ -199,12 +202,12 @@ create piece 512 allot
 </pre>
 <pre class="session">
 <kbd>root-start read-at s" forth" find-long sector-of read-at</kbd>  ok
-<kbd>s" load.fs" find-long follow</kbd> <var>609</var> end ok
+<kbd>s" load.fs" find-long follow</kbd> <var>12303</var> end ok
 <kbd>root-start read-at s" EFI        " cluster-of sector-of read-at</kbd>  ok
 <kbd>s" BOOT       " cluster-of sector-of read-at</kbd>  ok
 <kbd>s" BOOTX64 EFI" cluster-of follow</kbd> 4 5 6 7 8 9 10 11 ... ok
 </pre>
-<p>The table is a linked list, like the <a href="dictionary.html">dictionary</a>. It gave the format its name: file allocation
+<p>The table is a linked list, like the <a href="dictionary.html">dictionary</a>. The table gave the format its name: file allocation
 table. As all files depend on this table, the disk has two copies of it. The file with the kernel is stored in one piece, because
 all files were written to an empty disk. After years of use, a file can be scattered over the whole disk, which is called
 fragmentation.</p>
@@ -244,7 +247,7 @@ checksum is written:</p>
 </pre>
 <p>The unfinished record is not valid, so it is ignored, and the old value is still used. No repair is needed. When the log is
 full, the records that are still valid are copied to a second one, and the first one can be used again.</p> <p>Many databases also
-use such logs, and the data disk works like a small database. Its files are not sorted into folders. They have attributes such as
+use such logs, and the data disk works like a small database. The files there are not sorted into folders. They have attributes such as
 <code>kind=text</code> instead, and <a href="../doc/words/files.html#find"><code>find</code></a> searches for these.</p>
 
 <h2>Exercises</h2>

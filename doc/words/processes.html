@@ -100,7 +100,7 @@ error: cannot access address $100000</pre>
 <kbd>3 1 1 ' take shop in-process .</kbd> 4  ok
 <kbd>stock @ . shop end-process</kbd> 10  ok</pre>
 <h2 id="in-process"><a href="../source/src/kernel/system/processes.fs.html#in-process"><code>in-process</code></a> <span class="effect"><code>i*x in out xt process -- j*x</code></span></h2>
-<p>Run a word in the process. It takes IN numbers and returns OUT. No other task runs until the word ends, but servers do.</p>
+<p>Run a word in the process. The word takes IN numbers and returns OUT. No other task runs until the word ends, but servers do.</p>
 <pre class="session"><kbd>process constant helper</kbd>  ok
 <kbd>6 7 2 1 ' * helper in-process .</kbd> 42  ok
 <kbd>17 5 2 2 ' /mod helper in-process . .</kbd> 3 2  ok
@@ -288,7 +288,7 @@ $406b000</var>
  ok
 <kbd>extra end-process</kbd>  ok</pre>
 <h2 id="on-signal"><a href="../source/src/kernel/system/processes.fs.html#on-signal"><code>on-signal</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>In a process: set the word that handles signals, <code>signal -- flag</code>. It returns true if it agrees.</p>
+<p>In a process: set the word that handles signals, <code>signal -- flag</code>. The word returns true if the process agrees.</p>
 <pre class="session"><kbd>variable unsaved</kbd>  ok
 <kbd>: agrees? ( signal -- flag ) drop unsaved @ 0= ;</kbd>  ok
 <kbd>: begin-work ( -- ) 1 unsaved ! ['] agrees? on-signal ;</kbd>  ok

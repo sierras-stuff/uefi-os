@@ -54,7 +54,7 @@
 <h1>A first conversation</h1>
 <p class="lead">A computer follows instructions, one small step at a time. This lesson shows how to give it instructions, and what happens then.</p>
 
-<p>Start the OS with <code>make run</code>. A window named Forth opens on the desktop. It shows some messages, and below them a
+<p>Start the OS with <code>make run</code>. A window named Forth opens on the desktop. The window shows some messages, and below them a
 cursor. When Enter is pressed, a program called an interpreter reads the typed text. The language that it understands is called Forth.</p>
 <p><img src="../doc/images/desktop.png" width="1280" height="800" alt="The desktop with the Forth window, a clock and the file explorer. In the Forth window are commands and their output"></p>
 
@@ -68,7 +68,7 @@ cursor. When Enter is pressed, a program called an interpreter reads the typed t
 <p>A line consists of words that are separated by spaces. The interpreter reads them one after the other, from left to right. There
 is no other grammar. The line above has four words:</p>
 <ol>
-<li><code>2</code> is a number. It is put on a pile, which is called the stack.</li>
+<li><code>2</code> is a number. The number is put on a pile, which is called the stack.</li>
 <li><code>3</code> is also a number, and is placed on top of the <code>2</code>.</li>
 <li><code>+</code> takes two numbers from the stack, adds them, and puts the result there.</li>
 <li><code>.</code> takes one number from the stack and prints it.</li>
@@ -135,7 +135,7 @@ small words, and larger ones that use them. <a href="../doc/words/looking.html#s
 : abs dup 0&lt; if negate then ;
  ok
 </pre>
-<p><code>abs</code> removes the sign of a number. It checks whether the number is less than zero (<a href="../doc/words/comparing.html#0%3C"><code>0&lt;</code></a>). The words between <a href="../doc/words/control.html#if"><code>if</code></a> and
+<p><code>abs</code> removes the sign of a number. The word checks whether the number is less than zero (<a href="../doc/words/comparing.html#0%3C"><code>0&lt;</code></a>). The words between <a href="../doc/words/control.html#if"><code>if</code></a> and
 <a href="../doc/words/control.html#then"><code>then</code></a> only run if this is true. <a href="../doc/words/looking.html#help"><code>help</code></a> describes the words of the OS, with examples. <code>help abs</code> shows the text about <code>abs</code>, and
 <code>help-about sign</code> lists the words whose descriptions mention a sign. The application Help in the menu shows the same descriptions in a window.</p>
 <p><a href="../doc/words/control.html#do"><code>do</code></a> and <a href="../doc/words/control.html#loop"><code>loop</code></a> repeat the words between them. <a href="../doc/words/control.html#do"><code>do</code></a> takes two numbers: the end and the start of the count. <a href="../doc/words/control.html#i"><code>i</code></a> returns

@@ -87,7 +87,7 @@
 server: echo run-echo
 : ask-echo ( code -- code ) here 0 rot echo ask-server nip nip ;</pre>
 <h2 id="server:"><a href="../source/src/kernel/system/servers.fs.html#server%3A"><code>server:</code></a> <span class="effect"><code>&quot;name&quot; &quot;main&quot; --</code></span></h2>
-<p>Define a server. Its name returns the server, and the main word runs in its process.</p>
+<p>Define a server. The name returns the server, and the main word runs in its process.</p>
 <pre class="session"><kbd>: add-up ( text length code -- text length sum ) drop 2dup 0 -rot bounds ?do i c@ + loop ;</kbd>  ok
 <kbd>: run-adder ( -- ) ['] add-up serve-messages ;</kbd>  ok
 <kbd>server: adder run-adder</kbd>  ok
@@ -112,7 +112,7 @@ error: that is not allowed in user mode
 <kbd>99 uses-interrupt</kbd>
 error: there is no such interrupt</pre>
 <h2 id="collects"><a href="../source/src/kernel/system/servers.fs.html#collects"><code>collects</code></a> <span class="effect"><code>xt --</code></span></h2>
-<p>Set a word that runs in the kernel during these interrupts, for work that cannot wait. It has to be short.</p>
+<p>Set a word that runs in the kernel during these interrupts, for work that cannot wait. The word has to be short.</p>
 <pre>: fetch-byte ( -- ) $60 port-c@ last-byte ! ;
 server: my-driver run-driver
   1 uses-interrupt
@@ -132,7 +132,7 @@ error: this server is no driver for input
 <p>Permit the server to read disks, and to write to those that are writable.</p>
 <pre>server: file-server run-files
   uses-disks</pre>
-<p>The server for files is the only one. It remembers what it has read, so it also has to be told when somebody else changes a disk. Without this permission, a server cannot read a disk directly. The words for files still work, as they ask the server for files.</p>
+<p>The server for files is the only one. The server remembers what it has read, so it also has to be told when somebody else changes a disk. Without this permission, a server cannot read a disk directly. The words for files still work, as they ask the server for files.</p>
 <pre class="session"><kbd>: look ( -- ) here 512 0 0 drive-read ;</kbd>  ok
 <kbd>safely look</kbd>
 error: this process is not a server</pre>
@@ -159,7 +159,7 @@ server: alarm run-alarm
 <kbd>looker stop-server</kbd>  ok</pre>
 <h2 id="uses-pci"><a href="../source/src/kernel/system/servers.fs.html#uses-pci"><code>uses-pci</code></a> <span class="effect"><code>device --</code></span></h2>
 <p>Give the newest server a PCI device: its registers, its settings, and the right to get memory that the device can reach. The value -1 means that the computer has no such device, and then the server starts without one.</p>
-<p>Two servers cannot have the same device, and the ones with a <a href="../servers.html#driver-files">driver file</a> already have a server, so this example is only shown. It is for a sound card, which has the class $040300.</p>
+<p>Two servers cannot have the same device, and the ones with a <a href="../servers.html#driver-files">driver file</a> already have a server, so this example is only shown. The example is for a sound card, which has the class $040300.</p>
 <pre>server: sound run-sound
   $040300 find-device uses-pci</pre>
 <p>The number of a device consists of its bus, its place there and its function: $10 is the first function in place 2 of bus 0. <a href="#iommu"><code>iommu</code></a> shows it as 00:02.0. <a href="../servers.html#pci">PCI devices</a> describes what such a driver can do.</p>
@@ -201,11 +201,11 @@ error: divide error</pre>
 <p>The new one has a new copy of the variables.</p>
 <pre class="session"><kbd>here 0 0 notes ask-server . 2drop</kbd> 0  ok</pre>
 <h2 id="stop-server"><a href="../source/src/kernel/system/servers.fs.html#stop-server"><code>stop-server</code></a> <span class="effect"><code>server --</code></span></h2>
-<p>End the process of a server. It starts again when it is needed.</p>
+<p>End the process of a server. The server starts again when it is needed.</p>
 <pre class="session"><kbd>here 0 5 notes tell-server here 0 0 notes ask-server . 2drop</kbd> 5  ok
 <kbd>notes stop-server</kbd>  ok
 <kbd>here 0 0 notes ask-server . 2drop</kbd> 0  ok</pre>
-<p>This restarts the driver of the keyboard if it no longer works. It has to be entered over the serial port.</p>
+<p>This restarts the driver of the keyboard if it no longer works. The line has to be entered over the serial port.</p>
 <pre>driver ps2 stop-server  driver ps2 watch-server</pre>
 <h2 id="watch-server"><a href="../source/src/kernel/system/messages.fs.html#watch-server"><code>watch-server</code></a> <span class="effect"><code>server --</code></span></h2>
 <p>Start a server that uses interrupts, and a task that attends to servers. After an error, the server is restarted up to five times.</p>
@@ -364,8 +364,7 @@ server: waiter run-waiter
 <kbd>' change-soon start-task drop here 0 room waiter ask-server . 2drop</kbd> 77  ok</pre>
 <p>A server with a device that causes no interrupts can wait for it in this way. The memory is checked at least every millisecond.</p>
 <h2 id="wait-device"><a href="../source/src/kernel/system/device-memory.fs.html#wait-device"><code>wait-device</code></a> <span class="effect"><code>items bytes time --</code></span></h2>
-<p>In a driver: like <a href="#wait-changes"><code>wait-changes</code></a>, but a message does not end it. This is for a driver that has given its device a task and needs the result before it can answer. It does not count as a driver that hangs
-during this time.</p>
+<p>In a driver: like <a href="#wait-changes"><code>wait-changes</code></a>, but a message does not end it. This is for a driver that has given its device a task and needs the result before it can answer. The driver does not count as one.</p>
 <p>This word waits until the device changes a number that was 0 before, for a second at most. The address has to be from <a href="#device-pages"><code>device-pages</code></a>:</p>
 <pre class="code">create awaited 2 cells allot
 : await-result ( address -- ) awaited !  0 awaited 8 + !  awaited 16 uptime 1000 + wait-device ;</pre>

@@ -110,15 +110,14 @@ error: cannot access address $100000
 that only does this. Whenever the processor switches from user mode to kernel mode, it also jumps to an address that the kernel
 has chosen, in the same step. This OS uses the oldest method, interrupts and exceptions, and the address comes from the interrupt
 table. A program can therefore decide when it enters the kernel, but not at which address.</p>
-<p><code>iretq</code>, the instruction at the end of each handler, switches back to user mode. It takes <code>cs</code> and the return address from the
+<p><code>iretq</code>, the instruction at the end of each handler, switches back to user mode. <code>iretq</code> takes <code>cs</code> and the return address from the
 stack. To start a program in user mode, the kernel prepares these values on the stack and uses <code>iretq</code> to "return" to a program
 that has not run yet.</p>
 <p>The timer also causes such interrupts. No program can therefore keep the processor: the kernel regains control after at most a
 millisecond, regardless of what the program does.</p>
 
 <h2>Asking the kernel</h2>
-<p>Printing requires access to the screen and the serial port, but <code>show-mode</code> was able to print a number in user mode. It did
-this by asking the kernel. The instruction <code>int 48</code> causes an interrupt on purpose. The handler determines which word was called,
+<p>Printing requires access to the screen and the serial port, but <code>show-mode</code> was able to print a number in user mode. <code>show-mode</code> did this by asking the kernel. The instruction <code>int 48</code> causes an interrupt on purpose. The handler determines which word was called,
 checks whether it is permitted in user mode, does the work, and returns. This is called a system call. In this OS, the words that
 can be called in this way are called services. <a href="../doc/words/text.html#."><code>.</code></a> and <a href="../doc/words/text.html#type"><code>type</code></a> use such a service for printing, so definitions that use them
 work in both modes.</p>
@@ -177,7 +176,7 @@ error: cannot access address <var>$3e14a1b0</var>
 <p>The bit for user mode is set for these pages, but the bit for writing is not.</p></details></li>
 <li>Why is it safe that every program can use the instruction <code>int 48</code>?
 <details><summary>Answer</summary>
-<p>It always jumps to the address that the kernel has stored in the table. The code at this address treats every number from the
+<p>The instruction always jumps to the address that the kernel has stored in the table. The code at this address treats every number from the
 program as possibly wrong or malicious.</p></details></li>
 </ol>
 

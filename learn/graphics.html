@@ -70,7 +70,7 @@ create picture wide high * allot
   2dup inside? 0= if 2drop drop exit then
   wide * + picture + c! ;
 </pre>
-<p><code>plot</code> calculates the position of the pixel in memory: <code>y</code> full rows, and then <code>x</code> pixels. It ignores pixels outside of the
+<p><code>plot</code> calculates the position of the pixel in memory: <code>y</code> full rows, and then <code>x</code> pixels. <code>plot</code> ignores pixels outside of the
 picture. Without this check, a pixel beyond the right edge would appear at the left of the next row, and a pixel below the picture
 would overwrite other data.</p>
 <p>A rectangle is drawn with two nested loops:</p>
@@ -120,7 +120,7 @@ whole numbers only:</p>
 ............................###.
 ................................ ok
 </pre>
-<p><code>rest</code> is the sum of the fractions, multiplied by the width of the line to avoid fractional numbers. It is compared with half a
+<p><code>rest</code> is the sum of the fractions, multiplied by the width of the line to avoid fractional numbers. This sum is compared with half a
 pixel, so the line always uses the nearest pixel. This is Bresenham's algorithm, which was developed in 1962 for a plotter, a
 machine that draws with a pen.</p>
 
@@ -200,7 +200,7 @@ href="processors.html">processors</a>, and only writes pixels to the screen that
 simple processors for this kind of work, and can calculate many pixels at the same time.</p>
 
 <h2>Flicker</h2>
-<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words/drawing.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words/drawing.html#show"><code>show</code></a> copies the picture. The work is done by the <a href="../doc/display.html#driver">driver of the screen</a>, a process of its own. Its word <a href="../doc/source/drivers/graphics/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
+<p>If a picture is drawn directly on the screen, the monitor also shows the incomplete stages: the background without the window, and the window without its text. This causes flickering. The desktop therefore draws in ordinary memory, called the canvas, and copies the finished picture to the screen. <a href="../doc/words/drawing.html#canvas"><code>canvas</code></a> switches between the two methods, and <a href="../doc/words/drawing.html#show"><code>show</code></a> copies the picture. The work is done by the <a href="../doc/display.html#driver">driver of the screen</a>, a process of its own. The word <a href="../doc/source/drivers/graphics/graphics.fs.html#draw-strips"><code>draw-strips</code></a> draws a strip of the picture and compares it with the current contents of the screen.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">

@@ -66,9 +66,9 @@ r8   r9   r10  r11  r12  r13  r14  r15
 instruction, and the flags register contains information about the last result, for example whether it was zero.</p>
 <p>From the moment it is switched on, a processor repeats three steps:</p>
 <ol>
-<li>It fetches the instruction at the address in <code>rip</code> from memory.</li>
-<li>It decodes the instruction, and changes <code>rip</code> to the address of the one after it.</li>
-<li>It carries out the instruction.</li>
+<li>The processor fetches the instruction at the address in <code>rip</code> from memory.</li>
+<li>The processor decodes the instruction, and changes <code>rip</code> to the address of the one after it.</li>
+<li>The processor carries out the instruction.</li>
 </ol>
 <p>A processor does nothing else. An operating system, a game and a text editor are just different sequences of instructions. A
 single instruction does very little: it copies a number, adds two numbers, compares two numbers, or changes <code>rip</code>, so that the
@@ -122,7 +122,7 @@ register on the stack. Each stands for two instructions:</p>
 dpop rax      mov rax, [rbp]          dpush rax     lea rbp, [rbp-8]
               lea rbp, [rbp+8]                      mov [rbp], rax
 </pre>
-<p><code>lea</code> calculates an address without accessing the memory there. It can add and multiply by a small number in a single step, so
+<p><code>lea</code> calculates an address without accessing the memory there. <code>lea</code> can add and multiply by a small number in a single step, so
 it is often used for ordinary arithmetic as well:</p>
 <pre class="code">
 code hypotenuse2 ( a b -- n )       \ a * a + b * b
@@ -198,7 +198,7 @@ create vendor 12 allot
 (<a href="../doc/source/src/kernel/memory/paging.c.html#enable_no_execute"><code>enable_no_execute</code></a>).</p>
 
 <h2>Errors in machine code</h2>
-<p>The processor does not check whether an instruction makes sense. It only refuses instructions that are impossible or forbidden.
+<p>The processor does not check whether an instruction makes sense. The processor only refuses instructions that are impossible or forbidden.
 In this OS, the prompt then returns with an error message:</p>
 <pre class="code">
 code wild
@@ -229,7 +229,7 @@ end-code
 <pre class="session">
 <kbd>12 square .</kbd> 144  ok
 </pre></details></li>
-<li>Write <code>exchange</code>, which does the same as <a href="../doc/words/stack.html#swap"><code>swap</code></a>. Compare it with <code>see swap</code>.
+<li>Write <code>exchange</code>, which does the same as <a href="../doc/words/stack.html#swap"><code>swap</code></a>. Compare the result with <code>see swap</code>.
 <details><summary>Answer</summary>
 <pre class="code">
 code exchange ( a b -- b a )

@@ -62,9 +62,9 @@ is a list of such addresses, as shown in <a href="threaded-code.html">Threaded c
 complete rules:</p>
 <table>
 <tr><th>The text is</th><th><code>state</code> is 0</th><th><code>state</code> is 1</th></tr>
-<tr><td>a word</td><td>run it</td><td>add its xt to the definition</td></tr>
-<tr><td>a number</td><td>put it on the stack</td><td>add <code>(literal)</code> and the number</td></tr>
-<tr><td>an immediate word, such as <code>;</code></td><td>run it</td><td>run it</td></tr>
+<tr><td>a word</td><td>run the word</td><td>add the xt of the word to the definition</td></tr>
+<tr><td>a number</td><td>put the number on the stack</td><td>add <code>(literal)</code> and the number</td></tr>
+<tr><td>an immediate word, such as <code>;</code></td><td>run the word</td><td>run the word</td></tr>
 <tr><td>anything else</td><td>an error</td><td>an error</td></tr>
 </table>
 <p>The source code of the interpreter is not much longer than this table: <a href="../doc/source/src/kernel/forth/forth.c.html#interpret"><code>interpret</code></a>. The most interesting line is the one about immediate words. They run while a definition is being compiled, and can do any kind of work at this point.</p>
@@ -96,8 +96,7 @@ a number:</p>
 <p>In most languages, comments, decisions and loops are built into the compiler. In Forth, they are ordinary immediate words. The
 simplest example is a comment: <a href="../doc/words/text.html#%28"><code>(</code></a> reads the text up to the next closing parenthesis and ignores it. The compiler continues
 after it.</p>
-<p>The word <code>if</code> is more complex. It has to add a jump, <code>0branch</code>, to the definition, but the target is not known yet. It
-therefore adds an empty cell for the target, and puts the address of this cell on the stack. <code>then</code> takes this address and stores
+<p>The word <code>if</code> is more complex. <code>if</code> has to add a jump, <code>0branch</code>, to the definition, but the target is not known yet. <code>if</code> therefore adds an empty cell for the target, and puts the address of this cell on the stack. <code>then</code> takes this address and stores
 the target there, which is the current end of the definition. <a href="../doc/words/defining.html#here"><code>here</code></a> returns the current end, and <a href="../doc/words/defining.html#%2C"><code>,</code></a> adds a number to the
 definition:</p>
 <pre class="code">
@@ -132,7 +131,7 @@ adds <code>0branch</code> and the address from <code>begin</code>:</p>
 </pre>
 
 <h2>Words that use immediate words</h2>
-<p>The next example defines <code>unless</code>, which is the opposite of <code>if</code>. It has to add <code>0=</code> to the definition, and then do the work of
+<p>The next example defines <code>unless</code>, which is the opposite of <code>if</code>. <code>unless</code> has to add <code>0=</code> to the definition, and then do the work of
 <code>if</code>. An ordinary <code>if</code> in the definition of <code>unless</code> would run too early, because it is immediate. <a href="../doc/words/extending.html#postpone"><code>postpone</code></a> delays a word by
 one step, for both kinds of words: <code>postpone 0=</code> means that <code>unless</code> adds <code>0=</code>, and <code>postpone if</code> means that <code>unless</code> runs
 <code>if</code>.</p>
@@ -150,7 +149,7 @@ one step, for both kinds of words: <code>postpone 0=</code> means that <code>unl
 <code>{</code>, which gives names to items on the stack, is also an immediate word.</p>
 
 <h2>A compiler in Forth</h2>
-<p>The missing part is the loop that reads the text. It needs <a href="../doc/words/extending.html#parse-name"><code>parse-name</code></a>, which reads the next word and returns it as a text,
+<p>The missing part is the loop that reads the text. The loop needs <a href="../doc/words/extending.html#parse-name"><code>parse-name</code></a>, which reads the next word and returns it as a text,
 and a search through the dictionary, as in
 <a href="dictionary.html">The dictionary</a>:</p>
 <pre class="code">
@@ -195,14 +194,13 @@ it adds <code>exit</code> and stores the length for <code>see</code>:</p>
  ok
 </pre>
 <p>This compiler has about 25 lines. It even handles <code>if</code>, <code>unless</code> and nearly every other immediate word, because these words
-contain their own part of the compiler. It has some limits. The definition has to fit on one line. After an error, an incomplete
+contain their own part of the compiler. The compiler has some limits. The definition has to fit on one line. After an error, an incomplete
 word remains, while <code>:</code> would remove it. In addition, words that check <code>state</code>, such as <a href="../doc/words/text.html#.%22"><code>."</code></a>, do not recognize that a definition
 is being compiled.</p>
 
 <h2>Other compilers</h2>
 <p>Parts of the kernel are written in C. The C compiler, GCC, has millions of lines, and has four abilities that this one lacks.
-It understands expressions such as <code>a + b * c</code>, in which the operations are not carried out in the order of the text. It checks
-whether numbers, texts and addresses are used in the right places. It generates machine code for several kinds of processors. Most
+GCC understands expressions such as <code>a + b * c</code>, in which the operations are not carried out in the order of the text. GCC checks whether numbers, texts and addresses are used in the right places. GCC generates machine code for several kinds of processors. Most
 importantly, it looks for ways to make the program faster. The basic principle is the same: a compiler reads names, looks them up,
 and writes the code that they stand for.</p>
 <p>How can a compiler be written in its own language? The first version has to be written in another language, and after that, each version can translate the next one. This OS starts in a similar way on a small scale. The interpreter in C and assembly can only read words and numbers. <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a> adds comments and <code>if</code>, which are then used to write everything else.</p>

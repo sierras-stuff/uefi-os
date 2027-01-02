@@ -88,7 +88,7 @@ words:</p>
     test rbx, rbx               ; 0 means that everything is done
     jnz .next
 </pre>
-<p>The register <code>rbx</code> always points to the next item of the list. It has the same role for a definition as <code>rip</code> has for machine
+<p>The register <code>rbx</code> always points to the next item of the list. <code>rbx</code> has the same role for a definition as <code>rip</code> has for machine
 code. The whole loop is in
 <a href="../doc/source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a>.</p>
 <p>The description of each word contains the address of its machine code at offset 8. For <code>dup</code>, this is code that copies the top
@@ -99,7 +99,7 @@ run_definition:
     lea rbx, [rdi + 40]         ; go on with the list of this word
     ret
 </pre>
-<p>This code does not run the definition itself. It only changes the place at which the loop continues. <code>exit</code> does the opposite
+<p>This code does not run the definition itself. The code only changes the place at which the loop continues. <code>exit</code> does the opposite
 and restores the old value of <code>rbx</code>. In this way, definitions can use other definitions, and the innermost words are always
 machine code.</p>
 
@@ -135,7 +135,7 @@ the caller will continue, so a word can read the item that comes after it:</p>
 <kbd>' add-seven &gt;body 8 + @ .</kbd> 7  ok
 <kbd>' add-seven &gt;body 16 + @ .name</kbd> +  ok
 </pre>
-<p>The word <code>(literal)</code> comes before the 7. When it runs, <code>rbx</code> already points to the next item, which is the number. <code>(literal)</code>
+<p>The word <code>(literal)</code> comes before the 7. When <code>(literal)</code> runs, <code>rbx</code> already points to the next item, which is the number. <code>(literal)</code>
 puts the number on the stack and advances <code>rbx</code>, so the loop never tries to run the 7 as a word. The same can be written in Forth
 with <code>r&gt;</code> and <code>&gt;r</code>:</p>
 <pre class="session">
@@ -144,7 +144,7 @@ with <code>r&gt;</code> and <code>&gt;r</code>:</p>
 <kbd>seven .</kbd> 7  ok
 </pre>
 <p>The next lesson explains the brackets. Here, they put the 7 into the list.</p>
-<p><code>see</code> recognizes <code>(literal)</code>, but has no information that <code>my-literal</code> is followed by a number. It treats the 7 as the address
+<p><code>see</code> recognizes <code>(literal)</code>, but has no information that <code>my-literal</code> is followed by a number. <code>see</code> treats the 7 as the address
 of a word, and tries to read the flags at offset 36. 7 + 36 is 43, or <code>2b</code> in
 hexadecimal:</p>
 <pre class="session">
@@ -165,8 +165,7 @@ variable place
 <kbd>item .name</kbd> &gt;  ok
 <kbd>item .name item ' size &gt;body - .</kbd> 0branch 88  ok
 </pre>
-<p><code>0branch</code> takes a number from the stack. If it is 0, it puts the item after it into <code>rbx</code>, which is a jump. Otherwise, it skips
-that item as <code>(literal)</code> does. In this example, the target is 88 bytes after the beginning, at the part after <code>else</code>. The first
+<p><code>0branch</code> takes a number from the stack. If this number is 0, <code>0branch</code> puts the item after it into <code>rbx</code>, which is a jump. Otherwise, <code>0branch</code> skips that item as <code>(literal)</code> does. In this example, the target is 88 bytes after the beginning, at the part after <code>else</code>. The first
 part ends with <code>branch</code>, which always jumps. All loops and decisions of Forth consist of such jumps, in the same way as those in
 <a href="machine-code.html">Machine code</a> consist of
 <code>jmp</code> and <code>jnz</code>.</p>
@@ -197,7 +196,7 @@ dup &lt;2&gt; 0 0
 <kbd>drop</kbd>  ok
 </pre>
 <p><a href="../doc/words/looking.html#%5B%27%5D"><code>[']</code></a> is <code>'</code> for use inside a definition. <code>walk</code> works like a debugger: it runs a program one step at a time, and shows the
-effect of each step. It only handles some of the words that are followed by data, so it cannot run a definition with a text or
+effect of each step. <code>walk</code> only handles some of the words that are followed by data, so it cannot run a definition with a text or
 with <code>do</code>.</p>
 
 <h2>Costs and benefits</h2>
@@ -223,7 +222,7 @@ code.</p>
 <kbd>drop drop</kbd>  ok
 </pre>
 <p>Without its own return address, <code>leave-if-zero</code> returns directly to the caller of <code>per</code>.</p></details></li>
-<li><code>walk</code> runs <code>square</code> inside of <code>fourth</code> as a single step. Change it so that it also goes through the definitions that are
+<li><code>walk</code> runs <code>square</code> inside of <code>fourth</code> as a single step. Change <code>walk</code> so that it also goes through the definitions that are
 used, and shows their words.
 <details><summary>Answer</summary>
 <p>All definitions have the same address at offset 8, which distinguishes them from other words. The old place has to be saved in
@@ -249,7 +248,7 @@ dup &lt;2&gt; 9 9
 * &lt;1&gt; 81
 81  ok
 </pre>
-<p><code>deep-step</code> needs <code>deep-walk</code>, which is only defined after it. It therefore gets the xt from a variable.</p></details></li>
+<p><code>deep-step</code> needs <code>deep-walk</code>, which is only defined after it. <code>deep-step</code> therefore gets the xt from a variable.</p></details></li>
 <li>How many bytes does the definition of <code>down</code> have, and how many would it have in machine code?
 <details><summary>Answer</summary>
 <pre class="code">

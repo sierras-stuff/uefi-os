@@ -3,16 +3,25 @@
 : web-scroll ( n -- ) web-top @ +  line-count web-rows - min 0 max web-top ! ;
 : mark-at ( n -- mark ) 4 * web-marks + l@ ;
 : mark-colour ( mark -- colour )
-  dup mark-link and if drop accent-colour else
-    mark-heading and if $a03020 text-colour 25 mix-colours else text-colour then then ;
+  dup mark-example and if drop text-colour exit then
+  dup mark-link and if drop accent-colour exit then
+  dup mark-quiet and if drop text-colour field-colour 35 mix-colours exit then
+  mark-heading and if $a03020 text-colour 25 mix-colours else text-colour then ;
+: panel-colour ( -- colour ) window-colour field-colour 45 mix-colours ;
+0 value link-under                       \ the one under the mouse, or 0
+: link-hot? ( mark -- flag ) dup mark-example and 0<> swap mark-link and link-under = and  link-under 0<> and ;
 : same-marks { start end | place first -- n } \ how many characters from START on have the same one
   start mark-at to first  start to place
   begin 1 +to place  place end < if place mark-at first = else false then while repeat
   place start - ;
 : draw-part { start length x y | marks -- }
   start mark-at to marks
-  marks mark-link and if accent-colour x y 17 + length text-width 1 box then
-  start web-text + length  marks mark-colour  x y draw-text ;
+  marks link-hot? if hover-colour x y length text-width line-height box else
+    marks mark-code and if panel-colour x y length text-width line-height box then then
+  marks mark-link and 0<>  marks mark-example and 0= and if accent-colour x y 17 + length text-width 1 box then
+  start web-text + length  marks mark-colour  x y draw-text
+  \ The font has no bold letters, so they are drawn twice.
+  marks mark-strong and if start web-text + length  marks mark-colour  x 1+ y draw-text then ;
 \ The part of an image that belongs to a line. Until it is there, a frame shows its size.
 : draw-strip { line y | place top high x address row -- }
   line image-of to place  line line-length w@ line-height * to top
@@ -28,6 +37,8 @@
   n web-line to line
   line image-line? if line  row line-height * ry +  draw-strip exit then
   line line-indent w@ text-width rx + to x  row line-height * ry + to y
+  line line-look @ look-panel and if panel-colour x 4 - y rx rw + x - 4 + line-height box then
+  line line-look @ look-rule and if edge-colour x y line-height + 1- rx rw + x - 8 - 1 box then
   line line-start l@ to start  start line line-length w@ + to end
   begin start end < while
     start end same-marks to length  start length x y draw-part
@@ -42,7 +53,6 @@
   then
   column line line-length w@ u< 0= if 0 exit then
   line line-start l@ column + mark-at mark-link and ;
-0 value link-under
 : draw-page ( -- )
   16 web-bar columns text-width web-rows line-height * place
   mouse-pressed hover? and if web-frame to focus then
@@ -53,6 +63,8 @@
   web-rows 0 do i web-top @ + dup line-count < if i draw-line else drop then loop ;
 
 19 constant key-download                 \ Ctrl-S
+4 constant key-home-page                 \ Ctrl-D
+12 constant key-lessons                  \ Ctrl-L
 : web-key ( key -- )
   case
     key-up        of -1 web-scroll endof
@@ -65,6 +77,8 @@
     key-backspace of ['] go-back web-try endof
     key-switch    of next-window endof
     key-download  of download-page endof
+    key-home-page of ['] open-home web-try endof
+    key-lessons   of ['] open-lessons web-try endof
   endcase ;
 : web-close ( -- ) true to closed ;
 items: web-file-items
@@ -72,6 +86,8 @@ items: web-file-items
   ' web-close    runs: Close
 items: web-go-items
   key-backspace  presses: Back|Backspace
+  key-home-page  presses: Documentation|Ctrl-D
+  key-lessons    presses: Lessons|Ctrl-L
   key-switch     presses: Next window|Ctrl-W
 : draw-web-menus ( -- )
   web-frame window-width @ menu-bar
@@ -100,7 +116,7 @@ items: web-go-items
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
   draw-page
   \ Where a link under the mouse leads to is more interesting.
-  link-under if link-under link-address else
+  link-under if link-under link-says else
     web-status c@ 0= fetched-image 0<> and if s" Loading images" else web-status count then
   then columns min
   12 web-bar web-rows line-height * + 14 + label
@@ -114,13 +130,17 @@ items: web-go-items
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
   page-memory start-page fit-screen
   0 to image-count  0 to place-count  0 to places-used  0 to fetched-image  field-colour to image-background  true to any-kind?    \ also images
-  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
+  forget-folds  0 wanted-place c!  false to examples?  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
 : show-web ( -- ) begin-web  ['] web-window draw-with  web-address to focus ;
+: show-pages ( xt -- ) \ The documentation and the lessons are applications of their own in the menu.
+  show-web  web-try  web-frame to focus ;
+: show-documentation ( -- ) ['] open-home show-pages ;
+: show-lessons ( -- ) ['] open-lessons show-pages ;
 
 : open-address ( text length -- )
   fetching abort" a page is still loading"
-  2dup web-address set-field  set-target false start-loading ;
+  2dup web-address set-field  set-address false start-loading ;
 : open-page ( address length -- ) open-address  web-frame to focus ;
 
-export show-web open-page
+export show-web open-page show-documentation show-lessons

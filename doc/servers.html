@@ -84,10 +84,10 @@ If the kernel stack is nearly full, <code>ask-server</code> refuses to wait (<a 
 an error of the server.</p>
 
 <h2 id="waiting">Waiting</h2>
-<p>A service runs on the first processor, and nothing else happens there until it is done. It must therefore not wait. If it
+<p>A service runs on the first processor, and nothing else happens there until it is done. A service must therefore not wait. If it
 cannot do its work yet, it calls <a href="words/processes.html#not-yet"><code>not-yet</code></a>. <a href="source/src/kernel/system/processes.fs.html#handle-call"><code>handle-call</code></a> then leaves the numbers on the stack of the process, and its state
 becomes <code>state-waiting</code>. Each time
-<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again. It leaves out a server that only waits for a message until there is one. The servers for <a href="devices.html#usb-servers">USB</a> also say until when they can be left out.</p>
+<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again. <code>attend-waiting</code> leaves out a server that only waits for a message until there is one. The servers for <a href="devices.html#usb-servers">USB</a> also say until when they can be left out.</p>
 <p>This is an example:</p>
 <pre>
 : sleep-for-caller ( time -- ) uptime > if not-yet then ;
@@ -130,15 +130,14 @@ A server can use up to four interrupts, which are counted together. <a href="wor
 for that long, <a href="words/servers.html#collects"><code>collects</code></a> names a word of the kernel that fetches the data during the interrupt. The server gets the data later
 through a service. In this case, its interrupts stay off until it waits for the first time, so that it can set up the device and
 read the responses itself.</p>
-<p><strong>Other events.</strong> <a href="words/servers.html#wakes-on"><code>wakes-on</code></a> is for servers that wait for more than messages and interrupts. It names a word of
-the kernel that returns whether there is work to do. For a time, <a href="words/servers.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> is
+<p><strong>Other events.</strong> <a href="words/servers.html#wakes-on"><code>wakes-on</code></a> is for servers that wait for more than messages and interrupts. <code>wakes-on</code> names a word of the kernel that returns whether there is work to do. For a time, <a href="words/servers.html#wait-interrupt-until"><code>wait-interrupt-until</code></a> is
 sufficient. <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> waits until a value in shared memory or in the
 memory of a device changes. The servers for the <a href="network.html#server">network</a> wait for frames in this way, and the
 drivers of <a href="devices.html#usb-servers">USB controllers</a> for events.</p>
 <p>Processes only continue while some word calls <code>schedule</code>, and at the text prompt, no word does. For servers with an interrupt,
 <a href="words/servers.html#watch-server"><code>watch-server</code></a> starts a task that calls it when an interrupt or a message has arrived (<a href="source/src/kernel/system/messages.fs.html#attend-servers"><code>attend-servers</code></a>). <code>tell-server</code> starts
 this task as well.</p>
-<p>The same task restarts a watched server one second after an error has ended it (<a href="source/src/kernel/system/messages.fs.html#revive"><code>revive</code></a>). It gives up after five restarts. A
+<p>The same task restarts a watched server one second after an error has ended it (<a href="source/src/kernel/system/messages.fs.html#revive"><code>revive</code></a>). This task gives up after five restarts. A
 server that ends without an error is not restarted, as its device may not exist. A server that is not watched starts again with the next request.
 Until then, the task takes back its device and its memory. Another server that waits for a change in this memory gets an error.</p>
 
@@ -177,7 +176,7 @@ manufacturer. Hardware that is not on the PCI bus has a name: <code>screen</code
 (<a href="source/src/kernel/system/drivers.fs.html#add-driver"><code>add-driver</code></a>), so two controllers of the same kind have two servers. The PCI device of a match is given to this server. Nothing
 is loaded for hardware that the computer does not have. Hardware that is connected later is only noticed on USB, where the driver of the controller looks for it.</p>
 <p>The process of the server loads the driver (<a href="source/src/kernel/system/drivers.fs.html#run-driver"><code>run-driver</code></a>) into its copy of the dictionary, in which only the words of the system
-remain (<a href="source/src/user/system/programs.fs.html#only-noted-words"><code>only-noted-words</code></a>). This happens again if the driver is restarted. The kernel has none of the words of a driver. It finds drivers by their jobs: the words for a
+remain (<a href="source/src/user/system/programs.fs.html#only-noted-words"><code>only-noted-words</code></a>). This happens again if the driver is restarted. The kernel has none of the words of a driver. The kernel finds drivers by their jobs: the words for a
 job are in the list <a href="source/src/kernel/system/driver-files.fs.html#driver-jobs"><code>driver-jobs</code></a>, to which other files of the kernel add theirs. The lists <a href="source/src/kernel/system/driver-files.fs.html#driver-rights"><code>driver-rights</code></a> and <a href="source/src/kernel/system/driver-files.fs.html#known-hardware"><code>known-hardware</code></a> work in the same way.</p>
 <p>A new driver needs only a folder with these files. The loader reads them with all others from the folder <code>forth</code> of the disk that the system starts from, so this also works for the driver of that disk.
 Driver files on other disks are ignored, because a driver can control its device completely. If a file contains a mistake, a message says so, and the other drivers start.</p>
@@ -225,14 +224,14 @@ firmware reserves for a device is not taken into account when that device gets a
 
 <h2 id="clock">The clock</h2>
 <p><a href="source/drivers/clock/clock.fs.html"><code>drivers/clock/clock.fs</code></a> is a driver in user mode. The clock that keeps running while the computer is off is read through
-two ports, which only this server uses. It starts when the time is first needed, and answers each message with the time as one number.
-<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> (<a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a>) sends a request and splits this number into its parts. It is used for the dates of <a href="files.html">files</a>, by the command <a href="words/computer.html#date"><code>date</code></a>, and by the clock on
+two ports, which only this server uses. The server starts when the time is first needed, and answers each message with the time as one number.
+<a href="words/computer.html#time%26date"><code>time&amp;date</code></a> (<a href="source/src/common/files/changes.fs.html"><code>src/common/files/changes.fs</code></a>) sends a request and splits this number into its parts. <code>time&amp;date</code> is used for the dates of <a href="files.html">files</a>, by the command <a href="words/computer.html#date"><code>date</code></a>, and by the clock on
 the desktop, which is also a process. A request takes about 13 microseconds.</p>
 <p>If the driver fails, there is an error message, and a file that is being written gets the date 1980-01-01, the first that a FAT disk can store.</p>
 
 <h2 id="input">Keyboard, mouse and serial port</h2>
 <p><a href="source/drivers/ps2/ps2.fs.html"><code>drivers/ps2/ps2.fs</code></a> is a server with two interrupts, one for each device. Its file is shown <a href="#driver-files">above</a>.</p>
-<p>After each interrupt, it reads the bytes from the port, and calls <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. Only servers
+<p>After each interrupt, the server reads the bytes from the port, and calls <a href="words/text.html#type-key"><code>type-key</code></a> and <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. Only servers
 with the right <code>type and point</code> may call these two. Otherwise, any process could type commands at the prompt, which run in the kernel. While a
 Forth command is running, it takes about a millisecond until a key is processed.
 <a href="devices.html#ps2">Devices</a> describes the driver. USB keyboards and mice belong to the <a href="devices.html#usb-servers">driver of their controller</a>.</p>
@@ -240,9 +239,9 @@ Forth command is running, it takes about a millisecond until a key is processed.
 <pre>
 driver ps2 stop-server  driver ps2 watch-server
 </pre>
-<p>It has to be entered over the serial port or with a USB keyboard, as the PS/2 keyboard does not work in this case.</p>
-<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a>, is different. It uses no ports, because the
-kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. It also checks them for Ctrl-C, so that this works while no server can run. A server that hangs has not ended, so
+<p>The command has to be entered over the serial port or with a USB keyboard, as the PS/2 keyboard does not work in this case.</p>
+<p>The driver for <a href="devices.html#serial">input from the serial port</a>, <a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a>, is different. This driver uses no ports, because the
+kernel sets up the serial port and fetches the characters. After the server has ended, the kernel processes them itself until the server runs again. The kernel also checks these characters for Ctrl-C, so that this works while no server can run. A server that hangs has not ended, so
 <code>driver serial stop-server</code> then has to be entered with the keyboard.</p>
 
 <h2 id="shared">Shared memory</h2>

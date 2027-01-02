@@ -61,7 +61,7 @@ processor translates each virtual address when it is used, with the help of tabl
 translation works with pages of 4096 bytes, which is 2<sup>12</sup>. The last 12 bits of an address therefore stay the same, and
 the others are looked up.</p>
 <p>In the simplest design, one table would have an entry for each page. For all addresses with 48 bits, this table would take 512
-GiB. It is therefore divided into many small tables on four levels. An address contains four numbers of 9 bits, and each of them
+GiB. The table is therefore divided into many small tables on four levels. An address contains four numbers of 9 bits, and each of them
 selects one of 512 entries in a table:</p>
 <table class="bits">
 <tr><th>Bits 39 to 47</th><th>Bits 30 to 38</th><th>Bits 21 to 29</th><th>Bits 12 to 20</th><th>Bits 0 to 11</th></tr>
@@ -72,7 +72,7 @@ contains the address of the page. If a large area is not used, a single empty en
 the lower levels are not needed.</p>
 
 <h2>Walking through the tables</h2>
-<p>The register <code>cr3</code> contains the address of the first table. It is one of the control registers, which only the kernel can
+<p>The register <code>cr3</code> contains the address of the first table. This is one of the control registers, which only the kernel can
 access. Commands at the prompt run in the kernel, so they can read it. This example looks up the address of the machine code of
 <code>tables</code> itself:</p>
 <pre class="code">
@@ -88,7 +88,7 @@ end-code
 <kbd>tables h.</kbd> <var>108000</var>  ok
 <kbd>place h.</kbd> <var>153570</var>  ok
 </pre>
-<p>The next word gets the entry for an address from a table of a given level. It moves the nine bits to the right end, removes the
+<p>The next word gets the entry for an address from a table of a given level. The word moves the nine bits to the right end, removes the
 others, and uses the result as the number of a cell:</p>
 <pre class="code">
 : entry ( table address level -- entry )
@@ -105,8 +105,8 @@ $ffffffffff000 constant address-bits
 of this OS, every address is mapped to itself, so virtual and physical addresses are the same. This keeps drivers simple, as
 devices only use physical addresses. The tables are still needed for the flags:</p>
 <table>
-<tr><th>Bit</th><th>Meaning if it is 1</th></tr>
-<tr><td>0</td><td>The entry is in use. If it is 0, any access fails</td></tr>
+<tr><th>Bit</th><th>Meaning if the bit is 1</th></tr>
+<tr><td>0</td><td>The entry is in use. If the bit is 0, any access fails</td></tr>
 <tr><td>1</td><td>The page can be written</td></tr>
 <tr><td>2</td><td>Programs in user mode can also access it</td></tr>
 <tr><td>3</td><td>Written data is collected and sent in larger pieces. This OS uses it for the screen</td></tr>
@@ -146,8 +146,8 @@ devices only use physical addresses. The tables are still needed for the flags:<
 <p>For large areas with the same flags, the kernel uses pages of 2 MiB, which only need one entry. Bit 7 marks them. Smaller
 areas, such as the one for code, use pages of 4 KiB.</p> <p>These results explain errors that appeared in earlier lessons:</p>
 <table>
-<tr><th>Attempt</th><th>Why it fails</th></tr>
-<tr><td>Changing machine code</td><td>Its pages can be run, but not written</td></tr>
+<tr><th>Attempt</th><th>Why the access fails</th></tr>
+<tr><td>Changing machine code</td><td>The pages with machine code can be run, but not written</td></tr>
 <tr><td>Running a byte in the dictionary</td><td>The pages of the dictionary can be written, but not run</td></tr>
 <tr><td><code>0 @</code></td><td>The entry for page 0 is empty, although there is memory</td></tr>
 </table>
@@ -165,7 +165,7 @@ tell the processor to discard the old translations. Writing to <code>cr3</code> 
 <p>So far, the virtual and the physical address were always the same. This is different for processes. A process is a program that
 runs in user mode, separate from the kernel, with its own tables.
 <a href="../doc/words/processes.html#process"><code>process</code></a> creates a process with a copy of all words and variables. The copy has the same virtual addresses, but uses different physical pages.</p>
-<p><a href="../doc/words/processes.html#in-process"><code>in-process</code></a> runs a word in a process. It takes the number of items to pass, the number of items to return, the word, and the process:</p>
+<p><a href="../doc/words/processes.html#in-process"><code>in-process</code></a> runs a word in a process. <code>in-process</code> takes the number of items to pass, the number of items to return, the word, and the process:</p>
 <pre class="code">
 variable secret  5 secret !
 : change 7 secret ! ;

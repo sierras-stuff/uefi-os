@@ -43,7 +43,7 @@
 one has compiled.</p>
 
 <h2>Words</h2>
-<p>Each word has a <a href="source/src/kernel/forth/internal.h.html#struct-word"><code>struct word</code></a> in the dictionary. Its address is what Forth calls an execution token, or <em>xt</em>. <a href="words/looking.html#%27"><code>&#x27;</code></a>
+<p>Each word has a <a href="source/src/kernel/forth/internal.h.html#struct-word"><code>struct word</code></a> in the dictionary. The address of this structure is what Forth calls an execution token, or <em>xt</em>. <a href="words/looking.html#%27"><code>&#x27;</code></a>
 returns this address.</p>
 <table>
 <tr><th>Offset</th><th>Field</th><th>Contents</th></tr>
@@ -60,7 +60,7 @@ returns this address.</p>
 in another list, so the lists form a tree. The name of a list can only be used while the list that contains it is available.</p>
 <p>Each task has a <strong>search order</strong>, which contains the available lists. <a href="source/src/kernel/forth/dictionary.c.html#find"><code>find</code></a> searches these lists in order, and
 each of them from the newest word to the oldest. The name of a list calls <a href="source/src/kernel/forth/wordlists.c.html#enter_wordlist"><code>enter_wordlist</code></a>, which puts the list first. The first
-list is the current one, to which new words are added. The outermost list is always the last. It only has the words that manage
+list is the current one, to which new words are added. The outermost list is always the last. The outermost list only has the words that manage
 wordlists, and its name is <a href="words/wordlists.html#only"><code>only</code></a>, because entering it removes all others. Any number of lists can be available. A new definition hides
 an
 older one of the same name, and words that already use the old one keep it.</p>
@@ -131,7 +131,7 @@ number, which is put on the stack.</p>
 <h2 id="inner">Running definitions: the inner interpreter</h2>
 <p>The body of <code>: square dup * ;</code> is a list of three xts:</p>
 <pre>[dup] [*] [exit]</pre>
-<p><a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> in <a href="source/src/kernel/forth/words/interpreter.asm.html"><code>src/kernel/forth/words/interpreter.asm</code></a> steps through such a list. It takes the xt that <code>rbx</code> points to, advances
+<p><a href="source/src/kernel/forth/words/interpreter.asm.html#execute"><code>execute</code></a> in <a href="source/src/kernel/forth/words/interpreter.asm.html"><code>src/kernel/forth/words/interpreter.asm</code></a> steps through such a list. <code>execute</code> takes the xt that <code>rbx</code> points to, advances
 <code>rbx</code>, and calls the word's machine code:</p>
 <table>
 <tr><th>Kind of word</th><th>Its code</th><th>What that does</th></tr>
@@ -142,7 +142,7 @@ interpreter's registers and calls it</td></tr>
 <tr><td>Written in Forth</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_definition"><code>run_definition</code></a></td><td>Puts <code>rbx</code> on the return stack and points it to the body. <a href="source/src/kernel/forth/words/compiling.asm.html#exit"><code>exit</code></a> undoes this</td></tr>
 <tr><td>Constant or value</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_constant"><code>run_constant</code></a></td><td>Puts the number on the stack</td></tr>
 <tr><td>Made with <code>create</code> or <code>variable</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_created"><code>run_created</code></a></td><td>Puts the address of the body on the stack</td></tr>
-<tr><td>Part of a structure</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a></td><td>Adds its offset to the address on the stack, or to the one in a value</td></tr>
+<tr><td>Part of a structure</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_offset"><code>run_offset</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a></td><td>Adds the offset of the part to the address on the stack, or to the one in a value</td></tr>
 <tr><td>Made with <code>table:</code></td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_table"><code>run_table</code></a></td><td>Replaces the number on the stack with the address of the structure with this number</td></tr>
 <tr><td>Made with <code>does&gt;</code></td><td><a href="source/src/common/language/code-words.fs.html#%28run-does%29"><code>(run-does)</code></a></td><td>The same, and then runs the definition after <code>does&gt;</code></td></tr>
 <tr><td>Written in C, and accesses the stacks directly</td><td><a href="source/src/kernel/forth/words/interpreter.asm.html#run_c"><code>run_c</code></a></td><td>Saves the registers in the task, where C finds
@@ -216,8 +216,7 @@ with consecutive numbers, for example for the states of a connection.</p>
 <tr><td><code>r15</code></td><td>The named values of the definition</td></tr>
 <tr><td><code>rdi</code></td><td>The word that is starting</td></tr>
 </table>
-<p>C functions preserve the first four. While C runs, the first three are also stored in <a href="source/src/kernel/forth/internal.h.html#task"><code>struct task</code></a>. It contains all other data
-of a task as well: its stacks, <code>catch</code>es, source text, search order, <code>base</code>, and unfinished definition.
+<p>C functions preserve the first four. While C runs, the first three are also stored in <a href="source/src/kernel/forth/internal.h.html#task"><code>struct task</code></a>. This structure contains all other data of a task as well: its stacks, <code>catch</code>es, source text, search order, <code>base</code>, and unfinished definition.
 The variable <a href="source/src/kernel/forth/task.c.html#task"><code>task</code></a> points to the one that is running.</p>
 
 <h2>Assembly, C and Forth</h2>
@@ -249,7 +248,7 @@ and <code>struct task</code> are repeated there and in <code>first.fs</code>.</p
 <p>Both stacks lie between unmapped pages (<a href="source/src/kernel/forth/task.c.html#make_stack"><code>make_stack</code></a>). Using a missing item causes a page fault, and <a href="source/src/kernel/forth/errors.c.html#on_fault"><code>on_fault</code></a> recognizes from
 the address that it was a stack underflow. The words therefore do not have to check the stack themselves, but each word must read
 every item that it takes, even one that it only drops.</p>
-<p>All errors end in <a href="source/src/kernel/forth/errors.c.html#throw"><code>throw</code></a>. It removes an unfinished definition and returns to the innermost
+<p>All errors end in <a href="source/src/kernel/forth/errors.c.html#throw"><code>throw</code></a>. <code>throw</code> removes an unfinished definition and returns to the innermost
 <a href="words/errors.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/kernel/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/kernel/forth/forth.c.html#restart"><code>restart</code></a>
 returns to the desktop or to the prompt. The previous search order is restored.
 In any task but the first, <a href="source/src/kernel/forth/task.c.html#end_task"><code>end_task</code></a> ends the task instead.</p>
@@ -266,8 +265,7 @@ time.</p>
 this function lets the processor sleep.</p>
 <h3>What tasks share</h3>
 <p>As switches only happen between words, words in assembly and C need no locks. In a Forth definition, another task can run
-between any two words. The words for files, windows and <code>see</code> use variables that all tasks share, so they begin with <a href="words/tasks.html#alone"><code>alone</code></a>. It
-increases a counter in the task, which prevents switching, and puts an address on the return stack. When the definition ends,
+between any two words. The words for files, windows and <code>see</code> use variables that all tasks share, so they begin with <a href="words/tasks.html#alone"><code>alone</code></a>. <code>alone</code> increases a counter in the task, which prevents switching, and puts an address on the return stack. When the definition ends,
 <code>exit</code> finds two words at this address that decrease the counter again and return. <code>catch</code> also restores the counter. If the
 task's turn ended in the meantime, the switch to the next task follows immediately (<a href="source/src/kernel/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
 <p>Each frame of the desktop is drawn in this way. The <a href="desktop.html">desktop</a> has its own task. Apart from this one, only the first task can

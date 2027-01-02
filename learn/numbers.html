@@ -111,9 +111,9 @@ number that becomes 0 when 1 is added.</p>
 <kbd>-1 hex u. decimal</kbd> ffffffffffffffff  ok
 <kbd>-2 hex u. decimal</kbd> fffffffffffffffe  ok
 </pre>
-<p>This is called two's complement. Its advantage is that addition works in the same way for all numbers, so the processor only
+<p>This is called two's complement. The advantage of this method is that addition works in the same way for all numbers, so the processor only
 needs one circuit for it. Half of all numbers are negative, namely those in which the highest bit is 1. Whether the bits
-<code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is not stored anywhere. It depends on the word that prints them: <a href="../doc/words/text.html#."><code>.</code></a> treats
+<code>ffffffffffffffff</code> mean -1 or 18446744073709551615 is not stored anywhere. The meaning depends on the word that prints them: <a href="../doc/words/text.html#."><code>.</code></a> treats
 the highest bit as a sign, and <a href="../doc/words/text.html#u."><code>u.</code></a> does not.</p>
 <pre class="session">
 <kbd>-1 .</kbd> -1  ok
@@ -127,10 +127,10 @@ the highest bit as a sign, and <a href="../doc/words/text.html#u."><code>u.</cod
 treat each bit separately:</p>
 <table>
 <tr><th>Word</th><th>A bit of the result is 1 if</th><th>Used for</th></tr>
-<tr><td><a href="../doc/words/arithmetic.html#and"><code>and</code></a></td><td>it is 1 in both numbers</td><td>Selecting some bits, and turning the others off</td></tr>
-<tr><td><a href="../doc/words/arithmetic.html#or"><code>or</code></a></td><td>it is 1 in at least one of them</td><td>Turning bits on</td></tr>
-<tr><td><a href="../doc/words/arithmetic.html#xor"><code>xor</code></a></td><td>it is 1 in exactly one of them</td><td>Inverting some bits</td></tr>
-<tr><td><a href="../doc/words/arithmetic.html#invert"><code>invert</code></a></td><td>it is 0 in the number</td><td>Inverting all bits</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#and"><code>and</code></a></td><td>the bit is 1 in both numbers</td><td>Selecting some bits, and turning the others off</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#or"><code>or</code></a></td><td>the bit is 1 in at least one of them</td><td>Turning bits on</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#xor"><code>xor</code></a></td><td>the bit is 1 in exactly one of them</td><td>Inverting some bits</td></tr>
+<tr><td><a href="../doc/words/arithmetic.html#invert"><code>invert</code></a></td><td>the bit is 0 in the number</td><td>Inverting all bits</td></tr>
 </table>
 <pre class="session">
 <kbd>%1100 %1010 and binary.</kbd> 1000  ok
@@ -144,7 +144,7 @@ treat each bit separately:</p>
 <kbd>%110100 2 rshift binary.</kbd> 1101  ok
 </pre>
 <p>Together, these words can extract a part of a number. A colour on the screen is one number, with one byte each for red, green
-and blue. This example gets the green part of <code>$20c0ff</code>. It moves this part to the right end and removes all bits to the left of
+and blue. This example gets the green part of <code>$20c0ff</code>. The line moves this part to the right end and removes all bits to the left of
 it:</p>
 <pre class="session">
 <kbd>$20c0ff 8 rshift $ff and hex . decimal</kbd> c0  ok

@@ -64,15 +64,14 @@ the information that the OS has about it:</p>
 network card <var>52:54:00:12:34:56</var>
  ok
 </pre>
-<p>There are two kinds of addresses. The address of the card has six bytes. It is assigned by the manufacturer and is only used
-within the local network. The other kind, such as <code>10.0.2.15</code>, is used to find a computer across networks. It is written as four
-numbers, but is a single number of 32 bits:</p>
+<p>There are two kinds of addresses. The address of the card has six bytes. This address is assigned by the manufacturer and is only used
+within the local network. The other kind, such as <code>10.0.2.15</code>, is used to find a computer across networks. Such an address is written as four numbers, but is a single number of 32 bits:</p>
 <pre class="session">
 <kbd>: h. hex u. decimal ;</kbd>  ok
 <kbd>s" 10.0.2.15" find-address h.</kbd> a00020f  ok
 </pre>
 <p>The network mask has a 1 for each bit that is the same in the whole local network. A single <code>and</code> is therefore enough to check
-whether another computer is in the local network. If it is not, packets have to go to the gateway, which forwards them:</p>
+whether another computer is in the local network. If the other computer is elsewhere, packets have to go to the gateway, which forwards them:</p>
 <pre class="code">
 $0a00020f constant own-address
 $ffffff00 constant mask
@@ -90,7 +89,7 @@ $ffffff00 constant mask
 </pre>
 
 <h2>Headers</h2>
-<p>The data on the cable is a sequence of bytes, called a frame. It is similar to a letter in an envelope, which is inside another
+<p>The data on the cable is a sequence of bytes, called a frame. A frame is similar to a letter in an envelope, which is inside another
 envelope. Each layer adds a header at the front and does not need to understand the data that follows:</p>
 <table>
 <tr><th>Layer</th><th>Bytes</th><th>Contents of the header</th></tr>
@@ -113,7 +112,7 @@ create header 20 allot
   $0a00 header 12 + w&gt;net  $020f header 14 + w&gt;net
   $0a00 header 16 + w&gt;net  $0202 header 18 + w&gt;net ;
 </pre>
-<p>The remaining two bytes are for a checksum. It is the sum of all pairs of bytes, treated as numbers of 16 bits. If the sum has
+<p>The remaining two bytes are for a checksum. The checksum is the sum of all pairs of bytes, treated as numbers of 16 bits. If the sum has
 more than 16 bits, the additional bits are added to the lower 16. The inverted sum is stored in the header, so in the sum over the
 finished header, all bits are 1:</p>
 <pre class="code">
@@ -194,7 +193,7 @@ create received 100 allot
 </pre>
 <p>No letters are missing now, but some have arrived more than once. The confirmation can also get lost, and the sender then
 repeats a packet that has already arrived. Numbering the packets solves this problem. The receiver knows the number of the next
-packet. It confirms all others as well, but ignores their contents:</p>
+packet. The receiver confirms all others as well, but ignores their contents:</p>
 <pre class="code">
 variable expected   variable current   variable sent
 : arrives-numbered ( char n -- )
@@ -236,7 +235,7 @@ create new-line 13 c, 10 c,
   ['] show-all catch  c close-tcp  throw ;
 page
 </pre>
-<p><a href="../doc/words/network.html#find-address"><code>find-address</code></a> is needed because the network only uses addresses, and not names. It sends a UDP message to a name server,
+<p><a href="../doc/words/network.html#find-address"><code>find-address</code></a> is needed because the network only uses addresses, and not names. <code>find-address</code> sends a UDP message to a name server,
 which returns the address. <code>dig example.com</code> shows such an answer.</p>
 <p>All received data comes from other computers, and could be malicious. For example, a packet can contain a wrong length. The
 code that reads packets is therefore a <a href="servers.html">server</a> in user mode, and compares every length with the size of

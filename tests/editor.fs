@@ -178,7 +178,7 @@ T{ doc-unsaved? doc-reload doc-unsaved? -> true false }T
 doc-reload
 T{ ed-length doc-changed -> 0 false }T
 s" text" keys doc-store
-\ expect: error: it has no name yet
+\ expect: error: the file has no name yet
 name-it notes3
 doc-store
 T{ s" notes3" read-file dup -rot free-file -> 5 }T
@@ -401,7 +401,7 @@ cr processes-ready? .
 1taken
 1taken2
 \ expect: Save the new file? Then it needs a name.
-\ expect: error: it has no name yet
+\ expect: error: the file has no name yet
 \ expect: Try again?
 \ expect: error: that file exists already
 T{ s" taken2" read-file 2dup s" mine|" lines text= -rot free-file unsaved-there? -> true false }T
@@ -494,7 +494,7 @@ key-end key-there s" s" keys-there
 cr save-as-job
 1kept
 1kept2
-\ expect: Save it under which name?
+\ expect: Save the file under which name?
 \ expect: error: that file exists already
 T{ s" kept2" name-there? unsaved-there? -> true false }T
 T{ s" kept2" read-file 2dup s" pears|" lines text= -rot free-file -> true }T

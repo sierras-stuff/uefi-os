@@ -40,7 +40,7 @@
 </nav>
 <main>
 <h1>Booting</h1>
-<p class="lead">The loader and the kernel are one EFI program. It collects information from the firmware, ends the firmware's
+<p class="lead">The loader and the kernel are one EFI program. This program collects information from the firmware, ends the firmware's
 services, and continues as the kernel.</p>
 
 <h2>Building an EFI program without an EFI compiler</h2>
@@ -53,8 +53,8 @@ Second, the PE file must declare that it can be moved. For this reason,
 <a href="source/src/kernel/cpu/entry.asm.html"><code>src/kernel/cpu/entry.asm</code></a> contains a <code>.reloc</code> section, which is otherwise unused.</p>
 
 <h2>While the firmware is running</h2>
-<p>The firmware calls <a href="source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that it uses are declared in
-<a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a>. It fills in <a href="source/src/kernel/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
+<p>The firmware calls <a href="source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. The parts of the UEFI specification that the loader uses are declared in
+<a href="source/src/kernel/boot/efi.h.html"><code>src/kernel/boot/efi.h</code></a>. The loader fills in <a href="source/src/kernel/boot/boot.h.html#struct-boot_info"><code>struct boot_info</code></a>:</p>
 <ol>
 <li><a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> reads <a href="using.html#settings"><code>settings.txt</code></a> from the disk that the loader was started from, if the file exists.</li>
 <li><a href="source/src/kernel/boot/files.c.html#read_files"><code>read_files</code></a> reads the <a href="#files">Forth files</a> from the same disk.</li>
@@ -84,7 +84,7 @@ tables</td></tr>
 </table>
 
 <h2>Starting Forth</h2>
-<p><a href="source/src/kernel/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then it interprets the parts of Forth that
+<p><a href="source/src/kernel/forth/forth.c.html#forth_start"><code>forth_start</code></a> allocates the stacks, the dictionary and the area for machine code. Then <code>forth_start</code> interprets the parts of Forth that
 are written in Forth, which come from two places (see <a href="#files">below</a>). They include the <a href="devices.html">drivers</a> for keyboard and mouse. Finally,
 <a href="source/src/kernel/files/programs.fs.html#run-startup"><code>run-startup</code></a> runs the file <code>startup</code>, if there is one, and <a href="source/src/kernel/gui/desktop.fs.html#start-desktop"><code>start-desktop</code></a> shows the desktop. If these two words have not been
 loaded, the step is skipped.</p>
@@ -100,10 +100,11 @@ This word looks for the file in the list. Each <code>main.fs</code> chooses the
 <a href="forth.html#wordlists">wordlists</a> for its folder and includes the other files there. The order matters, because a file can only use words that were
 defined before it. For this reason, <a href="source/src/common/language/main.fs.html"><code>src/common/language/main.fs</code></a> includes the assembler, which is a <a href="using.html#libraries">library</a>, between two of its own files, and
 <a href="source/src/kernel/system/main.fs.html"><code>src/kernel/system/main.fs</code></a> does the same with the files of <code>kernel/drivers/</code>.</p>
-<p>The files stay in memory, so <code>include</code> also works later. It then returns the text from the start, even if the file
+<p>The files stay in memory, so <code>include</code> also works later. <code>include</code> then returns the text from the start, even if the file
 on the disk has changed.</p>
 <p>Most of the Forth code can therefore be changed by replacing these files. <code>make</code> copies them to <code>build/esp/forth</code>, and
 <a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a> makes the disk image <code>build/boot.img</code> from <code>build/esp</code>. A new file has to be added to the <code>main.fs</code> of its folder.</p>
+<p>The disk also has the <a href="using.html#background">backgrounds</a> in the folder <code>backgrounds</code>, and the <a href="using.html#documentation">documentation and the lessons</a> in <code>doc</code> and <code>learn</code>. Applications read these files while the OS runs. The loader leaves them on the disk.</p>
 <p>The folder also has the file <code>help.txt</code>, which <a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a> makes from the pages of the
 <a href="words.html">word reference</a>. The words <a href="words/looking.html#help"><code>help</code></a> and <code>help-about</code> read this text each time they are used, and the process of the <a href="desktop.html#help">help window</a> has a copy of it.</p>
 <p>A part that no later part uses can be left out by removing its line from <code>load.fs</code>. All parts need <code>common/language/</code>,

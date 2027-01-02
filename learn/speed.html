@@ -97,7 +97,7 @@ end-code
 <kbd>1000000 ' sum-forth time-it</kbd> <var>7249756</var> cycles ok
 </pre>
 <p>In machine code, a million repetitions take less than a million counted cycles, although each repetition consists of three
-instructions. Forth takes ten times as long. The definition of <code>sum-forth</code> contains no instructions. It is a list of addresses,
+instructions. Forth takes ten times as long. The definition of <code>sum-forth</code> contains no instructions. The definition is a list of addresses,
 and a small piece of code, the inner interpreter, goes from one address to the next. Each step costs a few instructions that do
 not contribute to the sum.</p>
 <p>The OS therefore uses machine code for words that run for every pixel or every byte, and Forth for the rest. A word that runs
@@ -144,9 +144,9 @@ this. The processor makes sure that the results are the same as if all instructi
 
 <h2>Memory is slow</h2>
 <p>A request to memory takes a few hundred cycles. If each instruction had to wait that long, the processor would spend nearly all
-of its time waiting. It therefore keeps copies of recently used data in caches, which are small and fast memories on the same
+of its time waiting. The processor therefore keeps copies of recently used data in caches, which are small and fast memories on the same
 chip. A typical processor has three levels of caches, each larger and slower than the previous one.</p>
-<p>The next experiment shows their effect. It fills an area of memory with a chain, in which each place contains the address of
+<p>The next experiment shows their effect. The program fills an area of memory with a chain, in which each place contains the address of
 the next one, in random order. The processor cannot read ahead in this chain, because it only knows the next address when the
 previous one has arrived:</p>
 <pre class="code">

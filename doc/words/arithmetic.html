@@ -90,10 +90,10 @@
 <kbd>1 0 /</kbd>
 error: divide error</pre>
 <h2 id="mod"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#mod"><code>mod</code></a> <span class="effect"><code>a b -- remainder</code></span></h2>
-<p>The remainder of a division. It has the sign of a.</p>
+<p>The remainder of a division. The remainder has the sign of a.</p>
 <pre class="session"><kbd>17 5 mod .</kbd> 2  ok
 <kbd>-17 5 mod .</kbd> -2  ok</pre>
-<p>It keeps a number in a range, such as an hour after some time has passed.</p>
+<p><code>mod</code> keeps a number in a range, such as an hour after some time has passed.</p>
 <pre class="session"><kbd>22 5 + 24 mod .</kbd> 3  ok
 <kbd>: even? ( n -- flag ) 2 mod 0= ;</kbd>  ok
 <kbd>10 even? . 7 even? .</kbd> -1 0  ok</pre>
@@ -169,14 +169,14 @@ error: divide error</pre>
 <h2 id="max"><a href="../source/src/common/language/core.fs.html#max"><code>max</code></a> <span class="effect"><code>a b -- n</code></span></h2>
 <p>The larger number.</p>
 <pre class="session"><kbd>3 8 max .</kbd> 8  ok</pre>
-<p>Together with <a href="#min"><code>min</code></a>, it keeps a number between two limits.</p>
+<p>Together with <a href="#min"><code>min</code></a>, <code>max</code> keeps a number between two limits.</p>
 <pre class="session"><kbd>: limited ( n -- n ) 0 max 100 min ;</kbd>  ok
 <kbd>-20 limited . 20 limited . 200 limited .</kbd> 0 20 100  ok</pre>
 <h2 id="and"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#and"><code>and</code></a> <span class="effect"><code>a b -- n</code></span></h2>
 <p>Set each bit that is set in both numbers.</p>
 <pre class="session"><kbd>12 10 and .</kbd> 8  ok
 <kbd>%1100 %1010 and .</kbd> 8  ok</pre>
-<p>It separates the lowest bits of a number, and combines flags.</p>
+<p><code>and</code> separates the lowest bits of a number, and combines flags.</p>
 <pre class="session"><kbd>$1234 $ff and hex . decimal</kbd> 34  ok
 <kbd>5 0&gt; 5 10 &lt; and .</kbd> -1  ok</pre>
 <h2 id="or"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#or"><code>or</code></a> <span class="effect"><code>a b -- n</code></span></h2>
@@ -195,7 +195,7 @@ error: divide error</pre>
 <p>Invert every bit.</p>
 <pre class="session"><kbd>0 invert .</kbd> -1  ok
 <kbd>5 invert .</kbd> -6  ok</pre>
-<p>Together with <a href="#and"><code>and</code></a>, it clears bits.</p>
+<p>Together with <a href="#and"><code>and</code></a>, <code>invert</code> clears bits.</p>
 <pre class="session"><kbd>15 4 invert and .</kbd> 11  ok</pre>
 <h2 id="lshift"><a href="../source/src/kernel/forth/words/arithmetic.asm.html#lshift"><code>lshift</code></a> <span class="effect"><code>n bits -- n</code></span></h2>
 <p>Move the bits to the left. Each step doubles the number.</p>

@@ -70,10 +70,10 @@ state of the first serial port:</p>
 <p>Bit 5 is 1 while the device can accept a character, and bit 0 is 1 when a character has arrived. To send a character, a program
 waits for bit 5 and writes to
 port <code>$3f8</code>. In QEMU, <code>char ! $3f8 port-c!</code> prints an exclamation mark in the terminal in which <code>make run</code> was entered.</p>
-<p>This is all that a driver for output has to do, and the kernel has the same few lines in C (<a href="../doc/source/src/kernel/drivers/serial.c.html"><code>serial.c</code></a>). It is the first part of the kernel that works, so that problems can be reported early.</p>
+<p>This is all that a driver for output has to do, and the kernel has the same few lines in C (<a href="../doc/source/src/kernel/drivers/serial.c.html"><code>serial.c</code></a>). This driver is the first part of the kernel that works, so that problems can be reported early.</p>
 
 <h2>The clock</h2>
-<p>A small clock keeps running on a battery while the computer is off. It has more registers than ports, so a program writes the
+<p>A small clock keeps running on a battery while the computer is off. The clock has more registers than ports, so a program writes the
 number of a register to port <code>$70</code>, and then accesses this register through port <code>$71</code>. Many devices use this method. Register 0
 contains the seconds:</p>
 <pre class="code">
@@ -90,7 +90,7 @@ dates from 1984.</p>
 
 <h2>Registers in memory</h2>
 <p>The newer way needs no special instructions. Some addresses belong to a device instead of memory. The best example is the
-screen. Its picture is a table with a number of 32 bits for each pixel, and <a href="../doc/words/drawing.html#screen"><code>screen</code></a> returns the address of the first one:</p>
+screen. The picture is a table with a number of 32 bits for each pixel, and <a href="../doc/words/drawing.html#screen"><code>screen</code></a> returns the address of the first one:</p>
 <pre class="session">
 <kbd>screen h. screen-width . screen-height .</kbd> <var>80000000 1280 800</var>  ok
 </pre>
@@ -111,7 +111,7 @@ of red pixels only requires a loop that stores numbers:</p>
 tables therefore mark such addresses as uncached. <a href="../doc/words/computer.html#map-device"><code>map-device</code></a> does this for drivers.</p>
 
 <h2>The timer</h2>
-<p>Each processor has its own timer, which is also accessed through memory, usually at <code>$fee00390</code>. It counts down to 0,
+<p>Each processor has its own timer, which is also accessed through memory, usually at <code>$fee00390</code>. The timer counts down to 0,
 interrupts the processor, and starts again. The kernel has set it to one millisecond:</p>
 <pre class="session">
 <kbd>$fee00390 l@ .</kbd> <var>3332</var>  ok
@@ -119,7 +119,7 @@ interrupts the processor, and starts again. The kernel has set it to one millise
 </pre>
 <p>Reading the same address twice returns two different values, so this is clearly not memory. The speed of this timer is not
 documented. The kernel has to measure it at the start, with the help of another timer whose speed is known. The port of this
-second timer is listed in a table of the firmware. It counts 3,579,545 times per second on every computer:</p>
+second timer is listed in a table of the firmware. This timer counts 3,579,545 times per second on every computer:</p>
 <pre class="code">
 s" FACP" drop 0 acpi-table 76 + l@ constant timer-port
 : ticks ( ms -- n )

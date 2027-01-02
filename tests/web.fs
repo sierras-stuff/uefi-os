@@ -74,6 +74,114 @@ T{ s" <" ends-well s" <a" ends-well s" <a href" ends-well s" <a href=" ends-well
 T{ s" <!--" ends-well s" <script>x" ends-well s" <title>x" ends-well s" &" ends-well s" &#" ends-well -> true true true true true }T
 T{ s" " ends-well s" </" ends-well s" <a href='x" ends-well s" </ul></ul>x" ends-well s" <=>" ends-well -> true true true true true }T
 
+\ Tables have columns, which share the width. A long text in a cell gets several lines. Cells in several columns, and a table in a table
+40 to columns
+s" <table><tr><th>a<th>long head<tr><td>wide cell<td>b</table>end" html
+\ expect: |a          long head
+\ expect: |wide cell  b
+\ expect: |
+\ expect: |end
+s" <table><tr><td>one<td>aaa bbb ccc ddd eee fff ggg hhh iii jjj kkk lll<td>two words</table>" html
+\ expect: |one  aaa bbb ccc ddd eee fff   two words
+\ expect: |     ggg hhh iii jjj kkk lll
+s" <table><tr><td colspan=2>both of them<td>c<tr><td>a<td>b<td>c<tr><tr><td></table>" html
+\ expect: |both of them   c
+\ expect: |a  b           c
+\ expect: |
+s" <table><tr><td>x<table><tr><td>y<td>z</table></table>" html
+\ expect: |x
+\ expect: |
+\ expect: |y  z
+s" <ul><li>in a list<table><tr><td>a<td><p>b</p><ul><li>c</ul></table><li>on</ul>" html
+\ expect: |   * in a list
+\ expect: |
+\ expect: |     a  b
+\ expect: |
+\ expect: |           * c
+\ expect: |   * on
+: looks ( -- n ) 0 line-count 0 ?do i web-line line-look @ look-rule and if 1+ then loop ;
+T{ s" <table><tr><td>a<td>b<tr><td>c d</table>" read-html looks  s" <table>" ends-well s" <table><tr><td>a" ends-well s" </td></tr></table>" ends-well -> 2 true true true }T
+\ More columns than there is room for are shown as they come.
+create wide-table 1011 allot
+: many-cells s" <table><tr>" wide-table swap move 200 0 do s" <td>x" wide-table 11 + i 5 * + swap move loop wide-table 1011 read-html ;
+T{ many-cells line-count 5 > columns table-state -> true 40 no-table }T
+
+\ Lists with numbers, and lines of an entry below each other. The entries of a menu are in one piece.
+s" <ol><li>one<li>aaaa bbbb cccc dddd eeee ffff gggg hhhh<ul><li>in</ul><li>three</ol>after" html
+\ expect: |   1. one
+\ expect: |   2. aaaa bbbb cccc dddd eeee ffff gggg
+\ expect: |      hhhh
+\ expect: |      * in
+\ expect: |   3. three
+\ expect: |
+\ expect: |after
+s" <nav><ul><li><a>first one</a><li><a>second one</a><li><a>third</a><li><a>the last</a></ul></nav>x" html
+\ expect: |first one   second one   third  
+\ expect: |the last
+\ expect: |
+\ expect: |x
+70 to columns
+
+\ How characters look
+: look-of ( column line -- mark ) web-line line-start l@ + mark-at ;
+s" a<code>b</code><b>c</b><span class=effect>d<span>e</span></span>f" read-html
+T{ 0 0 look-of 1 0 look-of 2 0 look-of 3 0 look-of 4 0 look-of 5 0 look-of -> 0 mark-code mark-strong mark-quiet mark-quiet 0 }T
+
+s" 2<sup>12</sup> <q>yes</q>" html
+\ expect: |2^12 "yes"
+
+\ The place of an address, which is the line with that name. Codes stand for characters in both.
+: place-of ( page length place length -- line ) take-place 2drop read-html place-line ;
+T{ s" a<p id=b>c<p id='d'>e" s" #d" place-of s" a<p id=b>c" s" #x" place-of s" a<h1 id='x:&lt;'>c" s" #x%3A%3c" place-of -> 4 -1 2 }T
+T{ s" a<table><tr><td>b<tr><td>c<td id=q>d</table>" s" #q" place-of s" <p>a<p>b" s" " place-of -> 3 -1 }T
+
+\ A part that can be hidden: only its summary is there, until a click on that
+: folding ( -- ) s" <details><summary>More</summary><p>hidden</p></details><details open><summary>Open</summary>shown</details>end" read-html ;
+forget-folds folding show-lines
+\ expect: |+ More
+\ expect: |
+\ expect: |- Open
+\ expect: |shown
+\ expect: |
+\ expect: |end
+T{ 1 web-link link-kind @ 1 web-link link-text @ -> to-fold 1 }T
+1 toggle-fold 2 toggle-fold folding show-lines
+\ expect: |- More
+\ expect: |
+\ expect: |hidden
+\ expect: |
+\ expect: |+ Open
+\ expect: |
+\ expect: |end
+
+\ A ~ stands for a line end in these texts.
+2000 buffer: line-texts  0 value texts-used
+: lines ( text length -- text length )
+  texts-used 1000 > if 0 to texts-used then  line-texts texts-used + { text length copy }
+  text copy length move  copy length bounds ?do i c@ [char] ~ = if 10 i c! then loop  length +to texts-used  copy length ;
+\ Examples are links if the page is from the disk of the system, and what is typed is taken out of them.
+: session ( -- ) s" <pre class='session'><kbd>1 2 &lt; .</kbd> -1  ok~<kbd>: x</kbd>~<kbd>  1 ;</kbd>~</pre>" lines read-html ;
+false to examples? session
+T{ link-count -> 0 }T
+true to examples? session
+T{ link-count 1 typed-example s" 1 2 < .~" lines text= 2 typed-example s" : x~  1 ;~" lines text= -> 2 true true }T
+s" <pre class='code'>~variable a~: b ( -- )~~  a @ ;~7 a !</pre>" lines read-html
+T{ link-count 1 typed-example s" variable a~" lines text= 2 typed-example s" : b ( -- )~~  a @ ;~" lines text= 3 typed-example s" 7 a !~" lines text= -> 3 true true true }T
+false to examples?
+
+\ Addresses of files: typed ones and links from one to the other
+: file-target? ( text length -- flag ) set-address web-target field-text text= ;
+T{ s" a:b/c.html" s" a:b/c.html#d" file-target? wanted-place count s" d" text= -> true true }T
+T{ s" a:b/index.html" s" file:a:b/" file-target? s" http://a:81/" s" a:81" file-target? s" http://gate.html/" s" gate.html" file-target? -> true true true }T
+: disk-link? ( result length link length -- flag ) s" d:b/c/p.html" web-base set-field follow-address web-target field-text text= ;
+T{ s" d:b/c/x" s" x" disk-link? s" d:b/x y" s" .././x%20y" disk-link? s" d:x" s" ../../../x" disk-link? s" d:x" s" /x" disk-link? -> true true true true }T
+T{ s" d:b/c/p.html" s" #q" disk-link? wanted-place count s" q" text= s" d:b/index.html" s" ../" disk-link? s" http://a/x" s" http://a/x" disk-link? -> true true true true }T
+s" " s" mailto:x@y" disk-link?
+\ expect: error: only pages with http and pages of the same disk can be shown
+\ A page from a server cannot lead to a file.
+s" http://a/b" web-base set-field s" shared:x.html" follow-address
+\ expect: error: only pages with http can be shown
+
 \ Images. Each takes lines of its own, here shown as the number of its place and the part. The text comes again from the
 \ next line on. What cannot be loaded is shown as its text.
 : settle-images ( -- ) 2000 0 do check-loading  fetching 0= fetched-image 0= and next-image 0= and if leave then 1 ms loop ;

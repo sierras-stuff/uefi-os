@@ -44,7 +44,7 @@
 open connections with TCP. All of this is written in Forth. The protocols and the driver of the network card run in
 user mode.</p>
 
-<h2>Using it</h2>
+<h2>Using the network</h2>
 <pre>network                      shows the address of the OS and that of the gateway
 ping 10.0.2.2                asks a computer for an answer, four times
 host example.com             shows the address of a name
@@ -92,11 +92,11 @@ socket, which collects the messages that arrive for its own port. This example s
 : hello s" hello" say ;
 hello
 s close-udp</pre>
-<p>To answer it, run <code>nc -u -l 5000</code> on the computer with QEMU, and type a line when the text appears. Some versions of this
+<p>To answer the message, run <code>nc -u -l 5000</code> on the computer with QEMU, and type a line when the text appears. Some versions of this
 program require <code>nc -u -l -p 5000</code>.</p>
 <p>Messages can get lost, so <a href="words/network.html#receive-udp"><code>receive-udp</code></a> gives up after a given time. A socket stores up to 8 messages. The received text stays
 valid until the next message is read from the same socket. Close the socket at the end, even after an error (see <a href="words/errors.html#catch"><code>catch</code></a>).
-Otherwise it keeps its port and 16 KiB of memory.</p>
+Otherwise the socket keeps its port and 16 KiB of memory.</p>
 
 <h2 id="connections">Connections</h2>
 <p>With TCP, two programs can send each other text of any length. Nothing gets lost, and everything arrives in order. This example
@@ -132,7 +132,7 @@ in the next frame. <code>receive-tcp</code> and
 <p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption, which
 the OS does not support.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
-<p><a href="words/network.html#download"><code>download</code></a> (<a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a>) saves a file. It is an application without a window, and uses the same library as the
+<p><a href="words/network.html#download"><code>download</code></a> (<a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a>) saves a file. This application has no window, and uses the same library as the
 page viewer to get the answer of the server (<a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a>). This happens in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is
 written with a single request when all of it has arrived. If the server has sent the length of the file, the word compares it with what has arrived.</p>
 
@@ -186,8 +186,7 @@ returns it in another, when the frame has been sent or filled. <a href="source/d
 <a href="servers.html#iommu">IOMMU</a> prevents this: the card only reaches the queues and the memory of the frames. QEMU only applies the IOMMU to the card if the
 driver accepts a certain feature, which <a href="source/drivers/virtio-net/virtio-net.fs.html#choose-features"><code>choose-features</code></a> does.</p>
 <p>The driver has only one request, for the memory of the frames, and answers the first server that asks. Both use this memory, so frames do not have to be copied and need no messages. Its first page, called
-the board, has four counts: the frames that have arrived, those that were read, those that are ready to be sent, and those that the card has sent. It also has
-the lengths of the frames. Each side waits with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> until the other one has changed a count, and checks
+the board, has four counts: the frames that have arrived, those that were read, those that are ready to be sent, and those that the card has sent. The board also has the lengths of the frames. Each side waits with <a href="words/servers.html#wait-changes"><code>wait-changes</code></a> until the other one has changed a count, and checks
 all values that it reads there. If the counts make no sense, the driver ends with an error (<a href="source/drivers/virtio-net/virtio-net.fs.html#check-counts"><code>check-counts</code></a>).</p>
 <p>The card does not use interrupts. The <a href="servers.html#devices">task for servers</a> checks the rings at least every millisecond, which only requires reading memory.</p>
 <p>A separate process for the card has a cost. Each group of frames causes more switches between processes. A download of 20 MB from the computer that runs QEMU takes 1.5 seconds,
@@ -224,9 +223,8 @@ the other side has to send everything after it again</td></tr>
 <tr><td>The other side has no room</td><td>The OS only sends as much as the other side can accept. If this is nothing,
 <a href="source/src/user/net/tcp-send.fs.html#ask-for-room"><code>ask-for-room</code></a> sends one byte at intervals, because the message that there is room again could get lost</td></tr>
 <tr><td>The OS has no room</td><td><a href="source/src/user/net/tcp.fs.html#update-window"><code>update-window</code></a>
-tells the other side how much the OS can accept. It only reports large changes, so that the other side does not send tiny segments</td></tr>
-<tr><td>The network has no room</td><td>The OS starts with four segments at a time. It sends more when they are confirmed, and
-fewer after a loss</td></tr>
+tells the other side how much the OS can accept. <code>update-window</code> only reports large changes, so that the other side does not send tiny segments</td></tr>
+<tr><td>The network has no room</td><td>The OS starts with four segments at a time. The number grows when they are confirmed, and shrinks after a loss</td></tr>
 <tr><td>A third computer sends forged segments</td><td>Segments with wrong numbers are ignored. The numbers start with a
 <a href="source/src/user/net/udp.fs.html#random"><code>random</code></a> one</td></tr>
 </table>

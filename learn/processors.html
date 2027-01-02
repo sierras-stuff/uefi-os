@@ -63,7 +63,7 @@ memory. This lesson uses several of them, and shows why two are not always faste
  ok
 </pre>
 <p>Processor 0 runs Forth. The others sleep until the kernel wakes them with an interrupt. <a href="../doc/words/computer.html#run-on"><code>run-on</code></a> runs a word on one of them.
-It takes the number of items to pass, the xt and the processor, and returns at once. <a href="../doc/words/computer.html#processor-results"><code>processor-results</code></a> waits until the word
+<code>run-on</code> takes the number of items to pass, the xt and the processor, and returns at once. <a href="../doc/words/computer.html#processor-results"><code>processor-results</code></a> waits until the word
 has ended and gets the results:</p>
 <pre class="code">
 : sum ( n -- sum ) 0 swap 0 ?do i + loop ;
@@ -94,8 +94,7 @@ otherwise.</p>
 
 <h2>One instruction is not one step</h2>
 <p>In <a href="tasks.html">Taking turns</a>, deposits of two tasks were lost, because a turn could end between reading and
-writing. A word that adds with a single instruction was safe. The next word uses such an instruction. It takes an address and a
-number of repetitions, and adds 1 to the variable each time:</p>
+writing. A word that adds with a single instruction was safe. The next word uses such an instruction. The word takes an address and a number of repetitions, and adds 1 to the variable each time:</p>
 <pre class="code">
 code count-up ( address n -- )
   dpop rcx
@@ -149,7 +148,7 @@ room 63 + -64 and constant counters      \ the next address that 64 divides
 <kbd>counters counters 128 + ' count-locked on-two</kbd> <var>40</var> ms, total 10000000  ok
 <kbd>counters counters 8 + ' count-locked on-two</kbd> <var>160</var> ms, total 10000000  ok
 </pre>
-<p>The result of the second line may be surprising. It also uses two different variables, but is as slow as before. The variables
+<p>The result of the second line may be surprising. This line also uses two different variables, but is as slow as before. The variables
 are only 8 bytes apart, while caches work with lines of 64 bytes. A line begins at each address that is a multiple of 64, such as
 <code>counters</code>. Both variables are therefore in the same line, and the processors compete for it although they do not share any data.
 This is called false sharing. Programs avoid it by leaving enough space between such variables.</p>
@@ -158,7 +157,7 @@ This is called false sharing. Programs avoid it by leaving enough space between 
 <h2>A lock</h2>
 <p><code>lock</code> only protects a single instruction. Longer pieces of code need a separate variable, also called a lock, which is 1 while
 a processor is running the code. Checking and setting this variable has to be a single step. Otherwise, two processors could enter
-at the same time. The instruction <code>xchg</code> does this. It writes a number to memory and returns the previous one:</p>
+at the same time. The instruction <code>xchg</code> does this. <code>xchg</code> writes a number to memory and returns the previous one:</p>
 <pre class="code">
 code enter ( address -- )
   dpop rcx
@@ -191,7 +190,7 @@ variable door   0 door !
 <p>The code between <code>enter</code> and <code>leave-it</code> now only runs on one processor at a time. If a program forgets <code>leave-it</code>, it blocks
 all others. If it forgets <code>enter</code>, the variable is no longer protected. Nothing in the hardware connects the lock to the variable
 that it protects, so every program has to follow the rule.</p>
-<p><code>alone</code> would not help here. It only prevents other tasks from getting a turn, but another processor does not need a turn to run.</p>
+<p><code>alone</code> would not help here. <code>alone</code> only prevents other tasks from getting a turn, but another processor does not need a turn to run.</p>
 
 <h2>How the OS avoids locks</h2>
 <p>Large kernels have thousands of locks, and using them correctly is difficult. This OS avoids locks with a simple rule: tasks,
@@ -245,7 +244,7 @@ first.</p></details></li>
 <pre class="session">
 <kbd>' sum timed</kbd> <var>81</var> ms, sum 449999985000000  ok
 <kbd>' fast-sum timed</kbd> <var>43</var> ms, sum 449999985000000  ok
-</pre><p>The OS has a word that does this with all processors, <a href="../doc/words/computer.html#shared-sum"><code>shared-sum</code></a>. It takes the end and the start of the loop, and a word that returns a
+</pre><p>The OS has a word that does this with all processors, <a href="../doc/words/computer.html#shared-sum"><code>shared-sum</code></a>. <code>shared-sum</code> takes the end and the start of the loop, and a word that returns a
 number for each step:</p>
 <pre class="session">
 <kbd>: itself ( n -- n ) ;</kbd>  ok

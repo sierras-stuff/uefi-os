@@ -75,7 +75,7 @@ sector 512 63 0 drive-read
 <kbd>sector 512 99999999 0 drive-read</kbd>
 error: cannot read from that disk
 </pre>
-<p>Sector 63 is the first sector of the partition with the OS. It describes the file system on this partition. Files only exist
+<p>Sector 63 is the first sector of the partition with the OS. This sector describes the file system on this partition. Files only exist
 because of such descriptions in sectors. The disk itself has no information about files.</p>
 
 <h2>From the disk to memory</h2>
@@ -83,13 +83,13 @@ because of such descriptions in sectors. The disk itself has no information abou
 differently: it writes to memory without the help of the processor. This is called direct memory access, or DMA. The driver only
 prepares a request:</p>
 <ol>
-<li>The driver writes a command to memory. It contains the operation, the first sector, the number of sectors, and the address for the data.</li>
+<li>The driver writes a command to memory. The command contains the operation, the first sector, the number of sectors, and the address for the data.</li>
 <li>The driver sets a bit in a register of the controller, which announces the command.</li>
 <li>The controller fetches the command from memory, sends it to the disk, and puts the data in memory when it arrives.</li>
 <li>The controller clears the bit, which tells the driver that the work is done.</li>
 </ol>
 <p><a href="../doc/source/drivers/sata/sata.fs.html#write-command"><code>write-command</code></a> performs the first step, and <a href="../doc/source/drivers/sata/sata.fs.html#run-sata"><code>run-sata</code></a> the others.</p>
-<p>A controller with DMA does not use the page tables of the processor. It works with physical addresses and writes to any address
+<p>A controller with DMA does not use the page tables of the processor. The controller works with physical addresses and writes to any address
 that it is given. If a driver puts a wrong address in a command, the controller overwrites memory without causing an exception.
 Many computers can prevent this with an <a href="../doc/servers.html#iommu">IOMMU</a>, which restricts the addresses that a device can reach. In this OS, the drivers of disks
 therefore run in user mode, like that of the keyboard.</p>
@@ -115,7 +115,7 @@ mostly the cost of the requests, including the messages to the driver. A real SS
 pieces, and to keep recently used data in memory.</p>
 
 <h2>When is data really stored?</h2>
-<p>A disk has its own memory. When it reports that a sector was written, the data is often only in this memory. The disk stores it
+<p>A disk has its own memory. When the disk reports that a sector was written, the data is often only in this memory. The disk stores it
 permanently later, in the order that is fastest. If the power fails before that, some of the recent data is lost, and this is not
 necessarily the data that was written last.</p>
 <p><a href="../doc/words/computer.html#drive-flush"><code>drive-flush</code></a> waits until all data is permanently stored. This takes a long time, so it is only used where the order of the
@@ -140,7 +140,7 @@ OS check this: they stop the program that writes at many different points, and e
 <kbd>sector 512 0 data-drive drive-read sector 3 + 8 type</kbd> UEFIOSDB ok
 </pre>
 <p>The driver checks for these letters in <a href="../doc/source/libraries/disk-driver/disk-driver.fs.html#describe-disk"><code>describe-disk</code></a>, and the kernel allows writing only for disks with such a mark.</p></details></li>
-<li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try it with <code>BOOTX64</code>, the name of the file with the kernel.
+<li>Define <code>find-text</code>, which looks for a text in the first 256 KiB of disk 0 and prints the number of the sector. Try <code>find-text</code> with <code>BOOTX64</code>, the name of the file with the kernel.
 <details><summary>Answer</summary>
 <pre class="code">
 : find-text { text length -- }
@@ -157,7 +157,7 @@ OS check this: they stop the program that writes at many different points, and e
 <li>A program changes the balances of two bank accounts, which are in different sectors. How can it make sure that both changes
 happen, or neither, even if the power fails?
 <details><summary>Answer</summary>
-<p>It first writes both new balances to a third place, with a checksum, and flushes. Then it changes the two sectors. After a
+<p>The program first writes both new balances to a third place, with a checksum, and flushes. Then the program changes the two sectors. After a
 failure, it checks the third place. If the record is complete, it repeats the changes. Otherwise, neither of the two sectors has
 been changed yet. This technique is called a journal, and most file systems and databases use it.</p></details></li>
 </ol>

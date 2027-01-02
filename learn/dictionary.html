@@ -190,7 +190,7 @@ are added to it:</p>
 <kbd>2 highest .</kbd>
 error: highest is not defined
 </pre>
-<p>The name of a list is also a word. It makes the list available again, and <a href="../doc/words/wordlists.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
+<p>The name of a list is also a word. This word makes the list available again, and <a href="../doc/words/wordlists.html#end-wordlist"><code>end-wordlist</code></a> leaves it:</p>
 <pre class="session">
 <kbd>games 3 highest . end-wordlist</kbd> 18  ok
 </pre>
@@ -227,7 +227,7 @@ error: cars is not defined
 <kbd>parking-lot</kbd> 40 wheels ok
 </pre>
 <p>The name <code>cars</code> can no longer be found, but <code>parking-lot</code> still works. <code>forget</code> has searched the memory for addresses of
-forgotten words. It found <code>cars</code> in the definition of <code>parking-lot</code>, and <code>wheels</code> in the definition of <code>cars</code>, so these two are
+forgotten words. <code>forget</code> found <code>cars</code> in the definition of <code>parking-lot</code>, and <code>wheels</code> in the definition of <code>cars</code>, so these two are
 kept. <code>colour</code> is not used anywhere, so its memory was freed. The last lines of <code>wordlists</code> show the result:</p>
 <pre class="session">
 <kbd>wordlists</kbd>
@@ -235,13 +235,13 @@ kept. <code>colour</code> is not used anywhere, so its memory was freed. The las
 forgotten, but still in use: cars wheels
  ok
 </pre>
-<p>Languages such as Java and JavaScript do this regularly for all data. It is called garbage collection: the search starts with
+<p>Languages such as Java and JavaScript do this regularly for all data. This is called garbage collection: the search starts with
 the data that is certainly in use and follows every pointer. Everything that it does not reach is freed. <a
 href="../doc/forth.html">The Forth interpreter</a> describes the details for this OS.</p>
 
 <h2>Exercises</h2>
 <ol class="exercises">
-<li>Define <code>longest</code>, which prints the longest name of a list. Try it with <code>0 available</code> and other numbers.
+<li>Define <code>longest</code>, which prints the longest name of a list. Try <code>longest</code> with <code>0 available</code> and other numbers.
 <details><summary>Answer</summary>
 <pre class="code">
 : longest { word | best -- }

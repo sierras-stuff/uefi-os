@@ -109,7 +109,7 @@ stack  (a subject)
   2swap 2over depth .s &gt;r r&gt; r@</var>
 
  ok</pre>
-<p>Without a name, it lists the subjects. Words of a program are not in the reference, but <a href="#see"><code>see</code></a> shows them.</p>
+<p>Without a name, <code>help</code> lists the subjects. Words of a program are not in the reference, but <a href="#see"><code>see</code></a> shows them.</p>
 <pre class="session"><kbd>help</kbd>
 subjects
 <var class="lines">
@@ -226,7 +226,7 @@ error: available-count is not defined
 <kbd>forth default-words</kbd>  ok</pre>
 <h2 id="create-word"><a href="../source/src/common/language/first.fs.html#create-word"><code>create-word</code></a> <span class="effect"><code>text length machine-code -- xt</code></span></h2>
 <p>Define a word that runs this machine code. <code>(create)</code> takes the name from the source.</p>
-<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<p><code>create-word</code> is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
 <pre class="session"><kbd>system-words internals</kbd>  ok
 <kbd>s" ten-more" ' dup code-of drop create-word word-name type</kbd> ten-more ok</pre>
 <p>The new word runs the same machine code as <a href="stack.html#dup"><code>dup</code></a>.</p>
@@ -302,7 +302,7 @@ error: rp@ only works inside a definition</pre>
 <kbd>code still-works ( -- n ) mov eax, 3 dpush rax ret end-code current-wordlist free-code-pages still-works .</kbd> 3  ok</pre>
 <h2 id="drop-wordlist"><a href="../source/src/common/language/functions.fs.html#drop-wordlist"><code>drop-wordlist</code></a> <span class="effect"><code>wordlist --</code></span></h2>
 <p>Make a list unavailable for all tasks, even after an error.</p>
-<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<p><code>drop-wordlist</code> is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
 <pre class="session"><kbd>system-words internals</kbd>  ok
 <kbd>kept-list enter-wordlist</kbd>  ok
 <kbd>kept-list drop-wordlist</kbd>  ok
@@ -314,7 +314,7 @@ error: rp@ only works inside a definition</pre>
 <pre class="session"><kbd>only forth no-such-word</kbd>
 error: no-such-word is not defined
 <kbd>s" default" nip .</kbd> 7  ok</pre>
-<p>It is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
+<p><code>remember-line-order</code> is among the words that the system keeps for itself, in the list <code>internals</code> of <code>system-words</code>.</p>
 <pre class="session"><kbd>system-words internals</kbd>  ok
 <kbd>: change-and-fail ( -- ) remember-line-order 5 throw ;</kbd>  ok
 <kbd>change-and-fail</kbd>

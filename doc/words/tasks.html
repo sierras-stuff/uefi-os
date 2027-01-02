@@ -77,7 +77,7 @@
 <pre class="session"><kbd>variable apples 100 apples ! variable pears</kbd>  ok
 <kbd>: exchange ( -- ) alone -1 apples +! 1 pears +! ;</kbd>  ok
 <kbd>exchange exchange apples @ . pears @ .</kbd> 98 2  ok</pre>
-<p>Without it, another task could run between the two changes, and see an apple less but no pear more.</p>
+<p>Without <code>alone</code>, another task could run between the two changes, and see an apple less but no pear more.</p>
 <pre class="session"><kbd>: both ( -- n ) alone apples @ pears @ + ;</kbd>  ok
 <kbd>both .</kbd> 100  ok</pre>
 <h2 id="undisturbed"><a href="../source/src/kernel/forth/words/tasks.asm.html#undisturbed"><code>undisturbed</code></a> <span class="effect"><code>--</code></span></h2>

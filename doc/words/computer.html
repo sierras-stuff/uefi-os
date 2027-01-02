@@ -154,7 +154,7 @@ error: type only works on the first processor</pre>
 <kbd>1 processor-results</kbd>
 error: divide error on another processor</pre>
 <h2 id="processor-working?"><a href="../source/src/kernel/drivers/processors.fs.html#processor-working%3F"><code>processor-working?</code></a> <span class="effect"><code>processor -- flag</code></span></h2>
-<p>Whether it is still running the word.</p>
+<p>Whether the processor is still running the word.</p>
 <pre class="session"><kbd>: long-sum ( -- n ) 100000000 sum ;</kbd>  ok
 <kbd>0 ' long-sum 1 run-on 1 processor-working? .</kbd> -1  ok
 <kbd>1 processor-results . 1 processor-working? .</kbd> 4999999950000000 0  ok</pre>

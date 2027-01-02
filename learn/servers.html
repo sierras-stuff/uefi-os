@@ -99,7 +99,7 @@ server: numbers run-numbers
 </pre>
 <p>As with the bank account in <a href="tasks.html">Taking turns</a>, several programs can send a request at the same time.
 However, <code>alone</code> is not needed here, because the server handles one message after the other, and no other program can access the
-variable. It is often easier to give data a single owner than to protect it from simultaneous changes.</p>
+variable. Giving data a single owner is often easier than protecting the data from simultaneous changes.</p>
 
 <h2>When a server fails</h2>
 <p><code>next-number</code> contains an intentional mistake for the number 7:</p>
@@ -130,7 +130,7 @@ kernel. This is faster, because no messages are needed, but a faulty driver can 
 <p>A driver needs access to its device, but user mode forbids the use of ports. The kernel can permit single ports. The processor
 uses a table with one bit for each port, and checks it before it refuses the access.</p>
 <p>The PC speaker is a good example. A small chip counts down from a given number, 1193182 steps per second, and starts again when
-it reaches 0. Its output moves the speaker. Port <code>$42</code> sets the number, port <code>$43</code> sets the operating mode, and two bits of port
+it reaches 0. The output of the chip moves the speaker. Port <code>$42</code> sets the number, port <code>$43</code> sets the operating mode, and two bits of port
 <code>$61</code> connect the speaker. This server takes the frequency of a tone, or 0 for silence:</p>
 <pre class="code">
 : tone-on ( hertz -- )
@@ -183,7 +183,7 @@ program only the permissions that it needs is called the principle of least priv
 <p>Devices that only use ports are the easy case. A disk controller or a network card writes to memory directly, at addresses that
 its driver chooses. As the lesson about <a href="disks.html">disks</a> has shown, such a driver could make the device overwrite
 any memory, even if the driver itself runs in user mode.</p>
-<p>Many computers have a part that prevents this, the IOMMU. It gives each device page tables of its own, like those that the processor
+<p>Many computers have a part that prevents this, the IOMMU. The IOMMU gives each device page tables of its own, like those that the processor
 uses for a process. In this OS, the drivers of the network card and of the disks run in user mode, and the <a href="../doc/servers.html#iommu">IOMMU</a> lets these devices access only the
 memory of their drivers. <a href="../doc/words/servers.html#iommu"><code>iommu</code></a> shows whether the computer has one.</p>
 
@@ -209,7 +209,7 @@ create song 262 , 294 , 330 , 349 , 392 , 392 ,
 What happens, and how can it be avoided?
 <details><summary>Answer</summary>
 <p>Both wait forever. This is called a deadlock. In this OS, the kernel ends it, because no answer may take longer than five
-seconds. It is better to avoid the problem with a fixed order, in which a server only sends requests to servers below it. In this
+seconds. A better way is to avoid the problem with a fixed order, in which a server only sends requests to servers below it. In this
 OS, the server for files asks the clock for the date, and the clock does not send requests to any other server.</p></details></li>
 </ol>
 

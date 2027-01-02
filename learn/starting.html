@@ -57,7 +57,7 @@ the steps from this moment to the prompt.</p>
 
 <h2>The first instruction</h2>
 <p>When a processor is switched on, it sets <code>rip</code> to a fixed address, 16 bytes below 4 GiB. At this address, the manufacturer of
-the computer has connected a chip that keeps its contents without power. It contains the firmware, a program that is built into
+the computer has connected a chip that keeps its contents without power. This chip contains the firmware, a program that is built into
 the computer. The kernel does not make this address available by default, so <a href="../doc/words/computer.html#map-device"><code>map-device</code></a> has to do this first:</p>
 <pre class="code">
 : h. ( n -- ) hex u. decimal ;
@@ -73,9 +73,9 @@ test, the code jumps to a lower address. <code>e9</code> is one of the codes for
 reached easily. The firmware switches it to 64 bits, sets up the memory chips, and looks for devices.</p>
 
 <h2>Finding the OS</h2>
-<p>The firmware of current computers follows a standard called UEFI. It defines the location of an operating system: the file
+<p>The firmware of current computers follows a standard called UEFI. The standard defines the location of an operating system: the file
 <code>EFI/BOOT/BOOTX64.EFI</code> in a FAT file system, on a partition of a certain type. <a href="../doc/words/computer.html#drive-read"><code>drive-read</code></a> can be used to follow the same
-steps. It takes an address, a number of bytes, the sector to start from, and the number of the
+steps. <code>drive-read</code> takes an address, a number of bytes, the sector to start from, and the number of the
 disk. Disk 0 is the one that the OS started from:</p>
 <pre class="code">
 512 buffer: sector
@@ -86,12 +86,12 @@ sector 512 0 0 drive-read
 <kbd>sector 446 + 16 dump</kbd>
 <var>905a7e</var>: 00 00 00 00 ef 00 00 00 3f 00 00 00 a0 86 01 00 ........?....... ok
 </pre>
-<p>The first sector of a disk describes how the disk is divided. Its last two bytes are always <code>55 aa</code>, which marks it as valid.
+<p>The first sector of a disk describes how the disk is divided. The last two bytes of this sector are always <code>55 aa</code>, which marks it as valid.
 At byte 446 is a list of up to four partitions, with 16 bytes for each. <code>ef</code> is the type that the firmware looks for. The next
 number is the start of the partition, sector <code>$3f</code>, and the last one is its size, <code>$186a0</code> sectors.</p>
 
 <h2>A program file</h2>
-<p>The file contains more than instructions. It begins with a description of how it has to be loaded:</p>
+<p>The file contains more than instructions. The file begins with a description of how it has to be loaded:</p>
 <pre class="code">
 s" UEFI-OS:EFI/BOOT/BOOTX64.EFI" read-file
 constant program-size  constant program
@@ -109,7 +109,7 @@ the offset of the first instruction to run. The firmware copies the parts of the
 <p>The instruction there belongs to <a href="../doc/source/src/kernel/boot/boot.c.html#efi_main"><code>efi_main</code></a>. From this point on, the code belongs to this OS. The program contains both the loader and the kernel, so no other file has to be loaded at first.</p>
 
 <h2>Using the firmware</h2>
-<p>At first, the firmware still controls the computer. It offers services, such as printing text or finding a device, which a
+<p>At first, the firmware still controls the computer. The firmware offers services, such as printing text or finding a device, which a
 program can call like functions. The OS uses them for three purposes:</p>
 <ol>
 <li><a href="../doc/source/src/kernel/boot/screen.c.html#find_framebuffer"><code>find_framebuffer</code></a> finds the address of the screen memory and the number of pixels.</li>
@@ -177,13 +177,13 @@ processors: 4
 <kbd>sector 446 + 12 + l@ 2/ 1024 / .</kbd> 48  ok
 </pre>
 <p>A sector has 512 bytes, so half the number of sectors is the size in KiB.</p></details></li>
-<li><a href="../doc/words/computer.html#uptime"><code>uptime</code></a> returns the time since the start in milliseconds. Print it in minutes. When did the counting begin?
+<li><a href="../doc/words/computer.html#uptime"><code>uptime</code></a> returns the time since the start in milliseconds. Print this time in minutes. When did the counting begin?
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>uptime 60000 / .</kbd> <var>0</var>  ok
 </pre>
-<p>It began when the kernel turned the timer on. The time that the firmware needed is not included.</p></details></li>
-<li>Define <code>check-table</code>, which takes the name of a table and checks whether its sum is right. Try it with <code>FACP</code>, <code>APIC</code> and <code>MCFG</code>.
+<p>The count began when the kernel turned the timer on. The time that the firmware needed is not included.</p></details></li>
+<li>Define <code>check-table</code>, which takes the name of a table and checks whether its sum is right. Try <code>check-table</code> with <code>FACP</code>, <code>APIC</code> and <code>MCFG</code>.
 <details><summary>Answer</summary>
 <pre class="session">
 <kbd>: check-table drop 0 acpi-table dup if table-sum 255 and 0= then . ;</kbd>  ok

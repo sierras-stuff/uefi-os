@@ -48,7 +48,7 @@
 <a href="source/src/kernel/display/console.c.html#console_capture"><code>console_capture</code></a>. While this is on, text goes to the <strong>transcript</strong>, the last 512 lines in memory
 (<a href="source/src/kernel/display/transcript.c.html"><code>src/kernel/display/transcript.c</code></a>,
 <a href="source/src/kernel/display/transcript.h.html"><code>src/kernel/display/transcript.h</code></a>). The Forth window shows them.
-Capturing is on from the start, so the messages from booting are at the top of that window. When it is off, for example after
+Capturing is on from the start, so the messages from booting are at the top of that window. When capturing is off, for example after
 <a href="words/desktop.html#console"><code>console</code></a>, text goes directly to the screen.</p>
 <p>Reading the screen's memory is very slow on real hardware. The console therefore keeps a copy of all characters on the screen
 in <a href="source/src/kernel/display/console.c.html#cells"><code>cells</code></a>, and uses this copy when it scrolls.</p>
@@ -63,7 +63,7 @@ port.</p>
 <ol>
 <li><a href="source/src/kernel/boot/screen.c.html#wanted_scale"><code>wanted_scale</code></a> calculates how much larger everything should be, as a whole number. The monitor itself usually reports the
 physical size of its picture
-(<a href="source/src/kernel/boot/screen.c.html#picture_width"><code>picture_width</code></a>). If it does not, everything is enlarged on screens with 1800 or more rows. At least 1280 by 720 pixels have to
+(<a href="source/src/kernel/boot/screen.c.html#picture_width"><code>picture_width</code></a>). If the monitor does not report a size, everything is enlarged on screens with 1800 or more rows. At least 1280 by 720 pixels have to
 remain for the desktop.</li>
 <li>If the monitor offers a resolution of about the right size with the same proportions, this resolution is used
 (<a href="source/src/kernel/boot/screen.c.html#smaller_mode"><code>smaller_mode</code></a>). There are then fewer pixels to draw, and the monitor enlarges the picture.</li>
@@ -96,16 +96,15 @@ pixel. The files are in <code>common</code>, as processes use the same code for 
 <strong>canvas</strong> in memory, which <a href="words/drawing.html#canvas"><code>canvas</code></a> turns on, and <a href="words/drawing.html#show"><code>show</code></a> puts the result on the screen.</p>
 
 <h3 id="driver">The driver of the screen</h3>
-<p>The driver is a <a href="servers.html">server</a> in user mode, <a href="source/drivers/graphics/graphics.fs.html"><code>drivers/graphics/graphics.fs</code></a>. It does not set up
-the graphics card, as the firmware has done that. <a href="source/src/kernel/forth/process.c.html#w_allow_screen"><code>w_allow_screen</code></a> maps the memory of the screen into its process. Only the driver and the
+<p>The driver is a <a href="servers.html">server</a> in user mode, <a href="source/drivers/graphics/graphics.fs.html"><code>drivers/graphics/graphics.fs</code></a>. The driver does not set up the graphics card, as the firmware has done that. <a href="source/src/kernel/forth/process.c.html#w_allow_screen"><code>w_allow_screen</code></a> maps the memory of the screen into its process. Only the driver and the
 console of the kernel write there.</p>
 <p>The <a href="desktop.html#desktop-process">process of the desktop</a> has a canvas and a list (<a href="source/src/user/ui/canvas.fs.html"><code>src/user/ui/canvas.fs</code></a>) in <a href="servers.html#shared">memory that it shares</a> with the driver, so nothing has to be copied between them.
-An interface that a command starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> has another one in its own process. The kernel has a third canvas for commands that use <a href="words/drawing.html#canvas"><code>canvas</code></a> and <code>show</code> themselves (<a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a>). It is made when it is used for the first time. All of them use the words in
+An interface that a command starts with <a href="words/desktop.html#run-ui"><code>run-ui</code></a> has another one in its own process. The kernel has a third canvas for commands that use <a href="words/drawing.html#canvas"><code>canvas</code></a> and <code>show</code> themselves (<a href="source/src/kernel/graphics/canvas.fs.html"><code>src/kernel/graphics/canvas.fs</code></a>). This canvas is made when it is used for the first time. All of them use the words in
 <a href="source/src/common/graphics/canvas.fs.html"><code>src/common/graphics/canvas.fs</code></a>. For each frame, <a href="source/src/common/graphics/canvas.fs.html#show-at"><code>show-at</code></a> sends a <a href="servers.html">message</a> with their addresses, the scale and the place of the mouse pointer
 (<a href="source/src/common/graphics/requests.fs.html"><code>src/common/graphics/requests.fs</code></a>), and waits for the answer. The driver draws the list on the canvas, and then copies the canvas to the screen. As screen memory is slow,
 it keeps a second copy of the screen contents and only writes the pixels that have changed. Most frames change little, so it
 compares eight pixels at a time (<a href="source/drivers/graphics/graphics.fs.html#%28show-rows%29"><code>(show-rows)</code></a>).</p>
-<p>If the driver has ended after an error, the next message starts it again. It answers that it does not have the canvas, and <a href="source/src/common/graphics/canvas.fs.html#renew-canvas"><code>renew-canvas</code></a> then
+<p>If the driver has ended after an error, the next message starts it again. The new driver answers that it does not have the canvas, and <a href="source/src/common/graphics/canvas.fs.html#renew-canvas"><code>renew-canvas</code></a> then
 shares a new one with the same contents. The driver asks the kernel who may draw (<a href="source/src/kernel/graphics/canvas.fs.html#may-draw%3F"><code>may-draw?</code></a>). Messages from processes other than the desktop are refused, because a program could otherwise draw over everything.</p>
 <p>Without a canvas, for example at the text prompt, <code>box</code> and <code>draw-text</code> send their command to the driver immediately and wait until it is on the screen.
 This takes about 35 microseconds in QEMU, so for many small parts there is <a href="words/drawing.html#draw-together"><code>draw-together</code></a>, which sends them in groups. In a process without a window,
@@ -128,14 +127,14 @@ If the list is full before <code>show</code>, the kernel draws the whole list on
 <h3 id="pictures">Pictures of processes</h3>
 <p>A process that draws <a href="desktop.html#hosts">a window</a> uses the same machine code, but with its own list (<a href="source/src/common/graphics/pictures.fs.html#begin-picture"><code>begin-picture</code></a>), because it does not have
 a canvas. The list has 64 KiB at first. Anything that does not fit is missing in one frame, and the list is twice as long in the next one (<a href="source/src/common/graphics/pictures.fs.html#clear-picture"><code>clear-picture</code></a>), up to 16 MiB. The kernel copies the list. As a process can write
-any data there, <a href="source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. It leaves one picture at a time for the desktop (<a href="source/src/kernel/graphics/canvas.fs.html#leave-picture"><code>leave-picture</code></a>), which gets a copy.
+any data there, <a href="source/src/common/graphics/pictures.fs.html#valid-picture%3F"><code>valid-picture?</code></a> checks the size of every command, and that all boxes are on the screen. The kernel leaves one picture at a time for the desktop (<a href="source/src/kernel/graphics/canvas.fs.html#leave-picture"><code>leave-picture</code></a>), which gets a copy.
 <a href="source/src/user/desktop/canvas.fs.html#add-picture"><code>add-picture</code></a> then adds
 the commands to the list of the canvas, and they are drawn like everything else.</p>
 <p><a href="words/drawing.html#draw-image"><code>draw-image</code></a> adds pixels that the process has calculated. The list only contains the address of the pixels and their place on the screen. When
-<code>add-picture</code> reaches such a command, it first draws what is in the list so far. Then it asks the kernel to copy the pixels from the memory of the window to the canvas, as the desktop cannot read that memory
+<code>add-picture</code> reaches such a command, it first draws what is in the list so far. Then the driver asks the kernel to copy the pixels from the memory of the window to the canvas, as the desktop cannot read that memory
 (<a href="source/src/kernel/graphics/canvas.fs.html#copy-image"><code>copy-image</code></a>). <a href="source/src/kernel/forth/process.c.html#w_copy_rows"><code>copy-rows</code></a> checks that the window may read each page, and the kernel only copies images that are in the picture it has checked. If the process has freed the memory in the meantime, the image is left out.</p>
 <p>After an error that nothing catches, <a href="source/src/kernel/forth/forth.c.html#leave_graphics"><code>leave_graphics</code></a> goes back to the console.
-It clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
+<code>leave_graphics</code> clears <a href="source/src/kernel/forth/forth.c.html#canvas_in_use"><code>canvas_in_use</code></a>, so drawing goes to the screen again.</p>
 </main>
 </body>
 </html>

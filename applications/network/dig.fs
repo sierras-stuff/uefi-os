@@ -179,8 +179,8 @@ create back-name 32 allot
   8 header-w s" responsible for this name:" .facts
   10 header-w s" also:" .facts
   cut-short? if
-    cr ." There is more, but it does not fit in one message."
-    failed? if cr ." The error above has prevented fetching it over a connection." then
+    cr ." The answer does not fit in one message, so a part of the answer is missing."
+    failed? if cr ." The error above has prevented fetching all of the answer over a connection." then
   then
   cr ." from " dns-server .address ."  in " dns-ms 0 .r ."  ms" cr ;
 

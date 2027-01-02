@@ -62,7 +62,7 @@ error: the volume goes from 0 to 100</pre>
 <h2 id="abort"><a href="../source/src/common/language/first.fs.html#abort"><code>abort</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Return to the prompt.</p>
 <pre class="session"><kbd>1 2 3 abort</kbd></pre>
-<p>It prints nothing, not even <code>ok</code>. The stack is empty after it.</p>
+<p><code>abort</code> prints nothing, not even <code>ok</code>. The stack is empty after it.</p>
 <pre class="session"><kbd>.s</kbd> &lt;0&gt;  ok
 <kbd>: stop-if ( flag -- ) if ." enough" abort then ." going on" ;</kbd>  ok
 <kbd>false stop-if</kbd> going on ok
@@ -109,7 +109,7 @@ error: printer is not connected
 error: no-such-file does not exist</pre>
 <h2 id="error-place"><a href="../source/src/common/language/first.fs.html#error-place"><code>error-place</code></a> <span class="effect"><code>-- address</code></span></h2>
 <p>The position in the source text at which the last error occurred.</p>
-<p><a href="desktop.html#run-text"><code>run-text</code></a> gives an editor the place in this form. It is an address in the text that was interpreted.</p>
+<p><a href="desktop.html#run-text"><code>run-text</code></a> gives an editor the place in this form. This place is an address in the text that was interpreted.</p>
 <pre class="session"><kbd>error-place @ 0&lt;&gt; .</kbd> -1  ok
 <kbd>1 0 /</kbd>
 error: divide error

@@ -108,7 +108,7 @@
 gui                              returns to the desktop</pre>
 <pre class="session"><kbd>in-desktop @ 0&lt;&gt; .</kbd> -1  ok</pre>
 <h2 id="start"><a href="../source/src/kernel/gui/services.fs.html#start"><code>start</code></a> <span class="effect"><code>"title" --</code></span></h2>
-<p>Start an application of the menu. If its window is open already, it comes to the top.</p>
+<p>Start an application of the menu. If the window of the application is open already, the window comes to the top.</p>
 <pre class="session"><kbd>start Clock</kbd>  ok
 <kbd>start No such application</kbd>
 error: there is no application of that name</pre>
@@ -132,7 +132,7 @@ error: there is no application of that name</pre>
   uptime 1000 / n&gt;text 20 20 label ;</pre>
 <pre class="session"><kbd>' time-window open-app</kbd>  ok</pre>
 <h2 id="shared"><a href="../source/src/kernel/ui/shared.fs.html#shared"><code>shared</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Share the variable that was defined last between the prompt and the windows. It follows the definition, also that of a <code>value</code> or of data after <code>create</code>.</p>
+<p>Share the variable that was defined last between the prompt and the windows. <code>shared</code> follows the definition, also that of a <code>value</code> or of data after <code>create</code>.</p>
 <pre class="code">variable visitors  shared
 300 350 240 80 window: visitor-frame
 : visitor-window ( -- )
@@ -178,7 +178,7 @@ error: there is no application of that name</pre>
 <p>In the process of a window: whether another window of the same application shows this.</p>
 <pre class="code">: check-other ( name length -- ) shown-elsewhere? abort" another window has that file" ;</pre>
 <h2 id="window-number"><a href="../source/src/kernel/gui/app-windows.fs.html#window-number"><code>window-number</code></a> <span class="effect"><code>-- n</code></span></h2>
-<p>In the process of a window: its number among the windows of the application, from 0. Its title can depend on it, for example. The <a href="../desktop.html#places">place</a> does already.</p>
+<p>In the process of a window: its number among the windows of the application, from 0. The title can depend on this number, for example. The <a href="../desktop.html#places">place</a> does already.</p>
 <pre class="code">: show-number ( -- ) window-number n&gt;text 20 20 label ;</pre>
 <h2 id="copies-at"><a href="../source/src/kernel/gui/app-windows.fs.html#copies-at"><code>copies-at</code></a> <span class="effect"><code>focus --</code></span></h2>
 <p>In the process of a window: while this has the <a href="widgets.html#text-field">focus</a> and no command runs, Ctrl-C is a key like others. The editor uses it to copy.</p>
@@ -206,7 +206,7 @@ error: there is no application of that name</pre>
 <p>Now Tab after <code>paint r</code> completes <code>red</code>. This removes the completer again.</p>
 <pre class="session"><kbd>' offer-colours 0 completes paint</kbd>  ok</pre>
 <h2 id="offer"><a href="../source/src/kernel/gui/completion.fs.html#offer"><code>offer</code></a> <span class="effect"><code>text length --</code></span></h2>
-<p>In a completer: a possible argument. It is ignored if it does not begin with what has been typed.</p>
+<p>In a completer: a possible argument. The text is ignored if it does not begin with what has been typed.</p>
 <pre class="session"><kbd>: offer-numbers ( -- ) 10 0 do i n&gt;text offer loop ;</kbd>  ok
 <kbd>: level ( "n" -- ) parse-name type ;</kbd>  ok
 <kbd>' offer-numbers 1 completes level</kbd>  ok</pre>
@@ -355,7 +355,7 @@ error: the screen has no such resolution
 <pre class="session"><kbd>choose theme dark</kbd>  ok
 <kbd>choose accent teal</kbd>  ok
 <kbd>choose clock 24-hours</kbd>  ok</pre>
-<p>Without a choice, it shows all choices, with a star at the current one. Without a name, it shows all settings.</p>
+<p>Without a choice, <code>choose</code> shows all choices, with a star at the current one. Without a name, <code>choose</code> shows all settings.</p>
 <pre class="session"><kbd>choose theme</kbd>
 theme: light *dark
  ok

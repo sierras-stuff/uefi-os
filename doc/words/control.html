@@ -82,7 +82,7 @@
 <p>End of <code>if</code>.</p>
 <pre class="session"><kbd>: twice-checked ( n -- ) dup 0&gt; if ." positive" dup 100 &gt; if ."  and large" then then drop ;</kbd>  ok
 <kbd>500 twice-checked</kbd> positive and large ok</pre>
-<p>What follows it runs in every case.</p>
+<p>What follows <code>then</code> runs in every case.</p>
 <pre class="session"><kbd>: visit ( flag -- ) if ." welcome back, " then ." hello" ;</kbd>  ok
 <kbd>true visit</kbd> welcome back, hello ok
 <kbd>false visit</kbd> hello ok</pre>
@@ -144,7 +144,7 @@ stopped</pre>
 <p>Add n to the counter and repeat.</p>
 <pre class="session"><kbd>: evens ( n -- ) 0 do i . 2 +loop ;</kbd>  ok
 <kbd>10 evens</kbd> 0 2 4 6 8  ok</pre>
-<p>It can count down. The limit is then included.</p>
+<p>The loop can count down. The limit is then included.</p>
 <pre class="session"><kbd>: down-from ( n -- ) 0 swap do i . -1 +loop ;</kbd>  ok
 <kbd>5 down-from</kbd> 5 4 3 2 1 0  ok</pre>
 <h2 id="i"><a href="../source/src/kernel/forth/words/compiling.asm.html#i"><code>i</code></a> <span class="effect"><code>-- n</code></span></h2>
@@ -173,7 +173,7 @@ stopped</pre>
 <p>Needed before <code>exit</code> in a counted loop, unless the definition has named values.</p>
 <pre class="session"><kbd>: has-seven? ( n -- flag ) 0 do i 7 = if unloop true exit then loop false ;</kbd>  ok
 <kbd>5 has-seven? . 10 has-seven? .</kbd> 0 -1  ok</pre>
-<p>With named values, it is not needed.</p>
+<p>With named values, <code>unloop</code> is not needed.</p>
 <pre class="session"><kbd>: has? { n x -- flag } n 0 do i x = if true exit then loop false ;</kbd>  ok
 <kbd>10 7 has? . 10 70 has? .</kbd> -1 0  ok</pre>
 <h2 id="exit"><a href="../source/src/kernel/forth/words/compiling.asm.html#exit"><code>exit</code></a> <span class="effect"><code>--</code></span></h2>

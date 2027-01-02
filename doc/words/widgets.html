@@ -77,7 +77,7 @@
 <li><a href="#origin-y"><code>origin-y</code></a></li>
 </ul>
 <h2 id="menu-bar"><a href="../source/src/user/ui/menus.fs.html#menu-bar"><code>menu-bar</code></a> <span class="effect"><code>width --</code></span></h2>
-<p>Begin the menu bar of a window, below its title. It has to be drawn last.</p>
+<p>Begin the menu bar of a window, below its title. The menu bar has to be drawn last.</p>
 <pre class="code">100 100 420 200 window: menu-frame
 variable apples
 : menu-window ( -- )
@@ -92,7 +92,7 @@ variable apples
 <p>The width is that of the window.</p>
 <pre class="session"><kbd>menu-frame 16 + @ .</kbd> 420  ok</pre>
 <h2 id="menu"><a href="../source/src/user/ui/menus.fs.html#menu"><code>menu</code></a> <span class="effect"><code>text length -- open?</code></span></h2>
-<p>Draw a menu in the menu bar. If it is open, its items have to follow.</p>
+<p>Draw a menu in the menu bar. If the menu is open, its items have to follow.</p>
 <p>A window can have several menus. Only one is open at a time.</p>
 <pre class="code">: two-menus ( -- )
   420 menu-bar
@@ -157,7 +157,7 @@ items: apple-items
 <pre class="session"><kbd>' shop-window open-window</kbd>  ok</pre>
 <h2 id="drop-down"><a href="../source/src/user/ui/menus.fs.html#drop-down"><code>drop-down</code></a> <span class="effect"><code>text length x y width xt -- open?</code></span></h2>
 <p>Draw a button with the current choice, which opens a list of all choices.</p>
-<p>The word draws the items with <a href="#menu-item"><code>menu-item</code></a>. It runs in <a href="#draw-open-list"><code>draw-open-list</code></a>, and only while the list is open.</p>
+<p>The word draws the items with <a href="#menu-item"><code>menu-item</code></a>. The word runs in <a href="#draw-open-list"><code>draw-open-list</code></a>, and only while the list is open.</p>
 <pre class="code">: one-list ( -- )
   s" One list" menu-frame window  begin-lists
   fruit-text 20 20 200 ['] fruit-items drop-down if s" Choose one" 20 120 label then
@@ -165,7 +165,7 @@ items: apple-items
 <pre class="session"><kbd>' one-list open-window</kbd>  ok</pre>
 <h2 id="draw-open-list"><a href="../source/src/user/ui/menus.fs.html#draw-open-list"><code>draw-open-list</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Draw the items of the open drop-down list, over the rest of the window.</p>
-<p>It has to be the last word that draws something. A list that does not fit on the screen below its button is moved up.</p>
+<p>This word has to be the last word that draws something. A list that does not fit on the screen below its button is moved up.</p>
 <pre>s" Apples" 20 20 200 ['] fruit-items drop-down drop
 draw-open-list</pre>
 <h2 id="window:"><a href="../source/src/common/ui/windows.fs.html#window%3A"><code>window:</code></a> <span class="effect"><code>x y width height "name" --</code></span></h2>
@@ -182,7 +182,7 @@ draw-open-list</pre>
 <pre class="session"><kbd>' named-window open-window</kbd>  ok</pre>
 <h2 id="resizable"><a href="../source/src/user/ui/windows.fs.html#resizable"><code>resizable</code></a> <span class="effect"><code>width height window --</code></span></h2>
 <p>Let the mouse change the size of a window, which never becomes smaller than this width and height.</p>
-<p>It has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged, and a double click on the title lets it fill the screen.</p>
+<p><code>resizable</code> has to run in each frame, before <a href="#window"><code>window</code></a>. Then the right edge, the bottom edge and the corner of the window can be dragged, and a double click on the title lets it fill the screen.</p>
 <pre class="code">500 300 300 160 window: paper-frame
 : paper-window ( -- )
   200 120 paper-frame resizable
@@ -196,7 +196,7 @@ draw-open-list</pre>
 <h2 id="window-width"><a href="../source/src/common/ui/windows.fs.html#window-width"><code>window-width</code></a> <span class="effect"><code>window -- address</code></span></h2>
 <p>The place where the width of a window is stored.</p>
 <pre class="session"><kbd>paper-frame window-width @ .</kbd> <var>300</var>  ok</pre>
-<p>A program reads it in each frame, so that the contents follow the size of the window. Here, a button fills the width.</p>
+<p>A program reads this value in each frame, so that the contents follow the size of the window. Here, a button fills the width.</p>
 <pre class="code">: wide-button ( -- )
   200 120 paper-frame resizable  s" Wide" paper-frame window
   s" Press" 20 20  paper-frame window-width @ 40 -  40 button drop ;</pre>
@@ -345,7 +345,7 @@ draw-open-list</pre>
   $ffffff origin-x 10 + origin-y 40 + 200 30 box ;</pre>
 <pre>' flag-window open-window</pre>
 <h2 id="origin-y"><a href="../source/src/common/ui/interface.fs.html#origin-y"><code>origin-y</code></a> <span class="effect"><code>-- y</code></span></h2>
-<p>Its position from the top.</p>
+<p>The position of the window from the top.</p>
 <pre class="code">: dots-window ( -- )
   s" Dots" tool-frame window
   20 0 do $00aa00 origin-x i 12 * + 10 + origin-y i 5 * + 10 + 6 6 box loop ;</pre>

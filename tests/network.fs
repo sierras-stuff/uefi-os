@@ -117,8 +117,8 @@ dig long.test txt
 dig long-ends.test
 \ expect: error: the connection has ended too early
 \ expect:   long-ends.test.  60 s  A  10.9.0.1
-\ expect: There is more, but it does not fit in one message.
-\ expect: The error above has prevented fetching it over a connection.
+\ expect: The answer does not fit in one message, so a part of the answer is missing.
+\ expect: The error above has prevented fetching all of the answer over a connection.
 dig long-wrong.test
 \ expect: error: the name server sent something wrong
 dig long-short.test

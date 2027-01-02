@@ -47,5 +47,5 @@ create fx-command max-path 8 + allot
 \ repeats itself.
 : (delete) ( -- )
   chosen-file check-writable
-  fx-sure 0= if 2drop true to fx-sure s" Enter deletes it, any other key does not" fx-say exit then
+  fx-sure 0= if 2drop true to fx-sure s" Enter deletes the file, other keys do not" fx-say exit then
   delete-file refresh  s" deleted" fx-say ;

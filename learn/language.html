@@ -83,7 +83,7 @@ defined in this way:</p>
 <kbd>create visitors 0 ,</kbd>  ok
 <kbd>1 visitors +! visitors @ .</kbd> 1  ok
 </pre>
-<p>The second line has to be repeated for each use of the counter. It would be better if the word did this itself. <a href="../doc/words/defining.html#does%3E"><code>does&gt;</code></a> makes this possible:</p>
+<p>The second line has to be repeated for each use of the counter. A better solution would be that the word did this itself. <a href="../doc/words/defining.html#does%3E"><code>does&gt;</code></a> makes this possible:</p>
 <pre class="code">
 : counter ( n "name" -- )
   create ,
@@ -94,8 +94,7 @@ defined in this way:</p>
 <kbd>100 counter invoice</kbd>  ok
 <kbd>ticket . ticket . invoice . ticket .</kbd> 1 2 101 3  ok
 </pre>
-<p>A definition with <code>does&gt;</code> has two parts, which run at different times. The first part runs when <code>counter</code> is used. It defines
-the new word and stores the number. The second part runs whenever <code>ticket</code> or <code>invoice</code> is used, with the address of the data on
+<p>A definition with <code>does&gt;</code> has two parts, which run at different times. The first part runs when <code>counter</code> is used. This part defines the new word and stores the number. The second part runs whenever <code>ticket</code> or <code>invoice</code> is used, with the address of the data on
 the stack. <code>see</code> shows how the word was made and what it runs:</p>
 <pre class="session">
 <kbd>see ticket</kbd>
@@ -111,7 +110,7 @@ Constants can be defined in the same way:</p>
 <kbd>dozen .</kbd> 12  ok
 </pre>
 
-<h2>A table that checks its limits</h2>
+<h2>A table with checked limits</h2>
 <p>The table in the lesson about <a href="memory.html">Memory</a> returned meaningless values for numbers that were too large. A
 word that defines tables can contain a check that applies to all of them:</p>
 <pre class="code">
@@ -168,7 +167,7 @@ create heart-numbers $66 c, $ff c, $ff c, $7e c, $3c c, $18 c,
 . . . ####. . . 
  ok
 </pre>
-<p><code>|</code> is an ordinary word. It reads the points, converts them to bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words/memory.html#bounds"><code>bounds</code></a> converts an address and a length to the two numbers that <code>do</code> needs, and <a href="../doc/words/memory.html#count"><code>count</code></a> reads the height, which is stored before the rows. The data in memory is the same in both cases:</p>
+<p><code>|</code> is an ordinary word. This word reads the points, converts them to bits, as in <a href="numbers.html">Numbers</a>, and stores a byte. <a href="../doc/words/memory.html#bounds"><code>bounds</code></a> converts an address and a length to the two numbers that <code>do</code> needs, and <a href="../doc/words/memory.html#count"><code>count</code></a> reads the height, which is stored before the rows. The data in memory is the same in both cases:</p>
 <pre class="session">
 <kbd>' heart &gt;body 1+ 6 heart-numbers 6 text= .</kbd> -1  ok
 </pre>
@@ -207,7 +206,7 @@ create corner point-size allot
 <kbd>60 unit: minutes 3600 unit: hours 86400 unit: days</kbd>  ok
 <kbd>1 days 1 hours + 1 minutes + .</kbd> 90060  ok
 </pre></details></li>
-<li>Define <code>mirrored</code>, which shows a picture with left and right exchanged. It takes the xt of the picture.
+<li>Define <code>mirrored</code>, which shows a picture with left and right exchanged. The argument of <code>mirrored</code> is the xt of the picture.
 <details><summary>Answer</summary>
 <pre class="code">
 : mirror ( byte -- byte )
