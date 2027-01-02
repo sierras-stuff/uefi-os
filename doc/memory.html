@@ -43,6 +43,8 @@
 <h1>Memory</h1>
 <p class="lead">Two parts manage memory: the allocator records which pages are free, and the page tables define how each page may be used.</p>
 
+<p><img src="images/shelves.png" width="960" height="440" alt="Yuefi with a box called page in front of a shelf. Some places have a box with 4096 bytes, and the others are free"></p>
+
 <h2>The page allocator</h2>
 <p><a href="source/src/kernel/memory/memory.c.html#pages_alloc"><code>pages_alloc</code></a> hands out physical memory in pages of 4 KiB, and <a href="source/src/kernel/memory/memory.c.html#pages_free"><code>pages_free</code></a>
 takes them back. <a href="source/src/kernel/memory/memory.c.html"><code>src/kernel/memory/memory.c</code></a> keeps one bit per page, which is set while the page is in use. The bitmap for 1 GiB takes 32 KiB.</p>

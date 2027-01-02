@@ -44,6 +44,8 @@
 <p class="lead">The loader and the kernel are one EFI program. This program collects information from the firmware, ends the firmware's
 services, and continues as the kernel.</p>
 
+<p><img src="images/power.png" width="960" height="440" alt="Yuefi presses the power button. Five steps lead up from the firmware to the loader, the kernel, Forth and the desktop"></p>
+
 <h2>Building an EFI program without an EFI compiler</h2>
 <p>EFI programs are Windows-style PE files, which GNU <code>ld</code> does not write directly. So the
 build makes a position-independent ELF file and lets <code>objcopy</code> convert it.

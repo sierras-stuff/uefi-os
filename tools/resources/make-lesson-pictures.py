@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the pictures in learn/images/, in which Yuefi shows what a lesson explains.
-Usage: make-lesson-pictures.py FOLDER [NAME...]
+"""Draws the pictures of Yuefi for the lessons, learn/images/, and for the docs, doc/images/. She shows what a page explains.
+Usage: make-lesson-pictures.py learn/images|doc/images [NAME...]
 
-It needs Pillow and rsvg-convert. The results are in the repository, so "make" does not need this. Her face, hair and clothes come from
-doc/images/yuefi.svg. Only her arms, eyes and mouth are drawn here, as these are different in each picture.
+The name of the folder above decides which pictures are drawn. This needs Pillow and rsvg-convert. The results are in the
+repository, so "make" does not need this. Her face, hair and clothes come from doc/images/yuefi.svg. Only her arms, eyes and mouth are drawn here, as these are different in each picture.
 """
 import io
 import math
@@ -466,13 +466,176 @@ def lost():
                  yuefi(160, GROUND, left=(310, 740), right=(640, 620), mouth="oops", look=(8, 0)))
 
 
+# ---- The pictures for the docs
+
+def cloud(x, y, r, fill=WHITE):
+    return path(f"M{x - r} {y}a{r * .5} {r * .5} 0 0 1 {r * .5} -{r * .5}a{r * .6} {r * .6} 0 0 1 {r * 1.1} -{r * .1}a{r * .4} {r * .4} 0 0 1 {r * .4} {r * .6}Z", fill, 2.5)
+
+
+def padlock(x, y, fill=AMBER, size=1):
+    return group(path("M-20 -12V-34a20 20 0 0 1 40 0V-12", width=9, colour=INK), path("M-20 -12V-34a20 20 0 0 1 40 0V-12", width=4, colour=GREY),
+                 box(-32, -14, 64, 50, fill, 8), circle(0, 6, 7, INK, 0), path("M0 8V22", width=6), move=(x, y), scale=size)
+
+
+def documentation():
+    """She reads in a big book about the OS."""
+    shelf = "".join(box(610 + 46 * i, 92 - h, 40, h, c, 4) for i, (h, c) in enumerate(zip((70, 58, 74, 62, 70), (CORAL, TEAL, AMBER, SKY, MINT)))) + box(590, 92, 270, 14, "#b98a5e", 4)
+    names = "boot  memory  cpu  forth  files  desktop".split("  ")
+    cards = "".join(box(560 + 168 * (i % 2), 138 + 86 * (i // 2), 150, 66, WHITE, 10) + text(635 + 168 * (i % 2), 171 + 86 * (i // 2), n, 22, BLUE) for i, n in enumerate(names))
+    book = path("M170 610Q285 560 400 612Q515 560 630 610V800Q515 752 400 800Q285 752 170 800Z", PAPER, 8) + path("M400 612V800", width=7) + "".join(
+        path(f"M{205 + s} {650 + 34 * i}q75 -28 150 2", width=6, colour=GREY) for s in (0, 235) for i in range(4))
+    return scene(shelf, cards, sparkle(120, 90, 16), sparkle(470, 70, 13, TEAL), sparkle(80, 270, 11, CORAL),
+                 yuefi(300, GROUND, left=(176, 730), right=(624, 730), eyes="happy", between=book))
+
+
+def power():
+    """From the power switch to the desktop, one step after the other"""
+    steps = [("firmware", GREY), ("loader", AMBER), ("kernel", TEAL), ("Forth", SKY), ("desktop", CORAL)]
+    stairs = "".join(box(330 + 120 * i, 366 - 62 * i, 120, 50 + 62 * i, c, 4) + text(390 + 120 * i, 392 - 62 * i, n, 20) for i, (n, c) in enumerate(steps))
+    sun = circle(890, 54, 26, "#ffd75e") + "".join(path(f"M{890 + 35 * math.cos(a):.0f} {54 + 35 * math.sin(a):.0f}L{890 + 46 * math.cos(a):.0f} {54 + 46 * math.sin(a):.0f}", width=5, colour=AMBER)
+                                               for a in (i * math.pi / 5 for i in range(10)))
+    switch = box(212, 168, 74, 96, WHITE, 12) + circle(249, 216, 24, MINT) + path("M241 208a13 13 0 1 0 16 0M249 200V214", width=5)
+    return scene(sun, stairs, switch, arrow(400, 290, 790, 84, 30), yuefi(120, GROUND, .34, left=(310, 740), right=(700, 560), look=(8, 0)))
+
+
+def shelves():
+    """The pages of memory: most are taken, and a few are free."""
+    parts = [box(330, 40, 580, 350, "#8a6240", 8)]
+    used = {0: CORAL, 1: CORAL, 2: TEAL, 3: TEAL, 4: TEAL, 5: AMBER, 7: SKY, 8: SKY, 9: CORAL, 12: AMBER, 13: AMBER, 14: TEAL, 16: SKY, 17: CORAL}
+    for i in range(20):
+        x, y = 344 + 112 * (i % 5), 54 + 84 * (i // 5)
+        parts.append(box(x, y, 104, 74, "#5f4029", 4))
+        if i in used:
+            parts.append(box(x + 10, y + 16, 84, 56, used[i], 6) + box(x + 26, y + 32, 52, 22, PAPER, 3, 2) + text(x + 52, y + 43, str(4096), 14))
+        else:
+            parts.append(text(x + 52, y + 38, "free", 20, MINT))
+    return scene(*parts, yuefi(165, GROUND, left=(310, 740), right=(690, 520), mouth="smile", look=(8, -1),
+                               held=box(640, 420, 130, 88, AMBER, 10, 7) + text(705, 464, "page", 40)))
+
+
+def bell():
+    """Devices call the processor."""
+    devices = [("keyboard", CORAL, 80), ("mouse", AMBER, 180), ("disk", TEAL, 280), ("clock", SKY, 380)]
+    left = "".join(box(50, y - 36, 170, 62, c, 10) + text(135, y - 5, n, 23) + arrow(230, y - 5, 372, 226 + (y - 226) * .25, width=4) for n, c, y in devices)
+    ring = (path("M376 262Q380 190 428 188Q476 190 480 262L494 278H362Z", AMBER) + circle(428, 182, 8, AMBER) + circle(428, 290, 11, CORAL)
+            + path("M348 200Q336 222 344 246M508 200Q520 222 512 246", width=4.5, colour=BLUE))
+    return scene(left, ring, text(428, 340, "interrupt", 24, BLUE), box(770, 130, 150, 150, "#31506f", 12),
+                 "".join(path(f"M{790 + 22 * i} 130v-16M{790 + 22 * i} 280v16M770 {150 + 22 * i}h-16M920 {150 + 22 * i}h16", width=6, colour=GREY) for i in range(6)),
+                 text(845, 205, "CPU", 38, WHITE), yuefi(640, GROUND, left=(130, 470), right=(660, 560), mouth="oh", look=(-8, 0)))
+
+
+def wordbook():
+    """Words are made from words."""
+    def entry(x, y, name, uses, c):
+        return box(x, y, 330, 76, WHITE, 10) + box(x, y, 90, 76, c, 10) + text(x + 45, y + 38, name, 23) + text(x + 210, y + 38, uses, 23, BLUE)
+    return scene(entry(560, 40, "line", "3 0 do box loop", CORAL), entry(560, 180, "box", "bar bar", AMBER), entry(560, 320, "bar", "machine code", TEAL),
+                 arrow(725, 120, 725, 174), arrow(725, 260, 725, 314),
+                 path("M40 66H250Q270 66 270 86V146Q270 166 250 166H230L240 198L196 166H40Q20 166 20 146V86Q20 66 40 66Z", WHITE), text(145, 102, ": box", 24), text(145, 136, "bar bar ;", 24, BLUE),
+                 yuefi(410, GROUND, left=(310, 740), right=(660, 540), look=(8, 0)))
+
+
+def garden():
+    """Each process has a fence of its own."""
+    def fence(x, c, face, name):
+        posts = "".join(path(f"M{x - 84 + 28 * i} 408V366l9 -12l9 12V408Z", c, 2.5) for i in range(7))
+        return program(x + 8, 366, 112, 100, c, face) + posts + path(f"M{x - 90} 374H{x + 108}M{x - 90} 396H{x + 108}", width=6) + text(x + 8, 230, name, 21)
+    return scene(cloud(160, 90, 60), cloud(800, 76, 74), sparkle(470, 60, 12),
+                 fence(120, CORAL, "happy", "editor"), fence(610, TEAL, "dizzy", "crashed"), fence(836, SKY, "calm", "waits"),
+                 yuefi(365, GROUND, .345, left=(310, 740), right=(640, 620), mouth="smile", look=(7, 2)), sky="#dcf0ea", floor="#a9d8b8")
+
+
+def baton():
+    """One processor goes on with the server, and returns with the answer."""
+    track = path("M60 396H900", width=4, colour=GREY)
+    return scene(track, program(150, GROUND, 130, 112), text(150, 262, "asks", 24), program(800, GROUND, 130, 112, TEAL), text(800, 262, "answers", 24),
+                 arrow(240, 146, 700, 146, 72), text(470, 42, "message", 24, BLUE),
+                 yuefi(470, GROUND, .3, left=(130, 560), right=(670, 560), eyes="happy",
+                       held=box(636, 520, 150, 74, WHITE, 8, 8) + path("M642 526L711 566L780 526", width=7)), arrow(700, 340, 590, 340, 0), arrow(350, 340, 240, 340, 0))
+
+
+def post():
+    """Letters on their way through the network"""
+    def house(x, c, name):
+        return path(f"M{x - 62} 250L{x} 190L{x + 62} 250Z", c) + box(x - 50, 250, 100, 96, WHITE, 2) + box(x - 16, 290, 32, 56, c, 3) + text(x, 372, name, 18)
+    return scene(cloud(330, 70, 56), cloud(850, 64, 64), house(540, CORAL, "10.0.2.15"), house(850, TEAL, "93.184.215.14"), circle(694, 150, 36, AMBER), text(694, 150, "router", 15),
+                 arrow(560, 184, 654, 146, 16, width=4), arrow(734, 146, 826, 184, 16, width=4), envelope(576, 104, 58, 38, WHITE), envelope(766, 104, 58, 38, WHITE),
+                 yuefi(210, GROUND, left=(310, 740), right=(690, 520), look=(8, 0), held=envelope(620, 420, 190, 124, WHITE).replace('stroke-width="3"', 'stroke-width="8"')), sky="#dcebf7", floor="#b7dcc3")
+
+
+def secret():
+    """Both sides have the key, and everybody else sees only noise."""
+    noise = "$7f 3a c1 09 e4 5b"
+    return scene(box(70, 60, 200, 64, WHITE, 8), text(170, 92, "my secret", 25), arrow(170, 130, 170, 168, width=4), padlock(170, 232),
+                 arrow(232, 236, 312, 236), box(640, 196, 270, 72, INK, 8), text(775, 232, noise, 21, "#8fe3cf"), padlock(880, 152, TEAL, .7),
+                 text(775, 300, "what others see", 21, BLUE), sparkle(330, 70, 13), sparkle(600, 90, 14, CORAL),
+                 yuefi(455, GROUND, left=(150, 520), right=(660, 540), eyes="happy",
+                       held="".join(group(circle(0, 0, 28, "none", 14, AMBER), path("M0 34V124M0 92h26M0 116h26", width=15, colour="#c78a1f"), move=(x, 424)) for x in (150, 660))))
+
+
+def drawers():
+    """A card box: files are found by what is known about them."""
+    cards = [("name=letter", CORAL), ("kind=text", AMBER), ("year=2026", TEAL), ('author="Ann Lee"', SKY)]
+    tabs = "".join(box(580 + 20 * i, 70 + 62 * i, 290, 90, PAPER, 8) + box(580 + 20 * i, 70 + 62 * i, 290, 38, c, 8) + text(725 + 20 * i, 89 + 62 * i, t, 21) for i, (t, c) in enumerate(cards))
+    return scene(tabs, box(570, 330, 380, 66, "#b98a5e", 8) + box(715, 346, 90, 30, PAPER, 4, 2.5) + text(760, 361, "data", 20),
+                 path("M36 60H252Q270 60 270 78V122Q270 140 252 140H236L262 176L196 140H36Q18 140 18 122V78Q18 60 36 60Z", WHITE), text(144, 100, "find year=2026", 24, BLUE),
+                 yuefi(400, GROUND, .345, left=(310, 740), right=(660, 560), look=(8, 0)))
+
+
+def easel():
+    """Windows are painted on a canvas, and only the finished picture is shown."""
+    legs = path("M610 300L560 412M830 300L880 412M720 300V404", width=10, colour="#8a6240")
+    canvas = box(540, 50, 360, 258, WHITE, 6) + box(556, 66, 328, 226, "#31506f", 2, 2)
+    windows = (box(580, 92, 150, 104, WHITE, 5, 2.5) + box(580, 92, 150, 20, CORAL, 5, 2.5) + box(700, 150, 156, 116, WHITE, 5, 2.5) + box(700, 150, 156, 20, TEAL, 5, 2.5)
+               + "".join(path(f"M{716} {188 + 18 * i}h{w}", width=5, colour=GREY) for i, w in enumerate((110, 84, 120, 60))) + path("M600 170l26 -30l20 20l24 -28l34 38Z", AMBER, 2.5))
+    brush = path("M640 500L730 400", width=16, colour="#8a6240") + path("M722 412L752 372L744 424Z", CORAL, 6)
+    palette = path("M120 690Q120 610 210 610Q310 612 306 690Q300 760 236 750Q216 744 222 726Q226 704 200 712Q120 740 120 690Z", "#d9b184", 7) + "".join(circle(x, y, 13, c, 4) for x, y, c in ((166, 660, CORAL), (206, 642, AMBER), (252, 650, TEAL), (272, 692, SKY)))
+    return scene(legs, canvas, windows, sparkle(480, 80, 14), sparkle(110, 110, 13, CORAL), yuefi(300, GROUND, left=(240, 740), right=(640, 500), eyes="happy", mouth="smile", held=palette + brush))
+
+
+def plugs():
+    """Every device gets the driver that fits."""
+    def plug(y, c, name, kind):
+        return (path(f"M330 {y}H540", width=12) + path(f"M330 {y}H540", width=6, colour=c) + box(250, y - 26, 84, 52, c, 8) + path(f"M334 {y - 12}h20M334 {y + 12}h20", width=7)
+                + box(560, y - 34, 340, 68, WHITE, 10) + text(730, y, name, 24) + box(540, y - 20, 24, 40, c, 4))
+    return scene(plug(80, CORAL, "nvme.driver", 0), plug(180, AMBER, "usb.driver", 1), plug(280, TEAL, "virtio-net.driver", 2), 
+                 text(730, 352, "drivers", 26, BLUE), yuefi(130, GROUND, .345, left=(310, 740), right=(655, 620), look=(8, -1)))
+
+
+def checklist():
+    """The tests"""
+    rows = ["stack", "memory", "files", "servers", "restart"]
+    board = box(560, 44, 330, 346, "#b98a5e", 12) + box(580, 72, 290, 300, WHITE, 4) + box(660, 30, 130, 34, GREY, 8)
+    lines = "".join(box(604, 96 + 54 * i, 30, 30, MINT, 5) + path(f"M610 {112 + 54 * i}l8 9l16 -24", width=6, colour="#2c8a66") + text(654, 112 + 54 * i, r, 24, anchor="start") for i, r in enumerate(rows))
+    glass = circle(720, 430, 62, "#dff3fb", 12) + path("M676 476L636 540", width=20, colour="#8a6240")
+    return scene(board, lines, sparkle(500, 70, 14), sparkle(130, 100, 13, TEAL), yuefi(310, GROUND, left=(310, 740), right=(634, 540), look=(8, -2), held=glass))
+
+
+def road():
+    """What could come next"""
+    way = path("M360 416Q420 330 560 340T760 250Q820 190 760 140T820 40", width=46, colour="#d9c9a3") + path("M360 416Q420 330 560 340T760 250Q820 190 760 140T820 40", width=4, colour=WHITE, more='stroke-dasharray="16 18"')
+    def sign(x, y, t, c, w=150):
+        return path(f"M{x} {y}v66", width=8, colour="#8a6240") + path(f"M{x - w / 2} {y - 20}H{x + w / 2 - 10}L{x + w / 2 + 12} {y}L{x + w / 2 - 10} {y + 20}H{x - w / 2}Z", c) + text(x - 2, y, t, 19)
+    return scene(cloud(520, 80, 60), cloud(70, 90, 46), way, sign(470, 250, "network", CORAL), sign(860, 290, "computers", TEAL, 130), sign(640, 120, "processors", AMBER, 146), sign(880, 110, "drivers", SKY, 110),
+                 yuefi(200, GROUND, left=(310, 740), right=(640, 380), eyes="happy"), sky="#dcebf7", floor="#b7dcc3")
+
+
+def bricks():
+    """Instructions become bytes."""
+    rows = [("mov eax, 4", "b8 04 00 00 00", CORAL), ("add eax, ebx", "01 d8", AMBER), ("ret", "c3", TEAL)]
+    parts = [box(400, 60 + 96 * i, 210, 64, PAPER, 8) + text(505, 92 + 96 * i, a, 23) + arrow(622, 92 + 96 * i, 672, 92 + 96 * i)
+             + "".join(box(686 + 48 * j, 66 + 96 * i, 44, 52, c, 5) + text(708 + 48 * j, 92 + 96 * i, b, 21) for j, b in enumerate(m.split())) for i, (a, m, c) in enumerate(rows)]
+    return scene(*parts, text(505, 352, "assembler", 24, BLUE), text(800, 352, "machine code", 24, BLUE), yuefi(190, GROUND, left=(310, 740), right=(660, 540), look=(8, -1)))
+
+
 PICTURES = (welcome, stack, bits, boxes, steps, caches, interruption, doors, beads, plates, counter, rooms, piles, clusters, envelopes, pixels, journey, stairs, notes, sectors, chain, switch, messages, sleep, lock, lost)
+
+DOC_PICTURES = (documentation, power, shelves, bell, wordbook, garden, baton, post, secret, drawers, easel, plugs, checklist, road, bricks)
 
 
 def main():
     folder, wanted = Path(sys.argv[1]), sys.argv[2:]
     folder.mkdir(parents=True, exist_ok=True)
-    for picture in PICTURES:
+    for picture in DOC_PICTURES if folder.resolve().parent.name == "doc" else PICTURES:
         if wanted and picture.__name__ not in wanted:
             continue
         png = subprocess.run(["rsvg-convert", "-w", str(W), "-h", str(H)], input=picture().encode(), stdout=subprocess.PIPE, check=True).stdout

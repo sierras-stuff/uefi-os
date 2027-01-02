@@ -65,7 +65,7 @@ T{ go-back s" UEFI-OS:doc/words/stack.html" on-screen? web-top @ 5 > go-back web
 \ The images of a page come from the disk. Nothing waits for the network.
 s" UEFI-OS:doc/index.html" try-page
 : settle-images ( -- ) 100 0 do check-loading loop ;
-T{ image-count settle-images next-image 0 web-image image-state @ 0 web-image image-wide @ -> 1 0 image-there 1280 }T
+T{ image-count settle-images next-image 0 web-image image-state @ 0 web-image image-wide @ -> 2 0 image-there 1280 }T
 s" UEFI-OS:doc/yuefi.html" try-page settle-images
 T{ 0 web-image image-state @ image-there = -> true }T
 
