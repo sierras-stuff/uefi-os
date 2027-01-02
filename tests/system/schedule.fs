@@ -44,6 +44,18 @@ T{ 50 many-sums -> }T
 T{ others -> true }T
 T{ one process-finished @ two process-finished @ -> 0 0 }T
 
+\ While a process runs on another processor, the first one sleeps most of the time. With only one processor, there is nothing to measure.
+two stop-run
+: waiting-share ( ms -- n ) \ how many thousandths of this time the first processor is busy
+  cycles 0 over processor-cycles { ms start before | now }
+  uptime ms + begin help-processes uptime over > until drop
+  cycles to now  0 now processor-cycles before - 1000 * now start - / ;
+: least-share ( -- n ) 1000 5 0 do 100 waiting-share min loop ;     \ The host can be busy with something else.
+\ The next lines are typed only after that, as receiving them is work, too.
+cr least-share value measured-share ." measured" cr
+\ until: measured
+T{ measured-share 500 <  processor-total 1 = or -> true }T
+
 \ Such a process can be ended while it runs.
 schedule one end-process
 T{ schedule two end-process one process-exists? two process-exists? -> false false }T

@@ -108,7 +108,7 @@ nothing-wanted value work-state
 : desktop-turn ( -- )
   check-desktop-process keep-drawing wake-frames do-work end-wanted check-background
   frame-process if
-    schedule-here  nothing-runs? work-wanted? 0= and if wait-turn then
+    schedule-here  nothing-to-do? work-wanted? 0= and if wait-turn then
   else run-processes  frame-process 0= if 1 ms then then ;
 ' desktop-turn to desktop-word  ' end-desktop-process to end-desktop-word
 

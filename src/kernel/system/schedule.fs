@@ -52,6 +52,13 @@ false value only-servers
     then process process-next @ to process
   repeat found ;
 
+\ When a process last got a processor or had a service done. Many services take only some microseconds, which is less than
+\ going to sleep and waking up, so whoever waits stays awake for about a tenth of a millisecond after that.
+0 value last-progress                    \ in cycles
+300000 constant awake-cycles
+: note-progress ( -- ) cycles to last-progress ;
+: progress-soon? ( -- flag ) cycles last-progress - awake-cycles u< ;
+
 \ ---- On the first processor, after a process has stopped
 
 \ A process whose service is not done yet has to wait. The next ATTEND tries the same again. Ctrl-C is for
@@ -60,9 +67,10 @@ false value only-servers
   undisturbed { process }
   state-held process process-state !
   process ['] (attend-process) catch     \ ended? 0, or an item and the error
-  dup if nip process end-run exit then drop
-  if 0 process end-run exit then
+  dup if nip process end-run note-progress exit then drop
+  if 0 process end-run note-progress exit then
   process process-not-yet @ if state-waiting process process-state ! exit then
+  note-progress
   uptime process process-since !  state-ready process process-state ! ;
 \ Most servers wait for a message nearly all of the time, so they are left out until there is one, or until their time.
 \ A change in memory that it waits for also ends this.
@@ -79,7 +87,7 @@ false value only-servers
 \ ---- Giving processors to those that could go on
 
 : set-running { processor process -- }
-  processor process process-processor !  uptime process process-since !
+  note-progress  processor process process-processor !  uptime process process-since !
   state-running process process-state ! ;
 : free-processor { process | last -- n | 0 } \ if possible the last one, which may still have its data
   process process-processor @ to last
@@ -109,12 +117,14 @@ false value only-servers
 \ The same, for when nothing else has to be done here
 : schedule-here ( -- )
   alone schedule  state-ready find-state ?dup if run-here then ;
-: nothing-runs? ( -- flag ) \ whether only an interrupt can change something for the processes
-  state-ready find-state  state-running find-state or  state-stopped find-state or 0= ;
+\ Whether only an interrupt can change something for the processes. A processor that has one causes an interrupt here when the process stops.
+: nothing-to-do? ( -- flag )
+  progress-soon? if false exit then      \ That can be what somebody waits for.
+  state-ready find-state  state-stopped find-state or 0= ;
 \ For loops that wait for a process, or for a server
-: help-processes ( -- ) schedule-here  nothing-runs? if wait-turn then  check-stop ;
-: schedule-servers ( -- nothing-runs? ) \ Ctrl-C must not leave ONLY-SERVERS set.
-  undisturbed only-servers  true to only-servers  schedule-here nothing-runs?  swap to only-servers ;
+: help-processes ( -- ) schedule-here  nothing-to-do? if wait-turn then  check-stop ;
+: schedule-servers ( -- nothing-to-do? ) \ Ctrl-C must not leave ONLY-SERVERS set.
+  undisturbed only-servers  true to only-servers  schedule-here nothing-to-do?  swap to only-servers ;
 : help-servers ( -- ) schedule-servers if wait-turn then  check-stop ;
 
 \ ---- Waiting for a process, and ending it

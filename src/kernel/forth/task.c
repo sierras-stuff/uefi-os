@@ -186,10 +186,19 @@ static uint64_t *start_at(void *stack_end, void (*function)(void))
  * reads these. */
 volatile uint64_t idle_time[2];
 
+/* Whoever calls this has looked for work, and looks again afterwards. An interrupt in between, such as that of a processor
+ * whose process has stopped, would not wake this one any more. So this returns at once after one. */
 static void idle(void)
 {
+    interrupts_off();
+    if (interrupt_seen) {
+        interrupt_seen = false;
+        interrupts_on();
+        return;
+    }
     idle_time[1] = cycles();
     wait_for_interrupt();
+    interrupt_seen = false;             /* The caller has not looked yet. */
     idle_time[0] += cycles() - idle_time[1];
     idle_time[1] = 0;
 }

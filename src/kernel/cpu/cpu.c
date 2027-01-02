@@ -418,6 +418,8 @@ static uint64_t fault_address(void)     /* of the last page fault */
     return address;
 }
 
+volatile bool interrupt_seen;
+
 static void dispatch(struct interrupt_frame *f, struct cpu_tables *tables)
 {
     if (tables != &first_tables && !is_serious(f)) {
@@ -429,6 +431,7 @@ static void dispatch(struct interrupt_frame *f, struct cpu_tables *tables)
         return;
     }
     if (f->vector >= VECTOR_TIMER) {
+        interrupt_seen = true;
         if (handlers[f->vector])
             handlers[f->vector](f->vector);
         if (f->vector != VECTOR_SPURIOUS)

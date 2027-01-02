@@ -263,7 +263,8 @@ task in the ring. <a href="words/tasks.html#pause"><code>pause</code></a> switch
 stack, and restores those of the other task from the new one. To each task, a switch therefore looks like a word that took some
 time.</p>
 <p>A task that waits for a key or for time to pass calls <a href="source/src/kernel/forth/task.c.html#wait_turn"><code>wait_turn</code></a>, which is <a href="words/tasks.html#wait-turn"><code>wait-turn</code></a> in Forth. When all tasks are waiting,
-this function lets the processor sleep.</p>
+this function lets the processor sleep. An interrupt can arrive after the tasks have looked for work and before the processor sleeps, and would then not wake it. Every interrupt therefore sets <a href="source/src/kernel/cpu/cpu.c.html#interrupt_seen"><code>interrupt_seen</code></a>, and
+<a href="source/src/kernel/forth/task.c.html#idle"><code>idle</code></a> returns at once if that is set, so that the tasks look again.</p>
 <h3 id="visits">Visits to other processors</h3>
 <p>A task that only calculates can use another processor. If its turn ends in a definition of the user, <a href="source/src/kernel/forth/task.c.html#attend"><code>attend</code></a> looks for a processor that is free
 (<a href="source/src/kernel/forth/task.c.html#processor_for_task"><code>processor_for_task</code></a>) and switches to the next task. The other processor then goes on with the stacks of the task, including the kernel stack (<a href="source/src/kernel/cpu/processors.c.html#receive"><code>receive</code></a>). Definitions, named values,

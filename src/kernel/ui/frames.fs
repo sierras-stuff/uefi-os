@@ -94,7 +94,7 @@ false value frames-work                  \ whether one has been completed since 
     whole-process 0= abort" the process of this interface has ended"
   whole-process process-finished @ 0= while
     wake-frames schedule-here
-    frame-process if nothing-runs? if wait-turn then else 1 ms then
+    frame-process if nothing-to-do? if wait-turn then else 1 ms then
   repeat
   whole-copies whole-process take-shared                   \ also after an error
   whole-process finish-process  whole-process take-values-back ;

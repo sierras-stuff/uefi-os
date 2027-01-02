@@ -127,6 +127,8 @@ first processor, and the dictionary and the drivers need no locks.</p>
 <p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> interrupts the one that has run longest, provided
 that it has run for at least 10 milliseconds. This also works for loops in machine code.
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
+<p>The first processor sleeps while it waits for a process on another one, as that wakes it when the process stops (<a href="source/src/kernel/system/schedule.fs.html#nothing-to-do%3F"><code>nothing-to-do?</code></a>). Many services take only some microseconds, which is less than
+waking up takes. So the first processor stays awake for about a tenth of a millisecond after each service and each start of a process (<a href="source/src/kernel/system/schedule.fs.html#progress-soon%3F"><code>progress-soon?</code></a>).</p>
 <p>Ctrl-C has no effect until <code>attend</code> is done. Ctrl-C is meant for the running command, and would otherwise end the process.</p>
 <p>Processes only make progress if some word calls <code>schedule</code>. The desktop calls it continuously, and so does every word that
 waits for a process. <a href="servers.html">Servers</a> can have a separate task that does this. Work from <a href="words/computer.html#run-on"><code>run-on</code></a> has priority: it interrupts the process

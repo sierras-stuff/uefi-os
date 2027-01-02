@@ -144,6 +144,10 @@ static inline uint64_t cycles(void)
     return (uint64_t)high << 32 | low;
 }
 
+/* Set by every interrupt of the first processor except exceptions. Whoever wants to sleep clears it before looking for
+ * work, and does not sleep if it is set again by then. */
+extern volatile bool interrupt_seen;
+
 /* Turns interrupts on and sleeps until one arrives. The CPU guarantees that
  * none can slip in between the two instructions. */
 static inline void wait_for_interrupt(void)
