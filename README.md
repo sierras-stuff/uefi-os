@@ -52,8 +52,9 @@ folder `forth` on the same disk, so copy all of `build/esp`. `build/boot.img` is
 start from SATA, USB and NVMe disks.
 
 To start the OS on a real computer, run `make stick` and write the result to a USB stick. This deletes everything on the stick:
-`sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`. The section "Starting on a real computer" of `doc/using.html` has the
-details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. Nearly all testing is done in QEMU.
+`sudo dd if=build/stick.img of=/dev/NAME bs=4M conv=fsync`.
+Later, `tools/update-stick.sh /dev/NAME` installs a newer version and keeps the files on the stick.
+The section "Starting on a real computer" of `doc/using.html` has the details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. Nearly all testing is done in QEMU.
 
 ## Lessons
 

@@ -128,13 +128,10 @@ all testing is done in QEMU, so some hardware may not work.</p>
 <li>In the settings of the firmware, turn off Secure Boot, because the OS is not signed.</li>
 <li>Restart, and choose the stick in the boot menu of the firmware.</li>
 </ol>
-<p>Files saved in the OS are stored on the stick. To install a newer version of the OS and keep these files, copy only the system
-files to the first partition. The name of the partition is that of the stick with <code>1</code> or <code>p1</code> at the end:</p>
-<pre>make
-sudo mount /dev/NAME1 /mnt
-sudo cp -r build/esp/. /mnt
-sudo umount /mnt</pre>
-<p>This also keeps the <a href="#settings">settings</a>. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
+<p>Files saved in the OS are stored on the stick. This command installs a newer version of the OS and keeps these files and the <a href="#settings">settings</a>:</p>
+<pre>tools/update-stick.sh /dev/NAME</pre>
+<p><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a> runs <code>make</code> and copies <code>build/esp</code> to the first FAT partition of the stick. If there is no uefi-os on this partition, the script changes nothing. The script asks for the password, because only root can mount a disk.</p>
+<p>The name of the partition itself is that of the stick with <code>1</code> or <code>p1</code> at the end. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
 replaces it completely. The settings are then lost.</p>
 <p>On another computer, <code>sudo tools/data_disk.py list /dev/NAME</code> lists the files on the stick. The same program can also <a href="data.html#partition">extract</a> them.</p>
 <p>The OS can read FAT partitions on the other disks of the computer, such as the one that the firmware uses. <a href="words/files.html#disks"><code>disks</code></a> shows their
