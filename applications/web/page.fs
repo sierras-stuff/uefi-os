@@ -32,6 +32,7 @@ structure                                \ For a text, LINE-START is its place i
 end-structure line-size
 1 constant look-panel                    \ a background as wide as the page
 2 constant look-rule                     \ a thin line below it
+4 constant look-goes-on                  \ The next line belongs to it, as there was no more room.
 1024 line-size table: web-line
 $80000000 constant in-image
 : image-line? ( line -- flag ) line-start l@ in-image and 0<> ;
@@ -67,10 +68,11 @@ false value in-title
   1 +to line-count  next to line-begin  hang +to indent  0 to hang ;
 false value in-nav                       \ The entries of a menu stay in one piece, with three blanks between them.
 : break-here? ( n -- flag ) web-text + dup c@ bl =  swap 1- c@ bl =  in-nav 0= or and ;
+: wrap-at ( end next -- ) end-line-at  line-count 1- web-line line-look dup @ look-goes-on or swap ! ;
 : wrap ( -- ) \ at the last blank, if there is one
   out 1- begin dup line-begin > while
-    dup break-here? if dup 1+ end-line-at exit then 1-
-  repeat drop  out 1- dup end-line-at ;
+    dup break-here? if dup 1+ wrap-at exit then 1-
+  repeat drop  out 1- dup wrap-at ;
 : put ( char -- )
   out text-room >= if more-text then
   out web-text + c!  mark out 4 * web-marks + l!  1 +to out

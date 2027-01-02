@@ -2,11 +2,13 @@
 \ process that a window really has.
 new
 include libraries/reference/reference.fs
+include libraries/selection/main.fs
 include applications/help/main.fs
 default-words
 reference-words internals current-wordlist forth constant reference-list
+selection-words internals current-wordlist forth constant selection-list
 help-window-words internals current-wordlist forth constant window-list
-: look-at-help definition-changes @ look-inside system-words internals reference-list enter-wordlist window-list enter-wordlist definition-changes ! ;
+: look-at-help definition-changes @ look-inside system-words internals reference-list enter-wordlist selection-list enter-wordlist window-list enter-wordlist definition-changes ! ;
 look-at-help
 begin-help
 : listed? ( n text length -- flag ) rot dup listed-count < if nth-listed nth-name text= else drop 2drop false then ;
@@ -182,6 +184,21 @@ s" nip" open-help
 T{ hot-start hot-end 6 example-row? -> 6 6 true }T
 30 2 mouse-at draw  help-frame to top-window  draw
 T{ hot-start -> -1 }T
+\ Selecting with the mouse in an entry, also over a word that leads to another one. Rows of a paragraph are one line again.
+: one-frame ( -- ) help-frame dup to top-window to press-window  draw-help-window  false to mouse-pressed  false to mouse-released  no-window ;
+: press ( column row -- ) mouse-at  mouse-x to press-x mouse-y to press-y  true to mouse-down  true to mouse-pressed  one-frame ;
+: drag ( column row -- ) mouse-at one-frame ;
+: let-go ( -- ) false to mouse-down  true to mouse-released  one-frame ;
+: clipped ( -- text length ) s" " clip!  key-copy keys  clip-length if clipboard else here then clip-length ;
+s" nip" open-help
+T{ 4 4 press 14 4 drag let-go s" nip" shown? clipped s" 1 2 nip .s" text= focus search-field = -> true true true }T
+T{ 4 4 press 4 4 drag let-go selected? -> false }T
+prose count lay-out  12 to help-columns make-rows  2 2 row-spot to select-from  4 4 row-spot to select-to
+T{ clipped s" one two three four five" text= -> true }T
+64 to help-columns
+\ A list has nothing to select, and another entry begins without a selection.
+s" dup" open-help select-entry
+T{ selected? s" drop" open-help selected? show-subjects select-entry selected? -> true false false }T
 \ Another size of the window: the text fills it, and the chosen row and the links stay right.
 help-frame window-width @ help-frame window-height @
 : size-help ( width height -- ) help-frame window-height ! help-frame window-width ! draw ;

@@ -5,14 +5,16 @@ include libraries/binary/binary.fs
 include libraries/deflate/deflate.fs
 include libraries/images/main.fs
 include libraries/http/main.fs
+include libraries/selection/main.fs
 include applications/web/main.fs
 default-words
 net-words internals system-words internals
 \ How many connections the server for the network has, without those that are only kept after the end
 : count-used 0 ['] connection room-of 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
-look-inside driver-words internals binary-words internals image-words internals file-words internals ui-words internals gui-words internals http-words internals page-words internals
-page-memory  70 to columns  10 to web-rows
+look-inside driver-words internals binary-words internals image-words internals file-words internals ui-words internals gui-words internals
+http-words internals selection-words internals page-words internals
+page-memory  selects-page  70 to columns  10 to web-rows
 : process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
 need-network  process-count constant before
 
@@ -317,6 +319,38 @@ T{ focus web-frame = settle s" http://gate.test/second?a=1&b=2" at? -> true true
 s" gate.test/long" view-page
 T{ key-page-down web-key web-top @ key-end web-key web-top @ line-count web-rows - = -> web-rows 2 - true }T
 T{ key-home web-key key-up web-key web-top @ false false draw-with -> 0 }T
+
+\ Selecting with the mouse. A hand that moves a little during a click still follows the link.
+: on-page ( column line -- x y ) line-height * 4 + bar-height + web-bar +  swap text-width 20 + swap ;
+: hold-at ( x y -- ) web-frame window-y @ + title-height + to mouse-y  web-frame window-x @ + to mouse-x
+  web-frame to top-window web-frame to press-window  web-window  false to mouse-pressed  false to mouse-released ;
+: press-on ( column line -- ) on-page true to mouse-down true to mouse-pressed
+  over over web-frame window-y @ + title-height + to press-y  web-frame window-x @ + to press-x  hold-at ;
+: drag-on ( column line -- ) on-page hold-at ;
+: let-go-on ( column line -- ) on-page false to mouse-down true to mouse-released hold-at ;
+: clipped ( -- text length ) s" " clip!  copy-rows  clip-length if clipboard else here then clip-length ;
+s" gate.test" view-page  0 web-top !
+T{ 18 2 press-on 18 2 on-page swap 3 + swap hold-at selected? 18 2 let-go-on settle s" http://gate.test/second?a=1&b=2" at? -> false true }T
+s" gate.test" view-page
+T{ 5 2 press-on 27 2 drag-on selected? 27 2 let-go-on fetching clipped s" text with a first link" text= -> true false true }T
+T{ 2 0 press-on 6 2 drag-on 6 2 let-go-on clipped s" heading~~Some t" lines text= -> true }T
+\ In the other direction, and beyond the end of a line
+T{ 50 2 press-on 26 2 drag-on 26 2 let-go-on clipped s" k and bold." text= 2 selected-columns -> true 26 37 }T
+\ A click selects nothing, and then copying leaves the clipboard alone.
+T{ 5 2 press-on 5 2 let-go-on selected? copy-rows clipboard clip-length s" k and bold." text= -> false true }T
+\ A line that was broken between words or within one is copied as one, and the places stay the same if the lines are made again.
+10 to columns
+s" aaa bbb ccc ddd <p>eeeeeeeeeeeeefff" read-html select-all-rows
+T{ clipped s" aaa bbb ccc ddd~~eeeeeeeeeeeeefff" lines text= -> true }T
+70 to columns
+\ A page of a server, in lines of another length below an image that was not there before
+s" gate.test/album/" set-target false start-loading
+: until-shown ( -- ) begin fetching while check-loading 1 ms repeat ;
+until-shown  line-count 1- 0 row-spot to select-from  line-count 1- 3 row-spot to select-to  line-count value lines-before
+T{ clipped s" end" text= settle-images line-count lines-before > clipped s" end" text= -> true true true }T
+\ A new page begins without a selection.
+T{ s" gate.test" view-page selected? -> false }T
+0 to focus
 false canvas page
 
 \ In its process, the window gets the page over several frames, while the kernel goes on.

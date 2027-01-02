@@ -4,9 +4,10 @@ include libraries/binary/binary.fs
 include libraries/deflate/deflate.fs
 include libraries/images/main.fs
 include libraries/http/main.fs
+include libraries/selection/main.fs
 include applications/web/main.fs
 default-words
-look-inside image-words internals file-words internals ui-words internals gui-words internals http-words internals page-words internals
+look-inside image-words internals file-words internals ui-words internals gui-words internals http-words internals selection-words internals page-words internals
 begin-web  70 to columns  10 to web-rows
 
 \ All pages, without those with source code

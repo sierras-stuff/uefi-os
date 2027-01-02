@@ -145,7 +145,7 @@ memory: entry-rows
   line line-example? @ 0= n 0<> and if line line-text @ line line-length @ n add-paragraph
   else line line-text @ line line-length @ line line-typed @ n add-pieces then ;
 : make-rows ( -- ) \ for the width of the window, without empty ones at the end
-  0 to row-count  line-count 0 ?do i add-rows loop
+  select-nothing  0 to row-count  line-count 0 ?do i add-rows loop
   begin row-count if row-count 1- nth-row row-length @ 0= else false then while -1 +to row-count repeat ;
 : lay-out { text length | size -- }
   0 to line-count  0 to shown-length  length shown-text need-memory drop

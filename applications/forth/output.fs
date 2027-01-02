@@ -132,13 +132,8 @@ variable rows-above                      \ the same, as the scroll bar counts
   make-rows  bottom 0< if 0 else row-count 1- bottom row-of - then scrolled !  0 scroll-back
   output-columns to broken-for  output-columns set-output-width ;
 
-\ ---- What is selected lies between two spots.
+\ ---- Selecting with the mouse. The library has what does not depend on the kind of spot.
 
--1 value select-from                     \ where the mouse button went down, or -1
-0 value select-to
-: selection ( -- start end ) select-from select-to 2dup min -rot max ;
-: selected? ( -- flag ) select-from 0< 0=  select-from select-to <>  and ;
-: select-nothing ( -- ) -1 to select-from ;
 : oldest-spot ( -- spot ) first-piece 0 spot ;
 
 \ The columns of a row that are selected. The end of a line counts as one more, if the next line is selected, too.
@@ -154,20 +149,13 @@ variable rows-above                      \ the same, as the scroll bar counts
   mouse-y ry - 0 max line-height /  visible-lines 1- min shown-row to row
   row 0< if oldest-spot exit then
   row nth-row row-spot @  mouse-x rx - 0 max char-size /  row nth-row row-length @ min  spot-after ;
-\ Above and below the output, dragging scrolls, and the faster the further away the mouse is.
-: scroll-along ( -- )
-  mouse-y ry < if ry mouse-y - line-height / 1+ scroll-back then
-  mouse-y ry rh + >= if ry rh + mouse-y - line-height / 1- scroll-back then ;
-: select-output ( -- )
-  8 12 output-columns 1+ text-width lines-height place
-  mouse-pressed hover? and if
-    command to focus  mouse-spot dup to select-from to select-to exit
-  then
-  held? select-from 0< 0= and if scroll-along  mouse-spot to select-to then ;
+: scroll-output ( n -- ) negate scroll-back ;
+' mouse-spot ' scroll-output selects-with
+: select-output ( -- ) 8 12 output-columns 1+ text-width lines-height place  command select-with-mouse ;
 
 \ ---- Drawing it
 
-: draw-selected { n row | first last -- }
+: draw-piece-selected { n row | first last -- }
   selected? 0= if exit then
   row selected-part to last to first
   first last < if
@@ -179,28 +167,18 @@ variable rows-above                      \ the same, as the scroll bar counts
   selected? if selection nip oldest-spot < if select-nothing then then    \ These lines are gone.
   visible-lines 0 do
     i shown-row to row
-    row 0< 0= if  i row draw-selected  row row-text 16 i line-height * 12 + label  then
+    row 0< 0= if  i row draw-piece-selected  row row-text 16 i line-height * 12 + label  then
   loop ;
 
-\ ---- Copying. While something is selected, Ctrl-C is a key.
+\ ---- Copying
 
-0 value copying                          \ what COPIES-AT has been told
-: tell-copies ( -- )
-  selected? if command else 0 then  dup copying = if drop exit then  dup to copying copies-at ;
-
-memory: copied  0 value copied-length
-: add-copied { text length -- }
-  copied-length length + copied need-memory copied-length +  text swap length move
-  length +to copied-length ;
-create line-end 10 c,
 : copy-piece { number | start end first last -- } \ A line is copied as it was printed, whatever its rows are.
   selection to end to start
   start spot-piece number = if start spot-column else 0 then to first
   end spot-piece number = if end spot-column else transcript-width then  number piece piece-length @ min to last
   number piece piece-text first +  last first - 0 max  add-copied
-  number end spot-piece <  number piece piece-continues? @ 0= and if line-end 1 add-copied then ;
+  number end spot-piece <  number piece piece-continues? @ 0= and if 10 add-copied-char then ;
 : copy-output ( -- )
-  selected? 0= if exit then  0 to copied-length
+  selected? 0= if exit then  copy-nothing
   selection { start end }
-  end spot-piece last-piece min 1+  start spot-piece first-piece max  ?do i copy-piece loop
-  copied-length if copied memory-at @ copied-length clip! then ;
+  end spot-piece last-piece min 1+  start spot-piece first-piece max  ?do i copy-piece loop  clip-copied ;

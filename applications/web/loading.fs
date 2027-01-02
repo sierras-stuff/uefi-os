@@ -53,14 +53,21 @@ false value page-cut                     \ whether there is more of it
     image-page of read-image endof
     drop read-plain 0
   endcase ;
-\ Makes the lines again, after another width or the size of an image. The line at the top then comes from the same place of the page.
+\ Makes the lines again, after another width or the size of an image. The line at the top then comes from the same place of the page, and
+\ the ends of the selection, too.
 : same-source { at | n -- n } \ the first line that comes from there, or from after it
   begin n line-count < if n web-line line-source @ at < else false then while 1 +to n repeat  n ;
+: line-place { n | at -- at below } \ where a line comes from, and how far it is from the first one that comes from there
+  n line-count < if n web-line line-source @ to at then  at  n at same-source - ;
+: placed-line ( at below -- n ) swap same-source + line-count 1- min 0 max ;
+: spot-place ( spot -- at below column ) dup spot-row line-place rot spot-column ;
+: placed-spot ( at below column -- spot ) { column } placed-line dup row-length-of column min row-spot ;
 : lay-out-again { | at below -- }
   page-start 0= if exit then
-  web-top @ line-count < if web-top @ web-line line-source @ else 0 then to at
-  web-top @ at same-source - to below
-  lay-out-page  at same-source below + web-top ! ;
+  select-from 0< 0= if select-from spot-place  select-to spot-place then
+  web-top @ line-place to below to at
+  lay-out-page  at same-source below + web-top !
+  select-from 0< 0= if placed-spot to select-to  placed-spot to select-from then ;
 
 : go-to-line ( n -- ) line-count web-rows - min 0 max web-top ! ;
 : go-to-place ( -- ) \ WANTED-PLACE, if the page has it. Only the next layout finds it.
@@ -74,7 +81,7 @@ false value page-cut                     \ whether there is more of it
 : show-page { kind | top -- }
   \ The address is remembered only now, as an error leaves everything as it was.
   going-back if -1 +to past-count  past-count past-top @ to top else remember-page then
-  show-raw  forget-images  forget-folds
+  show-raw  forget-images  forget-folds  select-nothing
   web-target field-text web-url set-field  web-url field-text web-address set-field
   0 to line-count  0 web-top !
   kind to page-kind  web-url field-text system-page? to examples?

@@ -7,6 +7,18 @@
   dup mark-link and if drop accent-colour exit then
   dup mark-quiet and if drop text-colour field-colour 35 mix-colours exit then
   mark-heading and if $a03020 text-colour 25 mix-colours else text-colour then ;
+: web-rows-shown ( -- top visible count ) web-top @ web-rows line-count ;
+: line-text ( n -- text length ) \ Images have none.
+  web-line dup image-line? if drop s" " else dup line-start l@ web-text + swap line-length w@ then ;
+: line-column ( n -- column ) web-line line-indent w@ ;
+\ A line that had no more room goes on. If that was between two words, a blank was left out.
+: after-line { n | line -- char | 0 }
+  n web-line to line
+  line image-line? if 0 exit then
+  line line-look @ look-goes-on and 0= if 10 exit then
+  n 1+ line-count < if n 1+ web-line line-start l@  line line-start l@ line line-length w@ + <> if bl exit then then 0 ;
+: selects-page ( -- ) ['] web-rows-shown ['] line-text ['] line-column ['] after-line ['] web-scroll selects-rows ;
+0 value marked-start  0 value marked-end \ characters of the line being drawn that are selected
 : panel-colour ( -- colour ) window-colour field-colour 45 mix-colours ;
 0 value link-under                       \ the one under the mouse, or 0
 : link-hot? ( mark -- flag ) dup mark-example and 0<> swap mark-link and link-under = and  link-under 0<> and ;
@@ -14,10 +26,14 @@
   start mark-at to first  start to place
   begin 1 +to place  place end < if place mark-at first = else false then while repeat
   place start - ;
+: draw-marked { start length x y | first last -- } \ behind the text
+  marked-start start max to first  marked-end start length + min to last
+  first last < if selection-colour  first start - text-width x +  y  last first - text-width line-height box then ;
 : draw-part { start length x y | marks -- }
   start mark-at to marks
   marks link-hot? if hover-colour x y length text-width line-height box else
     marks mark-code and if panel-colour x y length text-width line-height box then then
+  start length x y draw-marked
   marks mark-link and 0<>  marks mark-example and 0= and if accent-colour x y 17 + length text-width 1 box then
   start web-text + length  marks mark-colour  x y draw-text
   \ The font has no bold letters, so they are drawn twice.
@@ -40,6 +56,7 @@
   line line-look @ look-panel and if panel-colour x 4 - y rx rw + x - 4 + line-height box then
   line line-look @ look-rule and if edge-colour x y line-height + 1- rx rw + x - 8 - 1 box then
   line line-start l@ to start  start line line-length w@ + to end
+  n selected-columns start + to marked-end start + to marked-start
   begin start end < while
     start end same-marks to length  start length x y draw-part
     length +to start  length text-width +to x
@@ -55,8 +72,8 @@
   line line-start l@ column + mark-at mark-link and ;
 : draw-page ( -- )
   16 web-bar columns text-width web-rows line-height * place
-  mouse-pressed hover? and if web-frame to focus then
-  clicked? if link-here ?dup if to chosen-link ['] open-link web-try
+  web-frame select-with-mouse
+  clicked? selected? 0= and if link-here ?dup if to chosen-link ['] open-link web-try
   then then
   hover? if link-here else 0 then to link-under
   rect  focus web-frame = pane  rect!
@@ -74,6 +91,7 @@
     bl            of web-rows 2 - web-scroll endof
     key-home      of line-count negate web-scroll endof
     key-end       of line-count web-scroll endof
+    key-copy      of copy-rows endof
     key-backspace of ['] go-back web-try endof
     key-switch    of next-window endof
     key-download  of download-page endof
@@ -84,6 +102,9 @@
 items: web-file-items
   key-download   presses: Download page...|Ctrl-S
   ' web-close    runs: Close
+items: web-edit-items
+  key-copy       presses: Copy|Ctrl-C
+  ' select-all-rows runs: Select all
 items: web-go-items
   key-backspace  presses: Back|Backspace
   key-home-page  presses: Documentation|Ctrl-D
@@ -92,9 +113,10 @@ items: web-go-items
 : draw-web-menus ( -- )
   web-frame window-width @ menu-bar
   s" File" menu if web-file-items ['] web-key menu-items then
+  s" Edit" menu if web-edit-items ['] web-key menu-items then
   s" Go" menu if web-go-items ['] web-key menu-items then ;
 
-: change-columns ( n -- ) to columns  lay-out-again ;
+: change-columns ( n -- ) select-nothing  to columns  lay-out-again ;
 : fit-web ( -- )
   480 300 web-frame resizable
   web-frame window-width @ 56 - char-size /  dup columns <> if change-columns else drop then
@@ -114,10 +136,11 @@ items: web-go-items
     fetching if stop-loading else ['] open-typed web-try then then
   wheel-here 3 * web-scroll
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
-  draw-page
+  draw-page  web-frame tell-copies
   \ Where a link under the mouse leads to is more interesting.
   link-under if link-under link-says else
-    web-status c@ 0= fetched-image 0<> and if s" Loading images" else web-status count then
+    selected? web-status c@ 0= and if s" Ctrl-C copies the selected text." else
+    web-status c@ 0= fetched-image 0<> and if s" Loading images" else web-status count then then
   then columns min
   12 web-bar web-rows line-height * + 14 + label
   bar-height negate +to origin-y  draw-web-menus ;
@@ -128,7 +151,7 @@ items: web-go-items
   columns text-width 56 + web-frame window-width !
   web-rows line-height * web-bar + bar-height + title-height + 44 + web-frame window-height ! ;
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
-  page-memory start-page fit-screen
+  page-memory start-page fit-screen  selects-page
   0 to image-count  0 to place-count  0 to places-used  0 to fetched-image  field-colour to image-background  true to any-kind?    \ also images
   forget-folds  0 wanted-place c!  false to examples?  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;

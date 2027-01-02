@@ -1,10 +1,12 @@
 \ The output in the Forth window: selecting with the mouse, and copying. Its words run here in the kernel, with a simulated
 \ mouse. The end is about the real window and the real keys.
 new
+include libraries/selection/main.fs
 include applications/forth/forth.fs
 default-words
+selection-words internals current-wordlist forth constant selection-list
 forth-window-words internals current-wordlist forth constant window-list
-: look-at-window definition-changes @ look-inside window-list enter-wordlist definition-changes ! ;
+: look-at-window definition-changes @ look-inside selection-list enter-wordlist window-list enter-wordlist definition-changes ! ;
 look-at-window
 
 \ What these words print goes to the output, and nothing else does, as this is the text prompt.
@@ -91,7 +93,7 @@ false canvas page
 \ In the real window. A word that runs in its process selects, as the mouse would. Then Ctrl-C is a key, and the line stays.
 create order 200 allot
 : at-window ( text length -- )
-  s" forth-window-words internals " order place-text order append-text
+  s" selection-words internals forth-window-words internals " order place-text order append-text
   prompt-program last-window window-process { process }
   order count process mail 2 0 ['] evaluate process in-process ;
 : select-line ( -- ) s" transcript-newest dup 1- 0 spot to select-from  1- 7 spot to select-to" at-window  200 ms ;

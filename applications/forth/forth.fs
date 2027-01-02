@@ -1,7 +1,7 @@
 \ The Forth window: the output, a line to type commands in, and those typed before. The commands run in the kernel,
 \ which also has the output and the earlier lines. So nothing is lost when this window closes.
 
-default-words file-words internals ui-words internals gui-words internals
+default-words file-words internals ui-words internals gui-words internals selection-words internals
 part forth-window-words
 
 max-line field: command
@@ -81,7 +81,7 @@ create suggested max-line 1+ allot  0 suggested c!    \ the one that was put the
 : draw-forth ( -- )
   fit-forth  s" Forth" forth-frame window
   follow-lines  wheel-here -3 * scroll-back
-  draw-scrollbar draw-output tell-copies
+  draw-scrollbar draw-output  command tell-copies
   \ Without a focus, a key could get past those that were typed before it.
   focus 0= if command to focus then
   busy? if

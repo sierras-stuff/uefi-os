@@ -1,5 +1,6 @@
 title: Help
 uses: reference
+uses: selection
 load: applications/help/main.fs
 start: show-help
 opens: open-help

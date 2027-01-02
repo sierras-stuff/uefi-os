@@ -1,6 +1,6 @@
 \ The page viewer, which the process of its window loads.
 
-default-words file-words internals ui-words internals gui-words internals image-words binary-words http-words internals
+default-words file-words internals ui-words internals gui-words internals image-words binary-words http-words internals selection-words internals
 part page-words
 
 include applications/web/images.fs

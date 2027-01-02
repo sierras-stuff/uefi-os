@@ -22,6 +22,7 @@ variable top-row                         \ the first row that is visible
 \ ---- What is shown
 
 : fill-rows ( -- )
+  select-nothing
   shown-entry 0< if
     found-for count -trailing dup if list-matches else 2drop list-subjects then exit
   then
@@ -60,6 +61,20 @@ false value try-failed?                  \ whether the last example could not be
   search-field field-text found-for place-text
   -1 to shown-entry  0 to chosen  0 top-row !  fill-rows ;
 
+\ ---- Selecting text, which only entries have. Lists are for clicking.
+
+: shown-rows ( -- top visible count ) top-row @ visible-rows row-count ;
+: entry-row ( row -- text length ) nth-row dup row-text @ swap row-length @ ;
+: entry-column ( row -- column ) nth-row row-indent @ ;
+\ Rows of the same line become one line again. Between two words of a paragraph, a blank was left out.
+: after-entry-row { row -- char | 0 }
+  row 1+ row-count < 0= if 0 exit then
+  row 1+ row>line row row>line <> if 10 exit then
+  row entry-row +  row 1+ nth-row row-text @ = if 0 else bl then ;
+: scroll-entry ( n -- ) top-row @ + scroll-to ;
+: selects-entry ( -- ) ['] shown-rows ['] entry-row ['] entry-column ['] after-entry-row ['] scroll-entry selects-rows ;
+: select-entry ( -- ) shows-list? 0= if select-all-rows then ;
+
 \ ---- Keys. Those that the window does not use are for the field.
 
 : move-by ( n -- ) shows-list? if chosen + choose else top-row @ + scroll-to then ;
@@ -71,6 +86,7 @@ false value try-failed?                  \ whether the last example could not be
     key-page-down of visible-rows 2 - move-by endof
     key-enter     of open-chosen endof
     key-escape    of go-back endof
+    key-copy      of copy-rows endof
     key-switch    of next-window endof
     nip false swap
   endcase ;
@@ -101,8 +117,8 @@ false value try-failed?                  \ whether the last example could not be
 : try-example ( line -- ) to tried  ['] (try-example) catch 0<> to try-failed? ;
 
 : use-mouse { | target -- }
-  mouse-pressed hover? and if search-field to focus then
-  clicked? 0= if exit then
+  shows-list? if mouse-pressed hover? and if search-field to focus then else search-field select-with-mouse then
+  clicked? 0= selected? or if exit then
   shows-list? if row-here to target  target 0< 0= if target to chosen open-chosen then exit then
   link-here to target  target 0< 0= if target show-entry exit then
   example-here to target  target 0< 0= if target try-example then ;
@@ -126,10 +142,12 @@ false value try-failed?                  \ whether the last example could not be
 : draw-row { row | place typed -- }
   row nth-row to place
   row example-row? 0= if
+    row  row row-place swap place row-indent @ text-width + swap  draw-selected
     place row-text @ place row-length @  row if text-colour else accent-colour then
     row row-place 2 + swap  place row-indent @ text-width + swap  draw-text exit
   then
   row hot-row? if hover-colour else example-colour then  row row-place help-columns text-width line-height box
+  row row row-place draw-selected
   place row-typed @ to typed
   place row-text @ typed text-colour row row-place 2 + draw-text
   place row-text @ typed +  place row-length @ typed -  output-colour
@@ -169,6 +187,7 @@ create help-line 100 allot
 : say-state ( -- text length ) \ below the list
   shown-entry 0< 0= if
     shows-list? if listed-count s"  word" amount  help-line count else
+      selected? if s" Ctrl-C copies the selected text." exit then
       try-failed? if s" There is no window for the example." else
         hot-start 0< if s" A click on a word opens its entry." else s" Try puts the example in the Forth window." then
       then
@@ -188,6 +207,9 @@ create title-line 64 allot
 : press-help ( key -- ) help-key drop ;
 items: help-file-items
   ' close-help    runs: Close
+items: help-edit-items
+  key-copy        presses: Copy|Ctrl-C
+  ' select-entry  runs: Select all
 items: help-go-items
   key-escape      presses: Back|Esc
   ' show-subjects runs: Subjects
@@ -195,6 +217,7 @@ items: help-go-items
 : draw-help-menus ( -- )
   help-frame window-width @ menu-bar
   s" File" menu if help-file-items ['] press-help menu-items then
+  s" Edit" menu if help-edit-items ['] press-help menu-items then
   s" Go" menu if help-go-items ['] press-help menu-items then ;
 
 40 constant least-columns
@@ -213,14 +236,14 @@ items: help-go-items
   search-field 110 36 help-columns text-width 72 - text-field drop  search
   wheel-here 3 * ?dup if top-row @ + scroll-to then
   top-row help-rows visible-rows help-columns text-width 28 + help-y visible-rows line-height * scrollbar
-  draw-help
+  draw-help  search-field tell-copies
   say-state help-columns min 12 help-y visible-rows line-height * + 14 + label
   draw-help-menus ;
 
 : first-size ( -- ) \ The window gets as high as there is room for.
   screen-height 120 -  help-y 30 line-height * + 44 + title-height +  min  help-frame window-height ! ;
 : begin-help ( -- )
-  help-text read-entries  first-size
+  help-text read-entries  first-size  selects-entry
   search-field clear-field  0 found-for c!  -1 to shown-entry  0 to past-count  0 to chosen  0 top-row !  fill-rows ;
 : show-help ( -- ) begin-help  ['] draw-help-window draw-with  search-field to focus ;
 : open-help { name size -- } \ the entry of a word, or else what mentions it

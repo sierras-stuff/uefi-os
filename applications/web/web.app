@@ -1,6 +1,7 @@
 title: Web
 uses: http
 uses: images
+uses: selection
 load: applications/web/main.fs
 start: show-web
 opens: open-page
