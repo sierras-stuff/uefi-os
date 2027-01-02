@@ -25,15 +25,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # It knows the address of the site, which the pages need for link previews.
+      - uses: actions/configure-pages@v6
+        id: pages
       # This makes doc/source/, and fails if a link is broken. The lessons link to ../doc/, so both
       # folders stay side by side, and the start page leads to the documentation.
       - name: Build the site
         run: |
           python3 tools/make-docs.py
-          mkdir site
-          cp -r doc learn site/
-          echo '<!DOCTYPE html><title>uefi-os</title><meta http-equiv="refresh" content="0; url=doc/index.html"><a href="doc/index.html">uefi-os</a>' > site/index.html
-      - uses: actions/configure-pages@v6
+          python3 tools/make-site.py site "${{ steps.pages.outputs.base_url }}"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

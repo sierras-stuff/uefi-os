@@ -425,6 +425,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
 <tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Copies the shared folder to a disk, and copies the changes back</td></tr>
 <tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
+<tr><td><a href="source/tools/make-site.py.html"><code>tools/make-site.py</code></a></td><td>Makes the web site from these pages and the lessons</td></tr>
 </table>
 
 <h2>Keeping these pages up to date</h2>
@@ -444,6 +445,9 @@ has to be mentioned here even if a lesson already mentions it. Their examples ar
 <p>After a push to <code>main</code>, <code>.github/workflows/pages.yml</code> runs the same script on GitHub and publishes both folders with GitHub
 Pages. If the script finds a problem, the site is not updated. In the settings of the repository, the source of Pages has to be
 "GitHub Actions".</p>
+<p>Discord, Mastodon and other programs show a preview of a link, with a title, a description and an image. They take these from <code>meta</code> elements in the page, which <a href="source/tools/make-site.py.html"><code>tools/make-site.py</code></a> adds
+to the published copy. The description is the first paragraph of the page, so this paragraph should say what the page is about. The image is the first one on the page with a suitable size, or else a picture of the desktop. The elements
+contain complete addresses, and the script gets the address of the site from GitHub. <code>make site</code> puts such a copy in <code>build/site</code>, to look at the result.</p>
 </main>
 </body>
 </html>

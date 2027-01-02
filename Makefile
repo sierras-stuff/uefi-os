@@ -70,7 +70,7 @@ KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
 PROGRAMS := $(wildcard applications/*/*.* drivers/*/*.* libraries/*/*.*)
 
-.PHONY: all run stick test learn doc clean
+.PHONY: all run stick test learn doc site clean
 all: $(BOOT) doc
 
 run: $(BOOT) $(B)/vars.fd $(DATA)
@@ -130,6 +130,11 @@ learn: $(BOOT) $(B)/vars.fd doc
 # doc/source/ from it.
 doc:
 	tools/make-docs.py
+
+# The web site. GitHub runs the same script with the real address (.github/workflows/pages.yml).
+site: doc
+	rm -rf $(B)/site
+	tools/make-site.py $(B)/site http://localhost:8000
 
 $(EFI): $(B)/kernel.elf
 	@mkdir -p $(@D)
