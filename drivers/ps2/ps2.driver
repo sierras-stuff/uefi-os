@@ -1,3 +1,4 @@
+category: Input
 for: keyboard controller
 uses: input
 load: drivers/ps2/ps2.fs

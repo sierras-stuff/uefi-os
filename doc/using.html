@@ -60,7 +60,7 @@ the top of the stack. Numbers are decimal unless they start with
 Ctrl-C stops a running program. After an error, even an invalid memory access, the prompt returns and the stack is empty.</p>
 
 <h2 id="help">Looking up words</h2>
-<p>Choose Help in the menu, or type <a href="words/looking.html#help-window"><code>help-window</code></a>, with the name of a word if its description should be shown at once. The window contains the
+<p>Choose Help under Help in the menu Applications, or type <a href="words/looking.html#help-window"><code>help-window</code></a>, with the name of a word if its description should be shown at once. The window contains the
 <a href="words.html">word reference</a>. At first it lists the subjects.</p>
 <p><img src="images/help.png" width="1080" height="680" alt="The help window with the words whose descriptions mention the return stack"></p>
 <table>
@@ -89,7 +89,7 @@ nothing to add</td></tr>
 <tr><td>Change the size of a window</td><td>Drag the right edge of the window, its bottom edge, or the corner between them, which has a mark. This works for the Forth window, the editor, the file explorer, the page viewer, Photos and the help window. The hex editor only changes
 its height, because a row always has 16 bytes</td></tr>
 <tr><td>Let a window fill the screen, and return it to its place</td><td>Double-click the title of the window. This works for the same windows. The hex editor then has the full height</td></tr>
-<tr><td>Start an application, or bring back its window</td><td>The menu at the top left</td></tr>
+<tr><td>Start an application, or bring back its window</td><td>The menu Applications at the top, where the applications are in categories. Settings and Clock are in the menu System</td></tr>
 <tr><td>Go to the next window of an application, such as the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
@@ -215,7 +215,7 @@ dig example.com mx                   shows other records, here the mail servers<
 <p><a href="network.html">Network</a> describes the other commands, and how a program sends messages or opens a connection.</p>
 
 <h2 id="web">Web pages</h2>
-<p>Choose Web in the menu, type an address such as <code>info.cern.ch</code>, and press Enter. Or type <code>web info.cern.ch</code> in
+<p>Choose Web under Internet in the menu Applications, type an address such as <code>info.cern.ch</code>, and press Enter. Or type <code>web info.cern.ch</code> in
 the Forth window. The window shows the text of the page, with its links underlined, and its <a href="images.html">images</a>.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
@@ -237,7 +237,7 @@ image can also be opened directly. Images that move only do so while they are vi
 <p>Download page in the menu File, or Ctrl-S, saves the page that is shown, as the server has sent it. Without a name, the file gets the last part of the address as its
 name. A page that is too long to be shown whole can only be saved with <code>download</code>.</p>
 <h3 id="documentation">Documentation and lessons</h3>
-<p>These pages and the <a href="../learn/index.html">lessons</a> are on the disk that the OS starts from, so they can be read without a network. Choose Documentation or Lessons in the menu Applications.
+<p>These pages and the <a href="../learn/index.html">lessons</a> are on the disk that the OS starts from, so they can be read without a network. Choose Documentation or Lessons under Help in the menu Applications.
 In the window of the page viewer, the menu Go opens both, and so do Ctrl-D and Ctrl-L.</p>
 <table>
 <tr><th>To</th><th>Do this</th></tr>
@@ -257,7 +257,7 @@ download example.com/notes.txt shared:       on another disk</pre>
 a problem, or the connection ends too early, nothing is saved.</p>
 
 <h2 id="explorer">The file explorer</h2>
-<p>Choose Files in the menu. The window shows the <a href="#data">data disk</a>. Backspace shows the list of all disks, where another one can be
+<p>Choose Files under Files in the menu Applications. The window shows the <a href="#data">data disk</a>. Backspace shows the list of all disks, where another one can be
 opened. The menu Go opens a disk directly.</p>
 <p>Ctrl-F opens a dialog that takes a <a href="data.html#attributes">query</a>, such as <code>kind=text year&gt;2020</code>, or a part of a name. Enter shows all matching
 files of the data disk, regardless of which folder was shown before. They are sorted by their names, unless the query contains <code>sort:</code> or
@@ -384,8 +384,8 @@ Find. The list then shows the matching files of the data disk. Up shows all file
 <p>Ctrl-V also pastes into the command line of the Forth window, as one line. While a command runs, Ctrl-C stops
 that instead of copying. Undo can go back to the state in which the file was opened, even if it has been saved since.</p>
 <p>Every file has its own window. <code>edit</code> with the name of an open file brings its window to the front.
-Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications, including the Forth window. Editor in
-the menu Applications starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
+Without a name, it returns to the text that was used last. Ctrl-W goes through the windows of all applications, including the Forth window. Editor,
+under Files in the menu Applications, starts a new text. Closing a window, or turning the computer off, asks what to do with changes that are not
 saved.</p>
 <p>Two commands apply to the text that was used last. <a href="words/files.html#discard"><code>discard</code></a> returns to the version in the file, and <a href="words/files.html#edit-as"><code>edit-as</code></a> continues under
 another name. A new text gets its name when it is saved. If something else changes a file while it is open, the editor does not overwrite it.</p>
@@ -432,10 +432,10 @@ Photos makes a large image smaller, so that all of it is visible, and shows a sm
 <p>The line at the bottom shows the size, the format and the scale. The same line tells whether a part of the file is missing or damaged. Photos does not change any files.</p>
 
 <h2 id="clock">The clock</h2>
-<p>Choose Clock in the menu, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
+<p>Choose Clock in the menu System, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
-<p>Choose Mandelbrot in the menu, or type <code>start Mandelbrot</code>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
+<p>Choose Mandelbrot under Graphics in the menu Applications, or type <code>start Mandelbrot</code>. The window shows the Mandelbrot set, which all processors calculate together. The line below it
 shows how many milliseconds the calculation has taken.</p>
 <table>
 <tr><th>Input</th><th></th></tr>
@@ -446,7 +446,7 @@ shows how many milliseconds the calculation has taken.</p>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
-<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The list at the left has the sections, and a click or the keys Up and Down choose one. In the drop-down lists, a star marks the current choice. Except for the resolution, every change
+<p>Choose Settings in the menu System, or type <code>start Settings</code>. The list at the left has the sections, and a click or the keys Up and Down choose one. In the drop-down lists, a star marks the current choice. Except for the resolution, every change
 takes effect at once:</p>
 <table>
 <tr><th>Section</th><th></th></tr>
@@ -520,7 +520,7 @@ clicked.</p>
 <pre>' counter window-app Counter         a word that draws a window
 ' count-sheep command-app Sheep      a word that runs as a command
 drop-app Counter                     takes it off the menu</pre>
-<p><a href="words/files.html#save"><code>save</code></a> includes these lines in the program. If the file <code>startup</code> loads the program, the application is in the menu after every start.</p>
+<p><a href="words/files.html#save"><code>save</code></a> includes these lines in the program. If the file <code>startup</code> loads the program, the application is in the menu after every start. It is under Programs, unless <a href="words/desktop.html#in-category"><code>in-category</code></a> puts it into another category.</p>
 <p>Each window is drawn in a <a href="processes.html">process</a> of its own, which <a href="#processors">other processors</a> can run. A slow window, or one with an endless
 loop, does not delay the others. If a window does not respond for a second, its title shows this, and the x still closes it.</p>
 <p>The process works with copies of all variables, made when the window opens. What it changes is lost when the window closes, except for data that is <a href="words/desktop.html#shared"><code>shared</code></a>.
@@ -533,6 +533,7 @@ widgets</a>.</p>
 <h3 id="app-files">Application files</h3>
 <p>A program can be in the menu, or have commands for the prompt, without being loaded. This needs an application file, a text file on the main disk whose name ends with <code>.app</code>:</p>
 <pre>title: Counter
+category: Programming
 load: counter
 start: start-counter</pre>
 <p>The menu then shows the title. When the application is started, its window gets a <a href="processes.html">process</a>, which loads the file <code>counter</code> and runs
@@ -545,6 +546,7 @@ start: start-counter</pre>
 <tr><td><code>uses:</code></td><td>A <a href="#libraries">library</a> that is loaded before the program. There can be several</td></tr>
 <tr><td><code>start:</code></td><td>The word that starts the program. This word calls <a href="words/desktop.html#draw-with"><code>draw-with</code></a>. Without this line, the application has no window</td></tr>
 <tr><td><code>title:</code></td><td>The name in the menu, with up to 24 characters. Only for an application with a window</td></tr>
+<tr><td><code>category:</code></td><td>The category, with up to 24 characters. It decides in which submenu of Applications the title is, and where <a href="words/desktop.html#applications"><code>applications</code></a> lists the commands. A new name makes a new category, and capitals do not matter. System stands for the menu System. Without this line, it is Programs</td></tr>
 <tr><td><code>opens:</code></td><td>A word that gets a text, such as the name of a file (<code>text length --</code>), for <a href="words/desktop.html#open-with"><code>open-with</code></a>. Optional</td></tr>
 <tr><td><code>kinds:</code></td><td>The endings of the files that the application is for, such as <code>png jpg</code>. The file explorer then opens these files with it, and <a href="words/desktop.html#application-for"><code>application-for</code></a> finds it. Optional</td></tr>
 <tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>

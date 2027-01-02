@@ -16,6 +16,7 @@
 \   may:        something else that it may do, from DRIVER-RIGHTS
 \   starts:     "at once" if nobody asks the driver for anything. Others start when they are needed first.
 \   order:      from 0 to 9, which decides the numbers of disks. Without this line, it is 0.
+\   category:   the heading that DRIVERS shows the driver under, such as Disks
 \   disk:       what a disk of this driver is called, such as "a SATA disk"
 \
 \ There can be several lines with FOR:, USES:, LOAD:, DOES:, PORTS:, REGISTERS:, INTERRUPT: and MAY:.
@@ -60,4 +61,5 @@ end-structure driver-bytes
     file file-link @ to file
   repeat ;
 
+: driver-category ( driver -- text length ) s" category:" driver-line dup 0= if 2drop s" Others" then ;
 : driver-disk ( driver -- text length ) s" disk:" driver-line ;    \ what a disk of it is called

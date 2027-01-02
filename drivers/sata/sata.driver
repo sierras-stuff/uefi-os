@@ -1,3 +1,4 @@
+category: Disks
 for: pci class $010601
 uses: disk-driver
 load: drivers/sata/sata.fs

@@ -1,4 +1,5 @@
 title: Photos
+category: Graphics
 uses: images
 load: applications/photos/main.fs
 start: show-photos

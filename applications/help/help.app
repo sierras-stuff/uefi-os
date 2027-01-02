@@ -1,4 +1,5 @@
 title: Help
+category: Help
 uses: reference
 uses: selection
 load: applications/help/main.fs

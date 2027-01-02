@@ -50,7 +50,9 @@
 <li><a href="#window-app"><code>window-app</code></a></li>
 <li><a href="#process-app"><code>process-app</code></a></li>
 <li><a href="#command-app"><code>command-app</code></a></li>
+<li><a href="#in-category"><code>in-category</code></a></li>
 <li><a href="#drop-app"><code>drop-app</code></a></li>
+<li><a href="#applications"><code>applications</code></a></li>
 <li><a href="#read-applications"><code>read-applications</code></a></li>
 <li><a href="#draw-with"><code>draw-with</code></a></li>
 <li><a href="#shows"><code>shows</code></a></li>
@@ -146,7 +148,7 @@ error: there is no application of that name</pre>
 0 value best-score  shared</pre>
 <p>Only windows that are opened after this share the data. <a href="wordlists.html#forget"><code>forget</code></a> ends the sharing for the words that it removes. Data after a <code>table:</code> or <code>memory:</code> cannot be shared, because it is not in the dictionary.</p>
 <h2 id="window-app"><a href="../source/src/kernel/gui/menu.fs.html#window-app"><code>window-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
-<p>Add a word that draws a window to the menu. The title is the rest of the line.</p>
+<p>Add a word that draws a window to the menu Applications. The title is the rest of the line.</p>
 <pre class="session"><kbd>' click-window window-app Clicks</kbd>  ok
 <kbd>s" Clicks" start-application</kbd>  ok
 <kbd>drop-app Clicks</kbd>  ok</pre>
@@ -155,15 +157,39 @@ error: there is no application of that name</pre>
 <pre class="session"><kbd>' time-window process-app Uptime</kbd>  ok
 <kbd>s" Uptime" start-application</kbd>  ok</pre>
 <h2 id="command-app"><a href="../source/src/kernel/gui/menu.fs.html#command-app"><code>command-app</code></a> <span class="effect"><code>xt "title" --</code></span></h2>
-<p>Add a word that runs as a command to the menu.</p>
+<p>Add a word that runs as a command to the menu Applications.</p>
 <pre class="session"><kbd>: beep ( -- ) ." Beep!" cr ;</kbd>  ok
 <kbd>' beep command-app Beep</kbd>  ok
 <kbd>drop-app Beep</kbd>  ok</pre>
+<h2 id="in-category"><a href="../source/src/kernel/gui/menu.fs.html#in-category"><code>in-category</code></a> <span class="effect"><code>category length title length --</code></span></h2>
+<p>Put an application into a category, which has a submenu in the menu Applications. The category System has a menu of its own. Before this, applications of programs are in the category Programs. A new name makes a new category.</p>
+<pre class="session"><kbd>' click-window window-app Clicks</kbd>  ok
+<kbd>s" Games" s" Clicks" in-category</kbd>  ok
+<kbd>s" Games" s" Nothing" in-category</kbd>
+error: there is no application of that name
+<kbd>drop-app Clicks</kbd>  ok</pre>
+<p>An <a href="../using.html#app-files">application file</a> has the line <code>category:</code> for this.</p>
 <h2 id="drop-app"><a href="../source/src/kernel/gui/menu.fs.html#drop-app"><code>drop-app</code></a> <span class="effect"><code>"title" --</code></span></h2>
 <p>Remove an application from the menu. Those with an <a href="../using.html#app-files">application file</a> return at the next <a href="#read-applications"><code>read-applications</code></a>.</p>
 <pre class="session"><kbd>drop-app Uptime</kbd>  ok
 <kbd>drop-app Uptime</kbd>
 error: there is no application of that name</pre>
+<h2 id="applications"><a href="../source/applications/applications/applications.fs.html#show-applications"><code>applications</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List all applications that have an <a href="../using.html#app-files">application file</a>, by category, with their titles and the commands that they add to the prompt.</p>
+<pre class="session"><kbd>applications</kbd>
+<var class="lines">Files
+  Editor          edit edit-as discard
+                  files folder view copy disks attributes set find
+  Files
+  Hex editor      hex-edit
+Help
+  Help            help-window
+                  help help-about
+System
+  Clock
+                  date
+  Settings</var>
+ ok</pre>
 <h2 id="read-applications"><a href="../source/src/kernel/gui/app-files.fs.html#read-applications"><code>read-applications</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Read all <a href="../using.html#app-files">application files</a> again, and correct the menu. This is necessary after a new file has been saved.</p>
 <pre class="session"><kbd>read-applications</kbd>  ok</pre>

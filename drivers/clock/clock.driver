@@ -1,3 +1,4 @@
+category: Time
 for: clock
 load: drivers/clock/clock.fs
 start: run-clock

@@ -1,4 +1,5 @@
 title: Forth
+category: Programming
 uses: selection
 load: applications/forth/forth.fs
 start: show-prompt

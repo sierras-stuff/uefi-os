@@ -97,11 +97,20 @@
 : driver ( "name" -- server ) \ the first one, if there are several devices
   parse-name find-driver ;
 : .driver-line { server -- }
-  server server-driver @ driver-name count tuck type 14 swap - 1 max spaces
+  2 spaces  server server-driver @ driver-name count tuck type 14 swap - 1 max spaces
   server server-pci @ ?dup if .device else ."        " then
   server server-process @ alive? if ."  runs" else ."  does not run" then cr ;
+: in-category? { n text length -- flag } \ whether the driver of the nth server is in this category
+  n nth-server server-driver @ dup if driver-category text length text= then ;
+: first-in-category? { n text length -- flag } n 0 ?do i text length in-category? if false exit then loop true ;
+: .category { text length -- }
+  text length type cr  server-count 0 ?do i text length in-category? if i nth-server .driver-line then loop ;
 : drivers ( -- )
-  cr server-count 0 ?do i nth-server server-driver @ if i nth-server .driver-line then loop ;
+  cr server-count 0 ?do
+    i nth-server server-driver @ ?dup if
+      driver-category  2dup i -rot first-in-category? if .category else 2drop then
+    then
+  loop ;
 
 export clock-driver card-driver graphics-driver find-driver
 forth-list move-words driver drivers

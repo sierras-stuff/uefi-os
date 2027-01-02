@@ -54,6 +54,8 @@ nothing-wanted value work-state
 : entry? ( n menu -- flag ) menu-size 0 swap within ;
 : menu-size-for ( menu -- n ) check-desktop menu-size ;
 1 1 ' menu-size-for service-by menu-size
+: menu-titles-for ( -- text length ) check-desktop menu-titles answer ;
+0 2 ' menu-titles-for service-by menu-titles
 : entry-name-for ( n menu -- text length ) check-desktop  2dup entry? if entry-name else 2drop s" " then answer ;
 2 2 ' entry-name-for service-by entry-name
 : start-entry-for ( n menu -- ) check-desktop  2dup entry? if start-entry else 2drop then ;

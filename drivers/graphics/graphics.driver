@@ -1,3 +1,4 @@
+category: Screen
 for: screen
 uses: assembler
 load: drivers/graphics/graphics.fs

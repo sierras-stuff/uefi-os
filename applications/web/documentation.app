@@ -1,4 +1,5 @@
 title: Documentation
+category: Help
 uses: http
 uses: images
 uses: selection

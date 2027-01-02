@@ -1,3 +1,4 @@
+category: Input
 for: acpi device AMDI0010
 uses: touchpad
 load: drivers/i2c-touchpad/main.fs

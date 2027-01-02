@@ -56,7 +56,23 @@ lines: load: own-program
 lines: start: own-start
 lines: opens: own-open
 to-file own.app
+\ Without the line CATEGORY: it is in Programs. The line can also make a new one.
+: category-name ( title length -- text length ) check-application entry-category @ category count ;
 T{ s" Own" listed? read-applications s" Own" listed? s" Clock" listed? -> false true true }T
+T{ s" Own" category-name s" Programs" text= s" Clock" category-name s" System" text= s" Web" category-name s" Internet" text= -> true true true }T
+lines: title: Own
+lines: category: Toys
+lines: load: own-program
+lines: start: own-start
+lines: opens: own-open
+lines: command: own-command own-start
+to-file own.app
+T{ read-applications s" Own" category-name s" Toys" text= -> true }T
+\ The command APPLICATIONS lists it there, with its commands.
+cr applications
+\ expect: Toys
+\ expect:   Own             own-command 
+\ expect: System
 : own-host-now ( -- host ) s" Own" host-of-app ;
 start Own
 T{ own-host-now frame-of own-host-now frame-of own-host-now host-length @ -> command-bytes }T

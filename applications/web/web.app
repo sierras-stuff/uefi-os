@@ -1,4 +1,5 @@
 title: Web
+category: Internet
 uses: http
 uses: images
 uses: selection

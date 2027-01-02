@@ -1,3 +1,4 @@
+category: Files
 load: applications/file-commands/file-commands.fs
 command: files nothing show-files
 command: folder file show-folder

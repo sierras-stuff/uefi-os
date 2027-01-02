@@ -241,7 +241,8 @@ mail-size buffer: for-process
 : note-job { job length program -- } \ Of several applications for the same job, the first one gets it.
   job length s" prompt" text=  prompt-program 0= and if program to prompt-program then
   job length s" background" text=  background-program 0= and if program to background-program then ;
-\ Returns the title, which stays in memory until the next one is read.
+create app-category max-category 1+ allot
+\ Returns the title, which stays in memory until the next one is read, like the category.
 : read-program { program | text length -- title length }
   program to reading-program
   program program-file count  program program-system @ if read-part else read-file then  to length to text
@@ -252,13 +253,17 @@ mail-size buffer: for-process
   text length s" job:" value-of-key program note-job
   text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text
+  text length s" category:" value-of-key max-category min app-category place-text
   text length s" command:" ['] note-command each-value
   text length s" offers:" ['] note-offers each-value
   program program-system @ 0= if text length free-file then
   app-title count ;
 : register-program { program -- } \ One without a window only has commands.
   program read-program
-  program program-windowed @ if program ['] start-program 2swap register exit then  2drop
+  program program-windowed @ if 
+    program ['] start-program 2swap register
+    app-category count dup 0= if 2drop s" Programs" then  app-title count set-category exit
+  then  2drop
   program has-command? 0= abort" an application needs a line with start or command" ;
 : leave-menu { program | n -- }
   begin n application-count < while

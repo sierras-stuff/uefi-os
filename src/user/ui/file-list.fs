@@ -44,11 +44,6 @@ fx-init
 
 \ In a folder, those in it come first, and then everything goes by the name.
 
-: name-before? { name1 length1 name2 length2 | one other -- flag }
-  length1 length2 min 0 ?do
-    name1 i + c@ capital to one  name2 i + c@ capital to other
-    one other <> if one other < exit then
-  loop length1 length2 < ;
 : entry-before? { one other -- flag }
   one fx-folder? other fx-folder? <> if one fx-folder? exit then
   one fx-name other fx-name name-before? ;

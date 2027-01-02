@@ -1,3 +1,4 @@
+category: Internet
 load: applications/network/main.fs
 command: network nothing show-network
 command: host computer show-address

@@ -1,4 +1,5 @@
 title: Lessons
+category: Help
 uses: http
 uses: images
 uses: selection

@@ -151,6 +151,9 @@ card-driver stop-server
 \ The commands show which devices have drivers.
 cr iommu
 T{ drivers driver virtio-net card-driver = -> true }T
+\ expect: Network
+\ expect: Disks
+T{ card-driver server-driver @ driver-category s" Network" text= -> true }T
 driver none
 \ expect: error: none is not a driver in use
 : shown cr ." the protocols get a card of their own again" cr ;

@@ -1,4 +1,5 @@
 title: Editor
+category: Files
 uses: documents
 load: applications/editor/main.fs
 start: show-editor

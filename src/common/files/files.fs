@@ -75,4 +75,12 @@ create new-path max-path 1+ allot
   new-path append-text  new-path count ;
 : folder-name? ( text length -- flag ) \ ends like a folder, or is empty
   dup 0= if 2drop true exit then  last-char dup [char] : = swap [char] / = or ;
+\ The order in lists, without regard to capitals
+: name-before? { name1 length1 name2 length2 | one other -- flag }
+  length1 length2 min 0 ?do
+    name1 i + c@ capital to one  name2 i + c@ capital to other
+    one other <> if one other < exit then
+  loop length1 length2 < ;
+
+export name-before?
 export file-exists? read-file free-file each-file file-name

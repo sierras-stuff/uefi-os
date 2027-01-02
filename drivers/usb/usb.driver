@@ -1,3 +1,4 @@
+category: Ports
 for: pci class $0c0330
 uses: input
 uses: disk-driver

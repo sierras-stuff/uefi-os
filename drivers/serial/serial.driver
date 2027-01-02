@@ -1,3 +1,4 @@
+category: Ports
 for: serial port
 load: drivers/serial/serial.fs
 start: run-serial

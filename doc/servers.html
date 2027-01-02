@@ -146,6 +146,7 @@ Until then, the task takes back its device and its memory. Another server that w
 <p>No driver is a part of the kernel. Each has a folder in <code>drivers/</code> with its program and a file that describes it. This is
 <a href="source/drivers/ps2/ps2.driver.html"><code>drivers/ps2/ps2.driver</code></a>:</p>
 <pre>
+category: Input
 for: keyboard controller
 uses: input
 load: drivers/ps2/ps2.fs
@@ -161,6 +162,7 @@ starts: at once
 <tr><th>Line</th><th></th></tr>
 <tr><td><code>for:</code></td><td>The hardware. <code>pci class $010601</code> stands for all PCI devices of a class, and <code>pci device $1af4 $1041</code> for one device of a
 manufacturer. <code>acpi device AMDI0010</code> is a device in the <a href="devices.html#firmware-programs">programs of the firmware</a>. Other hardware has a name: <code>screen</code>, <code>serial port</code>, <code>keyboard controller</code> or <code>clock</code></td></tr>
+<tr><td><code>category:</code></td><td>The heading under which <code>drivers</code> lists the driver, such as <code>Disks</code> or <code>Input</code>. It changes nothing else. Without this line, it is <code>Others</code></td></tr>
 <tr><td><code>uses:</code></td><td>A <a href="using.html#app-files">library</a>, as for applications</td></tr>
 <tr><td><code>load:</code></td><td>A file with the driver</td></tr>
 <tr><td><code>start:</code></td><td>The word that the process runs</td></tr>
@@ -182,7 +184,7 @@ remain (<a href="source/src/user/system/programs.fs.html#only-noted-words"><code
 job are in the list <a href="source/src/kernel/system/driver-files.fs.html#driver-jobs"><code>driver-jobs</code></a>, to which other files of the kernel add theirs. The lists <a href="source/src/kernel/system/driver-files.fs.html#driver-rights"><code>driver-rights</code></a> and <a href="source/src/kernel/system/driver-files.fs.html#known-hardware"><code>known-hardware</code></a> work in the same way.</p>
 <p>A new driver needs only a folder with these files. The loader reads them with all others from the folder <code>forth</code> of the disk that the system starts from, so this also works for the driver of that disk.
 Driver files on other disks are ignored, because a driver can control its device completely. If a file contains a mistake, a message says so, and the other drivers start.</p>
-<p><a href="words/servers.html#drivers"><code>drivers</code></a> lists the drivers in use, and <a href="words/servers.html#driver"><code>driver</code></a> returns the server of one of them.</p>
+<p><a href="words/servers.html#drivers"><code>drivers</code></a> lists the drivers in use by their categories, and <a href="words/servers.html#driver"><code>driver</code></a> returns the server of one of them.</p>
 
 <h2 id="pci">PCI devices</h2>
 <p>Disk controllers and network cards are connected through PCI, and access memory on their own. A <a href="#driver-files">driver file</a> says which of them a driver is for. <a href="words/servers.html#uses-pci"><code>uses-pci</code></a> gives such a device to any other server.</p>

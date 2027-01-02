@@ -171,14 +171,20 @@ server: alarm run-alarm
 error: floppy is not a driver in use</pre>
 <p>In a definition, the name is read when the definition runs. <code>[ driver sata ] literal</code> reads it at once.</p>
 <h2 id="drivers"><a href="../source/src/kernel/system/drivers.fs.html#drivers"><code>drivers</code></a> <span class="effect"><code>--</code></span></h2>
-<p>List the drivers for the hardware of this computer. PCI devices are shown with the numbers of their bus, their place and their function. A driver that nobody has needed yet does not run.</p>
+<p>List the drivers for the hardware of this computer, by category. PCI devices are shown with the numbers of their bus, their place and their function. A driver that nobody has needed yet does not run.</p>
 <pre class="session"><kbd>drivers</kbd>
-<var class="lines">clock                 does not run
-graphics              runs
-ps2                   runs
-serial                runs
-virtio-net    00:02.0 does not run
-sata          00:1f.2 runs</var></pre>
+<var class="lines">Time
+  clock                 does not run
+Screen
+  graphics              runs
+Input
+  ps2                   runs
+Ports
+  serial                runs
+Network
+  virtio-net    00:02.0 does not run
+Disks
+  sata          00:1f.2 runs</var></pre>
 <h2 id="ask-server"><a href="../source/src/common/system/servers.fs.html#ask-server"><code>ask-server</code></a> <span class="effect"><code>text length code server -- text length code</code></span></h2>
 <p>Send a message and wait for the answer. If the server had an error, throw it. The text stays valid until the next message.</p>
 <pre class="session"><kbd>s" hello" 5 echo ask-server . type</kbd> 105 hello ok

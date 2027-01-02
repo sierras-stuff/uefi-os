@@ -171,17 +171,19 @@ open until the process has agreed
 (<a href="source/src/kernel/gui/menu.fs.html#register"><code>register</code></a>). <a href="words/desktop.html#window-app"><code>window-app</code></a> registers a word that draws a window.
 <a href="words/desktop.html#command-app"><code>command-app</code></a> registers a word that runs as a command. This has to happen in the first task
 (<a href="source/src/kernel/gui/menu.fs.html#start-command"><code>start-command</code></a>), so the word cannot start while another command is running.</p>
+<p>Each application belongs to a category (<a href="source/src/kernel/gui/menu.fs.html#category-of"><code>category-of</code></a>). The menu Applications has a submenu for each category that is in use, in alphabetical order. Only those of the category System are in a menu of their own, beside it.
+Applications that do not name a category are in Programs, the last one. The kernel only makes the list of these submenus again after a change (<a href="source/src/kernel/gui/menu.fs.html#collect-titles"><code>collect-titles</code></a>), because the desktop needs it in each frame.</p>
 <p><a href="source/src/user/desktop/menu-bar.fs.html#draw-menu-bar"><code>draw-menu-bar</code></a> asks the kernel for the names of the entries, and runs after all windows have been drawn. The menu bar acts like a window that is always on top, so the windows
 below it do not react to the mouse. Windows cannot be dragged behind it
 (<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>). A menu with more entries than fit below each other has several columns
-(<a href="source/src/user/desktop/menu-bar.fs.html#menu-rows"><code>menu-rows</code></a>).</p>
+(<a href="source/src/user/desktop/menu-bar.fs.html#fit-menu"><code>fit-menu</code></a>). A submenu opens as soon as the mouse is over its category, and closes when the mouse reaches another category (<a href="source/src/user/desktop/menu-bar.fs.html#category-row"><code>category-row</code></a>).</p>
 <p>The clock at the right is off unless the <a href="using.html#settings">settings</a> turn it on. <a href="source/src/user/desktop/menu-bar.fs.html#draw-clock"><code>draw-clock</code></a> asks for the time only once a second, as this takes longer than drawing it.</p>
-<p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
+<p>The commands at the end of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
 <p>The system does not depend on any application, and loads none of them at the start. Each has an <a href="using.html#app-files">application file</a>, such as
 <a href="source/applications/clock/clock.app.html"><code>applications/clock/clock.app</code></a>, which <code>make</code> copies to the folder <code>forth</code> of the system disk. Those of the user are on the main disk.</p>
-<p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menu from these files. It uses the title, the permission and the commands.
+<p><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a> fills the menus from these files. It uses the title, the category, the permission and the commands.
 When an application is started, <a href="source/src/kernel/gui/app-windows.fs.html#new-window"><code>new-window</code></a> makes a process for the window and tells it the name of the file.
 The first frame of the window then loads the program and its libraries (<a href="source/src/user/ui/app-files.fs.html#load-program"><code>load-program</code></a>). The desktop does not wait for this, as for any window that is late.
 An error while loading closes the window.</p>

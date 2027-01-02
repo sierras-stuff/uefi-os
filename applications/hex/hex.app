@@ -1,4 +1,5 @@
 title: Hex editor
+category: Files
 uses: documents
 load: applications/hex/main.fs
 start: show-hex
