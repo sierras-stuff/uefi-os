@@ -126,6 +126,7 @@ state-size buffer: one-state
 : begin-windows ( -- ) alone  false to copies  check-newest  begin-hosts begin-new ;
 : window-pending? ( window -- flag ) \ whether its process still draws, and the frame has time for that
   numbered-app dup if app-word @ own-host dup if host-pending? then then ;
+: window-deadline ( window -- time ) numbered-app app-word @ own-host host-deadline ;   \ of one that is pending
 : await-window ( window -- ) begin dup window-pending? while schedule-here repeat drop ;
 \ A window that causes an error is closed. Anything it leaves on the stack is removed, or the stack would soon be full.
 0 value depth-before  0 value drawn-app

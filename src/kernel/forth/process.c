@@ -597,13 +597,24 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
         space_map(p->space, tables, tables, cpu_tables_pages(), SPACE_KERNEL);
 }
 
-/* Any processor can call this. It returns when something interrupts the process. */
-void process_run_slice(struct process *p)
+/* Any processor can call this. It returns when something interrupts the process, with the word that the process has
+ * called, or 0. That can be any number, as it comes from the process. The caller sets the state. */
+cell process_run_slice(struct process *p)
 {
     p->exit = run_counted(p, p->helper, true);
-    /* From then on, the first processor uses the rest, so the compiler must not move this up. */
-    __asm__ volatile("" : : : "memory");
-    p->state = PROCESS_STOPPED;
+    return p->exit.vector == VECTOR_CALL && !p->helper ? (cell)p->frame.rdi : 0;
+}
+
+/* These copy numbers while this processor has the process. They return false for a wrong address, because an error could
+ * only be reported on the first processor. */
+bool process_give(struct process *p, void *to, const void *from, cell length)
+{
+    return space_copy(p->space, (uint64_t)to, (void *)from, length, true);
+}
+
+bool process_take(struct process *p, const void *from, void *to, cell length)
+{
+    return space_copy(p->space, (uint64_t)from, to, length, false);
 }
 
 /* COPY-TO-PROCESS ( from to length process -- ), where TO is an address of the process.

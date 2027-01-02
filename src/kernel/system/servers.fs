@@ -62,8 +62,6 @@ end-structure registers-size
 \ Each item has an address and the last value of the 32 bits there.
 : changes? ( items bytes -- flag ) bounds ?do i @ l@ i cell+ l@ <> if true unloop exit then 16 +loop false ;
 : server-changes? ( server -- flag ) dup server-changes memory-at @ swap server-change-count @ 16 * changes? ;
-: process-changes? ( process -- flag ) process-server @ dup if server-changes? then ;
-' process-changes? to changed-for
 
 \ What the last one may use
 : last-server ( -- server )
@@ -154,20 +152,28 @@ end-structure registers-size
   caller-server dup server-irq-count @ 0= abort" this server has no interrupt" ;
 : server-pending { server -- n }
   0 server server-irq-count @ 0 ?do server server-irqs i cells + @ irqs-pending + loop ;
+\ Whether a server that is left out has to go on. One that waits only for a message takes its interrupts later.
+: server-stirred? { process | server -- flag }
+  process process-server @ to server
+  server 0= if false exit then
+  server server-changes? if true exit then
+  process process-quiet @ -1 = if false else server server-pending 0<> then ;
+' server-stirred? to changed-for
+: until-interrupt ( -- ) whenever caller process-quiet !  not-yet ;
 : take-all { server -- n } \ how many have come since the last time
   0 server server-irq-count @ 0 ?do server server-irqs i cells + @ take-irqs + loop ;
 : allow-all { server -- }
   server server-irq-count @ 0 ?do server server-irqs i cells + @ allow-irq loop ;
 : interrupts-for ( -- n ) interrupted-server dup allow-all take-all ;
 : wait-interrupt-for ( -- n )
-  interrupted-server dup server-pending if take-all else allow-all not-yet then ;
+  interrupted-server dup server-pending if take-all else allow-all until-interrupt then ;
 \ The same, but not longer than until this time, as UPTIME counts. Then N is 0.
 : wake-due? ( server -- flag ) server-wake @ dup 0<> swap uptime > 0= and ;
 : wait-interrupt-until-for { time | server -- n }
   interrupted-server to server
   time 1 max server server-wake !
   server server-pending  server wake-due? or if 0 server server-wake !  server take-all exit then
-  server allow-all not-yet ;
+  server allow-all  server server-wake @ caller process-quiet !  not-yet ;
 0 1 ' interrupts-for service-by interrupts
 0 1 ' wait-interrupt-for service-by wait-interrupt
 1 1 ' wait-interrupt-until-for service-by wait-interrupt-until

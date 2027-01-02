@@ -185,10 +185,11 @@ end-structure host-size
   loop ;
 
 \ Whether a frame still waits for it
+: host-deadline ( host -- time ) host-since @ frame-patience-ms + ;
 : host-pending? { host -- flag }
   host host-started @ 0=  host host-late @ or if false exit then
   host host-alive? 0= if false exit then
-  host host-done? 0=  uptime host host-since @ - frame-patience-ms < and ;
+  host host-done? 0=  uptime host host-deadline < and ;
 : await-host ( host -- ) begin dup host-pending? while schedule-here repeat drop ;
 : show-host { host | late -- }
   host host-alive? 0= abort" the process of this window has ended"

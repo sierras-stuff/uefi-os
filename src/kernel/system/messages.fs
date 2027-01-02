@@ -72,7 +72,7 @@ end-structure message-bytes
   sender process-exists? if sender unread-from waiting-after = if 0 exit then then
   new-message to message  message 0= if 0 exit then
   sender message message-from !  server server-process @ message message-to !
-  false server server-process @ process-quiet !
+  server server-process @ stir
   kind message message-code !  wanted message message-wanted !
   text message message-text length move  length message message-length !
   1 +to message-count  message-count message message-number !
@@ -181,8 +181,10 @@ end-code
 : check-message { message -- message }
   message ['] nth-message entry-number 0< 0= if message message-from @ caller =  message message-state @ message-free <> and else false then
   0= abort" there is no such message"  message ;
+\ END-MESSAGE or the end of the server ends this. The time is for CHECK-PATIENCE.
+: until-answer ( -- ) uptime 100 + caller process-quiet !  not-yet ;
 : await-answer-for ( message -- address length code )
-  check-message dup settled? 0= if check-patience not-yet then
+  check-message dup settled? 0= if check-patience until-answer then
   dup >r read-answer >r answer r>  r> free-message ;
 5 1 ' post-for service-by post-message
 1 3 ' await-answer-for service-by await-answer
@@ -194,7 +196,9 @@ end-code
 : answer-message ( text length code -- ) wait-message ;
 : refuse-message ( code -- ) wait-message ;
 
+: stir-sender ( message -- ) message-from @ dup process-exists? if stir else drop then ;
 : end-message ( state message -- ) \ if somebody still waits for the answer
+  dup stir-sender
   dup message-wanted @ if message-state ! else nip free-message then ;
 \ 0 would be no error, and the kernel uses some of the negative numbers for itself.
 : refuse { error message -- }
@@ -244,7 +248,7 @@ end-code
 : wait-event ( -- interrupts ) wait-interrupt ;
 : wait-event-for ( -- n )
   interrupted-server dup server-pending if take-all exit then
-  message?-for if drop 0 exit then  caller drop-old  allow-all not-yet ;
+  message?-for if drop 0 exit then  caller drop-old  allow-all until-interrupt ;
 0 1 ' wait-event-for service-by wait-event
 
 : drop-messages { process | message -- } \ of a process that ends
@@ -252,7 +256,7 @@ end-code
     i nth-message to message
     message message-state @ message-free <> if
       message message-to @ process = if
-        0 message message-to !
+        0 message message-to !  message stir-sender
         message message-wanted @ 0= if message free-message then
       then
       message message-from @ process = if

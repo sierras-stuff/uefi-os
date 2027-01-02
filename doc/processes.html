@@ -122,8 +122,8 @@ to handle this</td></tr>
 <p>All decisions are made on the first processor, in <a href="words/processes.html#schedule"><code>schedule</code></a>. <code>schedule</code> first handles the stopped processes (<a href="source/src/kernel/system/schedule.fs.html#attend"><code>attend</code></a>) and checks
 whether waiting ones can continue. Then it assigns free processors to the processes that are ready, starting with the one that has
 waited longest. The assigned processor runs <a href="source/src/kernel/forth/process.c.html#process_run_slice"><code>process_run_slice</code></a>, which enters user mode. At the first interrupt or exception, it
-records the reason, marks the process as stopped, and wakes the first processor. Services therefore still run one at a time on the
-first processor, and the dictionary and the drivers need no locks.</p>
+records the reason, and <a href="source/src/kernel/system/schedule.fs.html#run-elsewhere"><code>run-elsewhere</code></a> marks the process as stopped, which wakes the first processor. Nearly all services therefore run one at a time on the
+first processor, and the dictionary and the drivers need no locks. The exceptions are <a href="#any-processor">services that only read numbers</a>.</p>
 <p>If more processes are ready than there are processors, <a href="source/src/kernel/system/schedule.fs.html#interrupt-longest"><code>interrupt-longest</code></a> interrupts the one that has run longest, provided
 that it has run for at least 10 milliseconds. This also works for loops in machine code.
 With only one processor, <a href="source/src/kernel/system/schedule.fs.html#schedule-here"><code>schedule-here</code></a> runs a process there until the next interrupt of the timer, at most a millisecond later.</p>
@@ -166,6 +166,18 @@ and runs the word. An error there is thrown in the process.</p>
 <p>A service must not use an address from a process directly. <a href="source/src/kernel/system/processes.fs.html#borrow"><code>borrow</code></a> copies a text from the process, and <a href="source/src/kernel/system/processes.fs.html#lend"><code>lend</code></a> copies one to
 it. With <a href="source/src/kernel/system/processes.fs.html#service-memory"><code>service-memory</code></a>, a service gets temporary memory, which is freed when the service is done. Words that take no addresses
 can be made into services with <code>service</code> instead of <code>service-by</code>.</p>
+<h3 id="any-processor">Services for any processor</h3>
+<p>A service on the first processor is slow for a process on another one: the process stops, the first processor wakes up and does the work, and then the process has to be started again. In QEMU, all of this takes about 19,000 cycles.
+Some services only read a number, such as <code>busy?</code>, which says whether a command is running. <a href="words/processes.html#for-any-processor"><code>for-any-processor</code></a> marks them:</p>
+<pre>
+0 1 service busy?  for-any-processor
+</pre>
+<p>When a process calls such a service on another processor, <a href="source/src/kernel/system/schedule.fs.html#run-elsewhere"><code>run-elsewhere</code></a> does the work there (<a href="source/src/kernel/system/processes.fs.html#do-any-service"><code>do-any-service</code></a>), and the process goes on at once. That takes about 2,400 cycles,
+and the first processor does not notice any of it.</p>
+<p>The kernel has no locks, so the first processor can change a number at any moment while the service reads it. For a single number, both the old and the new value are right. A service that returns two
+numbers which belong together has to notice a change and read them again, as <a href="source/src/kernel/gui/services.fs.html#transcript-range"><code>transcript-range</code></a> does. When a number says that something else is ready, such as the number of a question, the kernel
+changes this number last. Such a service must not wait, change anything or cause an error, and does not know which process has called it. <code>for-any-processor</code> refuses words that need the first processor.</p>
+
 <p>A word that needs the kernel but is not in the table works on the copy, and sooner or later accesses a device or memory that is
 not mapped in the process. This is reported as an error and has no effect on the system.</p>
 

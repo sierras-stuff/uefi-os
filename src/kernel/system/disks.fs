@@ -26,8 +26,8 @@
 4 0 ' refuse-disk service-by drive-read
 4 0 ' refuse-disk service-by drive-write
 1 0 ' refuse-disk service-by drive-flush
-1 1 service drive-writable?
-1 1 service drive-size
+1 1 service drive-writable?  for-any-processor
+1 1 service drive-size  for-any-processor
 : runs-itself ( xt -- ) forth-code swap >code ! ;      \ In a process, the word is no service any more.
 
 \ The list of disks as it is now, for the server for files. The memory belongs to the process then.

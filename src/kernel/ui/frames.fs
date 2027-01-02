@@ -74,7 +74,7 @@ false value frames-work                  \ whether one has been completed since 
 \ The process is left out until then, so whoever keeps it going has to call this often.
 : wake-frames ( -- )
   alone  frames-from 0=  frame-process or if exit then
-  frames-from frame-wanted? if false frames-from process-quiet ! then ;
+  frames-from frame-wanted? if frames-from stir then ;
 
 \ Commands go on during a frame. One that takes away what the frame uses, such as a window that has just got a key, has to wait
 \ until the frame is complete, and keeps the next one from beginning. After Ctrl-C, RETURN-SCREEN (kernel/gui/desktop.fs) ends this. Without a

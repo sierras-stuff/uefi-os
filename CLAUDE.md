@@ -114,7 +114,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   for the command (`process-command`). `memory:` inside the entries of a table is not copied to processes, so these need a service such as `kind-of`.
 - `kernel/system/usage.fs` lists the time and memory of all processes for the Task Manager (`applications/system/task-manager`). A part of the kernel that starts processes of a new kind gives them names with `names-processes`.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
-  happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
+  happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`. Only services marked with `for-any-processor` are done by the processor that
+  calls them (`doc/processes.html#any-processor`). They read numbers that can change at any moment, and must not use `caller`, wait, cause an error or change anything. What says that something else is ready has to be written last.
 - The editor is an application whose windows each have a process. In `tests/applications/editor.fs`, `at-editor` runs a text in the last one, and the words that the tests have
   included into the kernel (`tests/tester.fs`) have other variables.
 - The editor shows rows, of which a long line has several (`make-rows`, `applications/files/editor/text.fs`). `ed-top`, scrolling and the arrows count rows, and only the numbers at the left and `cursor-line` count lines. Code that changes the text without `put-text` or `take-text` sets `rows-for` to 0.
@@ -224,8 +225,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   USB disks can come and go: the driver calls `new-disk` and `lose-disk`. A removed disk stays in the list with `drive-gone`, and comes back with the same number. Use `drive-size`, which is 0 then, or `gone?`,
   and never take `data-drive` or a number below `drives` as proof that the disk is there. FAT volumes keep their numbers, too (`keep-numbers`).
   A driver that is busy for seconds says so with `takes-time`. `tests/drivers/sata.fs`, `tests/drivers/nvme.fs` and `check-usb.py` test the drivers.
-- A process that waits tries its service again in each `schedule`, which costs time. A server that waits only for a message is `process-quiet` and left out until `post`,
-  or until a time. An idle server that uses `ms` is not woken, as nothing calls `schedule` for it. It needs a service that sets `server-wake`.
+- A process that waits tries its service again in each `schedule`, which costs time. So a service sets `process-quiet` before `not-yet`, to a time or -1 for a message, and whoever has what it waits for calls `stir`.
+  Interrupts and changes in memory also end this (`server-stirred?`). An idle server that uses `ms` is not woken, as nothing calls `schedule` for it. It needs a service that sets `server-wake`.
 - The dictionary is a tree of wordlists (`struct wordlist`), and each task has a search order of those that are
   available. Each folder is a `part`: a list in `forth` for the words that others use, and in it `internals` for the
   rest. `main.fs` of a folder names the lists it uses, after `default-words`. Words for others go on the

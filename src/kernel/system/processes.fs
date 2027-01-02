@@ -15,6 +15,7 @@ structure
   cell: service-in                       \ how many numbers that takes
   cell: service-out                      \ and how many it returns
   cell: service-before                   \ the machine code of the word in the kernel
+  cell: service-next                     \ in the list of those for any processor
 end-structure service-size
 128 service-size table: nth-service
 0 value service-count
@@ -115,6 +116,34 @@ end-structure borrowed-size
   repeat ;
 ' handle-call call-handler !
 
+\ Services for any processor. The others can do a service themselves if that only reads some numbers, such as BUSY?.
+\ Then the process goes on at once, while the first processor does something else. So the numbers can change at any
+\ moment while such a word reads them. It cannot use CALLER, must not wait or cause an error, and changes nothing.
+
+0 value any-services                     \ the last one, or 0
+: last-service ( -- service ) service-count 1- nth-service ;
+: for-any-processor ( -- ) \ the last service
+  last-service service-does @ check-support
+  any-services last-service service-next !  last-service to any-services ;
+: any-service { word | service -- service | 0 }
+  any-services to service
+  begin service while
+    service service-word @ word = if service exit then  service service-next @ to service
+  repeat 0 ;
+\ After a wrong address, the first processor tries the same, and reports the error.
+: do-here { process service | place items -- done? }
+  service service-in @ 0 ?do 0 loop  sp@ to items  process process-sp @ to place
+  process place items service service-in @ cells take-process 0= if
+    service service-in @ 0 ?do drop loop  false exit
+  then
+  service service-does @ execute  sp@ to items
+  service service-in @ service service-out @ - cells +to place
+  process place items service service-out @ cells give-process to items
+  service service-out @ 0 ?do drop loop
+  items if place process process-sp ! then  items ;
+: do-any-service ( process word -- done? ) any-service dup if do-here else 2drop false then ;
+' do-any-service to answered-here
+
 \ Making and using a process
 
 create service-code runs-in-kernel ,
@@ -172,7 +201,7 @@ variable passing
 3 0 ' put-code-for service-by (put-code)
 : report-borrowed ( name length message length -- ) borrow 2swap borrow 2swap (report) ;
 4 0 ' report-borrowed service-by (report)
-: sleep-for-caller ( time -- ) uptime > if not-yet then ;
+: sleep-for-caller ( time -- ) dup uptime > if caller process-quiet ! not-yet then drop ;
 1 0 ' sleep-for-caller service-by sleep-until
 
 \ A process that runs for a command, also with SAFELY, can read keys, as the command could. All others get theirs from their windows.
@@ -235,7 +264,7 @@ false value asked-name
 \ The same for a word that is not trusted. It can print and read keys, and cannot change anything outside.
 : safely ( "name" -- ) ' run-apart ;
 
-export process in-process start-in-process safely run-apart service service-by not-yet no-service
+export process in-process start-in-process safely run-apart service service-by for-any-processor not-yet no-service
 export borrow lend answer mail check-mail mail-size
 export service-memory
 export send-value get-value from-process keep-text to-caller caller process-signal

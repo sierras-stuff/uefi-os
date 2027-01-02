@@ -85,18 +85,24 @@ If the kernel stack is nearly full, <code>ask-server</code> refuses to wait (<a 
 an error of the server.</p>
 
 <h2 id="waiting">Waiting</h2>
-<p>A service runs on the first processor, and nothing else happens there until it is done. A service must therefore not wait. If it
+<p>Most services run on the first processor, and nothing else happens there until they are done. A service must therefore not wait. If it
 cannot do its work yet, it calls <a href="words/processes.html#not-yet"><code>not-yet</code></a>. <a href="source/src/kernel/system/processes.fs.html#handle-call"><code>handle-call</code></a> then leaves the numbers on the stack of the process, and its state
 becomes <code>state-waiting</code>. Each time
-<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again. <code>attend-waiting</code> leaves out a server that only waits for a message until there is one. The servers for <a href="devices.html#usb-servers">USB</a> also say until when they can be left out.</p>
+<a href="words/processes.html#schedule"><code>schedule</code></a> runs, <a href="source/src/kernel/system/schedule.fs.html#attend-waiting"><code>attend-waiting</code></a> tries the same service again.</p>
 <p>This is an example:</p>
 <pre>
-: sleep-for-caller ( time -- ) uptime > if not-yet then ;
+: sleep-for-caller ( time -- ) dup uptime > if caller process-quiet ! not-yet then drop ;
 1 0 ' sleep-for-caller service-by sleep-until
 </pre>
-<p>This is sufficient for <code>ms</code> to work in a process without occupying a processor. The condition is checked in one place, and
-nothing has to wake the process. Such a service must not change anything before it calls <code>not-yet</code>, as it will run again from the
-beginning. Each attempt takes a few microseconds.</p>
+<p>This is sufficient for <code>ms</code> to work in a process without occupying a processor. Such a service must not change anything before it calls <code>not-yet</code>, as it will run again from the
+beginning.</p>
+<p>Each attempt takes a few microseconds of the first processor, and <code>schedule</code> can run thousands of times per second. So most services say in <a href="source/src/kernel/system/schedule.fs.html#process-quiet"><code>process-quiet</code></a> how long <code>attend-waiting</code> can leave the process out. In the example, that is the time at which
+the process wants to go on. The value -1 stands for a server that waits for a message, and <a href="source/src/kernel/system/schedule.fs.html#whenever"><code>whenever</code></a> for a wait without a limit. Three things end this earlier:</p>
+<ul>
+<li><strong>The kernel has what the process waits for.</strong> It calls <a href="source/src/kernel/system/schedule.fs.html#stir"><code>stir</code></a>, for example when a message has been sent or answered.</li>
+<li><strong>The device of a server has changed memory or caused an interrupt</strong> (<a href="source/src/kernel/system/servers.fs.html#server-stirred%3F"><code>server-stirred?</code></a>).</li>
+<li><strong>A word in another process has ended.</strong> This is only for the desktop, which waits for the processes of its windows (<a href="source/src/kernel/system/schedule.fs.html#waits-for-ends"><code>waits-for-ends</code></a>).</li>
+</ul>
 <p>If the word was started with <code>in-process</code>, the kernel waits in <code>handle-call</code>. During this time, and while a word of the kernel
 waits for an answer, only servers continue to run (<a href="source/src/kernel/system/schedule.fs.html#help-servers"><code>help-servers</code></a>). The kernel may be in the middle of an operation, such as
 writing a file, and a service for another process could interfere with it.</p>

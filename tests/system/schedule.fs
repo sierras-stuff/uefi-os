@@ -3,6 +3,13 @@
 new
 look-inside system-words internals
 variable held-number  7 held-number !
+\ Services, which have to be there before the processes.
+: spread ( a b -- b a sum ) 2dup + held-number @ + >r swap r> ;
+2 3 service spread  for-any-processor
+: many-spread ( n -- total ) 0 swap 0 ?do 5 i spread + + + loop ;
+: too-few ( -- ) spread ;
+: new-line cr ;
+0 0 service new-line
 : sum ( n -- sum ) 0 swap 0 ?do i + loop  held-number @ + ;
 : throws 44 throw ;
 : speak ." from inside" cr ;
@@ -64,6 +71,26 @@ one end-process
 
 \ Services run on the first processor, one at a time, whatever processor has called them.
 T{ 500 1 0 ' get-pages three start-in-process 500 1 0 ' get-pages four start-in-process three results four results -> }T
+
+\ Those that only read numbers run on the processor that has called them. The process ends here although the first processor does
+\ not do anything for it. The services use the numbers of the kernel, which has changed this one since the process began.
+: until-stopped ( process -- ) \ without SCHEDULE
+  uptime 1000 + begin over process-state @ state-running =  over uptime > and while repeat 2drop ;
+: without-help? ( process -- flag )
+  alone schedule  dup until-stopped  schedule  process-finished @ 0<>  processor-total 1 = or ;
+100 held-number !
+1000 1 1 ' many-spread three start-in-process
+T{ three without-help? three results -> true 1109000 }T
+T{ 10 1 1 ' many-spread three in-process -> 1190 }T
+7 held-number !
+\ Without the numbers that such a service needs, the error is the same as on the first processor.
+0 0 ' too-few three start-in-process
+T{ three ' results catch nip 0<> -> true }T
+\ expect some error
+T{ 10 1 1 ' many-spread three in-process -> 260 }T
+\ A word that needs the first processor cannot be one of them.
+for-any-processor
+\ expect: error: emit only works on the first processor
 
 \ Ctrl-C ends waiting. The process goes on.
 0 0 ' endless three start-in-process

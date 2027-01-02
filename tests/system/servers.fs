@@ -170,6 +170,13 @@ T{ 4 ticks-now 0> -> true }T
 0 0 ' use-clock in-user
 \ expect: error: that is not allowed in user mode
 
+\ Processes that wait are left out until there is something for them: a server without interrupts or messages, and one that sleeps.
+: left-out? ( process -- flag ) dup process-state @ state-waiting =  swap process-quiet @ 0<> and ;
+: sleep-long 10000 ms ;
+process constant sleeper  0 0 ' sleep-long sleeper start-in-process
+T{ 2 ticks-now drop 50 ms ticker server-process @ left-out? echo server-process @ left-out? sleeper left-out? -> true true true }T
+sleeper end-process
+
 \ With a line that is level-triggered, no other interrupt comes until the driver has looked. Here, it is
 \ stopped before that, and nothing is left on.
 T{ 8 irq-line line-route @ level-triggered and -> 0 }T

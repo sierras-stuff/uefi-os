@@ -5,7 +5,7 @@
 \ the first task, and runs a word in the process when that is done.
 
 0 0 service show-forth
-0 1 service busy?
+0 1 service busy?  for-any-processor
 : check-free ( -- ) busy? asking or abort" a command is still running" ;
 
 \ ---- Commands. They run in the kernel and can do everything there, so an application needs permission for
@@ -22,14 +22,16 @@
 \ For a window where commands are typed: the output, the lines that have been entered, and keys
 
 : lines-entered ( -- n ) history-count ;
-0 1 service lines-entered
+0 1 service lines-entered  for-any-processor
 : entered-line ( n -- text length ) dup 0 history-count within 0= abort" there is no such line"  history-line ;
 : entered-line-for ( n -- text length ) check-commands entered-line answer ;
 1 2 ' entered-line-for service-by entered-line
-\ The numbers of the lines that there are. Both come together, as a command can print between two questions.
-: transcript-range ( -- oldest newest ) transcript-newest dup transcript-lines - 1+ swap ;
-0 2 service transcript-range
-0 1 service transcript-lines
+\ The numbers of the lines that there are. Both come together, as a command can print between two questions. It can even
+\ print between two words here, if another processor does this, so then both are read again.
+: transcript-range ( -- oldest newest )
+  begin transcript-newest dup transcript-lines  over transcript-newest <> while 2drop drop repeat  - 1+ swap ;
+0 2 service transcript-range  for-any-processor
+0 1 service transcript-lines  for-any-processor
 \ Several lines at once, from the one with this number on. Each has a line end, unless it continues in the next one. One
 \ that is gone is empty.
 create gathered-lines mail-size allot

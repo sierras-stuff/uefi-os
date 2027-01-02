@@ -58,14 +58,14 @@ shared-count constant system-values
 1 0 service pass-key
 0 3 service mouse
 : clip!-for ( text length -- ) borrow clip! ;
-0 1 service clip-size
+0 1 service clip-size  for-any-processor
 2 0 ' clip!-for service-by clip!
 : clip@-for ( address size -- length )
   clip-length min  tuck clipboard -rot to-caller ;
 2 1 ' clip@-for service-by clip@
 : transcript-for ( line -- text length ) transcript answer ;
 1 2 ' transcript-for service-by transcript
-0 1 service transcript-newest
-1 1 service transcript-continues?
+0 1 service transcript-newest  for-any-processor
+1 1 service transcript-continues?  for-any-processor
 
 export publish

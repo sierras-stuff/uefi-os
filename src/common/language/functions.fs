@@ -10,9 +10,9 @@
 0 procedure: erase-char console_erase    \ removes the last one
 2 function: (transcript) transcript_line
 : transcript  ( line -- text length ) 0 swap sp@ cell+ (transcript) swap ;
-0 function: transcript-lines transcript_count
-0 function: transcript-newest transcript_newest         \ the number of that line, which no other one gets
-1 test: transcript-continues? transcript_continues      \ line -- flag
+0 function: transcript-lines transcript_count  any-processor
+0 function: transcript-newest transcript_newest  any-processor         \ the number of that line, which no other one gets
+1 test: transcript-continues? transcript_continues  any-processor      \ line -- flag
 64 constant transcript-width             \ see transcript.h
 64 value output-width                    \ how long a line can be without being broken in the Forth window
 
@@ -56,7 +56,9 @@ c-word: (attend-process) w_attend_process
 c-word: end-run w_end_run
 c-word: finish-process w_finish_process
 2 procedure: add-processor-tables process_add_tables     \ process tables --
-1 procedure: run-slice process_run_slice  any-processor  \ process --
+1 function: run-slice process_run_slice  any-processor   \ process -- word | 0
+4 test: give-process process_give  any-processor         \ process to from length -- flag
+4 test: take-process process_take  any-processor         \ process from to length -- flag
 c-word: copy-to-process w_copy_to_process
 c-word: copy-from-process w_copy_from_process
 c-word: copy-rows w_copy_rows

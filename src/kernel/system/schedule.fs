@@ -2,8 +2,8 @@
 \ waiting for it. From then on, SCHEDULE gives the process a processor whenever it can go on.
 \
 \ All of this runs on the first processor. The others only run a process until something interrupts
-\ it, with RUN-SLICE. Then it has stopped, and SCHEDULE finds out why: it may have called a service,
-\ caused an exception, or ended. If more processes could go on than there are processors, those that
+\ it, with RUN-ELSEWHERE. Then it has stopped, and SCHEDULE finds out why: it may have called a service,
+\ caused an exception, or ended. Only a few services, which just read numbers, are done there (processes.fs). If more processes could go on than there are processors, those that
 \ have run for some time are interrupted, so that all get their turns.
 
  64 offset: process-sp                   \ see struct process in process.c
@@ -22,7 +22,7 @@
 272 offset: process-rights               \ bits, such as MAY-COMMAND
 280 offset: process-owner                \ the process that this helps, or 0
 288 offset: process-helper               \ then its memory, like that of a processor
-296 offset: process-quiet                \ -1 if it waits for a message, so that POST has to come first, or a time until then, or 0
+296 offset: process-quiet                \ 0, or how long ATTEND-WAITING leaves it out: until this time, or -1 for a message
 304 offset: process-command              \ the process of a command that it waits for, or 0 (kernel/gui/app-files.fs)
 312 offset: process-program              \ the application whose file it loads, or 0 (kernel/gui/app-windows.fs)
 320 offset: process-used                 \ the time that it has used, and since when, as SO-FAR reads it (usage.fs)
@@ -61,19 +61,25 @@ false value only-servers
 
 \ ---- On the first processor, after a process has stopped
 
+\ For a process that ATTEND-WAITING leaves out: it may have what it waits for.
+: stir ( process -- ) false swap process-quiet ! ;
+\ The kernel can have a process that waits for others to end what they do, as the desktop does for its windows.
+0 value waits-for-ends
+: run-ended ( -- ) waits-for-ends dup process-exists? if stir else drop then  note-progress ;
 \ A process whose service is not done yet has to wait. The next ATTEND tries the same again. Ctrl-C is for
 \ the task that waits, so it has to come after this, or it would end the process instead.
 : attend ( process -- )
   undisturbed { process }
   state-held process process-state !
   process ['] (attend-process) catch     \ ended? 0, or an item and the error
-  dup if nip process end-run note-progress exit then drop
-  if 0 process end-run note-progress exit then
+  dup if nip process end-run run-ended exit then drop
+  if 0 process end-run run-ended exit then
   process process-not-yet @ if state-waiting process process-state ! exit then
   note-progress
   uptime process process-since !  state-ready process process-state ! ;
-\ Most servers wait for a message nearly all of the time, so they are left out until there is one, or until their time.
-\ A change in memory that it waits for also ends this.
+\ Most of those that wait would only find out again that there is nothing yet, so they are left out. Whoever has
+\ what a process waits for calls STIR, and a server also goes on after an interrupt or a change in memory.
+$7fffffffffffffff constant whenever      \ a time for those that wait without a limit
 : no-changes ( process -- flag ) drop false ;
 ' no-changes value changed-for          \ process -- flag: servers.fs sets this
 : quiet? ( process -- flag )
@@ -93,12 +99,19 @@ false value only-servers
   process process-processor @ to last
   last if last free-processor? if last exit then then
   processor-total 1 ?do i free-processor? if i unloop exit then loop 0 ;
+\ After this, the process belongs to the first processor again, so it comes last.
+: has-stopped ( process -- ) state-stopped swap process-state ! ;
+\ On another processor. Interrupts are off between two slices, so one that comes then ends the next slice at once.
+: nothing-here ( process word -- flag ) 2drop false ;
+' nothing-here value answered-here       \ whether the service has been done there: processes.fs sets this
+: run-elsewhere ( process -- )
+  begin dup run-slice  dup if over swap answered-here execute then 0= until  has-stopped ;
 : run-on-other { process n -- }
   process n processor-tables add-processor-tables
-  n process set-running  process ['] run-slice n start-slice ;
+  n process set-running  process ['] run-elsewhere n start-slice ;
 \ Without other processors, or while this one has to wait anyway, it can do the same. That takes a
 \ millisecond at most, as the timer interrupts the process.
-: run-here ( process -- ) 0 over set-running run-slice ;
+: run-here ( process -- ) 0 over set-running  dup run-slice drop  has-stopped ;
 
 : interrupt-longest { | process -- } \ if it has run long enough
   state-running find-state to process
@@ -162,6 +175,7 @@ false value only-servers
     dup stop-run  dup end-helpers  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
+export stir whenever waits-for-ends
 export process-program process-used process-rights may-command process-owner process-helper helper interrupt-helpers interrupt-process stop-run use-free-processors process-server process-number process-exists? process-next process-ready process-state
 export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here

@@ -77,7 +77,7 @@ in-time value picture-state
 \ Which process may draw on the screen, and get these pictures. Numbers of processes are not used again, as addresses are.
 0 value drawing-process                  \ its number, or 0
 : may-draw? ( sender -- flag ) dup 0= swap drawing-process = or ;
-1 1 service may-draw?
+1 1 service may-draw?  for-any-processor
 : check-drawing ( -- ) caller process-number @ may-draw? 0= abort" this process cannot use the screen" ;
 : picture-length-for ( -- n ) check-drawing picture-length ;
 : picture-state-for ( -- n ) check-drawing picture-state ;

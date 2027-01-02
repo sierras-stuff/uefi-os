@@ -17,13 +17,13 @@ nothing-wanted value work-state
   check-desktop
   work-state work-done = if nothing-wanted to work-state  work-result exit then
   work-state nothing-wanted = if a to work-a  b to work-b  word to work-word  work-wanted to work-state then
-  not-yet ;
+  uptime 100 + caller process-quiet !  not-yet ;
 : work-wanted? ( -- flag ) work-state work-wanted = ;
 : do-work ( -- ) \ if there is some
   alone  work-wanted? 0= if exit then
   desktop-process take-values-back
   work-a work-b work-word execute to work-result
-  desktop-process give-values  work-done to work-state ;
+  desktop-process give-values  work-done to work-state  desktop-process stir ;
 
 : begin-now ( a b -- n ) 2drop begin-windows 0 ;
 : end-now   ( a b -- n ) 2drop end-windows 0 ;
@@ -34,8 +34,10 @@ nothing-wanted value work-state
 0 0 ' begin-windows-for service-by begin-windows
 0 0 ' end-windows-for service-by end-windows
 1 1 ' draw-open-window-for service-by draw-open-window
-\ Other tasks go on during this, as it is a service that waits.
-: await-window-for ( window -- ) check-desktop window-pending? if not-yet then ;
+\ Other tasks go on during this, as it is a service that waits, until the process of a window is done or the time is over.
+: await-window-for ( window -- )
+  check-desktop  caller to waits-for-ends
+  dup window-pending? if window-deadline caller process-quiet !  not-yet then  drop ;
 1 0 ' await-window-for service-by await-window
 : close-now ( window b -- n ) drop close-numbered 0 ;
 : close-numbered-for ( window -- ) 0 ['] close-now in-frame drop ;
@@ -70,8 +72,8 @@ nothing-wanted value work-state
   check-desktop  bytes background-bytes <> if false exit then  background-pixels address bytes to-caller  true ;
 2 1 ' copy-background-for service-by copy-background
 
-0 1 service open-question
-0 1 service wants-name?
+0 1 service open-question  for-any-processor
+0 1 service wants-name?  for-any-processor
 : question-text-for ( -- text length ) check-desktop question-text answer ;
 0 2 ' question-text-for service-by question-text
 : question-choices-for ( -- text length ) check-desktop question-choices answer ;

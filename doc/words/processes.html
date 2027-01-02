@@ -59,6 +59,7 @@
 <li><a href="#end-process"><code>end-process</code></a></li>
 <li><a href="#service"><code>service</code></a></li>
 <li><a href="#service-by"><code>service-by</code></a></li>
+<li><a href="#for-any-processor"><code>for-any-processor</code></a></li>
 <li><a href="#not-yet"><code>not-yet</code></a></li>
 <li><a href="#no-service"><code>no-service</code></a></li>
 <li><a href="#borrow"><code>borrow</code></a></li>
@@ -238,6 +239,19 @@ error: cannot access address $0
 <kbd>: cheat ( -- ) -200 add-tax . ;</kbd>  ok
 <kbd>safely cheat</kbd>
 error: that is no price</pre>
+<h2 id="for-any-processor"><a href="../source/src/kernel/system/processes.fs.html#for-any-processor"><code>for-any-processor</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Let other processors do the last service themselves, which is faster. Only for words that read numbers and need nothing from the first processor. <a href="../processes.html#any-processor">More</a>.</p>
+<pre class="session"><kbd>variable price  250 price !</kbd>  ok
+<kbd>: price-of ( n -- cost ) price @ * ;</kbd>  ok
+<kbd>1 1 service price-of  for-any-processor</kbd>  ok
+<kbd>: pay ( -- ) 3 price-of . ;</kbd>  ok
+<kbd>process constant buyer  300 price !</kbd>  ok
+<kbd>0 0 ' pay buyer in-process</kbd> 900  ok
+<kbd>buyer end-process</kbd>  ok</pre>
+<p>The process was made when the price was 250, but the service reads the number of the kernel. A word that prints cannot be such a service:</p>
+<pre class="session"><kbd>: greet ( -- ) ." Hello" ;</kbd>  ok
+<kbd>0 0 service greet  for-any-processor</kbd>
+error: type only works on the first processor</pre>
 <h2 id="not-yet"><a href="../source/src/kernel/system/processes.fs.html#not-yet"><code>not-yet</code></a> <span class="effect"><code>--</code></span></h2>
 <p>In a service: the work cannot be done yet. The kernel tries the same service again later.</p>
 <pre class="session"><kbd>: sleep-for ( time -- ) uptime &gt; if not-yet then ;</kbd>  ok
