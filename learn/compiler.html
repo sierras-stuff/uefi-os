@@ -67,6 +67,7 @@ complete rules:</p>
 <tr><td>an immediate word, such as <code>;</code></td><td>run the word</td><td>run the word</td></tr>
 <tr><td>anything else</td><td>an error</td><td>an error</td></tr>
 </table>
+<p><img src="images/switch.png" width="960" height="440" alt="Yuefi points at the word dup, from which two arrows lead on. If state is 0, the word runs. If state is 1, its address is added"></p>
 <p>The source code of the interpreter is not much longer than this table: <a href="../doc/source/src/kernel/forth/forth.c.html#interpret"><code>interpret</code></a>. The most interesting line is the one about immediate words. They run while a definition is being compiled, and can do any kind of work at this point.</p>
 
 <h2>Running code while compiling</h2>

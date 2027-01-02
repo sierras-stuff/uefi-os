@@ -89,7 +89,7 @@ def program(x, y, w=92, h=78, title=BLUE, face="happy"):
             + "".join(circle(x + w / 2 - 12 - 12 * i, top + 10, 3, WHITE, 0) for i in range(2)) + eyes + mouth)
 
 
-# ---- Yuefi. The coordinates of her arms are those of her drawing, 800 x 1120: the shoulders are at about 310,590 and 490,590.
+# ---- Yuefi. The coordinates of her arms are those of her drawing, 800 x 1120: the shoulders are at about 294,582 and 506,582.
 
 def parts_of_drawing():
     svg = DRAWING.read_text()
@@ -103,17 +103,15 @@ DEFS, PARTS = parts_of_drawing()
 
 
 def part(name):
-    """One of the parts that a comment in the drawing names. Some begin or end in the middle of a group."""
+    """One of the parts that a comment in the drawing names. The group with the outline may begin in an earlier part, and end in a later one."""
     piece = next(p for n, p in PARTS.items() if n.startswith(name))
     opened, closed = len(re.findall(r"<g\b", piece)), piece.count("</g>")
-    if closed > opened:
-        return f'<g {LINES} stroke-width="5">' + piece
-    return piece + "</g>" * (opened - closed)
+    return f'<g {LINES} stroke-width="5">' + piece + "</g>" * (opened + 1 - closed)
 
 
 def arm(side, hand):
     """An arm in a wide sleeve. Returns the sleeve, which is behind the hair, and the hand, which is in front of everything."""
-    sx, sy = (312, 594) if side == "left" else (488, 594)
+    sx, sy = (294, 582) if side == "left" else (506, 582)
     hx, hy = hand
     reach = math.hypot(hx - sx, hy - sy)
     # The elbow is outside and below, and the more the closer the hand is.
@@ -125,7 +123,9 @@ def arm(side, hand):
     cx, cy = wx - 14 * math.cos(angle), wy - 14 * math.sin(angle)
     cuff = f"M{cx:.0f} {cy:.0f}L{wx:.0f} {wy:.0f}"
     thumb = angle + (-1.1 if side == "left" else 1.1) * (-1 if hy > sy else 1)
-    return (path(sleeve, width=66) + path(sleeve, width=56, colour=COAT)
+    # Without an outline at the shoulder, the sleeve and the pullover are one piece.
+    shoulder = path(f"M{sx} {sy}L{sx + (22 if side == 'left' else -22)} {sy + 6}", width=56, colour=COAT)
+    return (path(sleeve, width=66) + path(sleeve, width=56, colour=COAT) + shoulder
             + path(cuff, width=66, more='style="stroke-linecap:butt"')
             + path(cuff, width=56, colour=BLUE, more='style="stroke-linecap:butt"'),
             circle(round(hx + 15 * math.cos(thumb)), round(hy + 15 * math.sin(thumb)), 10, SKIN, 5) + circle(hx, hy, 22, SKIN, 5)
@@ -133,7 +133,7 @@ def arm(side, hand):
 
 
 def eyes_and_mouth(eyes, mouth, look):
-    face = part("eyes")
+    face = PARTS["eyes"]
     opening = re.findall(r'<path fill="#(?:a8433f|ff9a93)".*?/>', face, re.S)
     if mouth != "open":
         face = face.replace(opening[0], {
@@ -380,7 +380,66 @@ def journey():
                  yuefi(486, GROUND, left=(170, 420), right=(630, 420), eyes="happy"))
 
 
-PICTURES = (welcome, stack, bits, boxes, steps, caches, interruption, doors, beads, plates, counter, rooms, piles, clusters, envelopes, pixels, journey)
+def stairs():
+    """From the firmware to the desktop, one step after the other"""
+    names = [("firmware", GREY), ("loader", CORAL), ("kernel", AMBER), ("Forth", TEAL), ("desktop", SKY)]
+    steps_up = "".join(box(250 + 138 * i, GROUND - 60 - 46 * i, 138, 60 + 46 * i, c, 4) + text(319 + 138 * i, GROUND - 32 - 46 * i, n, 24) for i, (n, c) in enumerate(names))
+    sun = circle(855, 76, 34, AMBER) + "".join(group(path("M0 -48V-62", width=5, colour="#f2b84b"), move=(855, 76), turn=45 * i) for i in range(8))
+    return scene(sun, steps_up, "".join(arrow(330 + 138 * i, 330 - 46 * i, 440 + 138 * i, 292 - 46 * i, 14) for i in range(4)),
+                 yuefi(130, GROUND, left=(310, 740), right=(640, 400), eyes="happy"))
+
+
+def notes():
+    """The handler only takes a note, and the driver does the work later."""
+    half = lambda x, name, when: box(x, 70, 270, 250, WHITE, 12) + text(x + 135, 98, name, 24) + text(x + 135, 296, when, 22, BLUE)
+    bell = path("M390 212Q392 160 420 158Q448 160 450 212L458 222H382Z", AMBER) + circle(420, 230, 7, CORAL)
+    count = box(492, 158, 76, 76, PAPER, 4) + text(530, 196, "+1", 30)
+    return scene(half(340, "handler", "at once"), bell, count, arrow(620, 196, 664, 196), half(676, "driver", "a little later"),
+                 box(706, 158, 72, 66, WHITE, 8) + text(742, 192, "$1e", 24), arrow(788, 192, 832, 192, width=4), block(880, 192, "a", TEAL, 72, 66, 32),
+                 yuefi(165, GROUND, left=(310, 740), right=(660, 560), look=(8, 0)))
+
+
+def sectors():
+    """To change one byte, a whole sector goes to memory and back."""
+    row = "".join(block(360 + 94 * i, 352, str(i), CORAL if i == 2 else GREY, 88, 54, 26) for i in range(6))
+    cells = "".join(box(436 + 32 * i, 112, 32, 48, AMBER if i == 5 else PAPER, 2, 2) for i in range(8))
+    return scene(text(564, 50, "a sector in memory", 24), box(424, 78, 280, 116, CORAL, 10), cells, text(790, 136, "1 byte", 22, BLUE),
+                 arrow(744, 136, 634, 136, 0), row, text(446, 262, "read", 24), arrow(500, 314, 500, 206),
+                 arrow(596, 206, 560, 314), text(660, 262, "write back", 24), text(880, 404, "disk", 22),
+                 yuefi(150, GROUND, left=(310, 740), right=(650, 500), look=(8, 0)))
+
+
+def chain():
+    """A word is looked up from the newest to the oldest."""
+    names = [("fourth", CORAL), ("square", AMBER), ("dup", TEAL)]
+    cards = "".join(box(310 + 220 * i, 150, 160, 96, c, 10) + text(390 + 220 * i, 198, n, 28) for i, (n, c) in enumerate(names))
+    return scene(text(610, 64, "Where is dup?", 30, BLUE), cards, arrow(474, 198, 524, 198), arrow(694, 198, 744, 198),
+                 text(390, 280, "no", 26), text(610, 280, "no", 26), text(830, 280, "yes!", 28, BLUE), text(390, 124, "newest", 22), text(830, 124, "older", 22),
+                 yuefi(160, GROUND, left=(310, 740), right=(600, 620), look=(8, 0),
+                       held=circle(640, 520, 50, "#ffffffaa", 14, AMBER) + path("M612 566L596 612", width=20)))
+
+
+def switch():
+    """What happens with a word depends on the variable STATE."""
+    card = lambda y, state, what, c: box(560, y, 340, 130, c, 12) + text(730, y + 38, state, 24) + text(730, y + 86, what, 28)
+    return scene(block(400, 205, "dup", PAPER, 110, 60, 30), arrow(466, 186, 546, 130), arrow(466, 224, 546, 286),
+                 card(54, "state is 0", "run the word", TEAL), card(230, "state is 1", "add its address", AMBER),
+                 yuefi(170, GROUND, left=(310, 740), right=(660, 560), look=(8, 0)))
+
+
+def messages():
+    """A program sends a message to a server, which answers."""
+    return scene(program(190, GROUND, 150, 130), text(190, 236, "program", 24), text(770, 46, "server", 24),
+                 envelope_with(470, 130, "abc  and  0"), arrow(290, 190, 640, 190), arrow(640, 300, 290, 300), envelope_with(470, 350, "abc  and  294"),
+                 text(470, 72, "message", 24, BLUE), text(470, 276, "answer", 24, BLUE),
+                 yuefi(780, GROUND, .34, left=(140, 600), right=(490, 740), eyes="happy"))
+
+
+def envelope_with(x, y, what):
+    return box(x - 142, y - 28, 284, 56, WHITE, 6) + text(x, y, what, 22)
+
+
+PICTURES = (welcome, stack, bits, boxes, steps, caches, interruption, doors, beads, plates, counter, rooms, piles, clusters, envelopes, pixels, journey, stairs, notes, sectors, chain, switch, messages)
 
 
 def main():

@@ -71,6 +71,7 @@ server: adder run-adder
 <p>97, 98 and 99 are the codes of the characters <code>a</code>, <code>b</code> and <code>c</code>, and their sum is 294. <a href="../doc/words/servers.html#server%3A"><code>server:</code></a> defines a word for the
 server, and chooses the word that runs in its process. <a href="../doc/words/servers.html#serve-messages"><code>serve-messages</code></a> is an endless loop: it waits for a message, runs the
 given word, and sends the answer. <a href="../doc/words/servers.html#ask-server"><code>ask-server</code></a> sends a message and waits for the answer.</p>
+<p><img src="images/messages.png" width="960" height="440" alt="A program sends the message abc and 0 to Yuefi, who is the server. Her answer is abc and 294"></p>
 <p>The text is copied from the memory of the sender to the kernel, and from there to the server. Neither side gets an address from
 the other. This is slow compared with a direct call:</p>
 <pre class="code">

@@ -64,6 +64,7 @@ the number of sectors on a disk:</p>
 <kbd>0 drive-size .</kbd> 100063  ok
 <kbd>0 drive-size 2/ 1024 / .</kbd> 48  ok
 </pre>
+<p><img src="images/sectors.png" width="960" height="440" alt="Yuefi points at a row of sectors on a disk. Sector 2 is read into memory, one byte of it is changed, and the whole sector is written back"></p>
 <p>Disk 0 is the one that the OS starts from, with 48 MiB. <a href="../doc/words/computer.html#drive-read"><code>drive-read</code></a> takes an address in memory, a number of bytes, the first sector, and the disk:</p>
 <pre class="code">
 512 buffer: sector
