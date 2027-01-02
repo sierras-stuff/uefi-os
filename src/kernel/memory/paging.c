@@ -454,6 +454,25 @@ static void free_table(uint64_t *table, int level)
     pages_free(table, 1);
 }
 
+static uint64_t count_table(const uint64_t *table, int level)
+{
+    uint64_t count = 1;                 /* the table itself */
+
+    for (int i = 0; i < 512; i++)
+        if (!(table[i] & PRESENT))
+            continue;
+        else if (level > 1)
+            count += count_table((const uint64_t *)(table[i] & ADDRESS_MASK), level - 1);
+        else if (table[i] & OWNED)
+            count++;
+    return count;
+}
+
+uint64_t space_count(const uint64_t *space)
+{
+    return count_table(space, levels);
+}
+
 void space_free(uint64_t *space)
 {
     free_table(space, levels);

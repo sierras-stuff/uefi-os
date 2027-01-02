@@ -324,20 +324,26 @@ error: the process has no such memory</pre>
 <kbd>: ask-who ( -- ) has-caller? . ;</kbd>  ok
 <kbd>ask-who</kbd> 0  ok
 <kbd>safely ask-who</kbd> -1  ok</pre>
-<h2 id="processes"><a href="../source/src/kernel/system/processes.fs.html#processes"><code>processes</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show all processes, with the word that handles their signals and the processor that runs them.</p>
+<h2 id="processes"><a href="../source/applications/system/task-manager/processes.fs.html#show-processes"><code>processes</code></a> <span class="effect"><code>--</code></span></h2>
+<p>List all processes: the processor that had each one last, the time that the process has used, its memory and its name. The line <code>kernel</code> stands for everything that no process has done. The <a href="../using.html#task-manager">Task Manager</a> shows the same list in a window.</p>
 <pre class="session"><kbd>processes</kbd>
-<var class="lines">$75b000 is a server: run-clock
-$75a000 is a server: run-ps2
-$1ebb000 is a server: run-serial
-$758000 is a server: run-file-server</var>
+<var class="lines">CPU       time     memory  name
+         0.3 s             kernel
+  3      12 ms    4.8 MiB  driver ps2
+  1       8 ms    7.1 MiB  driver graphics
+  1       2 ms    4.9 MiB  driver sata
+  1       0 ms    3.7 MiB  processes
+  2       0 ms    1.2 MiB  run-file-server</var>
  ok
 <kbd>process constant extra processes</kbd>
-<var class="lines">$75b000 is a server: run-clock
-$75a000 is a server: run-ps2
-$1ebb000 is a server: run-serial
-$758000 is a server: run-file-server
-$406b000</var>
+<var class="lines">CPU       time     memory  name
+         0.4 s             kernel
+  3      13 ms    4.8 MiB  driver ps2
+  1       8 ms    7.1 MiB  driver graphics
+  1       2 ms    4.9 MiB  driver sata
+  1       0 ms    3.7 MiB  processes
+  2       0 ms    1.2 MiB  run-file-server
+  0       0 ms    1.6 MiB  process</var>
  ok
 <kbd>extra end-process</kbd>  ok</pre>
 <h2 id="on-signal"><a href="../source/src/kernel/system/processes.fs.html#on-signal"><code>on-signal</code></a> <span class="effect"><code>xt --</code></span></h2>

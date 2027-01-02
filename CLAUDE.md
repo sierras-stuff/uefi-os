@@ -112,6 +112,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   does not have to work then. Only the serial port has a word of the kernel, named with `collects`, that runs in the interrupt and looks for Ctrl-C. `watch-server` starts a driver again after errors.
 - Jobs (`meanwhile`, `kernel/gui/jobs.fs`) run a line in a process while the prompt goes on. Commands of applications without a window also work in processes, by the service `ask-for-command`, which starts another process
   for the command (`process-command`). `memory:` inside the entries of a table is not copied to processes, so these need a service such as `kind-of`.
+- `kernel/system/usage.fs` lists the time and memory of all processes for the Task Manager (`applications/system/task-manager`). A part of the kernel that starts processes of a new kind gives them names with `names-processes`.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - The editor is an application whose windows each have a process. In `tests/applications/editor.fs`, `at-editor` runs a text in the last one, and the words that the tests have

@@ -61,6 +61,7 @@ c-word: copy-to-process w_copy_to_process
 c-word: copy-from-process w_copy_from_process
 c-word: copy-rows w_copy_rows
 c-word: process-pages w_process_pages
+c-word: own-pages w_own_pages             \ process -- n
 c-word: free-process-pages w_free_process_pages
 c-word: process-code w_process_code
 c-word: write-code w_write_code
@@ -104,7 +105,7 @@ export show-cursor capture erase-char transcript transcript-lines transcript-new
 export transcript-width output-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
 export bring-tasks-home processors-wanted
 export start-task pause stop-task wait-turn check-stop new-process
-export copy-to-process copy-from-process copy-rows process-pages free-process-pages process-code write-code
+export copy-to-process copy-from-process copy-rows process-pages own-pages free-process-pages process-code write-code
 export call-handler first-process code-area code-area-size code-room
 export free-code-pages available pages-free program-length program-finished acpi-table
 forth-list move-words page text>n

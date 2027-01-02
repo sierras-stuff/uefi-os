@@ -52,6 +52,9 @@ struct process {
     struct processor *helper;   /* Then the memory of the helper, which the owner can change */
     cell quiet;                 /* Only for Forth: whether it waits for nothing but a message or a time */
     struct process *command;    /* Only for Forth: runs a command of an application for it, or NULL */
+    cell program;               /* Only for Forth: the application whose file it loads, or 0 */
+    volatile uint64_t used;     /* The time that processors have spent on it, in cycles, */
+    volatile uint64_t began;    /* and when the one that has it now began, or 0 */
     struct port_range *ports;   /* in PORT_PAGES pages, or NULL */
     uint64_t port_count, port_pages;
     uint64_t *space;
@@ -77,6 +80,7 @@ _Static_assert(offsetof(struct process, owner) == 280, "layout");
 _Static_assert(offsetof(struct process, helper) == 288, "layout");
 _Static_assert(offsetof(struct process, quiet) == 296, "layout");
 _Static_assert(offsetof(struct process, command) == 304, "layout");
+_Static_assert(offsetof(struct process, used) == 320, "layout");
 
 bool user_mode;
 
@@ -85,6 +89,9 @@ struct word *call_handler;
 
 /* From the oldest to the newest */
 struct process *first_process;
+
+/* The cycles of all processes that have ended, for usage.fs */
+uint64_t used_before;
 
 /* ---- What runs in user mode */
 
@@ -305,6 +312,7 @@ WORD(w_end_process)
         if (h->owner == p)
             fail("the process has helpers");
     *link_to(p) = p->next;
+    used_before += p->used;
     free_process(p);
 }
 
@@ -414,6 +422,18 @@ static bool attend_process(struct process *p, const struct user_exit *exit, cell
     return false;
 }
 
+/* Lets this processor run the process until something interrupts it, and counts the time. */
+static struct user_exit run_counted(struct process *p, const void *mark, bool once)
+{
+    struct user_exit exit;
+
+    p->began = cycles();
+    exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->port_count, mark, once);
+    p->used += cycles() - p->began;
+    p->began = 0;
+    return exit;
+}
+
 /* Goes on until the word has ended. It runs under CATCH, so that the process does not stay held
  * after an error in here. */
 static cell run(struct process *p)
@@ -422,7 +442,7 @@ static cell run(struct process *p)
     cell code;
 
     do {
-        exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->port_count, NULL, false);
+        exit = run_counted(p, NULL, false);
     } while (!attend_process(p, &exit, &code));
     return code;
 }
@@ -580,7 +600,7 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
 /* Any processor can call this. It returns when something interrupts the process. */
 void process_run_slice(struct process *p)
 {
-    p->exit = cpu_run_user_mode(&p->frame, p->space, p->ports, p->port_count, p->helper, true);
+    p->exit = run_counted(p, p->helper, true);
     /* From then on, the first processor uses the rest, so the compiler must not move this up. */
     __asm__ volatile("" : : : "memory");
     p->state = PROCESS_STOPPED;
@@ -620,6 +640,14 @@ WORD(w_copy_rows)
     for (cell i = 0; i < rows && copied; i++)
         copied = space_copy(p->space, (uint64_t)from + (uint64_t)i * (uint64_t)from_row, to + i * to_row, bytes, false);
     push(-copied);
+}
+
+/* OWN-PAGES ( process -- n ) is how many pages would be free without the process. A helper has none of its own. */
+WORD(w_own_pages)
+{
+    const struct process *p = checked(pop());
+
+    push(p->owner ? 0 : (cell)space_count(p->space));
 }
 
 /* PROCESS-PAGES ( n process -- address | 0 ) */

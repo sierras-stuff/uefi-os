@@ -65,6 +65,7 @@ _Static_assert(offsetof(struct processor, running) == 8, "layout");
 _Static_assert(offsetof(struct processor, thrown) == 96, "layout");
 _Static_assert(offsetof(struct processor, task) == 112, "layout");
 _Static_assert(offsetof(struct processor, visitor) == 120, "layout");
+_Static_assert(offsetof(struct processor, busy) == 152, "layout");
 _Static_assert(offsetof(struct processor, recall) == 128, "layout");
 _Static_assert(offsetof(struct processor, stop) == 129, "layout");
 _Static_assert(offsetof(struct processor, since) == 136, "layout");
@@ -189,6 +190,7 @@ void processor_reset(struct processor *p)
     p->running = false;
     p->work = p->word = NULL;
     p->visitor = NULL;
+    p->busy_since = 0;
     p->task = &((struct first_page *)p)->task;
 }
 
@@ -258,10 +260,14 @@ static _Noreturn void work(struct processor *p)
 {
     for (;;) {
         interrupts_off();
+        if (p->busy_since)
+            p->busy += cycles() - p->busy_since;
+        p->busy_since = 0;
         while (!p->work && !p->visitor) {
             wait_for_interrupt();
             interrupts_off();
         }
+        p->busy_since = cycles();
         forget_translations();
         if (p->visitor) {
             receive(p);

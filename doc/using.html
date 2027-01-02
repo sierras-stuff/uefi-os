@@ -89,7 +89,7 @@ nothing to add</td></tr>
 <tr><td>Change the size of a window</td><td>Drag the right edge of the window, its bottom edge, or the corner between them, which has a mark. This works for the Forth window, the editor, the file explorer, the page viewer, Photos and the help window. The hex editor only changes
 its height, because a row always has 16 bytes</td></tr>
 <tr><td>Let a window fill the screen, and return it to its place</td><td>Double-click the title of the window. This works for the same windows. The hex editor then has the full height</td></tr>
-<tr><td>Start an application, or bring back its window</td><td>The menu Applications at the top, where the applications are in categories. Settings and Clock are in the menu System</td></tr>
+<tr><td>Start an application, or bring back its window</td><td>The menu Applications at the top, where the applications are in categories. Settings, Clock and the Task Manager are in the menu System</td></tr>
 <tr><td>Go to the next window of an application, such as the Forth window</td><td>Ctrl-W</td></tr>
 <tr><td>Use a text prompt on the whole screen, and return</td><td><a href="words/desktop.html#console"><code>console</code></a>, and <a href="words/desktop.html#gui"><code>gui</code></a></td></tr>
 <tr><td>Turn off or restart</td><td>The menu System, or <a href="words/computer.html#shutdown"><code>shutdown</code></a> and
@@ -433,6 +433,22 @@ Photos makes a large image smaller, so that all of it is visible, and shows a sm
 
 <h2 id="clock">The clock</h2>
 <p>Choose Clock in the menu System, or type <a href="words/desktop.html#start"><code>start</code></a> <code>Clock</code>. The thick short hand shows the hours, the long one the minutes, and the thin one the seconds.</p>
+
+<h2 id="task-manager">What the computer is doing</h2>
+<p>Choose Task Manager in the menu System, or type <code>start Task Manager</code>. The bars at the top show how busy each processor is. The list below them has a line for each <a href="processes.html">process</a>, and is updated once a second:</p>
+<table>
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>Name</td><td>The application with the file or page in its window, the <a href="#jobs">job</a>, the driver, or another server. A line that begins with <code>helps</code> is a <a href="processes.html#helpers">helper</a> of the process with that name</td></tr>
+<tr><td>CPU</td><td>The number of the processor that runs the process, or that ran it last</td></tr>
+<tr><td>Share</td><td>How much of the time of one processor the process has used in the last second</td></tr>
+<tr><td>Time</td><td>All the time that the process has used so far</td></tr>
+<tr><td>Memory</td><td>The memory that would be free without the process. Helpers use the memory of their process</td></tr>
+</table>
+<p>The line <code>kernel</code> stands for all other work of the processors, such as commands at the prompt. If the work is divided between processors, its share can be more than 100%. A click on the title of a column sorts the list by that column.</p>
+<p>A click or the keys Up and Down choose a process. The button End process, or the key Delete, ends the chosen one. A window is closed as with its x, so an application with unsaved work asks first. A command stops as with Ctrl-C.
+Drivers, other servers and the desktop cannot be ended there, as the system needs them.</p>
+<p><img src="images/task-manager.png" width="1280" height="800" alt="The Task Manager with four processors and the list of processes. A job uses nearly all the time of one processor"></p>
+<p>The command <a href="words/processes.html#processes"><code>processes</code></a> prints the list at the prompt.</p>
 
 <h2 id="mandelbrot">The Mandelbrot set</h2>
 <p>Choose Mandelbrot under Graphics in the menu Applications, or type <code>start Mandelbrot</code>. The window shows the Mandelbrot set, which all processors calculate together. The line below it

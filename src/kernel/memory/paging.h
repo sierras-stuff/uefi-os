@@ -48,6 +48,8 @@ enum space_use {
 /* Returns NULL if there is not enough memory. */
 uint64_t *space_new(void);
 void space_free(uint64_t *space);
+/* How many pages that would free */
+uint64_t space_count(const uint64_t *space);
 
 void space_map(uint64_t *space, const void *address, const void *memory,
                uint64_t count, enum space_use use);

@@ -182,6 +182,18 @@ static uint64_t *start_at(void *stack_end, void (*function)(void))
     return top;
 }
 
+/* How long the first processor has had nothing to do, in cycles, and since when that is so now, or 0. usage.fs
+ * reads these. */
+volatile uint64_t idle_time[2];
+
+static void idle(void)
+{
+    idle_time[1] = cycles();
+    wait_for_interrupt();
+    idle_time[0] += cycles() - idle_time[1];
+    idle_time[1] = 0;
+}
+
 static _Noreturn void run_idle(void);
 
 /* Runs when all tasks are on other processors. It is not in the ring. */
@@ -294,7 +306,7 @@ static _Noreturn void run_idle(void)
         struct task *next = next_task();
 
         if (next == &idle_task)
-            wait_for_interrupt();
+            idle();
         else
             switch_to(next);
     }
@@ -341,7 +353,7 @@ void wait_turn(void)
     bool all_wait = true;
 
     if (task->alone || task->next == task) {
-        wait_for_interrupt();
+        idle();
         return;
     }
     for (struct task *t = task->next; t != task; t = t->next) {
@@ -352,7 +364,7 @@ void wait_turn(void)
     turns = all_wait ? turns + 1 : 0;
     if (turns >= count) {
         turns = 0;
-        wait_for_interrupt();
+        idle();
     }
     task->waiting = true;
     switch_to(next_task());

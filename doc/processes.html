@@ -140,6 +140,14 @@ commands, although the dictionary, the tasks and the drivers belong to the first
 While there are jobs, the task <a href="source/src/kernel/gui/jobs.fs.html#watch-jobs"><code>watch-jobs</code></a> calls <code>schedule-here</code>, as nothing else would do so while the prompt waits for a line without a desktop.
 The task reports the end of each job, ends its process, and ends itself after the last job.</p>
 
+<h3 id="usage">Time and memory</h3>
+<p><a href="source/src/kernel/forth/process.c.html#run_counted"><code>run_counted</code></a> reads the counter of the processor, <code>rdtsc</code>, before and after it runs a process, and adds the difference to the time of the process. Every other processor notes in the same way how long it has work
+(<a href="source/src/kernel/cpu/processors.c.html#work"><code>work</code></a>), and the first one how long it waits for interrupts (<a href="source/src/kernel/forth/task.c.html#idle"><code>idle</code></a>). These numbers are written only by the processor that counts. Beside each is the time at which the current stretch began,
+so that <a href="source/src/kernel/system/usage.fs.html#so-far"><code>so-far</code></a> also counts a process that has been running without an interruption.</p>
+<p>The memory of a process is counted only when somebody asks (<a href="source/src/kernel/memory/paging.c.html#space_count"><code>space_count</code></a>): all pages in its page tables that are freed with the process, and the tables themselves.</p>
+<p>The service <a href="source/src/kernel/system/usage.fs.html#system-usage"><code>system-usage</code></a> returns all of this as one list, with a name for each process. The parts of the system that start processes, such as jobs and windows, know these names
+(<a href="source/src/kernel/system/usage.fs.html#names-processes"><code>names-processes</code></a>). The rest is the work of an application, the <a href="desktop.html#task-manager">Task Manager</a>.</p>
+
 <h2 id="services">Services</h2>
 <p>Some words need the kernel, for example those for printing, files and the screen. They are called services. A table in
 <a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a> defines how many numbers each service takes and returns, and which word the kernel runs for

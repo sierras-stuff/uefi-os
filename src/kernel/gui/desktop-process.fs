@@ -88,6 +88,8 @@ nothing-wanted value work-state
   dup desktop-process <> if drop exit then
   process-number @ drawing-process = if 0 to drawing-process then  0 to desktop-process ;
 ' desktop-ended when-process-ends
+: desktop-name ( process -- text length kind ) desktop-process = if s" desktop" desktop-kind else s" " other-kind then ;
+' desktop-name names-processes
 : end-desktop-process ( -- ) desktop-process ?dup if end-process then ;
 : need-desktop-process ( -- )
   desktop-process if exit then
@@ -104,7 +106,7 @@ nothing-wanted value work-state
 \ During a frame, the process soon needs something again, so this does not wait if anything else can go on. Commands
 \ still get their turns, as this task is not ALONE.
 : desktop-turn ( -- )
-  check-desktop-process keep-drawing wake-frames do-work check-background
+  check-desktop-process keep-drawing wake-frames do-work end-wanted check-background
   frame-process if
     schedule-here  nothing-runs? work-wanted? 0= and if wait-turn then
   else run-processes  frame-process 0= if 1 ms then then ;

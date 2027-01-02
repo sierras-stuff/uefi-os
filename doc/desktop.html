@@ -418,6 +418,13 @@ of the hour hand. <a href="source/applications/system/clock/clock.fs.html#across
 <p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/applications/system/clock/clock.fs.html#day-seconds"><code>day-seconds</code></a> calls it once a minute and uses
 <code>uptime</code> in between.</p>
 
+<h2 id="task-manager">The Task Manager</h2>
+<p>The Task Manager asks the kernel for a <a href="processes.html#usage">list of all processes</a> once a second, and keeps the one before. <a href="source/applications/system/task-manager/usage.fs.html#share-of"><code>share-of</code></a> makes a percentage from the difference. The kernel has no process, so
+<a href="source/applications/system/task-manager/usage.fs.html#kernel-cycles"><code>kernel-cycles</code></a> subtracts the time of all processes from that of all processors. The time of processes that have ended is a number of its own in the list, or the kernel would seem to have used it.</p>
+<p>Rows move when their order changes, so the window remembers the number of the chosen process and looks for its row after each update (<a href="source/applications/system/task-manager/window.fs.html#choose-row"><code>choose-row</code></a>).</p>
+<p>The service <a href="source/src/kernel/gui/end-processes.fs.html#end-numbered"><code>end-numbered</code></a> ends a process. Only applications that may run commands can use it. The kernel makes a note, and the task of the desktop does the work between two frames (<a href="source/src/kernel/gui/end-processes.fs.html#end-wanted"><code>end-wanted</code></a>), because a window must not disappear while a
+frame is being drawn.</p>
+
 <h2 id="settings">The settings</h2>
 <p><a href="source/applications/system/settings/settings.fs.html"><code>applications/system/settings/settings.fs</code></a> draws the window in a process. Each section in the list at the left is a word of <a href="source/applications/system/settings/panels.fs.html"><code>applications/system/settings/panels.fs</code></a>, which draws what is at the right of it. A new scale or resolution enters a command such as <code>2 choose-scale</code> in the Forth window, as only the kernel can change it. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>

@@ -24,6 +24,8 @@
 288 offset: process-helper               \ then its memory, like that of a processor
 296 offset: process-quiet                \ -1 if it waits for a message, so that POST has to come first, or a time until then, or 0
 304 offset: process-command              \ the process of a command that it waits for, or 0 (kernel/gui/app-files.fs)
+312 offset: process-program              \ the application whose file it loads, or 0 (kernel/gui/app-windows.fs)
+320 offset: process-used                 \ the time that it has used, and since when, as SO-FAR reads it (usage.fs)
   1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
@@ -150,7 +152,7 @@ false value only-servers
     dup stop-run  dup end-helpers  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export process-rights may-command process-owner process-helper helper interrupt-helpers interrupt-process stop-run use-free-processors process-server process-number process-exists? process-next process-ready process-state
+export process-program process-used process-rights may-command process-owner process-helper helper interrupt-helpers interrupt-process stop-run use-free-processors process-server process-number process-exists? process-next process-ready process-state
 export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here
 export wait-for-process finish-process end-process

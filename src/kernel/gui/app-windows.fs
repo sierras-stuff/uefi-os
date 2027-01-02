@@ -80,7 +80,7 @@ window-place: a-window
   loop false ;
 : free-number { program | n -- n } begin n program number-taken? while 1 +to n repeat n ;
 : new-process { program | new -- process } \ that can load the program
-  process to new  program program-rights @ new process-rights !
+  process to new  program program-rights @ new process-rights !  program new process-program !
   program program-file count new mail  program program-system @  3 0 ['] set-app-file new in-process  new ;
 : new-window { program | xt place number new -- xt }
   program window-count program program-windows @ >=

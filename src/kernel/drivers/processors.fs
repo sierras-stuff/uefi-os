@@ -40,6 +40,7 @@ end-structure processor-size
 128 offset: memory-recall                \ whether that has to come home before its next word,
 129 offset: memory-stop                  \ also from the middle of machine code
 136 offset: memory-since                 \ when that came
+152 offset: memory-busy                  \ how long it has had something to do, and since when, as SO-FAR reads it
 16384 constant stack-bytes               \ of each stack
 
 \ A process has no processors, but it can have helpers, which run words at the same time and use its memory.

@@ -34,6 +34,7 @@ include kernel/gui/app-files.fs
 include kernel/gui/background.fs
 
 default-words system-words internals driver-words internals file-words internals ui-words internals gui-words internals
+include kernel/gui/end-processes.fs
 include kernel/gui/desktop-process.fs
 
 read-applications                        \ Nothing of them is loaded yet.

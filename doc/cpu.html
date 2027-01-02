@@ -116,7 +116,7 @@ the addresses on its stacks point to.</li>
 <a href="source/src/kernel/drivers/shared-loops.fs.html#loop-part"><code>loop-part</code></a>, on all processors that have no other work from <code>run-on</code>, and also runs it on the first one. Each of them repeatedly takes the
 next few numbers from a common counter, with a single <code>lock xadd</code> instruction. A processor that is slower, or has numbers that take longer, therefore
 takes fewer. If two tasks use shared loops at the same time, the second loop only runs on the first processor. In a process, <a href="processes.html#helpers">helpers</a> take the place of the other processors.</p>
-<p>In the remaining time, the processors run <a href="processes.html#schedule">processes</a>, such as the windows of the editor.</p>
+<p>In the remaining time, the processors run <a href="processes.html#schedule">processes</a>, such as the windows of the editor. The <a href="using.html#task-manager">Task Manager</a> shows how busy each processor is.</p>
 <p><a href="words/computer.html#stop-processor"><code>stop-processor</code></a> restarts the processor regardless of what it was doing. This is safe because there are no locks that it could be holding.</p>
 
 <h2>Recovering from mistakes</h2>

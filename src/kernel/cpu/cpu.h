@@ -136,6 +136,14 @@ static inline void interrupts_off(void)
     __asm__ volatile("cli" : : : "memory");
 }
 
+/* Counts at a fixed speed, which system/usage.fs measures. */
+static inline uint64_t cycles(void)
+{
+    uint32_t low, high;
+    __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
+    return (uint64_t)high << 32 | low;
+}
+
 /* Turns interrupts on and sleeps until one arrives. The CPU guarantees that
  * none can slip in between the two instructions. */
 static inline void wait_for_interrupt(void)

@@ -225,16 +225,6 @@ false value asked-name
   r> to asked  signalled? 0= if start-question execute then ;
 6 0 ' ask-user-for service-by ask-user
 
-: processes ( -- )
-  alone cr first-process @ begin dup while
-    ." $" dup base @ swap hex 0 u.r base !
-    dup process-state @ state-running = if ."  runs on processor " dup process-processor @ 0 .r then
-    dup process-server @ ?dup if ."  is a server: " @ .word then
-    dup process-owner @ ?dup if ."  helps $" base @ swap hex 0 u.r base ! then
-    dup process-signal @ ?dup if ." : " .word then cr
-    process-next @
-  repeat drop ;
-
 \ Runs a word in a process of its own. It can take long, or wait. Other tasks go on, such as the one of the desktop,
 \ and the drivers, so Ctrl-C can stop it.
 : run-and-wait { xt helper -- }
@@ -250,5 +240,5 @@ export borrow lend answer mail check-mail mail-size
 export service-memory
 export send-value get-value from-process keep-text to-caller caller process-signal
 export key-reader
-export processes stop-signal close-signal on-signal ask-user send-signal
+export stop-signal close-signal on-signal ask-user send-signal
 export check-question start-question asking asked asked-name asked-question asked-choices

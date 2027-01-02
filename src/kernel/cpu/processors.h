@@ -38,6 +38,8 @@ struct processor {
     volatile bool stop;         /* also from the middle of machine code of the user. */
     volatile uint64_t since;    /* When the visitor came, in milliseconds */
     struct processor *next;
+    volatile uint64_t busy;     /* How long it has had something to do, in cycles, */
+    volatile uint64_t busy_since;       /* and since when it has that now, or 0 */
 };
 
 /* Allocates what a processor needs for itself, or returns NULL. */
