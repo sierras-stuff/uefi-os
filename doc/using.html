@@ -133,8 +133,8 @@ all testing is done in QEMU, so some hardware may not work.</p>
 <pre>gunzip -c uefi-os-stick.img.gz | sudo dd of=/dev/NAME bs=4M conv=fsync</pre>
 <p>Files saved in the OS are stored on the stick. This command installs a newer version of the OS and keeps these files and the <a href="#settings">settings</a>:</p>
 <pre>tools/update-stick.sh /dev/NAME</pre>
-<p><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a> runs <code>make</code> and copies <code>build/esp</code> to the first FAT partition of the stick. If there is no uefi-os on this partition, the script changes nothing. The script asks for the password, because only root can mount a disk.</p>
-<p>Without the source code, the file <code>uefi-os-update.zip</code> from the same page does this on any computer. Open the first partition of the stick, unpack the file there, and replace all files that already exist.</p>
+<p><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a> runs <code>make</code> and replaces the system on the first FAT partition of the stick with <code>build/esp</code>. If there is no uefi-os on this partition, the script changes nothing. The script asks for the password, because only root can mount a disk.</p>
+<p>Without the source code, the file <code>uefi-os-update.zip</code> from the same page does this on any computer. Open the first partition of the stick, delete the folder <code>forth</code> there, unpack the file, and replace all files that already exist. Old files in <code>forth</code> would otherwise be loaded as well.</p>
 <p><code>make release</code> creates both files in <code>build/</code>. GitHub runs this command after each change (<code>.github/workflows/stick.yml</code>), but not the tests.</p>
 <p>The name of the partition itself is that of the stick with <code>1</code> or <code>p1</code> at the end. If the partition is damaged, <code>sudo dd if=build/boot.img of=/dev/NAME1 bs=4M iflag=skip_bytes skip=32256 conv=fsync</code>
 replaces it completely. The settings are then lost.</p>
@@ -525,7 +525,7 @@ drop-app Counter                     takes it off the menu</pre>
 loop, does not delay the others. If a window does not respond for a second, its title shows this, and the x still closes it.</p>
 <p>The process works with copies of all variables, made when the window opens. What it changes is lost when the window closes, except for data that is <a href="words/desktop.html#shared"><code>shared</code></a>.
 In this example, the prompt and the window therefore have the same <code>count</code>, and <code>0 count !</code> at the prompt resets the number in the window.</p>
-<p><a href="words/desktop.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. The application Widgets (<a href="source/applications/widgets/widgets.fs.html"><code>applications/widgets/widgets.fs</code></a>)
+<p><a href="words/desktop.html#open-window"><code>open-window</code></a> shows an interface on the desktop at once. <code>run-ui</code> shows it on the whole screen until Esc is pressed. The application Widgets (<a href="source/applications/programming/widgets/widgets.fs.html"><code>applications/programming/widgets/widgets.fs</code></a>)
 is a larger example. See
 <a href="desktop.html">Desktop and
 widgets</a>.</p>
@@ -574,7 +574,7 @@ offers: paint red green blue</pre>
 all of these:</p>
 <pre>title: Editor
 uses: documents
-load: applications/editor/main.fs
+load: applications/files/editor/main.fs
 start: show-editor
 opens: open-text
 windows: any

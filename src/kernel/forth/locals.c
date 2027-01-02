@@ -12,7 +12,7 @@
 
 #include "forth/internal.h"
 
-/* words/compiling.asm and applications/see/definitions.fs know this, too. */
+/* words/compiling.asm and applications/programming/see/definitions.fs know this, too. */
 enum { MOST_LOCALS = UINT16_MAX };  /* The return stack is full much earlier. */
 
 struct locals {

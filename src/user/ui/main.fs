@@ -2,7 +2,7 @@
 \
 \ A window is a word that draws its whole interface with the words of these files. It runs again for each frame.
 \ No state of the buttons is kept between calls: BUTTON draws one and returns true if it
-\ was just clicked. applications/widgets is an example.
+\ was just clicked. applications/programming/widgets is an example.
 
 default-words file-words internals ui-words internals
 include user/ui/shapes.fs

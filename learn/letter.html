@@ -111,7 +111,7 @@ by a process of its own, so the letter has to be passed to that process. This is
 <tr><th></th><th>What happens</th><th>Lesson</th></tr>
 <tr><td>7</td><td><a href="../doc/source/src/kernel/ui/process.fs.html#share-values"><code>share-values</code></a> copies the letter and the position of the mouse to the process</td><td><a href="processes.html">Processes</a></td></tr>
 <tr><td>8</td><td>A free processor runs the word that draws the editor</td><td><a href="processors.html">Several processors</a></td></tr>
-<tr><td>9</td><td><a href="../doc/source/applications/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> inserts the letter into the text, and records the change for undo</td><td><a href="memory.html">Memory</a></td></tr>
+<tr><td>9</td><td><a href="../doc/source/applications/files/editor/changes.fs.html#ed-insert"><code>ed-insert</code></a> inserts the letter into the text, and records the change for undo</td><td><a href="memory.html">Memory</a></td></tr>
 </table>
 <p>The text is a row of characters in memory. To insert a character, all characters after it have to be moved by one byte. This
 may seem slow for a long text:</p>
@@ -167,7 +167,7 @@ letter.</p>
 <p>The journey of the letter has 14 steps, and the code for each step is short enough to read. The rest of the operating system is
 built in the same way, from small parts that each do one task and pass on the result. These are some ways to continue:</p>
 <ol>
-<li>Read a part of the OS from beginning to end. The <a href="../doc/source.html">list of source files</a> describes each of them. <a href="../doc/source/applications/clock/clock.fs.html"><code>clock.fs</code></a> is a short program with a window.</li>
+<li>Read a part of the OS from beginning to end. The <a href="../doc/source.html">list of source files</a> describes each of them. <a href="../doc/source/applications/system/clock/clock.fs.html"><code>clock.fs</code></a> is a short program with a window.</li>
 <li>Change something. The files in <code>src/</code> are loaded at each start, so after a change to a <code>.fs</code> file,
 <code>make run</code> shows the result. If there is a mistake, the error message contains the file and the line.</li>
 <li>Write a program for the desktop, and an <a href="../doc/using.html#app-files">application file</a> for it, so that it appears in the menu.</li>

@@ -41,57 +41,57 @@
 </nav>
 <main>
 <h1>How the backgrounds are drawn</h1>
-<p class="lead">The pictures for the <a href="using.html#background">background</a> of the desktop are calculated by a Python program, <a href="source/tools/make-backgrounds.py.html"><code>tools/make-backgrounds.py</code></a>. They contain no photos and no work of other people. The program was written by Claude, an AI model, and no image generator was used.</p>
+<p class="lead">The pictures for the <a href="using.html#background">background</a> of the desktop are calculated by a Python program, <a href="source/tools/resources/make-backgrounds.py.html"><code>tools/resources/make-backgrounds.py</code></a>. They contain no photos and no work of other people. The program was written by Claude, an AI model, and no image generator was used.</p>
 
 <p><img src="images/backgrounds.jpg" width="1296" height="1092" alt="The twelve backgrounds: mountains, mountain lake, misty forest, flower meadow, moonlit sea, northern lights, desert dunes, city at night, city at sunset, rainy street, ringed planet and Yuefi"></p>
 
 <h2 id="layers">Layers from back to front</h2>
-<p>Each picture is a function with the name of the picture, and begins with the sky. Everything else is laid over it, from the most distant things to the nearest ones. These are six stages of <a href="source/tools/make-backgrounds.py.html#mountain_lake"><code>mountain_lake</code></a>:</p>
+<p>Each picture is a function with the name of the picture, and begins with the sky. Everything else is laid over it, from the most distant things to the nearest ones. These are six stages of <a href="source/tools/resources/make-backgrounds.py.html#mountain_lake"><code>mountain_lake</code></a>:</p>
 <p><img src="images/background-steps.jpg" width="1288" height="538" alt="Six stages: the sky, clouds, two mountain ranges, a hill with a forest, the reflection in the lake, and the near bank with firs"></p>
 <ol>
-<li>The sky is a gradient between a few colours (<a href="source/tools/make-backgrounds.py.html#vertical"><code>vertical</code></a>), and the light of the sun is added to it (<a href="source/tools/make-backgrounds.py.html#glow"><code>glow</code></a>).</li>
+<li>The sky is a gradient between a few colours (<a href="source/tools/resources/make-backgrounds.py.html#vertical"><code>vertical</code></a>), and the light of the sun is added to it (<a href="source/tools/resources/make-backgrounds.py.html#glow"><code>glow</code></a>).</li>
 <li>Clouds are random numbers. Only the places with high numbers become visible.</li>
-<li>The mountains are everything below a random line. Each has a light and a dark side, and snow near the top (<a href="source/tools/make-backgrounds.py.html#mountain"><code>mountain</code></a>).</li>
-<li>A green hill and a row of firs (<a href="source/tools/make-backgrounds.py.html#pines"><code>pines</code></a>) hide the lower part of the mountains.</li>
-<li>The lake is a mirror image of what is above it. Small random shifts make the waves (<a href="source/tools/make-backgrounds.py.html#reflect"><code>reflect</code></a>).</li>
+<li>The mountains are everything below a random line. Each has a light and a dark side, and snow near the top (<a href="source/tools/resources/make-backgrounds.py.html#mountain"><code>mountain</code></a>).</li>
+<li>A green hill and a row of firs (<a href="source/tools/resources/make-backgrounds.py.html#pines"><code>pines</code></a>) hide the lower part of the mountains.</li>
+<li>The lake is a mirror image of what is above it. Small random shifts make the waves (<a href="source/tools/resources/make-backgrounds.py.html#reflect"><code>reflect</code></a>).</li>
 <li>The near bank is almost black, which makes the rest look bright and far away.</li>
 </ol>
 
 <h2 id="masks">Colours and masks</h2>
 <p>A picture is a table of 2560&times;1600 pixels with three numbers from 0 to 1, for red, green and blue. Each layer also needs a mask, a table that says for each pixel how much of the layer is visible there. With a mask of 0.5, the result is halfway between the old and the new colour.
-<a href="source/tools/make-backgrounds.py.html#put"><code>put</code></a> performs this calculation for all pixels at once:</p>
+<a href="source/tools/resources/make-backgrounds.py.html#put"><code>put</code></a> performs this calculation for all pixels at once:</p>
 <pre class="code">image += (what - image) * mask</pre>
-<p>Light is different from paint, because it can only make something brighter. <a href="source/tools/make-backgrounds.py.html#light"><code>light</code></a> therefore adds a part of what is missing to white. The sun, lit windows and the glow around neon signs are made with it.</p>
-<p>Shapes with edges, such as houses, the bridge and the camels, are drawn by the library cairo, which returns a mask with smooth edges (<a href="source/tools/make-backgrounds.py.html#shape"><code>shape</code></a>).</p>
+<p>Light is different from paint, because it can only make something brighter. <a href="source/tools/resources/make-backgrounds.py.html#light"><code>light</code></a> therefore adds a part of what is missing to white. The sun, lit windows and the glow around neon signs are made with it.</p>
+<p>Shapes with edges, such as houses, the bridge and the camels, are drawn by the library cairo, which returns a mask with smooth edges (<a href="source/tools/resources/make-backgrounds.py.html#shape"><code>shape</code></a>).</p>
 
 <h2 id="noise">Useful randomness</h2>
-<p>Purely random numbers look like the picture of a television without a signal. Clouds and mountains have large shapes with smaller ones on them, and even smaller ones on those. <a href="source/tools/make-backgrounds.py.html#noise"><code>noise</code></a> imitates this: it makes a small table of random numbers, enlarges it smoothly, and adds another table with twice as many numbers and half the strength. After five or six
-rounds, the result looks like a cloud. <a href="source/tools/make-backgrounds.py.html#line"><code>line</code></a> does the same with a single row of numbers, which gives the outline of a mountain.</p>
+<p>Purely random numbers look like the picture of a television without a signal. Clouds and mountains have large shapes with smaller ones on them, and even smaller ones on those. <a href="source/tools/resources/make-backgrounds.py.html#noise"><code>noise</code></a> imitates this: it makes a small table of random numbers, enlarges it smoothly, and adds another table with twice as many numbers and half the strength. After five or six
+rounds, the result looks like a cloud. <a href="source/tools/resources/make-backgrounds.py.html#line"><code>line</code></a> does the same with a single row of numbers, which gives the outline of a mountain.</p>
 <p>The same table has many uses. Stretched sideways, it becomes waves on the sea. Where it decides how far a mirror image is shifted, it becomes wet asphalt.</p>
 <p>All random numbers begin with fixed seeds. The pictures therefore always come out the same, and a seed can be changed until a mountain is in a good place.</p>
 
 <h2 id="tricks">What creates distance and mood</h2>
 <table>
 <tr><th>Picture</th><th>How the picture is made</th></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#mountains"><code>mountains</code></a></td><td>Four ridges, each a sum of nine waves. Distant ones are paler and closer to the colour of the sky, as there is more air in front of them</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#misty_forest"><code>misty_forest</code></a></td><td>Seven rows of firs with a layer of mist over the foot of each</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#flower_meadow"><code>flower_meadow</code></a></td><td>3000 tufts of grass, most of them with a flower. The nearest are ten times as large as the farthest</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#moonlit_sea"><code>moonlit_sea</code></a></td><td>Small waves near the horizon and large ones in front. Only the waves below the moon reflect it</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#northern_lights"><code>northern_lights</code></a></td><td>Three curtains that begin at a random line and fade upwards, divided into folds by a second line</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#desert_dunes"><code>desert_dunes</code></a></td><td>Four dunes with a bright edge towards the sun, and a shadow below it</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#city_night"><code>city_night</code></a>, <a href="source/tools/make-backgrounds.py.html#city_sunset"><code>city_sunset</code></a></td><td>Three rows of houses with one of seven kinds of roof (<a href="source/tools/make-backgrounds.py.html#towers"><code>towers</code></a>). In offices, whole floors are lit, and elsewhere single windows (<a href="source/tools/make-backgrounds.py.html#windows"><code>windows</code></a>)</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#rainy_street"><code>rainy_street</code></a></td><td>All edges of the houses lead to one point at the end of the street. The neon signs show words of Forth, such as STACK, SWAP and DUP, terms such as BOOT, CPU and RAM, and what else a street has at night. <a href="source/tools/make-backgrounds.py.html#LETTERS"><code>LETTERS</code></a> describes each letter with a few lines</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#ringed_planet"><code>ringed_planet</code></a></td><td>The brightness of each place on the planet follows from its angle to the sun. The rings are an ellipse whose front half is drawn after the planet</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#yuefi"><code>yuefi</code></a></td><td>The drawing of <a href="yuefi.html">Yuefi</a> on a hill, with a shadow on the grass and a rim of light from the sunset</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#mountains"><code>mountains</code></a></td><td>Four ridges, each a sum of nine waves. Distant ones are paler and closer to the colour of the sky, as there is more air in front of them</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#misty_forest"><code>misty_forest</code></a></td><td>Seven rows of firs with a layer of mist over the foot of each</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#flower_meadow"><code>flower_meadow</code></a></td><td>3000 tufts of grass, most of them with a flower. The nearest are ten times as large as the farthest</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#moonlit_sea"><code>moonlit_sea</code></a></td><td>Small waves near the horizon and large ones in front. Only the waves below the moon reflect it</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#northern_lights"><code>northern_lights</code></a></td><td>Three curtains that begin at a random line and fade upwards, divided into folds by a second line</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#desert_dunes"><code>desert_dunes</code></a></td><td>Four dunes with a bright edge towards the sun, and a shadow below it</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#city_night"><code>city_night</code></a>, <a href="source/tools/resources/make-backgrounds.py.html#city_sunset"><code>city_sunset</code></a></td><td>Three rows of houses with one of seven kinds of roof (<a href="source/tools/resources/make-backgrounds.py.html#towers"><code>towers</code></a>). In offices, whole floors are lit, and elsewhere single windows (<a href="source/tools/resources/make-backgrounds.py.html#windows"><code>windows</code></a>)</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#rainy_street"><code>rainy_street</code></a></td><td>All edges of the houses lead to one point at the end of the street. The neon signs show words of Forth, such as STACK, SWAP and DUP, terms such as BOOT, CPU and RAM, and what else a street has at night. <a href="source/tools/resources/make-backgrounds.py.html#LETTERS"><code>LETTERS</code></a> describes each letter with a few lines</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#ringed_planet"><code>ringed_planet</code></a></td><td>The brightness of each place on the planet follows from its angle to the sun. The rings are an ellipse whose front half is drawn after the planet</td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html#yuefi"><code>yuefi</code></a></td><td>The drawing of <a href="yuefi.html">Yuefi</a> on a hill, with a shadow on the grass and a rim of light from the sunset</td></tr>
 </table>
 
 <h2 id="files">From the program to the desktop</h2>
 <p>A smooth sky has fewer shades than the screen can show between two colours, so steps would be visible. The program hides them with a very small amount of noise, before it stores the picture as JPEG. The files have between 190 and 710 KB. The screen is usually smaller than 2560&times;1600 pixels, and then the application <a href="desktop.html#background"><code>background</code></a>
 calculates the average of several pixels for each one that is shown.</p>
 <p>The pictures are in the repository, so <code>make</code> only copies them. The program needs NumPy, Pillow, pycairo and <code>rsvg-convert</code>. These commands draw one picture, or all of them:</p>
-<pre>tools/make-backgrounds.py backgrounds mountain-lake
-tools/make-backgrounds.py backgrounds</pre>
-<p>For a new picture, add a function to the program and to the list <code>PICTURES</code>. Any other JPEG file in the folder <code>backgrounds</code> also appears in the list of the settings after the next <code>make</code>.</p>
+<pre>tools/resources/make-backgrounds.py backgrounds mountain-lake
+tools/resources/make-backgrounds.py backgrounds</pre>
+<p>For a new picture, add a function to the program and to the list <code>PICTURES</code>. Any other JPEG file in the folder <code>resources/backgrounds</code> also appears in the list of the settings after the next <code>make</code>.</p>
 </main>
 </body>
 </html>

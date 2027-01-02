@@ -28,7 +28,7 @@ DOC = ROOT / "doc"
 PAGE_FOLDERS = ("doc", "doc/words", "learn")
 OUTPUT = DOC / "source"
 FOLDERS = ("src", "applications", "drivers", "libraries", "tests", "tools")
-OTHER_FILES = ("Makefile", "linker.ld")
+OTHER_FILES = ("Makefile",)
 # The order in which Forth reads its files. Later definitions replace earlier
 # ones, and some files are not part of the system.
 LOAD = "src/load.fs"
@@ -60,7 +60,7 @@ def loaded_by(file):
 
 
 PROGRAMS = [list(dict.fromkeys(loaded_by(file)))
-            for file in sorted([*ROOT.glob("applications/*/*.app"), *ROOT.glob("drivers/*/*.driver")])]
+            for file in sorted([*ROOT.glob("applications/*/*/*.app"), *ROOT.glob("drivers/*/*.driver")])]
 WORDS_ASM = re.findall(r'%include "(.*?)"',
                        (ROOT / "src/kernel/forth/words.asm").read_text())
 ALL_WORDS_DOCUMENTED = (*WORDS_ASM, "src/common/language/first.fs",
@@ -261,7 +261,7 @@ def load():
     paths = [str(p.relative_to(ROOT)) for folder in FOLDERS
              for p in sorted((ROOT / folder).rglob("*"))
              if p.is_file() and p.suffix in (".c", ".h", ".asm", ".fs", ".sh",
-                                             ".py", ".app", ".driver", ".lib")]
+                                             ".py", ".app", ".driver", ".lib", ".ld")]
     return {p: Source(p) for p in [*paths, *OTHER_FILES]}
 
 

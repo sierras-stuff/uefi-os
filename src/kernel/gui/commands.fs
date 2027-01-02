@@ -1,4 +1,4 @@
-\ Commands that are entered on the desktop, usually in the window of an application for that (applications/forth).
+\ Commands that are entered on the desktop, usually in the window of an application for that (applications/programming/forth).
 \ They run in the first task, as at the text prompt. The lines are kept here, so that they outlast the window.
 
 200 constant max-line

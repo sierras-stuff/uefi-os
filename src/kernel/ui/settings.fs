@@ -1,5 +1,5 @@
 \ Commands for the settings: they change the scale, and write settings.txt. At the next start, the loader reads what it says about
-\ the screen (kernel/boot/settings.c), and READ-SETTINGS the rest. The settings program (applications/settings/settings.fs) enters the same commands.
+\ the screen (kernel/boot/settings.c), and READ-SETTINGS the rest. The settings program (applications/system/settings/settings.fs) enters the same commands.
 
 \ What the loader has found, see struct framebuffer in boot.h. For what the user has not chosen, there is a 0.
 framebuffer 36 + l@ 1 max constant automatic-scale

@@ -47,21 +47,21 @@
 <table>
 <tr><th>Command</th><th></th></tr>
 <tr><td><code>make test</code></td><td>Runs everything</td></tr>
-<tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files of <code>tests/</code></td></tr>
+<tr><td><code>make test TESTS="files editor"</code></td><td>Runs only these files of <code>tests/</code>. Their folders are not part of the names</td></tr>
 <tr><td><code>make learn</code></td><td>Runs only the examples of the <a href="#lessons">lessons and the word reference</a></td></tr>
 <tr><td><code>make learn LESSONS="numbers words/stack"</code></td><td>Runs only the examples of these pages</td></tr>
 </table>
-<p>The tests use a separate shared folder, so they never touch the files in <code>shared</code>. <a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a> creates this folder,
+<p>The tests use a separate shared folder, so they never touch the files in <code>shared</code>. <a href="source/tools/testing/make-fat.py.html"><code>tools/testing/make-fat.py</code></a> creates this folder,
 three more FAT disks, a small data disk, and an NVMe disk for <code>nvme</code>. Changes to the disk that the OS starts from are discarded when QEMU ends.
-The network is also simulated: <a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a> acts as the other computers, and <a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a> as the other side of
+The network is also simulated: <a href="source/tools/testing/test_network.py.html"><code>tools/testing/test_network.py</code></a> acts as the other computers, and <a href="source/tools/testing/test_tcp.py.html"><code>tools/testing/test_tcp.py</code></a> as the other side of
 connections. The output has one line for each file, and one for each problem with its location:</p>
 <pre>ok   control        12 tests    0 lines of output   0.1 s
 FAIL stack          21 tests    0 lines of output   0.1 s
-  tests/stack.fs:8: wrong result: T{ 1 2 nip -&gt; 3 }T</pre>
+  tests/language/stack.fs:8: wrong result: T{ 1 2 nip -&gt; 3 }T</pre>
 <p>The complete output of the OS is in <code>build/serial.log</code>.</p>
 
 <h2>How they work</h2>
-<p>The tests are typed into the OS, as a user would do it. <a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> starts the OS in QEMU without a window, and
+<p>The tests are typed into the OS, as a user would do it. <a href="source/tools/testing/run-tests.py.html"><code>tools/testing/run-tests.py</code></a> starts the OS in QEMU without a window, and
 connects to its serial port. Text that it sends arrives in the same queue as the keys of a keyboard (see <a href="devices.html">Devices</a>), and the
 output of the OS is sent back. A test therefore covers the whole system: drivers, prompt, interpreter and the tested word.</p>
 <ol>
@@ -70,14 +70,14 @@ output of the OS is sent back. A test therefore covers the whole system: drivers
 state in which the previous file left them. This reveals words that do not clean up.</li>
 <li>At the end of each file, the script compares the output with what the file expects.</li>
 <li>If the OS stops, or prints nothing for 30 seconds, the script gives up and shows the last lines.</li>
-<li>When all have run, <a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a> checks the disks for damage, and checks that the right files are on them and in the
+<li>When all have run, <a href="source/tools/testing/check-disks.py.html"><code>tools/testing/check-disks.py</code></a> checks the disks for damage, and checks that the right files are on them and in the
 shared folder. This script has its own code for the formats, because the OS could make the same mistake in reading and writing.</li>
-<li>Then <a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
+<li>Then <a href="source/tools/testing/check-boot.py.html"><code>tools/testing/check-boot.py</code></a> starts the OS from other disks: one with a GPT, some where a <a href="boot.html#files">file of Forth</a> is
 missing or has a mistake, one where a <a href="servers.html#driver-files">driver file</a> has a mistake, and some where the applications, all drivers, or folders that nothing else needs are missing. The OS has to report the problem,
 or start without these parts. On one disk, the OS itself changes <code>load.fs</code> and starts again.</li>
-<li><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a> runs outside of the OS. This program simulates the firmware with different monitors, and checks which
+<li><a href="source/tools/testing/check-screen.c.html"><code>tools/testing/check-screen.c</code></a> runs outside of the OS. This program simulates the firmware with different monitors, and checks which
 <a href="display.html#large">resolution</a> the loader chooses. After that, the tests for drawing run again on a screen where everything is enlarged.</li>
-<li><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a> starts the OS on simulated computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
+<li><a href="source/tools/testing/check-usb.py.html"><code>tools/testing/check-usb.py</code></a> starts the OS on simulated computers with <a href="devices.html#usb">USB</a> or <a href="devices.html#nvme">NVMe</a> disks, which differ in their controllers and
 connected devices. On some, the OS reads and writes files on a stick or in a <a href="data.html#partition">partition</a>, and the script then checks these files.
 Some computers have no <a href="data.html#create">data disk</a> at first, and the OS creates one without changing the other disks.
 On others, which have no PS/2 controller, QEMU presses keys, moves the mouse, and connects and removes devices. Sticks with files are removed and connected again, also while the OS writes to them or to another disk. On one computer, a
@@ -85,7 +85,7 @@ PS/2 mouse moves while its <a href="devices.html#ps2">driver</a> starts. On some
 word lets nothing else run until more reports have come than the ring of events can hold. Others restart in each of the possible ways, or have settings that the loader has to
 read. At the start, the memory of all these computers is filled with other data, as on a real one. QEMU has no devices that are
 slow to start, that need a hub to translate for them, or that send wrong answers, so these cases are not tested.</li>
-<li>Finally, <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> runs the examples of the lessons and the word reference, as described <a href="#lessons">below</a>.</li>
+<li>Finally, <a href="source/tools/testing/check-lessons.py.html"><code>tools/testing/check-lessons.py</code></a> runs the examples of the lessons and the word reference, as described <a href="#lessons">below</a>.</li>
 </ol>
 <p>Every file can also run alone. If one passes alone but fails with the others, it depends on the state of the
 OS, such as how much memory is free.</p>
@@ -95,89 +95,89 @@ OS, such as how much memory is free.</p>
 which they run. Basic features are tested first, so the first failure is usually the cause of the others.</p>
 <table>
 <tr><th>The language</th><th></th></tr>
-<tr><td><a href="source/tests/stack.fs.html"><code>stack</code></a></td><td>Moving items on the stack, arithmetic, bits, comparing, numbers</td></tr>
-<tr><td><a href="source/tests/control.fs.html"><code>control</code></a></td><td>Conditions, loops, <code>case</code> and recursion</td></tr>
-<tr><td><a href="source/tests/defining.fs.html"><code>defining</code></a></td><td>Words that define or compile, named values, text, comments, and memory in the dictionary</td></tr>
-<tr><td><a href="source/tests/tables.fs.html"><code>tables</code></a></td><td>Tables that grow, in the kernel and in processes, and what <code>forget</code> does with them</td></tr>
-<tr><td><a href="source/tests/errors.fs.html"><code>errors</code></a></td><td><code>catch</code> and <code>throw</code>, full and empty stacks, wrong addresses, mistakes at the prompt</td></tr>
-<tr><td><a href="source/tests/system.fs.html"><code>system</code></a></td><td>The clock, pages of memory, text output, and what drivers use</td></tr>
-<tr><td><a href="source/tests/wordlists.fs.html"><code>wordlists</code></a></td><td>Which wordlists are available, and in which order they are searched</td></tr>
-<tr><td><a href="source/tests/forget.fs.html"><code>forget</code></a></td><td>Which words are freed, and that all their memory comes back</td></tr>
+<tr><td><a href="source/tests/language/stack.fs.html"><code>stack</code></a></td><td>Moving items on the stack, arithmetic, bits, comparing, numbers</td></tr>
+<tr><td><a href="source/tests/language/control.fs.html"><code>control</code></a></td><td>Conditions, loops, <code>case</code> and recursion</td></tr>
+<tr><td><a href="source/tests/language/defining.fs.html"><code>defining</code></a></td><td>Words that define or compile, named values, text, comments, and memory in the dictionary</td></tr>
+<tr><td><a href="source/tests/language/tables.fs.html"><code>tables</code></a></td><td>Tables that grow, in the kernel and in processes, and what <code>forget</code> does with them</td></tr>
+<tr><td><a href="source/tests/language/errors.fs.html"><code>errors</code></a></td><td><code>catch</code> and <code>throw</code>, full and empty stacks, wrong addresses, mistakes at the prompt</td></tr>
+<tr><td><a href="source/tests/system/system.fs.html"><code>system</code></a></td><td>The clock, pages of memory, text output, and what drivers use</td></tr>
+<tr><td><a href="source/tests/language/wordlists.fs.html"><code>wordlists</code></a></td><td>Which wordlists are available, and in which order they are searched</td></tr>
+<tr><td><a href="source/tests/language/forget.fs.html"><code>forget</code></a></td><td>Which words are freed, and that all their memory comes back</td></tr>
 <tr><th>The assembler</th><th></th></tr>
-<tr><td><a href="source/tests/assembler.fs.html"><code>assembler</code></a></td><td>From text to machine code, and mistakes in the text</td></tr>
-<tr><td><a href="source/tests/machine-code.fs.html"><code>machine-code</code></a></td><td>Code and Forth calling each other,
+<tr><td><a href="source/tests/language/assembler.fs.html"><code>assembler</code></a></td><td>From text to machine code, and mistakes in the text</td></tr>
+<tr><td><a href="source/tests/language/machine-code.fs.html"><code>machine-code</code></a></td><td>Code and Forth calling each other,
 and errors in code</td></tr>
-<tr><td><a href="source/tests/see.fs.html"><code>see</code></a></td><td>The output of <code>see</code> has to define the same word again. This is tested with every word of the system</td></tr>
-<tr><td><a href="source/tests/help.fs.html"><code>help</code></a></td><td>Finding entries of the word reference and searching it, and names that have none</td></tr>
-<tr><td><a href="source/tests/help-window.fs.html"><code>help-window</code></a></td><td>The help window: lists, searching, going back, rows at any width, links, selecting, and its window in the kernel and in its process</td></tr>
+<tr><td><a href="source/tests/applications/see.fs.html"><code>see</code></a></td><td>The output of <code>see</code> has to define the same word again. This is tested with every word of the system</td></tr>
+<tr><td><a href="source/tests/applications/help.fs.html"><code>help</code></a></td><td>Finding entries of the word reference and searching it, and names that have none</td></tr>
+<tr><td><a href="source/tests/applications/help-window.fs.html"><code>help-window</code></a></td><td>The help window: lists, searching, going back, rows at any width, links, selecting, and its window in the kernel and in its process</td></tr>
 <tr><th>Screen, files and programs</th><th></th></tr>
-<tr><td><a href="source/tests/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, including beyond the edges, and the canvas, on which several processors have to produce the
+<tr><td><a href="source/tests/drivers/graphics.fs.html"><code>graphics</code></a></td><td>Drawing, including beyond the edges, and the canvas, on which several processors have to produce the
 same picture as one. Also the driver of the screen: starting it again, requests of other processes, drawing in groups, and the pictures of windows</td></tr>
-<tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The drivers of the keyboard, the mouse and the serial port: codes, messages, the way through the controller, Ctrl-C while
+<tr><td><a href="source/tests/drivers/drivers.fs.html"><code>drivers</code></a></td><td>The drivers of the keyboard, the mouse and the serial port: codes, messages, the way through the controller, Ctrl-C while
 a driver is busy or hangs, and starting it again after errors. Also reports of USB keyboards and mice, a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
-<tr><td><a href="source/tests/touchpad.fs.html"><code>touchpad</code></a></td><td>The driver of touchpads, with a controller and a touchpad that the test simulates: descriptors, gestures, transfers, errors, and programs of the firmware</td></tr>
-<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, their sizes and filling the screen, menus, lists and text
+<tr><td><a href="source/tests/drivers/touchpad.fs.html"><code>touchpad</code></a></td><td>The driver of touchpads, with a controller and a touchpad that the test simulates: descriptors, gestures, transfers, errors, and programs of the firmware</td></tr>
+<tr><td><a href="source/tests/desktop/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, their sizes and filling the screen, menus, lists and text
 fields, with a simulated mouse</td></tr>
-<tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
-<tr><td><a href="source/tests/forth-window.fs.html"><code>forth-window</code></a></td><td>Selecting and copying output in the Forth window, lines that are too long or gone, pasting into the command line, and breaking lines for the size of the window</td></tr>
-<tr><td><a href="source/tests/completion.fs.html"><code>completion</code></a></td><td>Completing names and arguments with Tab, and completers of programs</td></tr>
-<tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, their categories, and starting them from the menus; the menu System and the clock</td></tr>
-<tr><td><a href="source/tests/order.fs.html"><code>order</code></a></td><td>What the desktop keeps to itself: the order of the windows, and the dialog for a question</td></tr>
-<tr><td><a href="source/tests/desktop-process.fs.html"><code>desktop-process</code></a></td><td>The process of the desktop: frames, values, a new process after an error, and the services that only it may use</td></tr>
-<tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, the names of files, and what they mean without a data disk</td></tr>
-<tr><td><a href="source/tests/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
-<tr><td><a href="source/tests/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
-<tr><td><a href="source/tests/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
+<tr><td><a href="source/tests/desktop/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
+<tr><td><a href="source/tests/desktop/forth-window.fs.html"><code>forth-window</code></a></td><td>Selecting and copying output in the Forth window, lines that are too long or gone, pasting into the command line, and breaking lines for the size of the window</td></tr>
+<tr><td><a href="source/tests/desktop/completion.fs.html"><code>completion</code></a></td><td>Completing names and arguments with Tab, and completers of programs</td></tr>
+<tr><td><a href="source/tests/desktop/menu.fs.html"><code>menu</code></a></td><td>Registering applications, their categories, and starting them from the menus; the menu System and the clock</td></tr>
+<tr><td><a href="source/tests/desktop/order.fs.html"><code>order</code></a></td><td>What the desktop keeps to itself: the order of the windows, and the dialog for a question</td></tr>
+<tr><td><a href="source/tests/desktop/desktop-process.fs.html"><code>desktop-process</code></a></td><td>The process of the desktop: frames, values, a new process after an error, and the services that only it may use</td></tr>
+<tr><td><a href="source/tests/files/files.fs.html"><code>files</code></a></td><td>Reading and writing, the names of files, and what they mean without a data disk</td></tr>
+<tr><td><a href="source/tests/files/fat.fs.html"><code>fat</code></a></td><td>Reading the three kinds of FAT disks, long names, and damage</td></tr>
+<tr><td><a href="source/tests/files/fat-write.fs.html"><code>fat-write</code></a></td><td>Creating, replacing and deleting files on them, full disks, and the shared folder</td></tr>
+<tr><td><a href="source/tests/files/file-server.fs.html"><code>file-server</code></a></td><td>The server for files: processes, large files, changes in the meantime, the checks of requests, and a
 server that ends while it writes</td></tr>
-<tr><td><a href="source/tests/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes or does not work, a controller that is told to use forbidden memory, and wrong information about disks</td></tr>
-<tr><td><a href="source/tests/nvme.fs.html"><code>nvme</code></a></td><td>The servers for NVMe disks: requests of several sizes, a driver that ends at any moment, resting before the power goes off, and forbidden memory</td></tr>
-<tr><td><a href="source/tests/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
-<tr><td><a href="source/tests/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
-<tr><td><a href="source/tests/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
-<tr><td><a href="source/tests/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, the size of the window, and questions before something is lost</td></tr>
-<tr><td><a href="source/tests/hex.fs.html"><code>hex</code></a></td><td>The hex editor: moving, selecting, changing bytes, undo, copying, pasting, finding, offsets, saving, and its window with any height, in the kernel and in its process</td></tr>
-<tr><td><a href="source/tests/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, queries, attributes, copying, deleting,
+<tr><td><a href="source/tests/drivers/sata.fs.html"><code>sata</code></a></td><td>The driver for SATA disks in user mode: checks of its commands, a driver that ends during writes or does not work, a controller that is told to use forbidden memory, and wrong information about disks</td></tr>
+<tr><td><a href="source/tests/drivers/nvme.fs.html"><code>nvme</code></a></td><td>The servers for NVMe disks: requests of several sizes, a driver that ends at any moment, resting before the power goes off, and forbidden memory</td></tr>
+<tr><td><a href="source/tests/files/data.fs.html"><code>data</code></a></td><td>The data disk: its files, a full disk and a full catalog, damaged records, and interrupted changes</td></tr>
+<tr><td><a href="source/tests/files/attributes.fs.html"><code>attributes</code></a></td><td>Attributes of files, queries, sorting, and errors in all of these</td></tr>
+<tr><td><a href="source/tests/system/programs.fs.html"><code>programs</code></a></td><td>Saving what was defined at the prompt, and loading it</td></tr>
+<tr><td><a href="source/tests/applications/editor.fs.html"><code>editor</code></a></td><td>Typing, selecting, copying, undo, finding, replacing, saving, several texts, the size of the window, and questions before something is lost</td></tr>
+<tr><td><a href="source/tests/applications/hex.fs.html"><code>hex</code></a></td><td>The hex editor: moving, selecting, changing bytes, undo, copying, pasting, finding, offsets, saving, and its window with any height, in the kernel and in its process</td></tr>
+<tr><td><a href="source/tests/applications/explorer.fs.html"><code>explorer</code></a></td><td>Going through folders, queries, attributes, copying, deleting,
 and the window and its menus with a simulated mouse, in the kernel and in its process</td></tr>
 <tr><th>Tasks</th><th></th></tr>
-<tr><td><a href="source/tests/tasks.fs.html"><code>tasks</code></a></td><td>Separate state of each task, errors in a task, and stopping</td></tr>
-<tr><td><a href="source/tests/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
-<tr><td><a href="source/tests/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
-<tr><td><a href="source/tests/visits.fs.html"><code>visits</code></a></td><td>Tasks that go to other processors and come back in the middle of definitions, machine code and <code>catch</code>, their errors, Ctrl-C, and more tasks than processors</td></tr>
-<tr><td><a href="source/tests/processors.fs.html"><code>processors</code></a></td><td>Words in machine code and in Forth on other processors, words that are refused, errors, loops that all processors share, and the work
+<tr><td><a href="source/tests/system/tasks.fs.html"><code>tasks</code></a></td><td>Separate state of each task, errors in a task, and stopping</td></tr>
+<tr><td><a href="source/tests/system/switching.fs.html"><code>switching</code></a></td><td>When tasks switch, and how <code>alone</code> prevents it</td></tr>
+<tr><td><a href="source/tests/system/task-words.fs.html"><code>task-words</code></a></td><td>Tasks that define and forget words at the same time</td></tr>
+<tr><td><a href="source/tests/system/visits.fs.html"><code>visits</code></a></td><td>Tasks that go to other processors and come back in the middle of definitions, machine code and <code>catch</code>, their errors, Ctrl-C, and more tasks than processors</td></tr>
+<tr><td><a href="source/tests/system/processors.fs.html"><code>processors</code></a></td><td>Words in machine code and in Forth on other processors, words that are refused, errors, loops that all processors share, and the work
 of the first processor at the same time. Skipped if there is only one processor</td></tr>
-<tr><td><a href="source/tests/processes.fs.html"><code>processes</code></a></td><td>Words in user mode, and actions that must not be possible there</td></tr>
-<tr><td><a href="source/tests/jobs.fs.html"><code>jobs</code></a></td><td>Lines that run while the prompt accepts others: several at once, errors, stopping them, and commands of applications in them</td></tr>
-<tr><td><a href="source/tests/helpers.fs.html"><code>helpers</code></a></td><td>Helpers of a process: shared loops, errors, stopping them, and what they may not do. Needs several processors</td></tr>
-<tr><td><a href="source/tests/schedule.fs.html"><code>schedule</code></a></td><td>Processes that run at the same time, including more processes than processors</td></tr>
-<tr><td><a href="source/tests/servers.fs.html"><code>servers</code></a></td><td>Processes that handle requests: messages, errors, servers that end or hang, shared memory, and a driver
+<tr><td><a href="source/tests/system/processes.fs.html"><code>processes</code></a></td><td>Words in user mode, and actions that must not be possible there</td></tr>
+<tr><td><a href="source/tests/system/jobs.fs.html"><code>jobs</code></a></td><td>Lines that run while the prompt accepts others: several at once, errors, stopping them, and commands of applications in them</td></tr>
+<tr><td><a href="source/tests/system/helpers.fs.html"><code>helpers</code></a></td><td>Helpers of a process: shared loops, errors, stopping them, and what they may not do. Needs several processors</td></tr>
+<tr><td><a href="source/tests/system/schedule.fs.html"><code>schedule</code></a></td><td>Processes that run at the same time, including more processes than processors</td></tr>
+<tr><td><a href="source/tests/system/servers.fs.html"><code>servers</code></a></td><td>Processes that handle requests: messages, errors, servers that end or hang, shared memory, and a driver
 with ports and interrupts</td></tr>
-<tr><td><a href="source/tests/shared.fs.html"><code>shared</code></a></td><td>Variables that windows share with the commands: both directions, changes on both sides at once, errors, and <code>forget</code></td></tr>
-<tr><td><a href="source/tests/whole-screen.fs.html"><code>whole-screen</code></a></td><td>Interfaces that a command runs on the whole screen: frames, keys, results, errors and Ctrl-C</td></tr>
-<tr><td><a href="source/tests/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, images, and the limits on what they can draw</td></tr>
-<tr><td><a href="source/tests/app-services.fs.html"><code>app-services</code></a></td><td>What applications can ask of the desktop: commands and who may run them, questions, other applications, notes</td></tr>
-<tr><td><a href="source/tests/applications.fs.html"><code>applications</code></a></td><td>Application files: the menu, several windows, commands with and without a window, libraries, permissions, machine code in a process, and mistakes</td></tr>
-<tr><td><a href="source/tests/places.fs.html"><code>places</code></a></td><td>Remembering where the windows of applications were: the file, moving and resizing, and the next process of an application</td></tr>
-<tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, the command <code>date</code>, and the clock application: its angles, its window and its process</td></tr>
-<tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, the settings with a few choices, the mouse and the themes, and the settings application with its file</td></tr>
-<tr><td><a href="source/tests/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, enlarging it, and its window</td></tr>
-<tr><td><a href="source/tests/crypto.fs.html"><code>crypto</code></a></td><td>The library for <a href="encryption.html">encryption</a>: hashes of texts with many lengths and in pieces, keys, and sealed texts of which any bit may have changed, secrets that two sides agree on, and random numbers, compared with the examples of the standards</td></tr>
-<tr><td><a href="source/tests/signatures.fs.html"><code>signatures</code></a></td><td>SHA-384 and SHA-512, and hundreds of right and wrong <a href="encryption.html#signatures">signatures</a> with keys of many sizes</td></tr>
-<tr><td><a href="source/tests/certificates.fs.html"><code>certificates</code></a></td><td>Reading <a href="encryption.html#certificates">certificates</a>, compared with another program, who has signed them, certificates with a change in any byte, names with a star, the days before and after, and the list of trusted authorities</td></tr>
-<tr><td><a href="source/tests/images.fs.html"><code>images</code></a></td><td>The libraries for <a href="images.html">images</a>, for unpacking and for reading binary files: every kind of PNG, JPEG, GIF, BMP and ICO, images that move, files with random damage, and other sizes</td></tr>
-<tr><td><a href="source/tests/photos.fs.html"><code>photos</code></a></td><td>The application Photos: going through a folder, sizes, moving the view, its window, and finding the application for a file</td></tr>
-<tr><td><a href="source/tests/background.fs.html"><code>background</code></a></td><td>The picture behind the windows: the command, the ways of placing it, another scale, a missing file, the process of the desktop, and the settings</td></tr>
-<tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files and a query</td></tr>
+<tr><td><a href="source/tests/system/shared.fs.html"><code>shared</code></a></td><td>Variables that windows share with the commands: both directions, changes on both sides at once, errors, and <code>forget</code></td></tr>
+<tr><td><a href="source/tests/desktop/whole-screen.fs.html"><code>whole-screen</code></a></td><td>Interfaces that a command runs on the whole screen: frames, keys, results, errors and Ctrl-C</td></tr>
+<tr><td><a href="source/tests/desktop/apps.fs.html"><code>apps</code></a></td><td>Windows in processes: several at once, slow ones, ones that hang, images, and the limits on what they can draw</td></tr>
+<tr><td><a href="source/tests/desktop/app-services.fs.html"><code>app-services</code></a></td><td>What applications can ask of the desktop: commands and who may run them, questions, other applications, notes</td></tr>
+<tr><td><a href="source/tests/desktop/applications.fs.html"><code>applications</code></a></td><td>Application files: the menu, several windows, commands with and without a window, libraries, permissions, machine code in a process, and mistakes</td></tr>
+<tr><td><a href="source/tests/desktop/places.fs.html"><code>places</code></a></td><td>Remembering where the windows of applications were: the file, moving and resizing, and the next process of an application</td></tr>
+<tr><td><a href="source/tests/applications/clock.fs.html"><code>clock</code></a></td><td>The time of day, the command <code>date</code>, and the clock application: its angles, its window and its process</td></tr>
+<tr><td><a href="source/tests/applications/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, the settings with a few choices, the mouse and the themes, and the settings application with its file</td></tr>
+<tr><td><a href="source/tests/applications/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, enlarging it, and its window</td></tr>
+<tr><td><a href="source/tests/libraries/crypto.fs.html"><code>crypto</code></a></td><td>The library for <a href="encryption.html">encryption</a>: hashes of texts with many lengths and in pieces, keys, and sealed texts of which any bit may have changed, secrets that two sides agree on, and random numbers, compared with the examples of the standards</td></tr>
+<tr><td><a href="source/tests/libraries/signatures.fs.html"><code>signatures</code></a></td><td>SHA-384 and SHA-512, and hundreds of right and wrong <a href="encryption.html#signatures">signatures</a> with keys of many sizes</td></tr>
+<tr><td><a href="source/tests/libraries/certificates.fs.html"><code>certificates</code></a></td><td>Reading <a href="encryption.html#certificates">certificates</a>, compared with another program, who has signed them, certificates with a change in any byte, names with a star, the days before and after, and the list of trusted authorities</td></tr>
+<tr><td><a href="source/tests/libraries/images.fs.html"><code>images</code></a></td><td>The libraries for <a href="images.html">images</a>, for unpacking and for reading binary files: every kind of PNG, JPEG, GIF, BMP and ICO, images that move, files with random damage, and other sizes</td></tr>
+<tr><td><a href="source/tests/applications/photos.fs.html"><code>photos</code></a></td><td>The application Photos: going through a folder, sizes, moving the view, its window, and finding the application for a file</td></tr>
+<tr><td><a href="source/tests/desktop/background.fs.html"><code>background</code></a></td><td>The picture behind the windows: the command, the ways of placing it, another scale, a missing file, the process of the desktop, and the settings</td></tr>
+<tr><td><a href="source/tests/system/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files and a query</td></tr>
 <tr><th>The whole system</th><th></th></tr>
-<tr><td><a href="source/tests/devices.fs.html"><code>devices</code></a></td><td>PCI devices for drivers in user mode: registers, memory, drivers that end, and a card that is told to read forbidden memory, and the list of drivers</td></tr>
-<tr><td><a href="source/tests/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the
+<tr><td><a href="source/tests/drivers/devices.fs.html"><code>devices</code></a></td><td>PCI devices for drivers in user mode: registers, memory, drivers that end, and a card that is told to read forbidden memory, and the list of drivers</td></tr>
+<tr><td><a href="source/tests/network/network.fs.html"><code>network</code></a></td><td>Addresses, names, <code>dig</code>, echoes and messages, including lost and damaged ones, processes that use the
 network, and the permissions of its server</td></tr>
-<tr><td><a href="source/tests/tcp.fs.html"><code>tcp</code></a></td><td>Connections, including those in an unreliable network and with a partner that violates the protocol</td></tr>
-<tr><td><a href="source/tests/tls.fs.html"><code>tls</code></a></td><td>Encrypted <a href="encryption.html#connections">connections</a> with servers that use OpenSSL: sending and receiving, new keys, servers with other methods, certificates that are right or must be refused, and messages that are damaged, shortened or in the wrong place</td></tr>
-<tr><td><a href="source/tests/web.fs.html"><code>web</code></a></td><td>Saving files from a server, and the page viewer: addresses, encrypted pages, damaged pages, tables, lists, examples, images, selecting, and the
+<tr><td><a href="source/tests/network/tcp.fs.html"><code>tcp</code></a></td><td>Connections, including those in an unreliable network and with a partner that violates the protocol</td></tr>
+<tr><td><a href="source/tests/network/tls.fs.html"><code>tls</code></a></td><td>Encrypted <a href="encryption.html#connections">connections</a> with servers that use OpenSSL: sending and receiving, new keys, servers with other methods, certificates that are right or must be refused, and messages that are damaged, shortened or in the wrong place</td></tr>
+<tr><td><a href="source/tests/applications/web.fs.html"><code>web</code></a></td><td>Saving files from a server, and the page viewer: addresses, encrypted pages, damaged pages, tables, lists, examples, images, selecting, and the
 window with a simulated mouse, in the kernel and in its process</td></tr>
-<tr><td><a href="source/tests/documentation.fs.html"><code>documentation</code></a></td><td>The documentation and the lessons in the page viewer: every page and every link, places, images, examples, and answers that are hidden</td></tr>
-<tr><td><a href="source/tests/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops only the code that hangs, and copies in the editor</td></tr>
-<tr><td><a href="source/tests/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
+<tr><td><a href="source/tests/applications/documentation.fs.html"><code>documentation</code></a></td><td>The documentation and the lessons in the page viewer: every page and every link, places, images, examples, and answers that are hidden</td></tr>
+<tr><td><a href="source/tests/system/ctrl-c.fs.html"><code>ctrl-c</code></a></td><td>Ctrl-C stops only the code that hangs, and copies in the editor</td></tr>
+<tr><td><a href="source/tests/system/restart.fs.html"><code>restart</code></a></td><td>Files and <code>startup</code> after turning the computer off and on, and after <code>reboot</code></td></tr>
 </table>
 
 <h2 id="writing">Writing a test</h2>
@@ -188,7 +188,7 @@ arrow. The second kind checks the output. A comment after the code contains a li
 <pre>nonsense
 \ expect: error: nonsense is not defined</pre>
 <p>If the output contains a line that starts with <code>error:</code> and that no comment expects, the file fails, because an error skips the
-rest of the typed line, which may contain a test.</p> <p><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a> recognizes the following comments at the beginning
+rest of the typed line, which may contain a test.</p> <p><a href="source/tools/testing/run-tests.py.html"><code>tools/testing/run-tests.py</code></a> recognizes the following comments at the beginning
 of a line:</p>
 <table>
 <tr><th>Comment</th><th>Meaning</th></tr>
@@ -212,11 +212,11 @@ something has happened.</li>
 <li>The variables of the network are in the process of its server. <a href="source/tests/tester.fs.html#there"><code>there</code></a> runs a word in this process. The process only knows words that were defined before <code>test-network</code>, which starts it.</li>
 <li>Make sure that each new test can fail, for example by running it without the change that it tests.</li>
 <li>Keep lines under 200 characters. The prompt does not accept longer ones.</li>
-<li>Add a new file to <a href="source/tools/run-tests.py.html#ORDER"><code>ORDER</code></a> and to the table above.</li>
+<li>Put a new file into the folder of its subject in <code>tests/</code>, with a name that no other folder has. Add the file to <a href="source/tools/testing/run-tests.py.html#ORDER"><code>ORDER</code></a> and to the table above.</li>
 </ul>
 
 <h2 id="lessons">The examples in the lessons and the word reference</h2>
-<p>The <a href="../learn/index.html">lessons</a> and the pages of the <a href="words.html">word reference</a> show what to type and what the OS prints. <a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a> reads both from the pages, types the
+<p>The <a href="../learn/index.html">lessons</a> and the pages of the <a href="words.html">word reference</a> show what to type and what the OS prints. <a href="source/tools/testing/check-lessons.py.html"><code>tools/testing/check-lessons.py</code></a> reads both from the pages, types the
 examples in order, and compares the output. The number of spaces does not matter. The class of a <code>pre</code> element defines the kind of
 an example. Elements without a class are not tested:</p>
 <table>

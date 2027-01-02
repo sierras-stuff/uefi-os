@@ -59,6 +59,18 @@ Later, `tools/update-stick.sh /dev/NAME` installs a newer version and keeps the 
 The [current version](https://github.com/sierras-stuff/uefi-os/releases/tag/current) on GitHub has a finished image, and a ZIP file that updates a stick.
 The section "Starting on a real computer" of `doc/using.html` has the details. The OS supports xHCI controllers with hubs, disks, keyboards and mice. Nearly all testing is done in QEMU.
 
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `src` | The kernel, and what processes and the desktop need, sorted by where the code runs |
+| `applications` | The applications, in a folder for each category |
+| `drivers`, `libraries` | Programs for devices, and code that several programs use |
+| `tests` | The tests, in a folder for each subject, with their `data` |
+| `tools` | Scripts for building. Those in `testing` check the OS, and those in `resources` make pictures and lists |
+| `resources` | The backgrounds, and the list of trusted authorities |
+| `doc`, `learn` | The documentation and the lessons |
+
 ## Lessons
 
 ![A word in machine code: its definition, its result, and its bytes in memory](doc/images/machine-code.png)

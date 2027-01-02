@@ -87,7 +87,7 @@ asm-words: code internals
 <p>With fewer lists available, the list is shorter.</p>
 <pre class="session"><kbd>only words forth default-words</kbd>
 <var class="lines">only: wordlist forget wordlists words default-words export end-wordlist forth only</var>  ok</pre>
-<h2 id="help"><a href="../source/applications/reference/reference.app.html"><code>help</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="help"><a href="../source/applications/help/reference/reference.app.html"><code>help</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the entry for a word in this reference, or the words about a subject.</p>
 <pre class="session"><kbd>help nip</kbd>
 nip  a b -- b
@@ -122,7 +122,7 @@ subjects
  ok
 <kbd>help no-such-word</kbd>
 error: no-such-word is not in the word reference</pre>
-<h2 id="help-about"><a href="../source/applications/reference/reference.app.html"><code>help-about</code></a> <span class="effect"><code>"text" --</code></span></h2>
+<h2 id="help-about"><a href="../source/applications/help/reference/reference.app.html"><code>help-about</code></a> <span class="effect"><code>"text" --</code></span></h2>
 <p>List the words whose names or descriptions contain a text, with the first sentence of each description. The text is the rest of the line.</p>
 <pre class="session"><kbd>help-about remainder</kbd>
 drop              Remove the top item.
@@ -143,12 +143,12 @@ rp@               Top of the return stack.
  ok
 <kbd>help-about zebra</kbd>
 error: zebra is not mentioned in the word reference</pre>
-<h2 id="help-window"><a href="../source/applications/help/help.app.html"><code>help-window</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="help-window"><a href="../source/applications/help/help/help.app.html"><code>help-window</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the entry for a word in the <a href="../using.html#help">help window</a>. If there is no such entry, the window lists the words whose descriptions mention the text. Without a name, go to the window.</p>
 <pre>help-window nip
 help-window remainder            lists the words that mention it
 help-window                      shows the subjects, or what was shown last</pre>
-<h2 id="see"><a href="../source/applications/see/see.app.html"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="see"><a href="../source/applications/programming/see/see.app.html"><code>see</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show how a word is defined.</p>
 <pre class="session"><kbd>: square ( n -- n ) dup * ;</kbd>  ok
 <kbd>see square</kbd>

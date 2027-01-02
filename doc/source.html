@@ -69,7 +69,7 @@ listed in the <code>main.fs</code> of its folder, a new folder in <code>src/</co
 Code in <code>user/</code> runs in <a href="processes.html">processes</a> in user mode, and has to ask the kernel for everything outside of its own memory.
 Both sides use the words in <code>common/</code>, each with its own copy of the variables. <a href="source/src/load.fs.html"><code>src/load.fs</code></a> loads the folders in an order in
 which each one only needs those before it.</p>
-<p>Each folder in <code>applications/</code> has the program of one application and its <a href="using.html#app-files">application file</a>, and each folder in
+<p><code>applications/</code> has a folder for each category, in which each folder has the program of one application and its <a href="using.html#app-files">application file</a>, and each folder in
 <code>libraries/</code> has code that several applications or drivers use. Each folder in <code>drivers/</code> has a driver and its <a href="servers.html#driver-files">driver file</a>.
 <code>load.fs</code> loads none of them. The process of an application or a driver loads its program and the libraries when it starts.</p>
 
@@ -289,67 +289,66 @@ kinds of words, and how to tell them apart</td></tr>
 <h3 id="files-applications">Applications</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
-<tr><td><a href="source/applications/widgets/widgets.fs.html"><code>applications/widgets/widgets.fs</code></a></td><td>An example that shows the widgets, with its file <a href="source/applications/widgets/widgets.app.html"><code>widgets.app</code></a></td></tr>
-<tr><td><a href="source/applications/clock/clock.fs.html"><code>applications/clock/clock.fs</code></a></td><td>The clock application, with its file <a href="source/applications/clock/clock.app.html"><code>clock.app</code></a></td></tr>
-<tr><td><a href="source/applications/editor/main.fs.html"><code>applications/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
-<tr><td><a href="source/applications/editor/text.fs.html"><code>applications/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
-<tr><td><a href="source/applications/editor/changes.fs.html"><code>applications/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>
-<tr><td><a href="source/applications/editor/files.fs.html"><code>applications/editor/files.fs</code></a></td><td>Editor: the contents for its file, and running them</td></tr>
-<tr><td><a href="source/applications/editor/search.fs.html"><code>applications/editor/search.fs</code></a></td><td>Editor: finding and replacing</td></tr>
-<tr><td><a href="source/applications/editor/keys.fs.html"><code>applications/editor/keys.fs</code></a></td><td>Editor: keys</td></tr>
-<tr><td><a href="source/applications/editor/dialogs.fs.html"><code>applications/editor/dialogs.fs</code></a></td><td>Editor: the dialogs for finding, replacing and going to a line</td></tr>
-<tr><td><a href="source/applications/editor/window.fs.html"><code>applications/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
-<tr><td><a href="source/applications/download/download.app.html"><code>applications/download/download.app</code></a></td><td>The command <code>download</code>: its application file, which shows how a command without a window is declared</td></tr>
-<tr><td><a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a></td><td>Saving files from web servers</td></tr>
-<tr><td><a href="source/applications/see/main.fs.html"><code>applications/see/main.fs</code></a></td><td><code>see</code>: its wordlist and its files. Its application file is <a href="source/applications/see/see.app.html"><code>see.app</code></a></td></tr>
-<tr><td><a href="source/applications/see/definitions.fs.html"><code>applications/see/definitions.fs</code></a></td><td><code>see</code>: definitions in Forth</td></tr>
-<tr><td><a href="source/applications/see/machine-code.fs.html"><code>applications/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
-<tr><td><a href="source/applications/see/see.fs.html"><code>applications/see/see.fs</code></a></td><td>Chooses between the two above</td></tr>
-<tr><td><a href="source/applications/file-commands/file-commands.fs.html"><code>applications/file-commands/file-commands.fs</code></a></td><td>The commands for files, such as <code>files</code> and <code>copy</code>. Their application file is <a href="source/applications/file-commands/file-commands.app.html"><code>file-commands.app</code></a></td></tr>
-<tr><td><a href="source/applications/applications/applications.fs.html"><code>applications/applications/applications.fs</code></a>, <a href="source/applications/applications/applications.app.html"><code>applications.app</code></a></td><td>The command <code>applications</code></td></tr>
-<tr><td><a href="source/applications/touchpad/touchpad.fs.html"><code>applications/touchpad/touchpad.fs</code></a>, <a href="source/applications/touchpad/touchpad.app.html"><code>touchpad.app</code></a></td><td>The command <code>touchpad</code></td></tr>
-<tr><td><a href="source/applications/date/date.fs.html"><code>applications/date/date.fs</code></a></td><td>The command <code>date</code>. Its application file is <a href="source/applications/date/date.app.html"><code>date.app</code></a></td></tr>
-<tr><td><a href="source/applications/reference/reference.fs.html"><code>applications/reference/reference.fs</code></a></td><td><code>help</code>, which prints entries of the word reference, and <code>help-about</code>, which searches it. Their application file is <a href="source/applications/reference/reference.app.html"><code>reference.app</code></a></td></tr>
-<tr><td><a href="source/libraries/reference/reference.fs.html"><code>libraries/reference/reference.fs</code></a></td><td>Finds and reads the entries of the word reference, for <code>help</code> and the help window. Its library file is <a href="source/libraries/reference/reference.lib.html"><code>reference.lib</code></a></td></tr>
-<tr><td><a href="source/applications/network/main.fs.html"><code>applications/network/main.fs</code></a></td><td>The commands for the network: which files they consist of. Their application file is <a href="source/applications/network/network.app.html"><code>network.app</code></a></td></tr>
-<tr><td><a href="source/applications/network/commands.fs.html"><code>applications/network/commands.fs</code></a></td><td><code>network</code>, <code>host</code>, <code>ping</code></td></tr>
-<tr><td><a href="source/applications/network/dig.fs.html"><code>applications/network/dig.fs</code></a></td><td><code>dig</code></td></tr>
-<tr><td><a href="source/applications/editor/editor.app.html"><code>applications/editor/editor.app</code></a></td><td>Editor: its application file, with several windows and commands</td></tr>
-<tr><td><a href="source/applications/files/main.fs.html"><code>applications/files/main.fs</code></a></td><td>File explorer: which files it consists of. Its application file is <a href="source/applications/files/files.app.html"><code>files.app</code></a></td></tr>
-<tr><td><a href="source/applications/files/actions.fs.html"><code>applications/files/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
-<tr><td><a href="source/applications/files/dialogs.fs.html"><code>applications/files/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
-<tr><td><a href="source/applications/files/attributes.fs.html"><code>applications/files/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
-<tr><td><a href="source/applications/files/window.fs.html"><code>applications/files/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
-<tr><td><a href="source/applications/forth/forth.fs.html"><code>applications/forth/forth.fs</code></a></td><td>The Forth window, with its file <a href="source/applications/forth/forth.app.html"><code>forth.app</code></a></td></tr>
-<tr><td><a href="source/applications/forth/output.fs.html"><code>applications/forth/output.fs</code></a></td><td>The output in the Forth window: scrolling, selecting and copying</td></tr>
-<tr><td><a href="source/applications/hex/main.fs.html"><code>applications/hex/main.fs</code></a></td><td>Hex editor: its wordlist and its files. Its application file is <a href="source/applications/hex/hex.app.html"><code>hex.app</code></a></td></tr>
-<tr><td><a href="source/applications/hex/bytes.fs.html"><code>applications/hex/bytes.fs</code></a></td><td>Hex editor: the bytes, the cursor, the selection, changes and undo</td></tr>
-<tr><td><a href="source/applications/hex/clipboard.fs.html"><code>applications/hex/clipboard.fs</code></a></td><td>Hex editor: copying and pasting bytes</td></tr>
-<tr><td><a href="source/applications/hex/find.fs.html"><code>applications/hex/find.fs</code></a></td><td>Hex editor: finding bytes, and going to an offset</td></tr>
-<tr><td><a href="source/applications/hex/window.fs.html"><code>applications/hex/window.fs</code></a></td><td>Hex editor: keys, mouse, menus, dialogs and the window</td></tr>
-<tr><td><a href="source/applications/help/main.fs.html"><code>applications/help/main.fs</code></a></td><td>Help window: its wordlist and its files. Its application file is <a href="source/applications/help/help.app.html"><code>help.app</code></a></td></tr>
-<tr><td><a href="source/applications/help/entries.fs.html"><code>applications/help/entries.fs</code></a></td><td>Help window: the entries of the word reference, lists of them, searching, and the rows of an entry</td></tr>
-<tr><td><a href="source/applications/help/window.fs.html"><code>applications/help/window.fs</code></a></td><td>Help window: what it shows, going back, keys, mouse and drawing</td></tr>
-<tr><td><a href="source/applications/mandelbrot/mandelbrot.fs.html"><code>applications/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
-<tr><td><a href="source/applications/photos/main.fs.html"><code>applications/photos/main.fs</code></a>, <a href="source/applications/photos/photos.app.html"><code>photos.app</code></a></td><td><a href="using.html#photos">Photos</a>, which shows images: the wordlist and its files</td></tr>
-<tr><td><a href="source/applications/photos/folder.fs.html"><code>applications/photos/folder.fs</code></a></td><td>The next and the previous image in the folder</td></tr>
-<tr><td><a href="source/applications/photos/view.fs.html"><code>applications/photos/view.fs</code></a></td><td>Which part of the image is visible at which size</td></tr>
-<tr><td><a href="source/applications/photos/window.fs.html"><code>applications/photos/window.fs</code></a></td><td>The window of Photos, its keys and menus</td></tr>
-<tr><td><a href="source/applications/background/background.fs.html"><code>applications/background/background.fs</code></a></td><td>The command <code>background</code>, with its file <a href="source/applications/background/background.app.html"><code>background.app</code></a></td></tr>
-<tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
-<tr><td><a href="source/applications/settings/backgrounds.fs.html"><code>applications/settings/backgrounds.fs</code></a></td><td>The list of pictures for the background</td></tr>
-<tr><td><a href="source/applications/settings/panels.fs.html"><code>applications/settings/panels.fs</code></a></td><td>The sections of the settings</td></tr>
-<tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
-<tr><td><a href="source/applications/web/main.fs.html"><code>applications/web/main.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
-<tr><td><a href="source/applications/web/images.fs.html"><code>applications/web/images.fs</code></a></td><td>Page viewer: the images of a page, and their sizes</td></tr>
-<tr><td><a href="source/applications/web/page.fs.html"><code>applications/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
-<tr><td><a href="source/applications/web/loading.fs.html"><code>applications/web/loading.fs</code></a></td><td>Page viewer: going from page to page, getting pages and images, and saving a page</td></tr>
-<tr><td><a href="source/applications/web/window.fs.html"><code>applications/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
-<tr><td><a href="source/applications/web/tables.fs.html"><code>applications/web/tables.fs</code></a></td><td>Page viewer: tables, and how wide their columns are</td></tr>
-<tr><td><a href="source/applications/web/examples.fs.html"><code>applications/web/examples.fs</code></a></td><td>Page viewer: examples that a click puts in the Forth window</td></tr>
-<tr><td><a href="source/applications/web/disk-pages.fs.html"><code>applications/web/disk-pages.fs</code></a></td><td>Page viewer: pages on a disk, and the links between them</td></tr>
-<tr><td><a href="source/applications/web/documentation.app.html"><code>applications/web/documentation.app</code></a></td><td>Page viewer: the application file that opens the documentation</td></tr>
-<tr><td><a href="source/applications/web/lessons.app.html"><code>applications/web/lessons.app</code></a></td><td>Page viewer: the application file that opens the lessons</td></tr>
+<tr><td><a href="source/applications/files/editor/main.fs.html"><code>applications/files/editor/main.fs</code></a></td><td>The editor: its wordlist and its files</td></tr>
+<tr><td><a href="source/applications/files/editor/text.fs.html"><code>applications/files/editor/text.fs</code></a></td><td>Editor: the text, cursor and selection</td></tr>
+<tr><td><a href="source/applications/files/editor/changes.fs.html"><code>applications/files/editor/changes.fs</code></a></td><td>Changes, undo, copy and paste</td></tr>
+<tr><td><a href="source/applications/files/editor/files.fs.html"><code>applications/files/editor/files.fs</code></a></td><td>Editor: the contents for its file, and running them</td></tr>
+<tr><td><a href="source/applications/files/editor/search.fs.html"><code>applications/files/editor/search.fs</code></a></td><td>Editor: finding and replacing</td></tr>
+<tr><td><a href="source/applications/files/editor/keys.fs.html"><code>applications/files/editor/keys.fs</code></a></td><td>Editor: keys</td></tr>
+<tr><td><a href="source/applications/files/editor/dialogs.fs.html"><code>applications/files/editor/dialogs.fs</code></a></td><td>Editor: the dialogs for finding, replacing and going to a line</td></tr>
+<tr><td><a href="source/applications/files/editor/window.fs.html"><code>applications/files/editor/window.fs</code></a></td><td>Editor: mouse, menus, and the window</td></tr>
+<tr><td><a href="source/applications/files/editor/editor.app.html"><code>applications/files/editor/editor.app</code></a></td><td>Editor: its application file, with several windows and commands</td></tr>
+<tr><td><a href="source/applications/files/file-commands/file-commands.fs.html"><code>applications/files/file-commands/file-commands.fs</code></a></td><td>The commands for files, such as <code>files</code> and <code>copy</code>. Their application file is <a href="source/applications/files/file-commands/file-commands.app.html"><code>file-commands.app</code></a></td></tr>
+<tr><td><a href="source/applications/files/files/main.fs.html"><code>applications/files/files/main.fs</code></a></td><td>File explorer: which files it consists of. Its application file is <a href="source/applications/files/files/files.app.html"><code>files.app</code></a></td></tr>
+<tr><td><a href="source/applications/files/files/actions.fs.html"><code>applications/files/files/actions.fs</code></a></td><td>Actions for the selected file</td></tr>
+<tr><td><a href="source/applications/files/files/dialogs.fs.html"><code>applications/files/files/dialogs.fs</code></a></td><td>The dialogs of the file explorer, such as the one for queries</td></tr>
+<tr><td><a href="source/applications/files/files/attributes.fs.html"><code>applications/files/files/attributes.fs</code></a></td><td>The dialog for the attributes of a file</td></tr>
+<tr><td><a href="source/applications/files/files/window.fs.html"><code>applications/files/files/window.fs</code></a></td><td>The keys, menus and window of the file explorer</td></tr>
+<tr><td><a href="source/applications/files/hex/main.fs.html"><code>applications/files/hex/main.fs</code></a></td><td>Hex editor: its wordlist and its files. Its application file is <a href="source/applications/files/hex/hex.app.html"><code>hex.app</code></a></td></tr>
+<tr><td><a href="source/applications/files/hex/bytes.fs.html"><code>applications/files/hex/bytes.fs</code></a></td><td>Hex editor: the bytes, the cursor, the selection, changes and undo</td></tr>
+<tr><td><a href="source/applications/files/hex/clipboard.fs.html"><code>applications/files/hex/clipboard.fs</code></a></td><td>Hex editor: copying and pasting bytes</td></tr>
+<tr><td><a href="source/applications/files/hex/find.fs.html"><code>applications/files/hex/find.fs</code></a></td><td>Hex editor: finding bytes, and going to an offset</td></tr>
+<tr><td><a href="source/applications/files/hex/window.fs.html"><code>applications/files/hex/window.fs</code></a></td><td>Hex editor: keys, mouse, menus, dialogs and the window</td></tr>
+<tr><td><a href="source/applications/graphics/background/background.fs.html"><code>applications/graphics/background/background.fs</code></a></td><td>The command <code>background</code>, with its file <a href="source/applications/graphics/background/background.app.html"><code>background.app</code></a></td></tr>
+<tr><td><a href="source/applications/graphics/mandelbrot/mandelbrot.fs.html"><code>applications/graphics/mandelbrot/mandelbrot.fs</code></a></td><td>The Mandelbrot application, calculated by several processors, with its file <a href="source/applications/graphics/mandelbrot/mandelbrot.app.html"><code>mandelbrot.app</code></a></td></tr>
+<tr><td><a href="source/applications/graphics/photos/main.fs.html"><code>applications/graphics/photos/main.fs</code></a>, <a href="source/applications/graphics/photos/photos.app.html"><code>photos.app</code></a></td><td><a href="using.html#photos">Photos</a>, which shows images: the wordlist and its files</td></tr>
+<tr><td><a href="source/applications/graphics/photos/folder.fs.html"><code>applications/graphics/photos/folder.fs</code></a></td><td>The next and the previous image in the folder</td></tr>
+<tr><td><a href="source/applications/graphics/photos/view.fs.html"><code>applications/graphics/photos/view.fs</code></a></td><td>Which part of the image is visible at which size</td></tr>
+<tr><td><a href="source/applications/graphics/photos/window.fs.html"><code>applications/graphics/photos/window.fs</code></a></td><td>The window of Photos, its keys and menus</td></tr>
+<tr><td><a href="source/applications/help/documentation/documentation.app.html"><code>applications/help/documentation/documentation.app</code></a></td><td>Page viewer: the application file that opens the documentation</td></tr>
+<tr><td><a href="source/applications/help/help/main.fs.html"><code>applications/help/help/main.fs</code></a></td><td>Help window: its wordlist and its files. Its application file is <a href="source/applications/help/help/help.app.html"><code>help.app</code></a></td></tr>
+<tr><td><a href="source/applications/help/help/entries.fs.html"><code>applications/help/help/entries.fs</code></a></td><td>Help window: the entries of the word reference, lists of them, searching, and the rows of an entry</td></tr>
+<tr><td><a href="source/applications/help/help/window.fs.html"><code>applications/help/help/window.fs</code></a></td><td>Help window: what it shows, going back, keys, mouse and drawing</td></tr>
+<tr><td><a href="source/applications/help/lessons/lessons.app.html"><code>applications/help/lessons/lessons.app</code></a></td><td>Page viewer: the application file that opens the lessons</td></tr>
+<tr><td><a href="source/applications/help/reference/reference.fs.html"><code>applications/help/reference/reference.fs</code></a></td><td><code>help</code>, which prints entries of the word reference, and <code>help-about</code>, which searches it. Their application file is <a href="source/applications/help/reference/reference.app.html"><code>reference.app</code></a></td></tr>
+<tr><td><a href="source/applications/internet/download/download.app.html"><code>applications/internet/download/download.app</code></a></td><td>The command <code>download</code>: its application file, which shows how a command without a window is declared</td></tr>
+<tr><td><a href="source/applications/internet/download/download.fs.html"><code>applications/internet/download/download.fs</code></a></td><td>Saving files from web servers</td></tr>
+<tr><td><a href="source/applications/internet/network/main.fs.html"><code>applications/internet/network/main.fs</code></a></td><td>The commands for the network: which files they consist of. Their application file is <a href="source/applications/internet/network/network.app.html"><code>network.app</code></a></td></tr>
+<tr><td><a href="source/applications/internet/network/commands.fs.html"><code>applications/internet/network/commands.fs</code></a></td><td><code>network</code>, <code>host</code>, <code>ping</code></td></tr>
+<tr><td><a href="source/applications/internet/network/dig.fs.html"><code>applications/internet/network/dig.fs</code></a></td><td><code>dig</code></td></tr>
+<tr><td><a href="source/applications/internet/web/web.app.html"><code>applications/internet/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
+<tr><td><a href="source/applications/internet/web/main.fs.html"><code>applications/internet/web/main.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
+<tr><td><a href="source/applications/internet/web/images.fs.html"><code>applications/internet/web/images.fs</code></a></td><td>Page viewer: the images of a page, and their sizes</td></tr>
+<tr><td><a href="source/applications/internet/web/page.fs.html"><code>applications/internet/web/page.fs</code></a></td><td>Page viewer: from HTML to lines of text</td></tr>
+<tr><td><a href="source/applications/internet/web/loading.fs.html"><code>applications/internet/web/loading.fs</code></a></td><td>Page viewer: going from page to page, getting pages and images, and saving a page</td></tr>
+<tr><td><a href="source/applications/internet/web/window.fs.html"><code>applications/internet/web/window.fs</code></a></td><td>Page viewer: its window</td></tr>
+<tr><td><a href="source/applications/internet/web/tables.fs.html"><code>applications/internet/web/tables.fs</code></a></td><td>Page viewer: tables, and how wide their columns are</td></tr>
+<tr><td><a href="source/applications/internet/web/examples.fs.html"><code>applications/internet/web/examples.fs</code></a></td><td>Page viewer: examples that a click puts in the Forth window</td></tr>
+<tr><td><a href="source/applications/internet/web/disk-pages.fs.html"><code>applications/internet/web/disk-pages.fs</code></a></td><td>Page viewer: pages on a disk, and the links between them</td></tr>
+<tr><td><a href="source/applications/programming/forth/forth.fs.html"><code>applications/programming/forth/forth.fs</code></a></td><td>The Forth window, with its file <a href="source/applications/programming/forth/forth.app.html"><code>forth.app</code></a></td></tr>
+<tr><td><a href="source/applications/programming/forth/output.fs.html"><code>applications/programming/forth/output.fs</code></a></td><td>The output in the Forth window: scrolling, selecting and copying</td></tr>
+<tr><td><a href="source/applications/programming/see/main.fs.html"><code>applications/programming/see/main.fs</code></a></td><td><code>see</code>: its wordlist and its files. Its application file is <a href="source/applications/programming/see/see.app.html"><code>see.app</code></a></td></tr>
+<tr><td><a href="source/applications/programming/see/definitions.fs.html"><code>applications/programming/see/definitions.fs</code></a></td><td><code>see</code>: definitions in Forth</td></tr>
+<tr><td><a href="source/applications/programming/see/machine-code.fs.html"><code>applications/programming/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
+<tr><td><a href="source/applications/programming/see/see.fs.html"><code>applications/programming/see/see.fs</code></a></td><td>Chooses between the two above</td></tr>
+<tr><td><a href="source/applications/programming/widgets/widgets.fs.html"><code>applications/programming/widgets/widgets.fs</code></a></td><td>An example that shows the widgets, with its file <a href="source/applications/programming/widgets/widgets.app.html"><code>widgets.app</code></a></td></tr>
+<tr><td><a href="source/applications/system/applications/applications.fs.html"><code>applications/system/applications/applications.fs</code></a>, <a href="source/applications/system/applications/applications.app.html"><code>applications.app</code></a></td><td>The command <code>applications</code></td></tr>
+<tr><td><a href="source/applications/system/clock/clock.fs.html"><code>applications/system/clock/clock.fs</code></a></td><td>The clock application, with its file <a href="source/applications/system/clock/clock.app.html"><code>clock.app</code></a></td></tr>
+<tr><td><a href="source/applications/system/date/date.fs.html"><code>applications/system/date/date.fs</code></a></td><td>The command <code>date</code>. Its application file is <a href="source/applications/system/date/date.app.html"><code>date.app</code></a></td></tr>
+<tr><td><a href="source/applications/system/settings/settings.fs.html"><code>applications/system/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/system/settings/settings.app.html"><code>settings.app</code></a></td></tr>
+<tr><td><a href="source/applications/system/settings/backgrounds.fs.html"><code>applications/system/settings/backgrounds.fs</code></a></td><td>The list of pictures for the background</td></tr>
+<tr><td><a href="source/applications/system/settings/panels.fs.html"><code>applications/system/settings/panels.fs</code></a></td><td>The sections of the settings</td></tr>
+<tr><td><a href="source/applications/system/touchpad/touchpad.fs.html"><code>applications/system/touchpad/touchpad.fs</code></a>, <a href="source/applications/system/touchpad/touchpad.app.html"><code>touchpad.app</code></a></td><td>The command <code>touchpad</code></td></tr>
 </table>
 
 <h3 id="files-drivers">Drivers</h3>
@@ -442,40 +441,57 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/libraries/input/keyboard.fs.html"><code>libraries/input/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
 <tr><td><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>
 <tr><td><a href="source/libraries/disk-driver/disk-driver.fs.html"><code>libraries/disk-driver/disk-driver.fs</code></a>, <a href="source/libraries/disk-driver/disk-driver.lib.html"><code>disk-driver.lib</code></a></td><td>What the drivers for disks have in common</td></tr>
+<tr><td><a href="source/libraries/reference/reference.fs.html"><code>libraries/reference/reference.fs</code></a></td><td>Finds and reads the entries of the word reference, for <code>help</code> and the help window. Its library file is <a href="source/libraries/reference/reference.lib.html"><code>reference.lib</code></a></td></tr>
+</table>
+
+<h3 id="files-tools">Tools</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a></td><td>Creates the disk that the OS starts from</td></tr>
+<tr><td><a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a></td><td>Makes the text for <code>help</code> and the help window from the word reference</td></tr>
+<tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
+<tr><td><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a></td><td>Installs the current version on a stick that has an older one</td></tr>
+<tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
+<tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
+<tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Copies the shared folder to a disk, and copies the changes back</td></tr>
+<tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
+<tr><td><a href="source/tools/make-site.py.html"><code>tools/make-site.py</code></a></td><td>Makes the web site from these pages and the lessons</td></tr>
+</table>
+
+<h3 id="files-tests">Tests</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td><code>tests/*/*.fs</code></td><td>The tests, a file for each topic, in folders such as <code>language</code> and <code>desktop</code>. See <a href="tests.html">Tests</a></td></tr>
+<tr><td><a href="source/tools/testing/run-tests.py.html"><code>tools/testing/run-tests.py</code></a></td><td>Types the tests into the OS and checks the output</td></tr>
+<tr><td><a href="source/tools/testing/test_network.py.html"><code>tools/testing/test_network.py</code></a></td><td>The simulated network for the tests</td></tr>
+<tr><td><a href="source/tools/testing/test_tls.py.html"><code>tools/testing/test_tls.py</code></a></td><td>Servers with TLS for the tests</td></tr>
+<tr><td><a href="source/tools/testing/test_tcp.py.html"><code>tools/testing/test_tcp.py</code></a></td><td>The other side of connections in that network</td></tr>
+<tr><td><a href="source/tools/testing/test_pages.py.html"><code>tools/testing/test_pages.py</code></a></td><td>The web pages in that network</td></tr>
+<tr><td><a href="source/tools/testing/check-boot.py.html"><code>tools/testing/check-boot.py</code></a></td><td>Starts the OS from damaged and unusual disks</td></tr>
+<tr><td><a href="source/tools/testing/check-usb.py.html"><code>tools/testing/check-usb.py</code></a></td><td>Starts the OS on simulated computers with USB and NVMe devices</td></tr>
+<tr><td><a href="source/tools/testing/check-screen.c.html"><code>tools/testing/check-screen.c</code></a></td><td>Tests the choice of the resolution with simulated monitors</td></tr>
+<tr><td><a href="source/tools/testing/check-lessons.py.html"><code>tools/testing/check-lessons.py</code></a></td><td>Types the examples in the lessons and the word reference into the OS and compares the output</td></tr>
+<tr><td><a href="source/tools/testing/make-fat.py.html"><code>tools/testing/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
+<tr><td><a href="source/tools/testing/make-test-images.py.html"><code>tools/testing/make-test-images.py</code></a></td><td>Creates the images for the tests, which are in the repository</td></tr>
+<tr><td><a href="source/tools/testing/make-test-certificates.py.html"><code>tools/testing/make-test-certificates.py</code></a></td><td>Creates the signatures and certificates for the tests, which are in the repository</td></tr>
+<tr><td><a href="source/tools/testing/check-disks.py.html"><code>tools/testing/check-disks.py</code></a></td><td>Checks the disks after the tests</td></tr>
+</table>
+
+<h3 id="files-resources">Tools for resources</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td><a href="source/tools/resources/make-authorities.py.html"><code>tools/resources/make-authorities.py</code></a></td><td>Makes the list of <a href="encryption.html#trust">trusted authorities</a> in <code>resources/authorities/</code></td></tr>
+<tr><td><a href="source/tools/resources/make-backgrounds.py.html"><code>tools/resources/make-backgrounds.py</code></a></td><td>Draws the pictures in <code>resources/backgrounds/</code>, which are in the repository</td></tr>
+<tr><td><a href="source/tools/resources/make-lesson-pictures.py.html"><code>tools/resources/make-lesson-pictures.py</code></a></td><td>Draws the pictures with <a href="yuefi.html">Yuefi</a> in <code>learn/images/</code>, which are in the repository</td></tr>
 </table>
 
 <h3 id="files-others">Other files</h3>
 <table>
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td><a href="source/src/load.fs.html"><code>src/load.fs</code></a></td><td>Loads the Forth files, folder by folder</td></tr>
-<tr><td><a href="source/linker.ld.html"><code>linker.ld</code></a></td><td>Layout of the program</td></tr>
-<tr><td><code>tests/*.fs</code></td><td>The tests, a file for each topic. See <a href="tests.html">Tests</a></td></tr>
-<tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks the output</td></tr>
-<tr><td><a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a></td><td>The simulated network for the tests</td></tr>
-<tr><td><a href="source/tools/test_tls.py.html"><code>tools/test_tls.py</code></a></td><td>Servers with TLS for the tests</td></tr>
-<tr><td><a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a></td><td>The other side of connections in that network</td></tr>
-<tr><td><a href="source/tools/test_pages.py.html"><code>tools/test_pages.py</code></a></td><td>The web pages in that network</td></tr>
-<tr><td><a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a></td><td>Starts the OS from damaged and unusual disks</td></tr>
-<tr><td><a href="source/tools/check-usb.py.html"><code>tools/check-usb.py</code></a></td><td>Starts the OS on simulated computers with USB and NVMe devices</td></tr>
-<tr><td><a href="source/tools/check-screen.c.html"><code>tools/check-screen.c</code></a></td><td>Tests the choice of the resolution with simulated monitors</td></tr>
-<tr><td><a href="source/tools/check-lessons.py.html"><code>tools/check-lessons.py</code></a></td><td>Types the examples in the lessons and the word reference into the OS and compares the output</td></tr>
+<tr><td><a href="source/src/kernel/linker.ld.html"><code>src/kernel/linker.ld</code></a></td><td>Layout of the program</td></tr>
 <tr><td><code>learn/*.html</code></td><td>The <a href="../learn/index.html">lessons</a>, and the part of their style that these pages do not need</td></tr>
-<tr><td><a href="source/tools/make-boot.py.html"><code>tools/make-boot.py</code></a></td><td>Creates the disk that the OS starts from</td></tr>
-<tr><td><a href="source/tools/make-help.py.html"><code>tools/make-help.py</code></a></td><td>Makes the text for <code>help</code> and the help window from the word reference</td></tr>
-<tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
-<tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
-<tr><td><a href="source/tools/make-test-images.py.html"><code>tools/make-test-images.py</code></a></td><td>Creates the images for the tests, which are in the repository</td></tr>
-<tr><td><a href="source/tools/make-authorities.py.html"><code>tools/make-authorities.py</code></a></td><td>Makes the list of <a href="encryption.html#trust">trusted authorities</a> in <code>authorities/</code></td></tr>
-<tr><td><a href="source/tools/make-test-certificates.py.html"><code>tools/make-test-certificates.py</code></a></td><td>Creates the signatures and certificates for the tests, which are in the repository</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html"><code>tools/make-backgrounds.py</code></a></td><td>Draws the pictures in <code>backgrounds/</code>, which are in the repository</td></tr>
-<tr><td><a href="source/tools/make-lesson-pictures.py.html"><code>tools/make-lesson-pictures.py</code></a></td><td>Draws the pictures with <a href="yuefi.html">Yuefi</a> in <code>learn/images/</code>, which are in the repository</td></tr>
-<tr><td><a href="source/tools/update-stick.sh.html"><code>tools/update-stick.sh</code></a></td><td>Installs the current version on a stick that has an older one</td></tr>
-<tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
-<tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Checks the disks after the tests</td></tr>
-<tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>
-<tr><td><a href="source/tools/run-shared.py.html"><code>tools/run-shared.py</code></a></td><td>Copies the shared folder to a disk, and copies the changes back</td></tr>
-<tr><td><a href="source/tools/make-docs.py.html"><code>tools/make-docs.py</code></a></td><td>Checks these pages and makes the copy of the source</td></tr>
-<tr><td><a href="source/tools/make-site.py.html"><code>tools/make-site.py</code></a></td><td>Makes the web site from these pages and the lessons</td></tr>
+<tr><td><code>resources/</code></td><td>Files that are made by a program and copied to the disk of the OS: the pictures for the background, and the trusted authorities</td></tr>
 </table>
 
 <h2>Keeping these pages up to date</h2>

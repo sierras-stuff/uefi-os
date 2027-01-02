@@ -47,7 +47,7 @@ services, and continues as the kernel.</p>
 <h2>Building an EFI program without an EFI compiler</h2>
 <p>EFI programs are Windows-style PE files, which GNU <code>ld</code> does not write directly. So the
 build makes a position-independent ELF file and lets <code>objcopy</code> convert it.
-<a href="source/linker.ld.html"><code>linker.ld</code></a> places each section where it will be in the PE file. Two details matter.</p>
+<a href="source/src/kernel/linker.ld.html"><code>src/kernel/linker.ld</code></a> places each section where it will be in the PE file. Two details matter.</p>
 <p>First, the firmware may load the program at any address. Pointers in initialised data are wrong until the actual load address
 is added to them. <a href="source/src/kernel/boot/boot.c.html#relocate"><code>relocate</code></a> does this before anything else runs.
 Second, the PE file must declare that it can be moved. For this reason,

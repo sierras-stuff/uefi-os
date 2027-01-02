@@ -69,7 +69,7 @@ EFI := $(B)/esp/EFI/BOOT/BOOTX64.EFI
 FORTH := $(B)/esp/forth
 KERNEL_FORTH := $(shell sed -n 's/.*incbin "\(.*\)"/\1/p' src/kernel/forth/core.asm)
 DISK_FORTH := $(filter-out $(KERNEL_FORTH),$(wildcard src/*.fs src/*/*.fs src/*/*/*.fs))
-PROGRAMS := $(wildcard applications/*/*.* drivers/*/*.* libraries/*/*.*)
+PROGRAMS := $(wildcard applications/*/*/*.* drivers/*/*.* libraries/*/*.*)
 
 .PHONY: all run stick release test learn doc site clean
 all: $(BOOT) doc
@@ -104,24 +104,24 @@ LARGE_SCREEN = -vga none -device VGA,xres=3000,yres=2000,vgamem_mb=64
 # TESTS="files editor" runs only these files of tests/.
 test: $(BOOT) $(B)/vars.fd doc
 	rm -rf $(B)/test-shared*
-	tools/make-fat.py $(B)
+	tools/testing/make-fat.py $(B)
 	tools/run-shared.py $(B)/test-shared $(B)/test-shared -- \
-	    tools/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
+	    tools/testing/run-tests.py $(B)/serial.log $(TESTS) -- $(QEMU) $(QEMUFLAGS) \
 	    $(foreach N,fat12 fat16 fat32 test-shared test-data,-drive format=raw$(COMMA)file=$(B)/$(N).img) \
 	    -drive if=none,id=nvme,format=raw,file=$(B)/test-nvme.img -device nvme,serial=1,drive=nvme
-	tools/check-disks.py $(B)
-	tools/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
+	tools/testing/check-disks.py $(B)
+	tools/testing/check-boot.py $(B) -- $(QEMU) $(QEMUFLAGS)
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -Isrc/kernel -o $(B)/check-screen \
-	    tools/check-screen.c src/kernel/boot/screen.c src/kernel/boot/settings.c
+	    tools/testing/check-screen.c src/kernel/boot/screen.c src/kernel/boot/settings.c
 	$(B)/check-screen
 	rm -f $(B)/large-screen.img
 	tools/data_disk.py create $(B)/large-screen.img 32
 	cp $(OVMF_VARS) $(B)/large-screen.fd
 	chmod u+w $(B)/large-screen.fd
-	tools/run-tests.py $(B)/large-screen.log graphics widgets menu settings -- \
+	tools/testing/run-tests.py $(B)/large-screen.log graphics widgets menu settings -- \
 	    $(QEMU) $(subst vars.fd,large-screen.fd,$(QEMUFLAGS)) $(LARGE_SCREEN) \
 	    -drive format=raw,file=$(B)/large-screen.img
-	tools/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)
+	tools/testing/check-usb.py $(B) $(OVMF_VARS) -- $(QEMU) $(QEMUFLAGS)
 	$(MAKE) --no-print-directory learn
 
 # QEMU itself answers in this network, and "restrict" keeps everything away from the real one.
@@ -131,7 +131,7 @@ LEARN_NETWORK = -nic user,model=virtio-net-pci,restrict=on
 learn: $(BOOT) $(B)/vars.fd doc
 	rm -f $(B)/learn-data.img
 	tools/data_disk.py create $(B)/learn-data.img 32
-	tools/check-lessons.py $(B)/learn.log $(LESSONS) -- $(QEMU) $(QEMUFLAGS) \
+	tools/testing/check-lessons.py $(B)/learn.log $(LESSONS) -- $(QEMU) $(QEMUFLAGS) \
 	    -drive format=raw,file=$(B)/learn-data.img $(LEARN_NETWORK)
 
 # Checks the pages in doc/ and learn/ against the source, which they link to, and makes
@@ -152,7 +152,7 @@ $(EFI): $(B)/kernel.elf
 # All are copied anew, so that none stays there that has been removed. load.fs is
 # the last one, because its time says when this was done. The folders are in the list as they change
 # when a file is removed. The text for the word HELP comes from the word reference.
-$(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(wildcard doc/words/*.html) $(wildcard src src/*/ src/*/*/ applications applications/*/ drivers drivers/*/ libraries libraries/*/) src/kernel/forth/core.asm Makefile
+$(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(wildcard doc/words/*.html) $(wildcard src src/*/ src/*/*/ applications applications/*/ applications/*/*/ drivers drivers/*/ libraries libraries/*/) src/kernel/forth/core.asm Makefile
 	rm -rf $(FORTH)
 	for f in $(filter-out load.fs,$(DISK_FORTH:src/%=%)); do \
 	    install -D -m 644 src/$$f $(FORTH)/$$f || exit 1; done
@@ -163,25 +163,25 @@ $(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(
 # The application Web shows the documentation and the lessons from the disk. The pages with the source code are made here, without
 # the checks of "make doc", so that a page that needs an update does not prevent a test.
 PAGES := $(wildcard doc/*.* doc/words/*.html doc/images/*.* learn/*.* learn/images/*.*)
-SOURCES := $(wildcard src/*.* src/*/*.* src/*/*/*.* src/*/*/*/*.* tests/*.* tools/*.*) $(PROGRAMS) linker.ld
+SOURCES := $(wildcard src/*.* src/*/*.* src/*/*/*.* src/*/*/*/*.* tests/*.* tests/*/*.* tools/*.* tools/*/*.*) $(PROGRAMS) src/kernel/linker.ld
 $(B)/pages/made: $(PAGES) $(SOURCES) Makefile
 	rm -rf $(B)/pages
 	tools/make-docs.py --pages $(B)/pages
 	touch $@
 
 # This also undoes what the OS has changed on that disk. The backgrounds are images for the desktop.
-BACKGROUNDS := $(wildcard backgrounds/*.jpg)
-$(BOOT): $(EFI) $(FORTH)/load.fs $(B)/pages/made $(BACKGROUNDS) backgrounds authorities/authorities.der tools/make-boot.py tools/fat.py
+BACKGROUNDS := $(wildcard resources/backgrounds/*.jpg)
+$(BOOT): $(EFI) $(FORTH)/load.fs $(B)/pages/made $(BACKGROUNDS) resources/backgrounds resources/authorities/authorities.der tools/make-boot.py tools/fat.py
 	rm -rf $(B)/esp/doc $(B)/esp/learn
 	cp -r $(B)/pages/doc $(B)/pages/learn $(B)/esp/
 	rm -rf $(B)/esp/backgrounds
 	install -D -m 644 -t $(B)/esp/backgrounds $(BACKGROUNDS)
-	install -D -m 644 -t $(B)/esp/authorities authorities/authorities.der
+	install -D -m 644 -t $(B)/esp/authorities resources/authorities/authorities.der
 	tools/make-boot.py $(B)/esp $@
 
-$(B)/kernel.elf: $(OBJS) linker.ld
+$(B)/kernel.elf: $(OBJS) src/kernel/linker.ld
 	$(LD) -pie --no-dynamic-linker -nostdlib -z noexecstack \
-	    -z max-page-size=4096 --no-undefined -T linker.ld -o $@ $(OBJS)
+	    -z max-page-size=4096 --no-undefined -T src/kernel/linker.ld -o $@ $(OBJS)
 
 $(B)/%.o: src/kernel/%.c Makefile
 	@mkdir -p $(@D)

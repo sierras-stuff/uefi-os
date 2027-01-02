@@ -35,6 +35,8 @@ mounted=yes
 # Other systems also keep a file EFI/BOOT/BOOTX64.EFI on such a partition, which must not be replaced.
 sudo test -f "$place/forth/load.fs" || fail "$part does not have uefi-os, so nothing was changed"
 echo "Copying to $part ..."
+# All of this folder belongs to the system. Files of older versions in it would be loaded as well.
+sudo rm -rf "$place/forth"
 sudo cp -r build/esp/. "$place"
 sudo umount "$place"                    # This writes what Linux still has in memory, and can take a while.
 mounted=

@@ -1,7 +1,7 @@
 \ Where the windows of applications were last. Each line of the file WINDOWS.TXT on the main disk has the name of an
 \ application file, and the place and the size of its window:
 \
-\   applications/clock/clock.app: 200 120 360 400
+\   applications/system/clock/clock.app: 200 120 360 400
 \
 \ If the window filled the screen, the word "maximised" follows, and the numbers are what it had before.
 \ The process of an application reads its line when it starts, and writes a new one after its window has been moved

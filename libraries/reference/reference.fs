@@ -1,5 +1,5 @@
-\ The text of the word reference. HELP and HELP-ABOUT (applications/reference) print parts of it, and the help window
-\ (applications/help) shows it.
+\ The text of the word reference. HELP and HELP-ABOUT (applications/help/reference) print parts of it, and the help window
+\ (applications/help/help) shows it.
 \
 \ tools/make-help.py makes forth/help.txt on the disk of the system from the pages in doc/words/. An entry begins
 \ with a line that is not indented and starts with the name. Lines of a description are indented by two blanks, and

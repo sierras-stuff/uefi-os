@@ -23,7 +23,7 @@ variable failures  variable tests  variable start  variable got  create saved 25
 \ Tests of the editor and of files run words of the editor in the kernel. The system does not have them, as the
 \ process of each window loads its own.
 include libraries/documents/main.fs
-include applications/editor/main.fs
+include applications/files/editor/main.fs
 default-words
 \ LOOK-INSIDE makes these available, and the internal words of the desktop and the files,
 \ without becoming a part of the program that SAVE writes.

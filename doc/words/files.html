@@ -97,7 +97,7 @@ error: there is no file of that name
 <p>Load a system file of the folder <code>forth</code>. The loader has read these files into memory. <a href="../boot.html#files">More</a>.</p>
 <p>The files of the system are loaded in this way. <a href="#load"><code>load</code></a> is the word for programs.</p>
 <pre>include common/language/core.fs
-include applications/clock/clock.fs</pre>
+include applications/system/clock/clock.fs</pre>
 <h2 id="program"><a href="../source/src/kernel/files/programs.fs.html#program"><code>program</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Show the program.</p>
 <pre class="session"><kbd>new variable apples</kbd>  ok
@@ -112,14 +112,14 @@ new variable apples
 <kbd>new program</kbd>
  ok
 <kbd>new</kbd>  ok</pre>
-<h2 id="files"><a href="../source/applications/file-commands/file-commands.app.html"><code>files</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="files"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>files</code></a> <span class="effect"><code>--</code></span></h2>
 <p>List the files on the data disk.</p>
 <pre class="session"><kbd>s" some text" s" letter" write-file</kbd>  ok
 <kbd>files</kbd>
        9 letter
  ok
 <kbd>delete letter</kbd>  ok</pre>
-<h2 id="folder"><a href="../source/applications/file-commands/file-commands.app.html"><code>folder</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="folder"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>folder</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>List a folder, such as <code>1:</code> or <code>shared:docs</code>.</p>
 <pre class="session"><kbd>folder 1:</kbd>
 <var class="lines">         EFI/
@@ -131,7 +131,7 @@ new variable apples
 <kbd>folder 1:no-such-folder</kbd>
 
 error: there is no folder of that name</pre>
-<h2 id="disks"><a href="../source/applications/file-commands/file-commands.app.html"><code>disks</code></a> <span class="effect"><code>--</code></span></h2>
+<h2 id="disks"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>disks</code></a> <span class="effect"><code>--</code></span></h2>
 <p>List all disks with their numbers and names.</p>
 <pre class="session"><kbd>disks</kbd>
 <var class="lines">   32768 KiB  data: (can be changed)
@@ -164,7 +164,7 @@ error: there is a data disk already</pre>
 <pre>create-data-disk                 lists the possible places
 create-data-disk 1               shows what would be erased
 create-data-disk 1 erase         erases it</pre>
-<h2 id="find"><a href="../source/applications/file-commands/file-commands.app.html"><code>find</code></a> <span class="effect"><code>"query" --</code></span></h2>
+<h2 id="find"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>find</code></a> <span class="effect"><code>"query" --</code></span></h2>
 <p>List the files on the data disk that fit a <a href="../data.html#attributes">query</a>, as in <code>find kind=text year&gt;2020</code>.</p>
 <pre class="session"><kbd>s" Dear Ann" s" letter" write-file s" 1 2 3" s" numbers" write-file</kbd>  ok
 <kbd>set letter kind=text year=2026</kbd>  ok
@@ -180,7 +180,7 @@ create-data-disk 1 erase         erases it</pre>
  ok
 <kbd>find kind=text year&gt;2030</kbd>
  ok</pre>
-<h2 id="set"><a href="../source/applications/file-commands/file-commands.app.html"><code>set</code></a> <span class="effect"><code>"name" "settings" --</code></span></h2>
+<h2 id="set"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>set</code></a> <span class="effect"><code>"name" "settings" --</code></span></h2>
 <p>Change <a href="../data.html#attributes">attributes</a> of a file, as in <code>set letter kind=text</code>.</p>
 <pre class="session"><kbd>set letter author="Ann Lee"</kbd>  ok
 <kbd>attributes letter</kbd>
@@ -198,7 +198,7 @@ author      Ann Lee
 <kbd>find letter</kbd>
        8 old-letter
  ok</pre>
-<h2 id="attributes"><a href="../source/applications/file-commands/file-commands.app.html"><code>attributes</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="attributes"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>attributes</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the attributes of a file.</p>
 <pre class="session"><kbd>attributes old-letter</kbd>
 name        old-letter
@@ -211,14 +211,14 @@ year        2026
 <kbd>attributes no-such-file</kbd>
 
 error: there is no file of that name</pre>
-<h2 id="view"><a href="../source/applications/file-commands/file-commands.app.html"><code>view</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="view"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>view</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show a file.</p>
 <pre class="session"><kbd>view old-letter</kbd>
 Dear Ann ok
 <kbd>view no-such-file</kbd>
 error: there is no file of that name</pre>
 <pre>view "shared:my notes.txt"</pre>
-<h2 id="copy"><a href="../source/applications/file-commands/file-commands.app.html"><code>copy</code></a> <span class="effect"><code>"from" "to" --</code></span></h2>
+<h2 id="copy"><a href="../source/applications/files/file-commands/file-commands.app.html"><code>copy</code></a> <span class="effect"><code>"from" "to" --</code></span></h2>
 <p>Copy a file. If the second name is missing or is a folder, such as <code>shared:</code> or <code>shared:docs/</code>, the copy has the same name.</p>
 <pre class="session"><kbd>copy old-letter new-letter</kbd>  ok
 <kbd>find letter</kbd>
@@ -238,7 +238,7 @@ copy shared:docs/plan.txt plan</pre>
 <kbd>delete new-letter</kbd>
 error: there is no file of that name
 <kbd>delete old-letter delete numbers</kbd>  ok</pre>
-<h2 id="edit"><a href="../source/applications/editor/editor.app.html"><code>edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="edit"><a href="../source/applications/files/editor/editor.app.html"><code>edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Open a file in the editor, or go to its window if it is already open. Without a name, go to the text that was used last.</p>
 <pre>edit letter
 edit "shared:my notes.txt"
@@ -253,12 +253,12 @@ edit-as second-letter            the next save writes the new file</pre>
 discard                          shows again what is in the file</pre>
 <pre class="session"><kbd>discard</kbd>
 error: no window of this application is open</pre>
-<h2 id="hex-edit"><a href="../source/applications/hex/hex.app.html"><code>hex-edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="hex-edit"><a href="../source/applications/files/hex/hex.app.html"><code>hex-edit</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show the bytes of a file in the <a href="../using.html#hex">hex editor</a>, or go to its window if it is already open. Without a name, go to the file that was used last. The file has to exist.</p>
 <pre>hex-edit letter
 hex-edit "1:efi/boot/bootx64.efi"
 hex-edit                         goes to the file that was used last</pre>
-<h2 id="photo"><a href="../source/applications/photos/photos.app.html"><code>photo</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<h2 id="photo"><a href="../source/applications/graphics/photos/photos.app.html"><code>photo</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Show an image in the window of <a href="../using.html#photos">Photos</a>. The file can be a PNG, JPEG, GIF, BMP or ICO. Without a name, go to the image that is already open.</p>
 <pre>photo holiday.jpg
 photo "shared:pictures/the sea.png"

@@ -35,7 +35,7 @@ jobs:
           Built from ${GITHUB_SHA}. The automatic tests have not run for this build.
 
           - \`uefi-os-stick.img.gz\` is for a new USB stick. Writing it deletes everything on the stick.
-          - \`uefi-os-update.zip\` is for a stick that already has uefi-os. Unpack it into the first partition and replace the files there. Saved files and settings stay.
+          - \`uefi-os-update.zip\` is for a stick that already has uefi-os. Delete the folder \`forth\` on the first partition, unpack the file there, and replace all others. Saved files and settings stay.
 
           Both are explained in the documentation: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/doc/using.html#real
           EOF
