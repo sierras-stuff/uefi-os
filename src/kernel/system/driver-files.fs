@@ -4,19 +4,21 @@
 \ hardware that the computer does not have only takes up room on the disk.
 \
 \   for:        the hardware: "pci class $010601", "pci device $1af4 $1041" with the numbers of the
-\               manufacturer and the device, or a name from KNOWN-HARDWARE
+\               manufacturer and the device, "acpi device AMDI0010" with the name of a device in the programs of the
+\               firmware (acpi-programs.fs), or a name from KNOWN-HARDWARE
 \   uses:       a library that the driver needs, and
 \   load:       a file with the driver (common/system/program-files.fs)
 \   start:      the word that the process runs then
 \   does:       a job, from DRIVER-JOBS. Others find the driver by what it does.
 \   ports:      the first port that it may use, and how many
+\   registers:  the address of registers in memory that it may use, and how many bytes. Both are multiples of 4096
 \   interrupt:  the number of an interrupt that it may wait for
 \   may:        something else that it may do, from DRIVER-RIGHTS
 \   starts:     "at once" if nobody asks the driver for anything. Others start when they are needed first.
 \   order:      from 0 to 9, which decides the numbers of disks. Without this line, it is 0.
 \   disk:       what a disk of this driver is called, such as "a SATA disk"
 \
-\ There can be several lines with FOR:, USES:, LOAD:, DOES:, PORTS:, INTERRUPT: and MAY:.
+\ There can be several lines with FOR:, USES:, LOAD:, DOES:, PORTS:, REGISTERS:, INTERRUPT: and MAY:.
 
 \ ---- The names that these files can use. Other files of the kernel add to the lists.
 

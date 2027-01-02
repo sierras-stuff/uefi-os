@@ -6,16 +6,11 @@
 \ be programs, which would take an AML interpreter, but this one is a constant, so searching
 \ for its name is enough.
 
-\ Every ACPI table begins with its name and its length. This is the one about the hardware.
-4 offset: table-length
-36 constant table-header
-: fixed-table ( -- table | 0 ) s" FACP" drop 0 acpi-table ;
- 40 offset: main-program                 \ address of the AML, in 32 bits
+\ These are in the table about the hardware (acpi-programs.fs).
  48 offset: enable-port                  \ writing the value here gives the OS control of the power
  52 offset: enable-value
  64 offset: control-port-a
  68 offset: control-port-b               \ 0 if there is only one
-140 offset: main-program-64              \ in newer versions
 
 : aml-number ( address -- address n ) \ and moves past it. n is -1 if it is something else
   dup c@ dup 2 < if swap 1+ swap exit then
@@ -26,20 +21,15 @@
   5 +to address  address c@ 6 rshift 2 + +to address
   address aml-number to a  aml-number to b  drop
   a b or 0< if false else a b true then ;
-: map-table ( address -- table ) \ with some room, so that the search can look past the end
-  dup table-header map-device table-length l@ 16 + map-device ;
-: off-codes-in { table -- a b true | false }
-  table table-length l@ table-header max table +  table table-header + ?do
-    i off-codes-at if true exit then
+: off-codes-in ( text length -- a b true | false )
+  bounds ?do
+    i off-codes-at if true unloop exit then
   loop false ;
 \ They are nearly always in the main program, but may be in an additional one.
-: off-codes { table | program n -- a b true | false }
-  table table-length l@ 148 >= if table main-program-64 @ to program then
-  program 0= if table main-program l@ to program then
-  program if program map-table off-codes-in if true exit then then
-  begin s" SSDT" drop n acpi-table ?dup while
-    map-table off-codes-in if true exit then  1 +to n
-  repeat false ;
+: off-codes { | n -- a b true | false }
+  begin n acpi-program dup while
+    off-codes-in if true exit then  1 +to n
+  repeat 2drop false ;
 
 : controlled? ( port -- flag ) port-w@ 1 and 0<> ;
 : take-control { table | port -- } \ the firmware may control it until the system asks for it
@@ -53,7 +43,7 @@
 
 : (shutdown) { | table a b -- }
   fixed-table to table
-  table if table control-port-a l@ if table off-codes if
+  table if table control-port-a l@ if off-codes if
     to b to a  table take-control
     rest-disks
     a table control-port-a l@ sleep  b table control-port-b l@ sleep

@@ -29,6 +29,7 @@ include common/system/requests.fs
 include kernel/system/drives.fs
 include kernel/system/disks.fs
 include common/system/disks.fs
+include kernel/system/acpi-programs.fs
 include kernel/system/power.fs
 include kernel/system/forget.fs
 

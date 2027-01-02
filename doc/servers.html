@@ -160,12 +160,13 @@ starts: at once
 <table>
 <tr><th>Line</th><th></th></tr>
 <tr><td><code>for:</code></td><td>The hardware. <code>pci class $010601</code> stands for all PCI devices of a class, and <code>pci device $1af4 $1041</code> for one device of a
-manufacturer. Hardware that is not on the PCI bus has a name: <code>screen</code>, <code>serial port</code>, <code>keyboard controller</code> or <code>clock</code></td></tr>
+manufacturer. <code>acpi device AMDI0010</code> is a device in the <a href="devices.html#firmware-programs">programs of the firmware</a>. Other hardware has a name: <code>screen</code>, <code>serial port</code>, <code>keyboard controller</code> or <code>clock</code></td></tr>
 <tr><td><code>uses:</code></td><td>A <a href="using.html#app-files">library</a>, as for applications</td></tr>
 <tr><td><code>load:</code></td><td>A file with the driver</td></tr>
 <tr><td><code>start:</code></td><td>The word that the process runs</td></tr>
 <tr><td><code>does:</code></td><td>A job, by which others find the driver: <code>screen</code>, <code>clock</code>, <code>network</code>, <code>disks</code> or <code>usb devices</code></td></tr>
 <tr><td><code>ports:</code></td><td>The first port that it may use, and how many</td></tr>
+<tr><td><code>registers:</code></td><td>The address of registers in memory that it may use, and how many bytes. Both are multiples of 4096. PCI devices do not need this</td></tr>
 <tr><td><code>interrupt:</code></td><td>An interrupt that it waits for</td></tr>
 <tr><td><code>may:</code></td><td>Something else that it may do: <code>type and point</code>, <code>use the screen</code>, <code>use the serial port</code>, or
 <code>interrupt by message</code> for a PCI device</td></tr>

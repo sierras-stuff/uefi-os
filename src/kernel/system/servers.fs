@@ -23,8 +23,6 @@ structure
   cell: server-wake                      \ when it goes on without an interrupt, or 0
   cell: server-watched                   \ whether the kernel starts it again if it fails
   cell: server-failures  cell: server-retry              \ how often it has, and when to start it
-  cell: server-device                    \ the address of its registers, and how many pages these are
-  cell: server-device-pages
   cell: server-pci                       \ its PCI device, -1 if the computer has none, or 0
   cell: server-messages                  \ whether that device causes interrupts
   cell: server-screen                    \ whether it can write to the screen
@@ -42,6 +40,14 @@ structure
 end-structure ports-size
 8 ports-size table: nth-ports
 0 value ports-count
+\ Registers in memory, of devices that are on no bus
+structure
+  cell: registers-of                     \ the server
+  cell: registers-first                  \ an address
+  cell: registers-pages
+end-structure registers-size
+4 registers-size table: nth-registers
+0 value registers-count
 
 \ The name returns the address of its part of the table, which is the same in every process. The kernel
 \ checks it before using it.
@@ -65,6 +71,7 @@ end-structure ports-size
 : drop-last-server { | server -- }
   last-server to server
   begin ports-count if ports-count 1- nth-ports ports-of @ server = else false then while -1 +to ports-count repeat
+  begin registers-count if registers-count 1- nth-registers registers-of @ server = else false then while -1 +to registers-count repeat
   -1 +to server-count ;
 : uses-ports ( first count -- )
   ports-count ['] nth-ports need-entry { first count ports }
@@ -88,8 +95,9 @@ end-structure ports-size
 \ The registers must not be in a page with anything else. A device that writes to memory on its own can
 \ reach all of it, whatever its driver is allowed to do.
 : uses-device ( address bytes -- )
-  last-server { address bytes server }
-  address server server-device !  bytes 4095 + 4096 / server server-device-pages ! ;
+  registers-count ['] nth-registers need-entry { address bytes registers }
+  last-server registers registers-of !  address registers registers-first !  bytes 4095 + 4096 / registers registers-pages !
+  1 +to registers-count ;
 
 \ A PCI device, such as FIND-DEVICE returns. This gives the server its registers, and lets it have memory for the device.
 : uses-pci ( device -- ) last-server server-pci ! ;
@@ -105,7 +113,11 @@ end-structure ports-size
   ports-count 0 ?do
     i nth-ports ports-of @ server = if i nth-ports dup ports-first @ swap ports-length @ process allow-ports then
   loop
-  server server-device-pages @ ?dup if server server-device @ swap process allow-device then
+  registers-count 0 ?do
+    i nth-registers registers-of @ server = if
+      i nth-registers dup registers-first @ swap registers-pages @ process allow-device
+    then
+  loop
   server server-screen @ if process allow-screen then
   server server-pci @ dup 0> if process give-device else drop then
   server server-irq-count @ 0 ?do

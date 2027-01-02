@@ -191,6 +191,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   gives the first task words to run (`job` in `kernel/gui/apps.fs`).
 - A driver connects a word to an interrupt with `connect-irq` (`kernel/drivers/interrupts.fs`). It must be short and must not wait,
   change the dictionary, or cause errors. What it shares with other words has to be right at any moment, as they do not turn interrupts off.
+- Touchpads on an I2C bus (`drivers/i2c-touchpad`, `doc/devices.html#touchpad`) are for the ThinkPad of the user, and QEMU has nothing like them. `tests/touchpad.fs` acts as the controller and the touchpad, by replacing words such as `read-register`.
+  The command `touchpad` shows the notes of the driver, which are the only way to learn what happened there. The library `hid` reads report descriptors, and `touchpad` turns fingers into clicks and movements.
+  The programs of the firmware (AML) are only searched, never run (`kernel/system/acpi-programs.fs`). A driver must not send anything to a bus that the firmware has named for something else.
 - USB: each controller has a server (`drivers/usb`). It waits for its device with `pause-ms` or
   `use-next-event`, and has all rings, also those for keyboards and mice. The kernel only takes the controllers over from the firmware (`kernel/drivers/firmware.fs`) and permits their interrupts (`message-interrupts.fs`).
   `tools/check-usb.py` tests it on many computers, also only some: names go before the `--`. Locals hide words of the same name, such as `drive`.

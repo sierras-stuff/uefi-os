@@ -1,0 +1,2 @@
+uses: hid
+load: libraries/touchpad/main.fs

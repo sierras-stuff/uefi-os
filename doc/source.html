@@ -144,6 +144,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/system/usb-servers.fs.html"><code>src/kernel/system/usb-servers.fs</code></a></td><td>The word <code>usb</code>, which lists the USB devices</td></tr>
 <tr><td><a href="source/src/kernel/system/driver-files.fs.html"><code>src/kernel/system/driver-files.fs</code></a></td><td>What driver files can say, and reading them</td></tr>
 <tr><td><a href="source/src/kernel/system/drivers.fs.html"><code>src/kernel/system/drivers.fs</code></a></td><td>Finding the hardware for each driver, and giving it a server</td></tr>
+<tr><td><a href="source/src/kernel/system/acpi-programs.fs.html"><code>src/kernel/system/acpi-programs.fs</code></a></td><td>The programs of the firmware, and names of devices in them</td></tr>
 <tr><td><a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a></td><td>Turning the computer off</td></tr>
 <tr><td><a href="source/src/kernel/system/schedule.fs.html"><code>src/kernel/system/schedule.fs</code></a></td><td>Assigning processors to processes</td></tr>
 <tr><td><a href="source/src/kernel/system/processes.fs.html"><code>src/kernel/system/processes.fs</code></a></td><td>Processes, the services of the kernel for them, and signals</td></tr>
@@ -304,6 +305,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/applications/see/machine-code.fs.html"><code>applications/see/machine-code.fs</code></a></td><td>Disassembler</td></tr>
 <tr><td><a href="source/applications/see/see.fs.html"><code>applications/see/see.fs</code></a></td><td>Chooses between the two above</td></tr>
 <tr><td><a href="source/applications/file-commands/file-commands.fs.html"><code>applications/file-commands/file-commands.fs</code></a></td><td>The commands for files, such as <code>files</code> and <code>copy</code>. Their application file is <a href="source/applications/file-commands/file-commands.app.html"><code>file-commands.app</code></a></td></tr>
+<tr><td><a href="source/applications/touchpad/touchpad.fs.html"><code>applications/touchpad/touchpad.fs</code></a>, <a href="source/applications/touchpad/touchpad.app.html"><code>touchpad.app</code></a></td><td>The command <code>touchpad</code></td></tr>
 <tr><td><a href="source/applications/date/date.fs.html"><code>applications/date/date.fs</code></a></td><td>The command <code>date</code>. Its application file is <a href="source/applications/date/date.app.html"><code>date.app</code></a></td></tr>
 <tr><td><a href="source/applications/reference/reference.fs.html"><code>applications/reference/reference.fs</code></a></td><td><code>help</code>, which prints entries of the word reference, and <code>help-about</code>, which searches it. Their application file is <a href="source/applications/reference/reference.app.html"><code>reference.app</code></a></td></tr>
 <tr><td><a href="source/libraries/reference/reference.fs.html"><code>libraries/reference/reference.fs</code></a></td><td>Finds and reads the entries of the word reference, for <code>help</code> and the help window. Its library file is <a href="source/libraries/reference/reference.lib.html"><code>reference.lib</code></a></td></tr>
@@ -356,6 +358,11 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/drivers/ps2/ps2.fs.html"><code>drivers/ps2/ps2.fs</code></a>, <a href="source/drivers/ps2/ps2.driver.html"><code>ps2.driver</code></a></td><td>The keyboard and the mouse, and their controller</td></tr>
 <tr><td><a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a>, <a href="source/drivers/serial/serial.driver.html"><code>serial.driver</code></a></td><td>Input from the serial port</td></tr>
 <tr><td><a href="source/drivers/sata/sata.fs.html"><code>drivers/sata/sata.fs</code></a>, <a href="source/drivers/sata/sata.driver.html"><code>sata.driver</code></a></td><td>SATA disks</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/main.fs.html"><code>drivers/i2c-touchpad/main.fs</code></a>, <a href="source/drivers/i2c-touchpad/i2c-touchpad.driver.html"><code>i2c-touchpad.driver</code></a></td><td>Touchpads on an I<sup>2</sup>C bus</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/firmware.fs.html"><code>drivers/i2c-touchpad/firmware.fs</code></a></td><td>Where the firmware says that the touchpad is</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/controller.fs.html"><code>drivers/i2c-touchpad/controller.fs</code></a></td><td>The controller of the bus</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/device.fs.html"><code>drivers/i2c-touchpad/device.fs</code></a></td><td>HID over I<sup>2</sup>C</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/server.fs.html"><code>drivers/i2c-touchpad/server.fs</code></a></td><td>Looking for the touchpad, and waiting for its reports</td></tr>
 <tr><td><a href="source/drivers/nvme/nvme.fs.html"><code>drivers/nvme/nvme.fs</code></a>, <a href="source/drivers/nvme/nvme.driver.html"><code>nvme.driver</code></a></td><td>NVMe disks</td></tr>
 <tr><td><a href="source/drivers/virtio-net/virtio-net.fs.html"><code>drivers/virtio-net/virtio-net.fs</code></a>, <a href="source/drivers/virtio-net/virtio-net.driver.html"><code>virtio-net.driver</code></a></td><td>The network card of QEMU</td></tr>
 <tr><td><a href="source/drivers/usb/main.fs.html"><code>drivers/usb/main.fs</code></a>, <a href="source/drivers/usb/usb.driver.html"><code>usb.driver</code></a></td><td>USB: which files the driver consists of</td></tr>
@@ -425,6 +432,10 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/libraries/images/jpeg.fs.html"><code>libraries/images/jpeg.fs</code></a></td><td>The parts of a JPEG file, and the way to the whole image</td></tr>
 <tr><td><a href="source/libraries/images/decode.fs.html"><code>libraries/images/decode.fs</code></a></td><td>Recognising the format; contains <code>decode-image</code></td></tr>
 <tr><td><a href="source/libraries/images/moving.fs.html"><code>libraries/images/moving.fs</code></a></td><td><a href="images.html#moving">Images that move</a></td></tr>
+<tr><td><a href="source/libraries/hid/hid.fs.html"><code>libraries/hid/hid.fs</code></a>, <a href="source/libraries/hid/hid.lib.html"><code>hid.lib</code></a></td><td>What an input device says about its reports</td></tr>
+<tr><td><a href="source/libraries/touchpad/main.fs.html"><code>libraries/touchpad/main.fs</code></a>, <a href="source/libraries/touchpad/touchpad.lib.html"><code>touchpad.lib</code></a></td><td>Touchpads that report each finger</td></tr>
+<tr><td><a href="source/libraries/touchpad/reports.fs.html"><code>libraries/touchpad/reports.fs</code></a></td><td>The parts of their reports</td></tr>
+<tr><td><a href="source/libraries/touchpad/fingers.fs.html"><code>libraries/touchpad/fingers.fs</code></a></td><td>From fingers to movements and clicks</td></tr>
 <tr><td><a href="source/libraries/input/main.fs.html"><code>libraries/input/main.fs</code></a>, <a href="source/libraries/input/input.lib.html"><code>input.lib</code></a></td><td>What the drivers for keyboards and mice have in common: its wordlist and its files</td></tr>
 <tr><td><a href="source/libraries/input/keyboard.fs.html"><code>libraries/input/keyboard.fs</code></a></td><td>Converting keys to characters</td></tr>
 <tr><td><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a></td><td>Messages of the mouse</td></tr>

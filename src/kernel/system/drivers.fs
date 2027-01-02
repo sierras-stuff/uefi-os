@@ -38,6 +38,7 @@
 : give-interrupt ( value length -- ) driver-number uses-interrupt ;
 : named { name length list -- xt }
   name length list find-name 0= if name length s" is unknown in the file of a driver" error-about then ;
+: give-registers ( value length -- ) next-name driver-number -rot  next-name driver-number nip nip  uses-device ;
 : give-right ( value length -- ) driver-rights named execute ;
 : each-line ( key length xt -- ) >r new-driver driver-text @ new-driver driver-length @ 2swap r> each-value ;
 : check-job ( value length -- ) driver-jobs named drop ;
@@ -48,6 +49,7 @@
   ?dup if take-from-firmware then
   s" does:" ['] check-job each-line
   s" ports:" ['] give-ports each-line  s" interrupt:" ['] give-interrupt each-line
+  s" registers:" ['] give-registers each-line
   s" may:" ['] give-right each-line ;
 : add-driver { device -- } \ DEVICE is 0 if the hardware is no PCI device
   ['] run-driver new-server drop
@@ -67,8 +69,12 @@
   text length next-name  s" class" text= if next-name driver-number ['] device-class add-for-pci  2drop exit then
   2drop  text length next-name  s" device" text= 0= abort" a driver needs the class or the numbers of a PCI device"
   next-name driver-number -rot next-name driver-number nip nip  16 lshift or ['] device-name add-for-pci ;
+: match-acpi ( text length -- ) \ what follows "acpi"
+  next-name s" device" text= 0= abort" a driver needs the name of an ACPI device"
+  next-name acpi-device? if 0 add-driver then  2drop ;
 : match-hardware { text length -- } \ for a line with FOR:
   text length next-name s" pci" text= if match-pci exit then  2drop
+  text length next-name s" acpi" text= if match-acpi exit then  2drop
   text length known-hardware named execute if 0 add-driver then ;
 : match-driver ( driver -- ) to new-driver  s" for:" ['] match-hardware each-line ;
 : .not-used ( driver -- ) ." The driver " driver-name count type ."  is not used." cr ;

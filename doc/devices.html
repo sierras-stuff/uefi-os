@@ -77,6 +77,10 @@ two ports. The hour, the minute and the other parts have to be read one by one, 
 therefore repeats the reading until two results are the same. Whether the result is the local time depends on how the clock of the
 computer is set. <code>make run</code> sets the clock of QEMU to the local time.</p>
 
+<h2 id="firmware-programs">Programs of the firmware</h2>
+<p>Devices that are on no bus where the OS could look for them are only described in programs in AML, the bytecode of ACPI. A full interpreter for these would be large. Most of what the OS needs there is constant, so <a href="source/src/kernel/system/acpi-programs.fs.html"><code>src/kernel/system/acpi-programs.fs</code></a>
+searches for it: <a href="source/src/kernel/system/acpi-programs.fs.html#acpi-device%3F"><code>acpi-device?</code></a> looks for the name of a device, as a text or packed into four bytes. <a href="servers.html#driver-files">Driver files</a> use this to say which hardware they are for. Drivers read the programs with the service <a href="source/src/kernel/system/acpi-programs.fs.html#acpi-program"><code>acpi-program</code></a>.</p>
+
 <h2 id="input">Input</h2>
 <p>The keyboard and the serial port put characters in the same queue, so programs cannot distinguish them. The <a href="tests.html">tests</a> use this to
 type over the serial port.</p>
@@ -109,6 +113,26 @@ keyboard stores keys that are pressed during this time.</p>
 are lost.</p>
 <p><a href="source/src/kernel/drivers/mouse.fs.html"><code>src/kernel/drivers/mouse.fs</code></a> stores the position, the buttons and the wheel, which the server changes with <a href="words/drawing.html#move-mouse"><code>move-mouse</code></a>. The position and
 the buttons are in one cell, so <a href="words/drawing.html#mouse"><code>mouse</code></a> always reads values that belong together.</p>
+
+<h3 id="touchpad">Touchpads</h3>
+<p>Some laptops connect the touchpad through PS/2, where it acts as a mouse. In newer ones, it is on an I<sup>2</sup>C bus. <a href="source/drivers/i2c-touchpad/main.fs.html"><code>drivers/i2c-touchpad/main.fs</code></a> is the driver for such touchpads in computers with AMD processors. The driver has only been tested with a simulated
+controller and touchpad so far, as QEMU has neither. It consists of these layers:</p>
+<table>
+<tr><th>File</th><th></th></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/firmware.fs.html"><code>drivers/i2c-touchpad/firmware.fs</code></a></td><td>Finds the bus, the address and the pin of the touchpad in the <a href="#firmware-programs">programs of the firmware</a></td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/controller.fs.html"><code>drivers/i2c-touchpad/controller.fs</code></a></td><td>Transfers bytes on the bus, with a controller that was designed by Synopsys</td></tr>
+<tr><td><a href="source/drivers/i2c-touchpad/device.fs.html"><code>drivers/i2c-touchpad/device.fs</code></a></td><td>HID over I<sup>2</sup>C: the description of the device, commands and reports</td></tr>
+<tr><td><a href="source/libraries/hid/hid.fs.html"><code>libraries/hid/hid.fs</code></a></td><td>Reads the descriptor in which an input device says what each bit of its reports means</td></tr>
+<tr><td><a href="source/libraries/touchpad/reports.fs.html"><code>libraries/touchpad/reports.fs</code></a></td><td>Finds the parts of a report that describe the fingers</td></tr>
+<tr><td><a href="source/libraries/touchpad/fingers.fs.html"><code>libraries/touchpad/fingers.fs</code></a></td><td>Turns fingers into movements, clicks and turns of the wheel</td></tr>
+</table>
+<p>After the start, a touchpad acts as a mouse with two buttons. <a href="source/drivers/i2c-touchpad/device.fs.html#use-finger-mode"><code>use-finger-mode</code></a> tells it to report the place of each finger instead. The system then has to decide what the fingers mean. The pointer follows the finger that moves most (<a href="source/libraries/touchpad/fingers.fs.html#pointer-way"><code>pointer-way</code></a>), and
+a fast finger moves it further than a slow one (<a href="source/libraries/touchpad/fingers.fs.html#faster"><code>faster</code></a>). A touch that is short and does not move is a click (<a href="source/libraries/touchpad/fingers.fs.html#end-touch"><code>end-touch</code></a>). <a href="using.html#touchpad">Using the OS</a> lists all gestures.
+Touches that the touchpad itself takes for a palm do not count.</p>
+<p>The touchpad pulls a pin of the processor low while it has a report. An interrupt for this would come from a chip that serves all pins, and that the OS has no driver for. Therefore the driver looks at the pin every 8 milliseconds while the touchpad is in use, and every 30 milliseconds otherwise
+(<a href="source/drivers/i2c-touchpad/server.fs.html#next-look"><code>next-look</code></a>). Looking at the pin only reads a register. After the reset of the touchpad, <a href="source/drivers/i2c-touchpad/device.fs.html#check-pin"><code>check-pin</code></a> tests whether the pin is the right one. If it is not, the driver asks the touchpad itself each time.</p>
+<p>The firmware can calculate the address or the pin while it runs, so what the driver finds can be wrong. The driver then also tries the usual addresses of touchpads. It only tries other buses if the firmware does not name a known one,
+because other devices there could misunderstand the message. <a href="words/computer.html#touchpad"><code>touchpad</code></a> shows everything that was tried.</p>
 
 <h3 id="serial">The serial port</h3>
 <p>The driver for input from the first serial port has two parts. The server <a href="source/drivers/serial/serial.fs.html"><code>drivers/serial/serial.fs</code></a> turns the
@@ -220,7 +244,7 @@ for new ones (<a href="source/drivers/usb/usb.fs.html#tend-usb"><code>tend-usb</
 second, so keyboards and mice can be connected at any time. If a keyboard is removed while a key is held down, the key counts as
 released.</p>
 <p>The driver only uses the simple format for reports that the standard defines for firmware. Keyboards and mice support it, but
-touchpads, tablets and gamepads may not. The lights of a keyboard, such as the one for Caps Lock, stay off. <a href="words/computer.html#usb"><code>usb</code></a> lists what is
+touchpads, tablets and gamepads may not. USB touchpads therefore only work if they can act as a mouse. The lights of a keyboard, such as the one for Caps Lock, stay off. <a href="words/computer.html#usb"><code>usb</code></a> lists what is
 connected.</p>
 
 <h3 id="usb-servers">What the kernel does for USB</h3>
@@ -242,7 +266,7 @@ If the data disk was removed, names without a disk cause an error until a data d
 
 <h2>Turning off and restarting</h2>
 <p>To turn off the computer, a code has to be written to a port. The port is in an ACPI table, but the code
-is in a program in AML, the bytecode of ACPI. A full interpreter for that would be large.
+is in a <a href="#firmware-programs">program of the firmware</a>.
 In <a href="source/src/kernel/system/power.fs.html"><code>src/kernel/system/power.fs</code></a>,
 <a href="source/src/kernel/system/power.fs.html#off-codes"><code>off-codes</code></a> searches for the definition of
 <code>_S5</code>, which is always a constant.

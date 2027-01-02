@@ -48,6 +48,7 @@
 <li><a href="#cycles"><code>cycles</code></a></li>
 <li><a href="#processors"><code>processors</code></a></li>
 <li><a href="#usb"><code>usb</code></a></li>
+<li><a href="#touchpad"><code>touchpad</code></a></li>
 <li><a href="#processor-count"><code>processor-count</code></a></li>
 <li><a href="#run-on"><code>run-on</code></a></li>
 <li><a href="#processor-results"><code>processor-results</code></a></li>
@@ -133,6 +134,16 @@
 <p>With a keyboard and a mouse, it prints lines like these.</p>
 <pre class="output">port 5: 0627:0001 high speed keyboard
 port 6: 0627:0001 high speed mouse</pre>
+<h2 id="touchpad"><a href="../source/applications/touchpad/touchpad.fs.html#show-touchpad"><code>touchpad</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Show how the driver has looked for a <a href="../devices.html#touchpad">touchpad on an I<sup>2</sup>C bus</a>, and what it has found.</p>
+<pre class="session"><kbd>touchpad</kbd>
+There is no touchpad that has a driver.
+ ok</pre>
+<p>On a laptop with such a touchpad, it prints lines like these.</p>
+<pre class="output">The firmware describes an input device on bus I2CD, address $2c, pin 8.
+controller $fedc5000 
+  address $2c: maker $6cb, model $ce7f, a touchpad
+It works. A report has room for 5 fingers, and pin 8 says when there is one.</pre>
 <h2 id="processor-count"><a href="../source/src/kernel/drivers/processors.fs.html#processor-count"><code>processor-count</code></a> <span class="effect"><code>-- n</code></span></h2>
 <p>The number of processors that have started, including the first one.</p>
 <pre class="session"><kbd>processor-count .</kbd> <var>4</var>  ok

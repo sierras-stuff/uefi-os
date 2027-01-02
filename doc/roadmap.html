@@ -72,7 +72,8 @@ An IOMMU can also check the interrupts that devices send, which the OS does not 
 <ul>
 <li><strong>More of NVMe</strong>: disks with sectors of 4096 bytes, and those <a href="devices.html#nvme">behind an Intel VMD</a>.</li>
 <li><strong>More of USB</strong>: UASP, which is a faster protocol for disks, the lights of
-keyboards, and devices whose reports are only defined by a full description, such as touchpads.</li>
+keyboards, and touchpads, for which the library <a href="source/libraries/touchpad/main.fs.html"><code>touchpad</code></a> could be used.</li>
+<li><strong>More of touchpads</strong>: the <a href="devices.html#touchpad">driver</a> has to be tried on real laptops. Controllers of Intel processors are missing, and so are interrupts from pins.</li>
 </ul>
 </main>
 </body>

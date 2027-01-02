@@ -29,7 +29,8 @@ T{ pages-free pages-at-first = -> true }T
 
 \ Words that are used elsewhere stay, but their names are gone. The users here are
 \ words in Forth and in assembly, a word made with DOES>, a constant and data.
-\ SEE keeps the memory that it takes the first time.
+\ SEE keeps the memory that it takes the first time. BIG-DATA covers whole pages, but is no larger than that needs, as
+\ old addresses in variables of earlier files can lie in it by chance, and FORGET would then keep it.
 see nip
 : seen-once 1 2 + ;  see seen-once
 pages-free constant pages-before
@@ -41,7 +42,7 @@ variable kept-count  7 kept-count !
 code kept-code mov eax, 20 dpush rax ret end-code
 code kept-add mov rax, [kept-count] add [rbp], rax ret end-code
 : adder create , does> @ + ;
-create big-data 100000 allot
+create big-data 12000 allot
 export used unused kept-count kept-code kept-add adder
 end-wordlist
 wordlist users

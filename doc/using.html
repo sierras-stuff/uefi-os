@@ -143,7 +143,16 @@ replaces it completely. The settings are then lost.</p>
 names. The OS does not write to these partitions unless this is permitted with <a href="words/files.html#allow-writing"><code>allow-writing</code></a>. The only supported network card is the virtual one
 of QEMU. If the OS cannot start, it shows the reason on the screen. <a href="words/computer.html#usb"><code>usb</code></a> lists the USB devices that were found, and
 <a href="words/servers.html#drivers"><code>drivers</code></a> the drivers in use.</p>
-<p>Most laptops connect the keyboard, the touchpad and the pointing stick through PS/2. If the pointer does not move, this command
+<p id="touchpad">Most laptops connect the keyboard and the pointing stick through PS/2, and older ones also the touchpad. In newer laptops with an AMD processor, the OS has a <a href="devices.html#touchpad">driver</a> for touchpads on an I<sup>2</sup>C bus, which has these gestures:</p>
+<table>
+<tr><th>Fingers</th><th>Effect</th></tr>
+<tr><td>Moving one finger</td><td>Moves the pointer</td></tr>
+<tr><td>Moving two fingers up or down</td><td>Turns the wheel. The <a href="#settings">settings</a> can change the direction</td></tr>
+<tr><td>A short touch</td><td>A click with the left button. Two fingers are the right button, and three the middle one</td></tr>
+<tr><td>Pressing the pad</td><td>Holds the left button. At the lower right, or with two fingers, this is the right button. Another finger can move the pointer meanwhile</td></tr>
+</table>
+<p>If such a touchpad does not work, <a href="words/computer.html#touchpad"><code>touchpad</code></a> shows what the driver has tried.</p>
+<p>If the pointer does not move with the pointing stick, this command
 restarts the PS/2 <a href="devices.html#ps2">driver</a>:</p>
 <pre>driver ps2 stop-server  driver ps2 watch-server</pre>
 
