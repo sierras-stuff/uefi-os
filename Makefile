@@ -56,7 +56,8 @@ IOMMU_amd := -device amd-iommu,dma-remap=on
 IOMMU_OPTIONS = $(if $(IOMMU),$(or $(IOMMU_$(IOMMU)),$(error IOMMU can be intel, amd or nothing)) \
          -global virtio-net-pci.iommu_platform=on -global virtio-net-pci.disable-legacy=on)
 
-QEMUFLAGS = -machine q35 $(IOMMU_OPTIONS) -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -net none -rtc base=localtime \
+# The library crypto needs the instruction rdrand, which the default processor of QEMU does not have.
+QEMUFLAGS = -machine q35 $(IOMMU_OPTIONS) -m $(MEMORY) -smp $(PROCESSORS) -accel $(ACCEL) -cpu qemu64,+rdrand -net none -rtc base=localtime \
              -drive if=pflash,format=raw,readonly=on,file=$(OVMF_CODE) \
              -drive if=pflash,format=raw,file=$(B)/vars.fd \
              -drive format=raw,file=$(BOOT)$(BOOT_OPTIONS)

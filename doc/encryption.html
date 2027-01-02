@@ -41,7 +41,7 @@
 </nav>
 <main>
 <h1>Encryption</h1>
-<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has hashes, the derivation of keys, and the encryption of data. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
+<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has all calculations except for those of certificates, and none of the messages of TLS. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
 
 <h2 id="tls">What an encrypted connection needs</h2>
 <p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
@@ -50,8 +50,8 @@
 <tr><td>Identify a text, and detect changes to the first messages</td><td>SHA-256</td><td>Done</td></tr>
 <tr><td>Make keys from a shared secret</td><td>HMAC and HKDF</td><td>Done</td></tr>
 <tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Done</td></tr>
-<tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Missing</td></tr>
-<tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Missing</td></tr>
+<tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Done</td></tr>
+<tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Done</td></tr>
 <tr><td>The messages of TLS</td><td></td><td>Missing</td></tr>
 <tr><td>Check that the web site is the right one</td><td>Certificates, with RSA and ECDSA</td><td>Missing</td></tr>
 </table>
@@ -78,6 +78,18 @@ key nonce extra extra-length text length unseal</pre>
 <li><strong>Poly1305</strong> (<a href="source/libraries/crypto/poly1305.fs.html#add-pieces"><code>add-pieces</code></a>) calculates the tag. Each piece of 16 bytes is added to a sum, which is multiplied by a secret number, modulo 2<sup>130</sup> &minus; 5. The key for this comes from the first block of ChaCha20 and is only used for one message.</li>
 </ul>
 <p>The time that a calculation takes could tell others something about a secret. The code therefore has no jumps that depend on secret numbers, and <a href="source/libraries/crypto/sealing.fs.html#same-bytes?"><code>same-bytes?</code></a> always compares all bytes of a tag.</p>
+
+<h2 id="x25519">Agreeing on a secret</h2>
+<p>Two computers that have never met need a common key, although others can read everything that they send. X25519 (RFC 7748) solves this. Each side chooses 32 random bytes as its secret, and sends the public key that <a href="source/libraries/crypto/x25519.fs.html#public-key"><code>public-key</code></a> calculates from them. <a href="source/libraries/crypto/x25519.fs.html#shared-secret"><code>shared-secret</code></a> then combines the own secret with the public key of the other side, and both get the same result:</p>
+<pre>create secret 32 allot  create public 32 allot
+secret 32 random-bytes  secret public public-key
+secret other result shared-secret        \ false if the other key is not usable</pre>
+<p>A public key is a point on a curve. It is the result of adding a fixed point to itself as many times as the secret says. This takes 255 steps, each of which is <a href="source/libraries/crypto/x25519.fs.html#climb"><code>climb</code></a>, but nobody knows a fast way to find the secret from the result. All calculations are modulo 2<sup>255</sup> &minus; 19 (<a href="source/libraries/crypto/field.fs.html"><code>field.fs</code></a>). Numbers of 32 bytes are four cells, which machine code multiplies and adds.</p>
+<p>X25519 does not show who the other side is. Someone in between could agree on one secret with each side. Certificates prevent this.</p>
+
+<h2 id="random">Random numbers</h2>
+<p>A key is only secret if nobody can guess it. <a href="source/libraries/crypto/random.fs.html#random-bytes"><code>random-bytes</code></a> gets its numbers from the processor, with the instruction <code>rdrand</code>. Most processors since about 2015 have it, and <a href="source/libraries/crypto/random.fs.html#random-numbers?"><code>random-numbers?</code></a> tells whether this one does. Without it, <code>random-bytes</code> reports an error, because a clock or a simple formula would be no replacement. Another error is reported if the same number comes twice in a row, as some processors return the same one again and again after a fault.</p>
+<p>In QEMU, <code>-cpu qemu64,+rdrand</code> switches the instruction on, which <code>make run</code> and <code>make test</code> do.</p>
 
 <p>The <a href="source/tests/crypto.fs.html">tests</a> compare the results with the examples of the standards.</p>
 </main>

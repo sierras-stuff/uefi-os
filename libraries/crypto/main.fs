@@ -9,3 +9,6 @@ include libraries/crypto/keys.fs
 include libraries/crypto/chacha20.fs
 include libraries/crypto/poly1305.fs
 include libraries/crypto/sealing.fs
+include libraries/crypto/field.fs
+include libraries/crypto/x25519.fs
+include libraries/crypto/random.fs

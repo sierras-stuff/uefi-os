@@ -157,3 +157,77 @@ put-sunscreen parts seal
 process constant opener
 T{ 0 2 ' open-there opener in-process opener end-process -> true true }T
 T{ ramp ramp 9 same-bytes? ramp ramp 1+ 9 same-bytes? ramp ramp 1+ 0 same-bytes? -> true false true }T
+
+\ ---- Arithmetic for X25519: every pair of these numbers, many of which are close to a limit. The results from Python are a hash.
+create numbers 16 32 * allot
+numbers into
+s" 0000000000000000000000000000000000000000000000000000000000000000" hex,
+s" 0100000000000000000000000000000000000000000000000000000000000000" hex,
+s" 0200000000000000000000000000000000000000000000000000000000000000" hex,
+s" 1200000000000000000000000000000000000000000000000000000000000000" hex,
+s" 1300000000000000000000000000000000000000000000000000000000000000" hex,
+s" 2600000000000000000000000000000000000000000000000000000000000000" hex,
+s" ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" hex,
+s" edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" hex,
+s" eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" hex,
+s" ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f" hex,
+s" 0000000000000000000000000000000000000000000000000000000000000080" hex,
+s" d9ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+s" daffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+s" ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+s" a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4" hex,
+s" e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493" hex,
+: nth-number ( n -- address ) 32 * numbers + ;
+variable operation  create outcome 32 allot
+: of-all-pairs ( xt -- )
+  operation !  pieces start-hash
+  256 0 do i 4 rshift nth-number i 15 and nth-number outcome operation @ execute  outcome reduce-number  outcome 32 pieces add-to-hash loop
+  pieces answer finish-hash ;
+T{ ' multiply-numbers of-all-pairs s" e2d0e2b0805a416d8458e68f8e18ae370982032964be099151286c34b2aab0d6" is-hex? -> true }T
+T{ ' add-numbers of-all-pairs s" 83be3a5dcd739ab63db3cdc79bb03082c00d42a6183d48183b762a71b7c1de98" is-hex? -> true }T
+T{ ' subtract-numbers of-all-pairs s" 3152e4ce96d9727103484a5094486cfd8b4d91a33b69dad4df71df8126fc8e9c" is-hex? -> true }T
+: inverted ( a b result -- ) nip invert-number ;
+T{ ' inverted of-all-pairs s" ab566d1fdc05acf4a2ca40b6afd6f1f7c5470ec0ead67198cb38ad4a65f819fd" is-hex? -> true }T
+T{ 0 numbers 64 + numbers 96 + exchange-if numbers 64 + c@ numbers 96 + c@ -> 2 18 }T
+T{ 1 numbers numbers 64 + exchange-if numbers c@ numbers 32 + c@ numbers 64 + c@ numbers 96 + c@ -> 2 18 0 1 }T
+
+\ X25519: the examples in section 5.2 of RFC 7748
+create secret1 32 allot  create secret2 32 allot  create public1 32 allot  create public2 32 allot
+secret1 into s" a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4" hex,
+public1 into s" e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c" hex,
+T{ secret1 public1 answer shared-secret s" c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552" is-hex? -> true true }T
+secret1 into s" 4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d" hex,
+public1 into s" e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493" hex,
+T{ secret1 public1 answer shared-secret s" 95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957" is-hex? -> true true }T
+\ Each result is the next secret, and the secret the next point.
+: twenty-times ( -- )
+  point-nine secret1 32 move  point-nine public1 32 move
+  20 0 do secret1 public1 answer shared-secret drop  secret1 public1 32 move  answer secret1 32 move loop ;
+T{ twenty-times s" 5ce7e781910891bc409c80d13b98716bcbaa272ed07e93c438bbf6f2a1ed305f" is-hex? -> true }T
+
+\ Two sides. OpenSSL calculates the same public keys.
+secret1 into s" 77076d0a7318a57d3c16c17251b26645df4c2f92ebc0992ac177fba51db92c2a" hex,
+secret2 into s" 5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb" hex,
+T{ secret1 public1 public-key  public1 answer 32 move  s" f8a9535a2d2ff605e8e144d54f4ef5c62313a2055dbb21fddd3fd9c299eb015d" is-hex? -> true }T
+T{ secret2 public2 public-key  secret1 public2 answer shared-secret  s" ec555394277877e3ef665c2af39d396d8572f112cc8ce2af0972cb6a3989406d" is-hex? -> true true }T
+T{ secret2 public1 outcome shared-secret  outcome answer 32 same-bytes? -> true true }T
+\ With these points, everyone knows the result: 0, 1 and the prime number itself
+T{ secret1 numbers 128 + 32 - dup 32 erase answer shared-secret -> false }T
+T{ secret1 numbers 7 32 * + answer shared-secret -> false }T
+\ Nothing secret stays behind.
+T{ curve-key @ near-point @ far-point @ -> 0 0 0 }T
+
+\ ---- Random numbers
+: ones ( address length -- n ) 0 -rot bounds do i c@ 8 0 do dup i rshift 1 and rot + swap loop drop loop ;
+create noise 1001 allot
+T{ random-numbers? -> true }T
+T{ noise 1001 erase  noise 1000 random-bytes  noise 1000 + c@  noise 1000 ones 3700 4300 within -> 0 true }T
+T{ noise 13 erase noise 11 random-bytes noise 11 + c@ noise 12 + c@ noise 0 random-bytes -> 0 0 }T
+: repeated ( -- ) 20 0 do noise i 8 * + @ noise i 1+ 8 * + @ = abort" repeated" loop ;
+repeated
+\ Two sides with random secrets
+: agree? ( -- flag )
+  secret1 32 random-bytes  secret2 32 random-bytes  secret1 public1 public-key  secret2 public2 public-key
+  secret1 public2 answer shared-secret drop  secret2 public1 outcome shared-secret drop  answer outcome 32 same-bytes? ;
+: all-agree? ( -- flag ) true 20 0 do agree? and loop ;
+T{ all-agree? -> true }T
