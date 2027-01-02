@@ -26,4 +26,23 @@ most-digest buffer: signed-digest
 : signed-by? ( certificate issuer -- flag )
   ['] signed-by-key? catch ?dup if refused? drop 2drop false then ;
 
-export signed-by?
+\ What a server signs to prove that the key of its certificate is its own. Each method has a number in TLS. The older form of RSA is not
+\ allowed for this.
+: method-hash ( method -- hash true | false )
+  case
+    $0403 of with-sha256 endof  $0503 of with-sha384 endof
+    $0804 of with-sha256 endof  $0805 of with-sha384 endof  $0806 of with-sha512 endof
+    drop false exit
+  endcase true ;
+: fitting-key? { method key -- flag }
+  method case $0403 of p256-key endof $0503 of p384-key endof rsa-key swap endcase  key cert-key-kind @ = ;
+: proven { text length method signature signature-length key | hash -- flag }
+  method method-hash 0= if false exit then to hash
+  method key fitting-key? key cert-signs-data @ and 0= if false exit then
+  text length signed-digest hash hash-with
+  signed-digest hash signature signature-length key
+  key cert-key-kind @ rsa-key = if ['] rsa-pss-signed? check-rsa else check-ecdsa then ;
+: proven? ( text length method signature length key -- flag )
+  ['] proven catch ?dup if refused? drop 2drop 2drop 2drop false then ;
+
+export signed-by? proven?

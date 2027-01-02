@@ -24,6 +24,9 @@ $1303 constant chacha20-sha256           \ the only method, as all servers with 
   about-name put-w begin-part to part  begin-part to list
   0 put-c  length put-w  name length put-bytes  list end-part part end-part ;
 
+\ Signatures that can be checked here: ECDSA, and RSA in its newer form. The older one is only for the certificates.
+: put-methods ( -- ) $0403 put-w $0503 put-w  $0804 put-w $0805 put-w $0806 put-w  $0401 put-w $0501 put-w $0601 put-w ;
+
 : put-hello { name length | message extensions part list -- }
   tls tls-messages put-at
   message-hello begin-message to message
@@ -35,7 +38,7 @@ $1303 constant chacha20-sha256           \ the only method, as all servers with 
   about-versions put-w  3 put-w  2 put-c $0304 put-w
   about-groups put-w  begin-part to part  2 put-w  group-x25519 put-w  part end-part
   about-signatures put-w  begin-part to part  begin-part to list
-  $0403 put-w  $0804 put-w  $0401 put-w  list end-part part end-part       \ ECDSA with P-256, and RSA in two forms
+  put-methods  list end-part part end-part
   about-keys put-w  begin-part to part  begin-part to list
   group-x25519 put-w  32 put-w
   tls tls-own-secret put-place public-key  32 +to put-place

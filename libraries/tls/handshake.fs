@@ -4,6 +4,41 @@ digest-size buffer: expected-code
 digest-size 4 + buffer: finish-message
 create change-text 1 c,
 
+\ ---- Who the server is
+
+: take-l3 ( -- n ) take-c 65536 * take-w + ;
+
+\ The names, times and signatures are checked while the message is there. Only the certificate of the server itself is needed later.
+: read-certificates { | length -- }
+  take-c wrong-message  take-l3 part-end part-at - <> wrong-message
+  forget-sent
+  begin at-end? 0= while
+    take-l3 to length  length take
+    tls tls-certificate-length @ 0= if
+      length most-certificate > wrong-message
+      dup tls tls-certificate-text length move  length tls tls-certificate-length !
+    then
+    length add-sent  take-w take drop
+  repeat
+  tls tls-name count check-server ;
+
+\ With the key in its certificate, the server signs a text that contains the hash of all messages until now. Others can copy the
+\ certificate, but they do not have the secret key.
+: proof-name ( -- text length ) s" TLS 1.3, server CertificateVerify" ;
+digest-size 98 + buffer: signed-text
+certificate-size buffer: server-certificate
+: make-signed-text ( -- length )
+  hash-messages
+  signed-text put-at  signed-text 64 32 fill  64 +to put-place
+  proof-name put-bytes  0 put-c  messages-hash digest-size put-bytes  signed-text put-length ;
+: read-proof { | method length signature -- }
+  take-w to method  take-w to length  length take to signature  at-end? 0= wrong-message
+  tls tls-certificate-text tls tls-certificate-length @ server-certificate read-certificate 0= wrong-message
+  signed-text make-signed-text method signature length server-certificate proven?
+  0= abort" the server cannot prove that the certificate is its own" ;
+
+\ ---- The end of the first messages
+
 : check-finish ( -- ) \ before this message is added to the hash
   tls tls-reading expected-code finish-code
   digest-size take expected-code digest-size same-bytes?
@@ -46,10 +81,10 @@ create change-text 1 c,
       message length tls tls-hash add-to-hash  tls-certificate endof
     tls-certificate of
       type message-request = abort" the server wants to know who is asking, which is not possible here"
-      type message-certificate <> wrong-message
+      type message-certificate <> wrong-message  read-certificates
       message length tls tls-hash add-to-hash  tls-proof endof
     tls-proof of
-      type message-proof <> wrong-message
+      type message-proof <> wrong-message  read-proof
       message length tls tls-hash add-to-hash  tls-finish endof
     tls-finish of
       type message-finish <> wrong-message  check-finish

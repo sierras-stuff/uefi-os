@@ -14,6 +14,8 @@ end-structure traffic-size
 most-text header-size + 256 + constant record-room
 131072 constant message-room             \ for a message of the handshake. Only certificates are long
 
+16384 constant most-certificate
+
 0 enum: tls-hello tls-extensions tls-certificate tls-proof tls-finish tls-open    \ what the server has to send next
 
 structure
@@ -27,6 +29,9 @@ structure
   32 bytes: tls-own-secret               \ for X25519
   32 bytes: tls-session                  \ a number that the server has to repeat
   digest-size bytes: tls-main-secret
+  256 bytes: tls-name                    \ of the server, after its length in one byte
+  most-certificate bytes: tls-certificate-text    \ that of the server
+  cell: tls-certificate-length
   hash-size bytes: tls-hash              \ of all messages of the handshake
   traffic-size bytes: tls-reading
   traffic-size bytes: tls-writing

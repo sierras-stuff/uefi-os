@@ -111,12 +111,13 @@ for the type, and further on the location and the size. An entry that begins wit
 <kbd>root-start read-at list-room</kbd>
 UEFI-OS           0         0
 EFI               2         0
-FILE~1 <var>208</var>         0
-FILE~2 <var>2600</var>         0
-FILE~3 <var>11602</var>         0
-FILE~4 <var>12434</var>         0 ok
+FILE~1 <var>212</var>         0
+FILE~2 <var>276</var>         0
+FILE~3 <var>2668</var>         0
+FILE~4 <var>12359</var>         0
+FILE~5 <var>13270</var>         0 ok
 </pre>
-<p><code>UEFI-OS</code> is the name of the disk, and the others are folders. The actual names of the last four are <code>backgrounds</code>, <code>doc</code>, <code>forth</code> and <code>learn</code>, and the next
+<p><code>UEFI-OS</code> is the name of the disk, and the others are folders. The actual names of the last five are <code>authorities</code>, <code>backgrounds</code>, <code>doc</code>, <code>forth</code> and <code>learn</code>, and the next
 section shows where these names are stored. The first number shows where the contents begin. This is the number of a cluster, which is
 a group of four sectors on this disk. The first cluster has the number 2:</p>
 <pre class="code">
@@ -132,7 +133,7 @@ a group of four sectors on this disk. The first cluster has the number 2:</p>
 <p>In 1981, names with eleven capital letters were considered sufficient. When longer names were introduced, old programs still
 had to work with the same disks. For this reason, the long name is stored in additional entries before the real one. In these
 entries, byte 11 is 15, a value that was not used before, and old programs skip such entries. They only see a generated short
-name, such as <code>FILE~3</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
+name, such as <code>FILE~4</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
 because byte 11 and some others were already in use:</p>
 <pre class="code">
 create places 1 c, 3 c, 5 c, 7 c, 9 c, 14 c, 16 c, 18 c, 20 c, 22 c, 24 c, 28 c, 30 c,
@@ -153,19 +154,20 @@ create long-name 20 allot
 <pre class="session">
 <kbd>root-start read-at list-long</kbd>
 EFI               2         0
-backgrounds     <var>208</var>         0
-doc     <var>2600</var>         0
-forth    <var>11602</var>         0
-learn    <var>12434</var>         0 ok
-<kbd>s" FILE~3     " cluster-of sector-of read-at list-long</kbd>
-applications     <var>11603</var>         0
-common    <var>11794</var>         0
-drivers   <var>11856</var>         0
-help.txt  <var>11923</var>    <var>188848</var>
-kernel    <var>12016</var>         0
-libraries     <var>12201</var>         0
-load.fs   <var>12303</var>      <var>1408</var>
-user      <var>12304</var>         0 ok
+authorities     <var>212</var>         0
+backgrounds     <var>276</var>         0
+doc     <var>2668</var>         0
+forth    <var>12359</var>         0
+learn    <var>13270</var>         0 ok
+<kbd>s" FILE~4     " cluster-of sector-of read-at list-long</kbd>
+applications     <var>12360</var>         0
+common    <var>12556</var>         0
+drivers   <var>12618</var>         0
+help.txt  <var>12685</var>    <var>189593</var>
+kernel    <var>12778</var>         0
+libraries     <var>12965</var>         0
+load.fs   <var>13139</var>      <var>1408</var>
+user      <var>13140</var>         0 ok
 </pre>
 <p>A folder is a file that contains such a table. The last number is the size of a file. <code>load.fs</code> loads the rest of Forth, and <code>help.txt</code> has the text for <a href="../doc/words/looking.html#help"><code>help</code></a>. The next
 step is to read this file. The following word goes through the pieces of names to find a file by its long name:</p>
@@ -179,7 +181,7 @@ step is to read this file. The following word goes through the pieces of names t
   32 +loop  true abort" there is no such name" ;
 </pre>
 <pre class="session">
-<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>12303</var>  ok
+<kbd>s" load.fs" find-long dup sector-of read-at .</kbd> <var>13139</var>  ok
 <kbd>room 60 type</kbd> \ What the system loads when it starts, from the folder fort ok
 </pre>
 <p>These are all the steps from sector 0 to the contents of a file. <a href="../doc/words/files.html#view"><code>view</code></a> performs the same steps to show this file, whose full
@@ -202,7 +204,7 @@ create piece 512 allot
 </pre>
 <pre class="session">
 <kbd>root-start read-at s" forth" find-long sector-of read-at</kbd>  ok
-<kbd>s" load.fs" find-long follow</kbd> <var>12303</var> end ok
+<kbd>s" load.fs" find-long follow</kbd> <var>13139</var> end ok
 <kbd>root-start read-at s" EFI        " cluster-of sector-of read-at</kbd>  ok
 <kbd>s" BOOT       " cluster-of sector-of read-at</kbd>  ok
 <kbd>s" BOOTX64 EFI" cluster-of follow</kbd> 4 5 6 7 8 9 10 11 ... ok

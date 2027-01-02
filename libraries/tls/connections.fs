@@ -1,8 +1,10 @@
 \ The words for programs
 
 : start-tls { name length connection | memory -- tls }
+  length 1 256 within 0= abort" that is not the name of a server"
   tls-pages pages dup 0= abort" there is not enough memory" to memory
   memory to tls  tls tls-size erase  connection tls tls-connection !  tls tls-hash start-hash
+  name length tls tls-name place-text
   name length ['] send-hello catch ?dup if memory tls-pages free-pages throw then
   memory ;
 

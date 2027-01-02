@@ -177,10 +177,96 @@ def bundle(pairs):
         struct.pack("<H", issuer) + summary(c) + part(c.public_bytes(serialization.Encoding.DER)) for c, issuer in pairs)
 
 
+def proofs():
+    """Signatures for the messages of TLS: the number of the method, whether it is right, the certificate, the text and the signature"""
+    records = []
+    authority = ec.generate_private_key(ec.SECP256R1())
+    keys = [(rsa.generate_private_key(65537, 2048), (0x804, 0x805, 0x806)), (ec.generate_private_key(ec.SECP256R1()), (0x403,)),
+            (ec.generate_private_key(ec.SECP384R1()), (0x503,))]
+    for key, methods in keys:
+        good = certificate("gate.test", key, "x", authority)
+        no_data = certificate("gate.test", key, "x", authority, extensions=[(usage(key_cert_sign=True), True)])
+        for method in methods:
+            kind = HASHES[{0x403: 0, 0x503: 1}.get(method, method - 0x804)]
+            text = chance.randbytes(130)
+            old = None
+            if method >= 0x800:
+                signature = key.sign(text, padding.PSS(padding.MGF1(kind), kind.digest_size), kind)
+                old = key.sign(text, padding.PKCS1v15(), kind)
+            else:
+                signature = key.sign(text, ec.ECDSA(kind))
+            wrong = text[:50] + bytes([text[50] ^ 32]) + text[51:]
+            add = lambda *a: records.append(struct.pack("<HB", a[0], a[1]) + part(a[2].public_bytes(serialization.Encoding.DER)) + part(a[3]) + part(a[4]))
+            add(method, 1, good, text, signature)
+            add(method, 0, good, wrong, signature)
+            add(method, 0, good, text, signature[:-1])
+            add(method, 0, no_data, text, signature)
+            for other in 0x403, 0x503, 0x603, 0x804, 0x805, 0x806, 0x401, 0x501, 0x601, 0x807, 0:
+                if other != method:
+                    add(other, 0, good, text, signature)
+            if old:
+                add(method, 0, good, text, old)
+                add(method - 0x403, 0, good, text, old)
+    return struct.pack("<H", len(records)) + b"".join(records)
+
+
+def servers():
+    """Files for tools/test_tls.py with the secret key and the certificates of a server, and the authorities for tests/tls.fs"""
+    authority = lambda below=None: (x509.BasicConstraints(True, below), True)
+    signer, server = (usage(key_cert_sign=True, crl_sign=True), True), (usage(digital_signature=True), True)
+    names = lambda *texts: (x509.SubjectAlternativeName([x509.DNSName(t) for t in texts]), False)
+    new = lambda size=256: ec.generate_private_key(ec.SECP256R1() if size == 256 else ec.SECP384R1())
+    root, big, unknown, a, b, c, leaf, mail = new(384), rsa.generate_private_key(65537, 4096), new(), new(), rsa.generate_private_key(65537, 2048), new(), new(), new()
+    roots = [certificate("Tests 1", root, "Tests 1", root, HASHES[1], extensions=[authority(), signer]),
+             certificate("Tests 2", big, "Tests 2", big, extensions=[authority(1), signer]),
+             certificate("Tests, too old", c, "Tests, too old", c, start=datetime(2001, 1, 1), end=datetime(2020, 1, 1), extensions=[authority(), signer])]
+    (FOLDER / "authorities.der").write_bytes(b"".join(r.public_bytes(serialization.Encoding.DER) for r in roots))
+    under = [authority(0), signer]
+    between_a = certificate("Between A", a, "Tests 1", root, HASHES[1], extensions=under)
+    between_b = certificate("Between B", b, "Tests 2", big, HASHES[2], extensions=under)
+    # Two with the same name. Only the second one is right, so the first must not end the search.
+    lower_wrong = certificate("Lower", mail, "Between A", a, extensions=[authority(), signer])
+    upper = certificate("Upper", c, "Tests 1", root, HASHES[1], extensions=[authority(1), signer])
+    lower = certificate("Lower", b, "Upper", c, extensions=[authority(0), signer])
+    below_a = certificate("Below A", c, "Between A", a, extensions=[authority(0), signer])
+    no_signer = certificate("No signer", c, "Tests 1", root, HASHES[1], extensions=[(x509.BasicConstraints(False, None), True)])
+    past = certificate("Past", c, "Tests 1", root, HASHES[1], start=datetime(2001, 1, 1), end=datetime(2020, 1, 1), extensions=under)
+    folder = FOLDER / "servers"
+    folder.mkdir(exist_ok=True)
+
+    def save(file, *chain, key=leaf):
+        secret = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        (folder / f"{file}.pem").write_bytes(secret + b"".join(c.public_bytes(serialization.Encoding.PEM) for c in chain))
+
+    def site(file, issuer, issuer_key, *more, key=leaf, called=None, extensions=(server,), **times):
+        save(file, certificate(file, key, issuer, issuer_key, extensions=[names(*(called or [file])), *extensions], **times), *more, key=key)
+
+    site("gate.test", "Between A", a, between_a)
+    site("star.gate.test", "Between B", b, between_b, key=rsa.generate_private_key(65537, 2048), called=["x.test", "*.GATE.test"])
+    site("big.test", "Tests 1", root, key=new(384), called=["big.test"])
+    site("long.test", "Lower", b, between_b, lower_wrong, lower, upper)
+    site("old.test", "Between A", a, between_a, start=datetime(2001, 1, 1), end=datetime(2020, 1, 1))
+    site("later.test", "Between A", a, between_a, start=datetime(2098, 1, 1), end=datetime(2099, 1, 1))
+    site("wrong.test", "Between A", a, between_a, called=["right.test", "wrong.test.com", "a.wrong.test", "*.wrong.test", "*.test", "wrong"])
+    site("self.test", "self.test", leaf)
+    site("unknown.test", "Tests 3", unknown, certificate("Tests 3", unknown, "Tests 3", unknown, extensions=[authority(), signer]))
+    site("false.test", "Tests 1", unknown, certificate("Tests 1", unknown, "Tests 1", unknown, extensions=[authority(), signer]))
+    site("mail.test", "Between A", a, between_a, extensions=[server, (x509.ExtendedKeyUsage([ExtendedKeyUsageOID.EMAIL_PROTECTION]), False)])
+    site("between.test", "Between A", a)
+    site("below.test", "Below A", c, below_a, between_a)
+    site("nosigner.test", "No signer", c, no_signer)
+    site("past.test", "Past", c, past)
+    site("oldroot.test", "Tests, too old", c)
+    site("strange.test", "Between A", a, between_a, extensions=[server, (x509.NameConstraints([x509.DNSName("test")], None), True)])
+    save("nameless.test", certificate("nameless.test", leaf, "Between A", a, extensions=[server]), between_a)
+
+
 def main():
     FOLDER.mkdir(exist_ok=True)
     (FOLDER / "certificates.bin").write_bytes(bundle(certificates()))
     (FOLDER / "signatures.bin").write_bytes(signatures())
+    (FOLDER / "proofs.bin").write_bytes(proofs())
+    servers()
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ tag-size buffer: right-tag
   extra-length both-lengths !  length both-lengths 8 + !  both-lengths 16 add-to-tag
   result finish-tag ;
 
-\ All bytes are compared, also after a difference. Otherwise the time would show how many bytes of a guess are right.
+\ TEXT= would treat some bytes as equal, as if they were upper and lower case. All bytes are compared, also after a difference. Otherwise the time would show how many bytes of a guess are right.
 : same-bytes? { a b length -- flag } 0 length 0 ?do a i + c@ b i + c@ xor or loop 0= ;
 
 : seal { key nonce extra extra-length text length -- }

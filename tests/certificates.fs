@@ -65,3 +65,36 @@ create a-time 15 c, 20 allot
 T{ s" 491231235959Z" 23 as-time time? s" 500101000000Z" 23 as-time time? -> 20491231235959 true 19500101000000 true }T
 T{ s" 20500101000000Z" 24 as-time time? s" 2050010100000xZ" 24 as-time time? -> 20500101000000 true false }T
 T{ s" 4912312359+1Z" 23 as-time time? s" 491231235959+" 23 as-time time? -> false false }T
+
+\ ---- What servers sign to prove that a certificate is theirs, with each method of TLS and the key of each kind
+0 value record
+: next-part ( -- address length ) record 2 + record w@  2dup + to record ;
+: proof-right? ( -- flag ) \ whether the answer is as it should be
+  record w@ record 2 + c@ { method right }  3 +to record
+  next-part this read-certificate drop
+  next-part method next-part this proven?  right 0<> = ;
+: wrong-proofs { | count -- n count }
+  s" shared:certificates/proofs.bin" read-file drop to record  record w@ to count  2 +to record
+  0 count 0 do proof-right? 0= if 1+ then loop  count ;
+T{ wrong-proofs -> 0 76 }T
+
+\ ---- Names
+T{ s" gate.test" s" Gate.TEST" fits? s" gate.test" s" gate.tes" fits? s" gate.test" s" a.gate.test" fits? -> true false false }T
+T{ s" *.gate.test" s" a.gate.test" fits? s" *.gate.test" s" gate.test" fits? s" *.gate.test" s" a.b.gate.test" fits? -> true false false }T
+T{ s" *.gate.test" s" .gate.test" fits? s" *.test" s" gate.test" fits? s" *" s" gate" fits? s" g*.a.test" s" gx.a.test" fits? -> false false false false }T
+T{ s" *.gate.test" s" " fits? s" " s" " fits? s" *.gate.test" s" *.gate.test" fits? -> false false true }T
+
+\ ---- Days before and after
+T{ 2027 1 1 day-before 2028 3 1 day-before -> 2026 12 31 2028 2 29 }T
+T{ 2100 2 28 day-after 2026 12 31 day-after 2026 4 30 day-after -> 2100 3 1 2027 1 1 2026 5 1 }T
+T{ 5 4 3 1 1 2027 set-times earliest latest -> 20261231030405 20270102030405 }T
+
+\ ---- The list of the system. All of its certificates have to be readable, and allowed to sign others.
+need-authorities
+: usable-authorities { | next here end -- usable all }
+  authorities to next  next authorities-length + to end  0 0
+  begin next end < while
+    next to here  next end over - use-elements der-sequence element 2drop der-at to next  1+
+    here next over - this read-certificate if this cert-authority @ this cert-strange @ 0= and if swap 1+ swap then then
+  repeat ;
+T{ usable-authorities -> 118 118 }T

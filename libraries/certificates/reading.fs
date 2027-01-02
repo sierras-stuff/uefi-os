@@ -50,7 +50,8 @@ create id-policies 3 c, $55 c, $1d c, 32 c,
 create id-purposes 3 c, $55 c, $1d c, 37 c,
 create id-any-purpose 4 c, $55 c, $1d c, 37 c, 0 c,
 create id-for-servers 8 c, $2b c, 6 c, 1 c, 5 c, 5 c, 7 c, 3 c, 1 c,
-: is? ( address length identifier -- flag ) count text= ;
+: same-data? { a length b b-length -- flag } length b-length = if a b length same-bytes? else false then ;   \ TEXT= would ignore upper and lower case.
+: is? ( address length identifier -- flag ) count same-data? ;
 
 : set-method ( hash kind -- ) cert cert-signature-kind ! cert cert-hash ! ;
 : read-method ( address length -- ) \ how the signature was made
@@ -126,7 +127,7 @@ create id-for-servers 8 c, $2b c, 6 c, 1 c, 5 c, 5 c, 7 c, 3 c, 1 c,
 : read-body { method method-length | times times-length key key-length version -- }
   next-kind $a0 = if $a0 element  3 <> damaged-if  2 + c@ to version  version 2 > damaged-if then
   der-integer element 2drop              \ the number that the issuer has given to the certificate
-  der-sequence element  method method-length text= 0= damaged-if
+  der-sequence element  method method-length same-data? 0= damaged-if
   der-sequence whole-element cert cert-issuer pair!
   der-sequence element to times-length to times
   der-sequence whole-element cert cert-subject pair!

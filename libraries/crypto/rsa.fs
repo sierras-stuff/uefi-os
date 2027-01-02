@@ -35,15 +35,15 @@ most-bytes buffer: rsa-wanted            \ and what it should contain
 \ programs that only looked for the hash have accepted signatures that were made without the key.
 create hash-name $30 c, 0 c, $30 c, $0d c, 6 c, 9 c, $60 c, $86 c, $48 c, 1 c, $65 c, 3 c, 4 c, 2 c, 0 c, 5 c, 0 c, 4 c, 0 c,
 19 constant hash-name-size
-: rsa-signed? { digest hash signature length | size at -- flag }
-  signature length open-signature 0= if false exit then
+: right-message? { digest hash | size at -- flag }
   hash hash-bytes to size
   rsa-wanted rsa-bytes 255 fill  0 rsa-wanted c!  1 rsa-wanted 1+ c!
   rsa-wanted rsa-bytes + size - hash-name-size - to at
   0 at 1- c!  hash-name at hash-name-size move
   size 17 + at 1+ c!  hash 1+ at 14 + c!  size at 18 + c!
   digest at hash-name-size + size move
-  rsa-message rsa-bytes rsa-wanted rsa-bytes text= ;
+  rsa-message rsa-wanted rsa-bytes same-bytes? ;
+: rsa-signed? ( digest hash signature length -- flag ) open-signature if right-message? else 2drop false then ;
 
 \ The newer form (PSS): the hash also covers random bytes, which are in the message under a mask that follows from the hash.
 most-digest 4 + buffer: mask-input
@@ -75,6 +75,6 @@ most-digest buffer: pss-digest
   message at + c@ 1 <> if false exit then
   pss-input 8 erase  digest pss-input 8 + size move  message at + 1+ pss-input 8 + size + size move
   pss-input size 2* 8 + pss-digest hash hash-with
-  pss-digest size message rest + size text= ;
+  pss-digest message rest + size same-bytes? ;
 
 export use-rsa-key rsa-signed? rsa-pss-signed?

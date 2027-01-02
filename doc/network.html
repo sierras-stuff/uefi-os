@@ -130,8 +130,8 @@ keeps its memory until the program ends.</li>
 in the next frame. <code>receive-tcp</code> and
 <code>receive-udp</code> also return at once if the given time is 0. The page viewer works in this way.</p>
 
-<p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption, which
-the OS does not support.
+<p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption. A
+<a href="encryption.html">library</a> offers that, but the page viewer does not use this library yet.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
 <p><a href="words/network.html#download"><code>download</code></a> (<a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a>) saves a file. This application has no window, and uses the same library as the
 page viewer to get the answer of the server (<a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a>). This happens in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is

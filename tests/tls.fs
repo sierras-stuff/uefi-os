@@ -1,11 +1,14 @@
 \ The library for TLS. The servers are those of tools/test_tls.py, which use OpenSSL.
 new
+include libraries/binary/binary.fs
 include libraries/crypto/main.fs
+include libraries/certificates/main.fs
 include libraries/tls/main.fs
 default-words
 net-words internals system-words internals
 test-network
-look-inside net-words internals crypto-words internals tls-words internals
+look-inside net-words internals crypto-words internals certificate-words internals tls-words internals
+s" shared:certificates/authorities.der" read-file use-authorities
 
 : gate ( -- address ) s" gate.test" find-address ;
 variable secure
@@ -135,6 +138,41 @@ done
 \ expect: error: the server wants to know who is asking, which is not possible here
 450 open-secure
 \ expect: error: the server does not answer with TLS
+: visit ( name length -- ) 443 open-as done ;
+\ Certificates in order: with an issuer in between, with RSA and a star, directly from an authority, and with superfluous ones
+s" gate.test" visit  s" star.gate.test" visit  s" other.gate.test" visit  s" big.test" visit  s" long.test" visit
+\ And those that prove nothing
+s" old.test" visit
+\ expect: error: the certificate of the server has expired, or the clock of this computer is wrong
+s" later.test" visit
+\ expect: error: the certificate of the server is not valid yet, or the clock of this computer is wrong
+s" wrong.test" visit
+\ expect: error: the certificate of the server is for other names
+s" nameless.test" visit
+\ expect: error: the certificate of the server is for other names
+s" mail.test" visit
+\ expect: error: the certificate is not meant for a server
+s" strange.test" visit
+\ expect: error: the certificate is not meant for a server
+s" self.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" unknown.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" false.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" between.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" below.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" nosigner.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" past.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+s" oldroot.test" visit
+\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ One part too many for the star
+s" a.b.gate.test" 443 open-as
+\ expect: error: the server does not know this name
 s" other.test" 443 open-as
 \ expect: error: the server does not know this name
 446 open-secure  hear

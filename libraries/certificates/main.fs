@@ -4,11 +4,12 @@
 \   address length c read-certificate      -- flag, which is false if this is no certificate that can be understood
 \   c issuer signed-by?                    -- whether the key in the certificate ISSUER has made the signature of C
 \
-\ Whether a certificate is for a certain web site, and whether its issuer can be trusted, is not decided here yet.
+\ trust.fs decides whether a server is the one that it claims to be.
 
-default-words binary-words crypto-words internals
+default-words file-words net-words binary-words crypto-words internals
 part certificate-words
 
 include libraries/certificates/der.fs
 include libraries/certificates/reading.fs
 include libraries/certificates/signatures.fs
+include libraries/certificates/trust.fs

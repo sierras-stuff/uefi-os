@@ -38,3 +38,16 @@ most-digest buffer: digest
   -1 to first-wrong
   0 count 0 do check-record 0= if 1+  first-wrong 0< if i to first-wrong then then loop  count ;
 T{ wrong-answers first-wrong -> 0 679 -1 }T
+
+\ Every bit counts in a comparison, also the one in which upper and lower case differ.
+create small-a 1 , $41 , 0 , 0 ,  create large-a 1 , $61 , 0 , 0 ,
+p256 curve-field use-modulus
+T{ small-a large-a same-number? small-a small-a same-number? -> false true }T
+\ The same for what a signature contains, without the key: the message is made by hand.
+2048 to rsa-bits  256 to rsa-bytes
+digest 32 char a fill
+: give-message ( change -- ) { change }
+  rsa-message 256 255 fill  0 rsa-message c!  1 rsa-message 1+ c!  0 rsa-message 204 + c!
+  hash-name rsa-message 205 + 19 move  $31 rsa-message 206 + c!  1 rsa-message 219 + c!  32 rsa-message 223 + c!
+  rsa-message 224 + 32 [char] a fill  change rsa-message 255 + c! ;
+T{ char a give-message digest with-sha256 right-message?  char A give-message digest with-sha256 right-message? -> true false }T

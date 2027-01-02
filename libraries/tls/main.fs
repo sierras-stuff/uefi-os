@@ -6,9 +6,9 @@
 \   ms tls receive-tls                     -- text length true, or false if nothing has come. A length of 0 means the end
 \   tls close-tls                          -- also after an error. Closes the connection of TCP, too
 \
-\ The certificate of the server is not checked yet. So nobody can listen, but the other side could be an impostor.
+\ TLS-READY? causes an error if the server cannot prove that it is the one with this name (libraries/certificates/trust.fs).
 
-default-words net-words internals crypto-words internals
+default-words net-words internals crypto-words internals certificate-words
 part tls-words
 
 include libraries/tls/state.fs

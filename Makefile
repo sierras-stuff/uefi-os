@@ -171,11 +171,12 @@ $(B)/pages/made: $(PAGES) $(SOURCES) Makefile
 
 # This also undoes what the OS has changed on that disk. The backgrounds are images for the desktop.
 BACKGROUNDS := $(wildcard backgrounds/*.jpg)
-$(BOOT): $(EFI) $(FORTH)/load.fs $(B)/pages/made $(BACKGROUNDS) backgrounds tools/make-boot.py tools/fat.py
+$(BOOT): $(EFI) $(FORTH)/load.fs $(B)/pages/made $(BACKGROUNDS) backgrounds authorities/authorities.der tools/make-boot.py tools/fat.py
 	rm -rf $(B)/esp/doc $(B)/esp/learn
 	cp -r $(B)/pages/doc $(B)/pages/learn $(B)/esp/
 	rm -rf $(B)/esp/backgrounds
 	install -D -m 644 -t $(B)/esp/backgrounds $(BACKGROUNDS)
+	install -D -m 644 -t $(B)/esp/authorities authorities/authorities.der
 	tools/make-boot.py $(B)/esp $@
 
 $(B)/kernel.elf: $(OBJS) linker.ld

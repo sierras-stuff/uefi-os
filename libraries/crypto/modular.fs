@@ -156,7 +156,7 @@ most-bytes buffer: no-result
 : number-bytes ( -- n ) cells-now @ 8 * ;
 : copy-number ( from to -- ) number-bytes move ;
 : clear-number ( a -- ) number-bytes erase ;
-: same-number? ( a b -- flag ) number-bytes tuck text= ;
+: same-number? ( a b -- flag ) number-bytes same-bytes? ;
 : zero? { a -- flag } 0 cells-now @ 0 do a i 8 * + @ or loop 0= ;
 
 \ Outside, the highest byte comes first. The flag is false if the number needs more cells.
