@@ -27,6 +27,9 @@ static bool cursor_visible;
 /* What is on screen. Scrolling compares against this instead of reading the
  * framebuffer, which is very slow on real hardware. */
 static char cells[MAX_ROWS][MAX_COLUMNS];
+/* Where the text of each row ended when the next row began, so that console_erase
+ * finds the way back. */
+static uint32_t ends[MAX_ROWS];
 
 static void draw_cell(uint32_t r, uint32_t c, bool inverted)
 {
@@ -53,6 +56,7 @@ static void set_cell(uint32_t r, uint32_t c, char ch)
 
 static void newline(void)
 {
+    ends[row] = column;
     column = 0;
     if (++row < rows)
         return;
@@ -60,6 +64,32 @@ static void newline(void)
     for (uint32_t r = 0; r < rows; r++)
         for (uint32_t c = 0; c < columns; c++)
             set_cell(r, c, r + 1 < rows ? cells[r + 1][c] : ' ');
+    memmove(ends, ends + 1, (rows - 1) * sizeof(ends[0]));
+}
+
+/* Continues in the next row, and takes along the word that does not fit. A word as
+ * long as the row, or with only blanks before it, is divided instead. */
+static void wrap(void)
+{
+    uint32_t start = column, before, length;
+    char word[MAX_COLUMNS];
+
+    while (start > 0 && cells[row][start - 1] != ' ')
+        start--;
+    for (before = start; before > 0 && cells[row][before - 1] == ' ';)
+        before--;
+    if (!before)
+        start = column;
+    length = column - start;
+    memcpy(word, cells[row] + start, length);
+    for (uint32_t c = start; c < column; c++)
+        set_cell(row, c, ' ');
+    column = start;
+    newline();
+    while (column < length) {
+        set_cell(row, column, word[column]);
+        column++;
+    }
 }
 
 static void screen_put(char c)
@@ -70,8 +100,15 @@ static void screen_put(char c)
         newline();
         return;
     }
-    if (column == columns)
+    /* Blanks after the last column are counted, but nobody sees them. */
+    if (column >= columns && c == ' ') {
+        column++;
+        return;
+    }
+    if (column > columns)
         newline();
+    else if (column == columns)
+        wrap();
     set_cell(row, column++, c);
 }
 
@@ -132,13 +169,11 @@ void console_erase(void)
         transcript_erase();
         return;
     }
+    if (column == 0 && row > 0)
+        column = ends[--row];
     if (column > 0)
         column--;
-    else if (row > 0) {
-        row--;
-        column = columns - 1;
-    }
-    if (rows && columns)
+    if (rows && column < columns)
         set_cell(row, column, ' ');
 }
 

@@ -112,6 +112,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`.
 - The editor is an application whose windows each have a process. In `tests/editor.fs`, `at-editor` runs a text in the last one, and the words that the tests have
   included into the kernel (`tests/tester.fs`) have other variables.
+- The editor shows rows, of which a long line has several (`make-rows`, `applications/editor/text.fs`). `ed-top`, scrolling and the arrows count rows, and only the numbers at the left and `cursor-line` count lines. Code that changes the text without `put-text` or `take-text` sets `rows-for` to 0.
+  The Forth window (`row-fits` in `output.fs`) and the console of the kernel (`wrap` in `console.c`) keep words whole as well.
 - A window that the mouse can resize calls `resizable` before `window` in each frame, and then counts its rows and columns from `window-width` and `window-height` (`fit-editor`), which are values and never constants.
   A double click on the title maximises it, and `window-normal` has the values to return to. Nothing may be drawn with the old size. Kernel tests share these values with later ones, so they set the size back.
 - The process of an application remembers the place of the window that it draws first (`user/ui/places.fs`), in `windows.txt` on the main disk. So a word that prepares a window has no effect on its place if there is a line for it.

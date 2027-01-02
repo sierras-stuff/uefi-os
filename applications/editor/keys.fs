@@ -5,8 +5,8 @@ false value ed-run-next                  \ run the text after drawing
 18 constant key-run  11 constant key-replace    \ Ctrl-R and Ctrl-K
  7 constant key-find-next                 \ Ctrl-G
 
-: ed-vertical ( lines -- )
-  cursor-line + 0 max ed-lines 1- min ed-goal cursor-to ;
+: ed-vertical ( rows -- )
+  cursor-row + 0 max text-rows 1- min ed-goal to-row ;
 
 : move-cursor ( key -- moved? )
   true swap case

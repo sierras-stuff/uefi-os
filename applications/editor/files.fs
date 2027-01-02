@@ -3,7 +3,7 @@
 : ed-empty? ( -- flag ) ed-length 0= ;
 \ What is known about the old text does not fit the new one.
 : new-text-loaded ( -- )
-  forget-changes end-step select-none
+  forget-changes end-step select-none  0 to rows-for
   ed-cursor ed-length min to ed-cursor  set-goal show-cursor ;
 : ed-take { text size same? -- }
   text size 0 count-char abort" that is not a text file"
@@ -25,7 +25,7 @@ create line-feed 10 c,
 : ed-for-file ( -- address length ) complete-text end-step ed-contents ;
 
 : ed-init ( -- )
-  1 ed-memory need-memory drop  1 changed-memory need-memory drop  1 changes need-memory drop
+  1 ed-memory need-memory drop  1 changed-memory need-memory drop  1 changes need-memory drop  row-size rows need-memory drop
   s" Editor" ['] ed-take ['] ed-for-file ['] ed-empty? document-kind  doc-init
   0 to ed-length  0 ed-top !  new-text-loaded ;
 

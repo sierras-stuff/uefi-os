@@ -175,6 +175,11 @@ T{ 70 20 size-to row-count 0 70 digits-from 16 shows? 70 70 digits-from 17 shows
 : exact-lines ( -- ) page 40 digits cr cr 80 digits cr 128 digits cr ;
 ' exact-lines printed
 T{ 40 20 size-to row-count 64 20 size-to row-count -> 9 7 }T
+\ Words stay whole. The blank after a word that just fits is still in the row, and a word that is too long is divided.
+: fives ( n -- ) 0 ?do ." four " loop ;
+: word-lines ( -- ) page ."   " 50 digits cr 10 fives ." last" cr 9 fives ." x" cr ;
+' word-lines printed
+T{ 45 20 size-to row-count s" four four four four four four four four four " 15 shows? s" four last" 16 shows? s" x" 18 shows? -> 7 true true true }T
 \ The newest line grows, and can get shorter.
 : grow ( -- ) ." abcd" ;  : shrink ( -- ) erase-char ;
 ' grow printed

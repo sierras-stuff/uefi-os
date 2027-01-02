@@ -545,10 +545,43 @@ look-inside ed-init
 : many-lines ( -- ) 60 0 do i n>text ed-insert s" |" lines ed-insert loop ;
 many-lines
 : size-editor { columns rows -- }
-  columns text-width 56 + editor-frame window-width !  rows line-height * text-y + 72 + editor-frame window-height !
+  columns ed-margin + text-width 56 + editor-frame window-width !  rows line-height * text-y + 72 + editor-frame window-height !
   60 editor-frame window-y !  20 editor-frame window-x !  fit-editor ;
 T{ 70 25 size-editor ed-columns ed-rows cursor-line ed-top @ - -> 70 25 24 }T
 T{ 50 12 size-editor ed-columns ed-rows cursor-line ed-top @ - -> 50 12 11 }T
+\ A line that does not fit continues in the next row, after a blank if there is one. The cursor moves by rows.
+: rows? ( -- starts... ) text-rows 0 ?do i nth-row row-start @ loop ;
+: long-line ( -- ) 12 0 do s" four " ed-insert loop s" |" lines ed-insert s" end" ed-insert set-goal ;
+ed-init 50 12 size-editor long-line
+T{ rows? text-rows 1 line-begins? 2 line-begins? -> 0 50 61 3 false true }T
+T{ cursor-row row-column cursor-line cursor-column -> 2 3 1 3 }T
+key-up ed-key
+T{ ed-cursor cursor-row row-column cursor-line cursor-column cursor-place s" 1:54" text= -> 53 1 3 0 53 true }T
+key-up ed-key
+T{ ed-cursor cursor-row -> 3 0 }T
+key-end ed-key
+T{ ed-cursor cursor-row -> 60 1 }T
+\ A word that is too long is divided, also after blanks. A blank that would be the first character outside stays in its row.
+: letters ( n -- ) 0 ?do [char] x ed-type loop ;
+ed-init s"     " ed-insert 120 letters
+T{ rows? -> 0 50 100 }T
+ed-init 50 letters s"  ab" ed-insert
+T{ rows? row-column 0 row-end -> 0 51 2 50 }T
+ed-init 50 letters bl ed-type
+T{ rows? 0 row-end -> 0 51 }T
+\ The start of a row is right after any change, also after one that is taken back.
+ed-init 60 letters
+T{ text-rows key-undo ed-key text-rows key-redo ed-key text-rows -> 2 1 2 }T
+\ With another width, the same text stays at the top.
+: paragraphs ( -- ) 40 0 do long-line s" |" lines ed-insert loop ;
+ed-init paragraphs 50 12 size-editor  ed-length 2/ to ed-cursor show-cursor
+: top-text ( -- position ) ed-top @ nth-row row-start @ ;
+top-text 70 12 size-editor ed-cursor swap to ed-cursor cursor-row ed-top @ - swap to ed-cursor constant moved-by
+T{ moved-by 0 12 within  cursor-row ed-top @ - 0 12 within -> true true }T
+\ The margin has room for the largest number.
+: thousand-lines ( -- ) 1000 0 do key-enter ed-type loop ;
+T{ ed-margin thousand-lines fit-editor ed-margin -> 4 5 }T
+ed-init many-lines fit-editor
 \ More room at the end of the text shows earlier lines.
 T{ 64 22 size-editor ed-columns ed-rows ed-top @ -> 64 22 39 }T
 T{ 1 1 size-editor editor-frame window-width @ editor-frame window-height @ -> 480 260 }T

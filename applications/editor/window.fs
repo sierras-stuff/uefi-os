@@ -3,9 +3,9 @@
 \ The mouse
 
 : to-mouse ( -- ) \ moves the cursor
-  mouse-y ry - line-height / ed-top @ + 0 max ed-lines 1- min
-  mouse-x rx - 8 + char-size / ed-left + 0 max
-  cursor-to set-goal ;
+  mouse-y ry - line-height / ed-top @ + 0 max text-rows 1- min
+  mouse-x rx - 8 + char-size / ed-margin - 0 max
+  to-row set-goal ;
 : click-text ( -- )
   editor-frame to focus  end-step  to-mouse  ed-cursor to ed-mark ;
 \ Selects from where the button went down. Outside of the text, this scrolls.
@@ -19,38 +19,36 @@ create ed-title 60 allot
   doc-name c@ if doc-name count 47 min else s" new file" then ed-title place-text
   doc-changed if s"  (changed)" ed-title append-text then  ed-title count ;
 
-\ The columns that are selected, with one more for the end of the line
-0 value first-shown                      \ position of column 0
-: shown-column ( position -- column ) first-shown - 0 max ed-columns min ;
-: draw-selection { position row | start end -- }
-  position ed-left + to first-shown
-  selection  position line-end 1+ min shown-column to end  position max shown-column to start
+: text-x ( -- n ) ed-margin text-width 16 + ;
+: row-y ( n -- y ) ed-top @ - line-height * text-y + ;
+\ What is selected of a row, with one more column for the end of a line
+: draw-selection { n | position start end -- }
+  n nth-row row-start @ to position
+  selection  n row-end 1+ min position - ed-columns min to end  position max position - to start
   start end < if
-    selection-colour  start text-width origin-x + 16 +  row line-height * origin-y + text-y +
+    selection-colour  start text-width origin-x + text-x +  n row-y origin-y +
     end start - text-width line-height box
   then ;
-
-: draw-line { position row | start -- }
-  position ed-left + to start
-  start ed-at  position line-end start - 0 max ed-columns min
-  16  row line-height * text-y 2 + +  label ;
+: draw-number { n | line text size -- } \ at the first row of each line, and clearer at the line with the cursor
+  n line-begins? 0= if exit then
+  n nth-row row-line @ to line  line 1+ n>text to size to text
+  text size  line cursor-line = if text-colour else text-colour field-colour 50 mix-colours then
+  ed-margin 1- size - text-width 16 + origin-x +  n row-y 2 + origin-y +  draw-text ;
+: draw-row { n | start -- }
+  n nth-row row-start @ to start
+  start ed-at  n row-end start - ed-columns min  text-x  n row-y 2 +  label ;
 
 : draw-text-area ( -- )
-  16 text-y ed-columns text-width ed-height place
+  16 text-y ed-columns ed-margin + text-width ed-height place
   mouse-pressed hover? and if click-text else
     held? text-focus? and if drag-text then
   then
   text-focus? pane
-  ed-top @ line-at
-  ed-rows 0 do
-    i ed-top @ + ed-lines < if
-      dup i draw-selection  dup i draw-line  next-line
-    then
-  loop drop ;
+  text-rows ed-top @ ed-rows + min  ed-top @ ?do i draw-selection  i draw-number  i draw-row loop ;
 : draw-cursor { | row column -- }
-  cursor-line ed-top @ - to row  cursor-column ed-left - to column
-  row 0 ed-rows within  column 0 ed-columns 1+ within and  text-focus? and blink? and if
-    accent-colour  column text-width origin-x + 15 +  row line-height * origin-y + text-y +
+  cursor-row to row  row-column ed-columns min to column
+  row ed-top @ - 0 ed-rows within  text-focus? and blink? and if
+    accent-colour  column text-width origin-x + text-x + 1-  row row-y origin-y +
     2 line-height box
   then ;
 
@@ -89,17 +87,25 @@ items: search-items
   s" Edit" menu if edit-items ['] ed-press menu-items then
   s" Search" menu if search-items ['] ed-press menu-items then ;
 
-: draw-bottom ( -- ) \ the line, and a message
-  s" Line" 12 text-y ed-height + 14 + label
-  cursor-line 1+ n>text 92 text-y ed-height + 14 + label
-  doc-status count editor-frame window-width @ 240 - char-size / min  220 text-y ed-height + 14 + label ;
+create cursor-text 32 allot
+: cursor-place ( -- text length ) \ "line:column", both from 1
+  cursor-line 1+ n>text cursor-text place-text  s" :" cursor-text append-text
+  cursor-column 1+ n>text cursor-text append-text  cursor-text count ;
+: draw-bottom { | y -- } \ a message, and the place of the cursor at the right
+  text-y ed-height + 14 + to y
+  doc-status count editor-frame window-width @ 220 - char-size / min  12 y label
+  cursor-place  editor-frame window-width @ 28 - over text-width -  y label ;
 
 \ The text gets what the size of the window leaves. The cursor stays visible when that changes.
 : fit-editor ( -- )
   480 260 editor-frame resizable
-  editor-frame window-width @ 56 - char-size /  editor-frame window-height @ text-y - 72 - line-height /  { columns rows }
-  columns ed-columns <> rows ed-rows <> or if
-    columns to ed-columns  rows to ed-rows  show-cursor  0 scroll-text
+  ed-lines n>text nip 3 max 1+ to ed-margin
+  editor-frame window-width @ 56 - char-size / ed-margin -  editor-frame window-height @ text-y - 72 - line-height /
+  { columns visible | first -- }
+  columns ed-columns <> visible ed-rows <> or if
+    \ With another width, the same text stays at the top.
+    text-rows drop  ed-top @ nth-row row-start @ to first
+    columns to ed-columns  visible to ed-rows  first row-at ed-top !  show-cursor  0 scroll-text
   then ;
 
 : draw-editor ( -- )
@@ -111,7 +117,7 @@ items: search-items
   then
   dialog-keys
   wheel-here ?dup if 3 * scroll-text then
-  ed-top ed-lines ed-rows ed-columns text-width 28 + text-y 2 - ed-height 4 + scrollbar
+  ed-top text-rows ed-rows ed-columns ed-margin + text-width 28 + text-y 2 - ed-height 4 + scrollbar
   draw-text-area draw-cursor draw-bottom draw-menus
   draw-ed-dialog tell-state
   \ The desktop raises the window that was pressed. An editor can have two.

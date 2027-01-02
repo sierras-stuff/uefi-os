@@ -60,10 +60,10 @@ false value same-step
 \ These only move characters. There is room for them, also when a change is repeated, as the memory never shrinks.
 : put-text { text length position -- }
   position ed-at  position length + ed-at  ed-length position - move
-  length +to ed-length  text position ed-at length move ;
+  length +to ed-length  text position ed-at length move  0 to rows-for ;
 : take-text { length position -- }
   position length + ed-at  position ed-at  ed-length position - length - move
-  length negate +to ed-length ;
+  length negate +to ed-length  0 to rows-for ;
 
 : ed-insert ( address length -- ) \ at the cursor
   dup 0 room-for? 0= if 2drop exit then

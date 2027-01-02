@@ -68,9 +68,21 @@ memory: rows
 : add-row { from length ends? | row -- }
   row-count 1+ row-size * rows need-memory drop  row-count nth-row to row  1 +to row-count
   from row row-spot !  length row row-length !  ends? row row-ends? ! ;
+0 value line-piece                       \ the first piece of a line
+: line-char ( n -- char ) \ of that line
+  transcript-width /mod line-piece + piece piece-text + c@ ;
+\ How much of a line fits in a row: up to the last blank, which may be just outside of the window, as nobody sees it there.
+\ A word that is longer than a row is divided, and a row never consists only of the blanks before such a word.
+: row-fits { at length | first last -- n }
+  length at - output-columns > 0= if length at - exit then
+  at to first  at output-columns + to last
+  begin first at - output-columns < if first line-char bl = else false then while 1 +to first repeat
+  begin last first > if last line-char bl <> else false then while -1 +to last repeat
+  last first > if last at - 1+ else output-columns then ;
 : break-line { number length | at size -- } \ of the line that begins with this piece
+  number to line-piece
   begin
-    length at - output-columns min to size
+    at length row-fits to size
     number at transcript-width / +  at transcript-width mod  spot  size  at size + length =  add-row
     size +to at
   at length = until ;
