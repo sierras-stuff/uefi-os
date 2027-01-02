@@ -382,7 +382,7 @@ static void answer_call(struct process *p)
     push((cell)p);
     push((cell)w);
     push((cell)call_handler);
-    w_catch();
+    catch();
 
     cell code = pop();
     if (!code)
@@ -498,7 +498,7 @@ WORD(w_run_process)
     p->started = false;
     push((cell)p);
     push((cell)&word_w_go_on);
-    w_catch();
+    catch();
     p->state = PROCESS_FREE;
     failed = pop();
     if (failed)

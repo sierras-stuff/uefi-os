@@ -90,7 +90,7 @@
 
 \ Variables that each task has for itself. See struct task in internal.h.
 
-: (task-part:)    ( offset "name" -- ) [kernel'] task part-of: first-only ;
+: (task-part:)    ( offset "name" -- ) [kernel'] task part-of: ;
  24 (task-part:) (stack-base)
  32 (task-part:) (source-text)
  40 (task-part:) (source-length)
@@ -131,7 +131,6 @@ c-word: enter-wordlist w_enter_wordlist  \ wordlist --
 c-word: start-code w_start_code
 c-word: finish-code w_finish_code
 c-word: evaluate w_evaluate
-c-word: catch w_catch
 c-word: throw w_throw  any-processor
 c-word: error w_error  any-processor
 

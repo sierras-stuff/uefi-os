@@ -1,4 +1,5 @@
 /* Errors: reporting them, and CATCH and THROW. */
+#include <stddef.h>
 #include <string.h>
 
 #include "cpu/cpu.h"
@@ -7,18 +8,32 @@
 #include "forth/internal.h"
 #include "memory/memory.h"
 
-/* A CATCH that is waiting for an error, and what to restore if one comes. */
+/* A CATCH that is waiting for an error, and what to restore if one comes. words/errors.asm puts this on the
+ * return stack. */
 struct catcher {
+    struct word *word;          /* The interpreter goes on here, */
+    struct word *end;           /* and then with (CATCH-ENDS). */
     struct catcher *previous;
-    void *context[5];           /* for __builtin_setjmp */
-    cell *sp, *rp;
+    uint64_t *kernel_sp;
+    cell *rp, *sp;
     cell **ip;
+    cell *locals;               /* r15 */
     struct source_text source;
-    struct search_order order;
     ucell definition_changes;
     cell alone, undisturbed;
+    cell list_count;
+    struct wordlist *lists[];   /* the search order */
 };
-static cell thrown;
+_Static_assert(offsetof(struct catcher, previous) == 16, "layout");
+_Static_assert(offsetof(struct catcher, kernel_sp) == 24, "layout");
+_Static_assert(offsetof(struct catcher, rp) == 32, "layout");
+_Static_assert(offsetof(struct catcher, sp) == 40, "layout");
+_Static_assert(offsetof(struct catcher, ip) == 48, "layout");
+_Static_assert(offsetof(struct catcher, locals) == 56, "layout");
+_Static_assert(offsetof(struct catcher, lists) == 120, "layout");
+
+/* words/errors.asm */
+_Noreturn void go_on_after(const struct catcher *catcher);
 
 enum { THROW_ERROR = -1, THROW_INTERRUPTED = -28 };
 enum { THROW_NOT_YET = -100 };  /* A service will be tried again (processes.fs). */
@@ -31,6 +46,27 @@ static bool answers_interrupt(cell code)
         return true;
     return task == &main_task && code != THROW_NOT_YET &&
            !(task->catcher && task->catcher->undisturbed);
+}
+
+/* CATCH returns the code. Only memory is sure to have survived. After a stack overflow there may be no room
+ * for a call, so this is done on the stack of whoever throws. The CATCH takes itself off the list first, so another
+ * fault reaches the next one instead of repeating here. */
+static _Noreturn void return_from_catch(cell code)
+{
+    struct catcher *c = task->catcher;
+    struct search_order order = { .lists = c->lists, .count = c->list_count };
+
+    task->catcher = c->previous;
+    task->definition_changes = c->definition_changes;
+    task->alone = c->alone;
+    task->undisturbed = c->undisturbed;
+    if (!task->alone && turn_owed)
+        attention = true;
+    task->source = c->source;
+    restore_order(&order);
+    task->sp = c->sp;
+    push(code);
+    go_on_after(c);
 }
 
 /* Returns to the innermost CATCH. If there is none, the first task goes back to
@@ -54,8 +90,7 @@ _Noreturn void throw(cell code)
         kprintf("the task has ended\n");
         end_task();
     }
-    thrown = code;
-    __builtin_longjmp(task->catcher->context, 1);
+    return_from_catch(code);
 }
 
 /* Call before printing an error. If nothing catches it, the text has to be
@@ -224,50 +259,19 @@ void drop_from_catchers(const struct wordlist *list)
     struct task *t = task;
 
     do {
-        for (struct catcher *c = t->catcher; c; c = c->previous)
-            drop_from_order(&c->order, list);
+        for (struct catcher *c = t->catcher; c; c = c->previous) {
+            struct search_order order = { .lists = c->lists, .count = c->list_count };
+
+            drop_from_order(&order, list);
+            c->list_count = order.count;
+        }
     } while ((t = t->next) != task);
 }
 
-/* CATCH ( xt -- 0 | code ) runs a word, and returns what it threw. */
-WORD(w_catch)
+/* CATCH ( xt -- 0 | code ) for C */
+void catch(void)
 {
-    struct word *w = (struct word *)pop();
-    struct catcher new = {
-        .previous = task->catcher,
-        .sp = task->sp, .rp = task->rp, .ip = task->ip,
-        .source = task->source,
-        .definition_changes = task->definition_changes, .alone = task->alone,
-        .undisturbed = task->undisturbed,
-    };
-
-    /* On the stack, this memory lasts as long as the catcher. */
-    new.order.count = task->order.count;
-    new.order.lists = __builtin_alloca(new.order.count * sizeof(*new.order.lists));
-    memcpy(new.order.lists, task->order.lists, new.order.count * sizeof(*new.order.lists));
-    if (__builtin_setjmp(new.context) == 0) {
-        task->catcher = &new;
-        execute(w);
-        task->catcher = task->catcher->previous;
-        push(0);
-    } else {
-        /* throw() continues here. Only memory is sure to have survived. After a
-         * stack overflow there may be no room for a call here. This CATCH takes itself off the list
-         * first, so another fault reaches the next one instead of repeating here. */
-        struct catcher *self = task->catcher;
-        task->catcher = self->previous;
-        task->sp = self->sp;
-        task->rp = self->rp;
-        task->ip = self->ip;
-        task->definition_changes = self->definition_changes;
-        task->alone = self->alone;
-        task->undisturbed = self->undisturbed;
-        if (!task->alone && turn_owed)
-            attention = true;
-        task->source = self->source;
-        restore_order(&self->order);
-        push(thrown);
-    }
+    execute(&word_catch);
 }
 
 WORD(w_throw)

@@ -150,7 +150,7 @@ It works. A report has room for 5 fingers, and pin 8 says when there is one.</pr
 <kbd>: alone? ( -- flag ) processor-count 1 = ;</kbd>  ok
 <kbd>alone? .</kbd> <var>0</var>  ok</pre>
 <h2 id="run-on"><a href="../source/src/kernel/drivers/processors.fs.html#run-on"><code>run-on</code></a> <span class="effect"><code>i*x n xt processor --</code></span></h2>
-<p>Run a word on <a href="../using.html#processors">another processor</a> with <code>n</code> items from the stack. The numbers of the other processors start at 1. Causes an error if the word needs the first processor.</p>
+<p>Run a word on <a href="../using.html#processors">another processor</a> with <code>n</code> items from the stack. The numbers of the other processors start at 1. Causes an error if the word needs the first processor. The word starts with <code>base</code> at 10.</p>
 <pre class="session"><kbd>: sum ( n -- sum ) 0 swap 0 ?do i + loop ;</kbd>  ok
 <kbd>1000 1 ' sum 1 run-on</kbd>  ok
 <kbd>1 processor-results .</kbd> 499500  ok

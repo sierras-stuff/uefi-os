@@ -59,6 +59,31 @@ T{ 0 result ! ' uses-mixed start-task finish result @ 50000 long-sum 20001 + 30 
 : executes { | sum -- } 20 0 do 4 ['] three-times execute +to sum loop sum result ! ;
 T{ 0 result ! ' executes start-task finish result @ 4 three-times 20 * = -> true }T
 
+\ CATCH, numbers as text, and the variables of the task do not need the first processor. If the task had to come back for
+\ them, it would be there again and again, and its processor would note a later time.
+variable rounds  variable wrong-rounds
+: same-number? ( n -- flag ) dup n>text text>n if = else drop false then ;
+: in-hex? ( -- flag ) hex 255 n>text s" ff" text= decimal ;
+: right-round? ( -- flag ) 1234 ['] same-number? catch 0= and  in-hex? and  base @ 10 = and  this-task task-stack-base @ depth 0 > and 0<> and ;
+: stays-away ( -- ) 0 rounds !  0 wrong-rounds !  begin right-round? 0= if 1 wrong-rounds +! then  1 rounds +! again ;
+: since-of { t | found -- n }
+  processor-total 1 ?do i processor processor-memory @ dup memory-visitor @ t = if memory-since @ to found else drop then loop found ;
+: stays? { | t since -- flag }
+  ['] stays-away start-task to t
+  several? 0= if 20 ms t stop-task true exit then
+  50 ms  t since-of to since  50 ms  t since-of since = since 0<> and  t stop-task ;
+T{ stays? rounds @ 100 > wrong-rounds @ -> true true 0 }T
+\ Levels of CATCH that begin and end on different processors, with named values and the return stack in use
+variable levels-xt
+: levels { n | a -- n }
+  n work to a  7 >r
+  n if n 1- levels-xt @ catch ?dup if nip n + 1- throw then drop then
+  r> 7 <> abort" the return stack is wrong"  a 20000 - n <> abort" a named value is wrong"
+  n 0= if 5 home-word 5 - throw then n ;
+' levels levels-xt !
+: uses-levels { | sum -- } 10 0 do 5 ['] levels catch nip +to sum loop sum result ! ;
+T{ 0 result ! ' uses-levels start-task finish result @ -> 110 }T
+
 \ Errors there are like those of any task: they are reported, and only end this task. CATCH gets them as well.
 : bad-read 30 spend 200 0 do i work drop loop $10 @ ;
 T{ ' bad-read start-task finish -> }T

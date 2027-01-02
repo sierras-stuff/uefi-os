@@ -608,8 +608,8 @@ processors. Number 0 runs the rest of the system, so the numbers of the others s
 <pre>: squares ( n -- sum ) 0 swap 0 ?do i i * + loop ;
 1000000 1 ' squares 1 run-on       gives processor 1 the word and 1 item from the stack
 1 processor-results .              waits for the end, and prints 333332833333500000</pre>
-<p>Words in Forth and in <a href="#assembly">assembly</a> both work, and can call each other. Some words need the first processor: those that print, read files, define words, or use
-tasks, <code>alone</code> or devices. <a href="words/computer.html#run-on"><code>run-on</code></a> checks the word and all words that it uses. If one of them needs the first processor, the
+<p>Words in Forth and in <a href="#assembly">assembly</a> both work, and can call each other. Some words need the first processor: those that print, read files, define words, switch between tasks, or use
+<code>alone</code>, <code>catch</code> or devices. <a href="words/computer.html#run-on"><code>run-on</code></a> checks the word and all words that it uses. If one of them needs the first processor, the
 error message names it:</p>
 <pre>: greet ." hello" ;
 0 ' greet 1 run-on                 error: type only works on the first processor</pre>

@@ -136,6 +136,9 @@ static struct processor *prepare(uint8_t *pages, struct cpu_tables *tables)
     struct processor *new = &page->processor;
 
     memset(page, 0, sizeof(*page));
+    page->task.base = 10;
+    /* so that DEPTH works */
+    page->task.sp = page->task.stack_base = (cell *)(pages + DATA_END * PAGE_SIZE);
     *new = (struct processor){
         .stack_top = pages + (STACK + STACK_PAGES) * PAGE_SIZE,
         .data_top = pages + DATA_END * PAGE_SIZE,
@@ -235,6 +238,11 @@ static struct processor *this_processor(void)
     return p;
 }
 
+struct task *current_task(void)
+{
+    return on_other_processor() ? this_processor()->task : task;
+}
+
 bool go_home(void)
 {
     struct processor *p = this_processor();
@@ -261,6 +269,7 @@ static _Noreturn void work(struct processor *p)
         }
         /* A request for the last visitor can have come just after that had gone. */
         p->recall = p->stop = false;
+        p->task->base = 10;     /* whatever the work before has set */
         p->sp = execute_elsewhere(p->work, p->sp, p->return_top);
         finish(p);
     }

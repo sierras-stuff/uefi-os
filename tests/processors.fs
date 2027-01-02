@@ -177,8 +177,14 @@ T{ 5 ' alone 2 ' do-it 1 run-on 1 ' processor-results catch nip -> -1 }T
 \ expect: error: emit only works on the first processor
 : with-task alone 1 ;  0 ' with-task 1 run-on
 \ expect: error: alone only works on the first processor
-0 ' depth 1 run-on
-\ expect: error: (stack-base) only works on the first processor
+0 ' tasks 1 run-on
+\ expect: error: alone only works on the first processor
+\ Work there has a stack and a number base of its own, so words that only use these run, also when it starts again.
+: as-hex ( n -- char char ) hex n>text drop dup c@ swap 1+ c@ base @ 16 = ;
+T{ 0 ' depth 1 run-on 1 processor-results  1 2 2 ' depth 1 run-on 1 processor-results -> 0 1 2 2 }T
+T{ 255 1 ' as-hex 1 run-on 1 processor-results base @ -> 102 102 true 10 }T
+\ Each piece of work starts in decimal, whatever the one before has set.
+T{ 1 s" 77" 2 ' text>n 1 run-on 1 processor-results -> 1 77 true }T
 0 ' forth 1 run-on
 \ expect: error: forth only works on the first processor
 : only-here 1 ; first-only  : uses-it only-here ;  0 ' uses-it 1 run-on
@@ -292,7 +298,7 @@ T{ 1000 0 ' throws-late ' shared-loop catch nip nip nip all-free? -> 77 true }T
 1000 0 ' drop shared-sum
 \ expect some error
 1000 0 ' . shared-loop
-\ expect: error: number-buffer only works on the first processor
+\ expect: error: type only works on the first processor
 : nested ( n -- ) 0 ['] drop shared-loop ;  10 0 ' nested shared-loop
 \ expect: error: catch only works on the first processor
 T{ all-free? 1000 0 ' same shared-sum -> true 499500 }T

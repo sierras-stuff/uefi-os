@@ -127,8 +127,9 @@ $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 0 value found-count
 : found? { xt -- flag }
   found-count 0 ?do i found-word @ xt = if true unloop exit then loop false ;
+\ Other processors can run CATCH for a task, but the work of RUN-ON could not go on after an exception.
 : check-word { xt -- }
-  xt word-flags first-flag and if
+  xt word-flags first-flag and  xt ['] catch =  or if
     xt word-name s" only works on the first processor" error-about then
   xt word-kind dup kind-forth = swap kind-does = or 0= if exit then
   xt found? if exit then

@@ -2,6 +2,7 @@
 
 %define OTHER_PROCESSOR_MARK 0x2b   ; Must match cpu.h.
 %define PROCESSOR_TASK 112          ; in struct processor, see processors.c
+%define PROCESSOR_VISITOR 120
 %define PROCESSOR_RECALL 128
 
 ; Goes to a label if this is not the first processor.
@@ -85,6 +86,7 @@ run_words:
     if_other .run_there
 .run:
     call [rdi + WORD_CODE]
+..@after_word:
     test rbx, rbx
     jz .done
 .next:
@@ -296,14 +298,22 @@ run_offset:
     add [rbp], rax
     ret
 
-; Or it takes the address from a value, for structures of which one is the current one.
+; Or it takes the address from a value, for structures of which one is the current one. TASK is the value for that of the
+; first processor.
 global run_part:function hidden
 run_part:
     mov rcx, [rdi + WORD_BODY + 8]
-    mov rax, [rdi + WORD_BODY]
-    add rax, [rcx]
-    dpush rax
+    lea rdx, [task]
+    cmp rcx, rdx
+    je .of_task
+    mov rcx, [rcx]
+.add:
+    add rcx, [rdi + WORD_BODY]
+    dpush rcx
     ret
+.of_task:
+    current_task rcx
+    jmp .add
 
 ; Takes a number, and gives the address of that entry of a table (common/language/tables.fs). The body has
 ; the size of an entry, how many are in the table itself, the room with all blocks, whether these are private, and where the blocks are.

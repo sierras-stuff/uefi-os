@@ -1,8 +1,8 @@
 ; Tasks. Most of the work is done by task.c, and the rest by kernel/system/tasks.fs.
 
 
-CODE "this-task", this_task, FIRST_ONLY
-    mov rax, [task]
+CODE "this-task", this_task
+    current_task rax
     dpush rax
     ret
 END_CODE

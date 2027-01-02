@@ -159,7 +159,7 @@ number of items that it takes, its name, and the name of the function:</p>
 <pre>1 procedure: emit console_put           \ no result
 2 function: map-device map_device       \ a number
 2 test: (pages-in-use?) pages_in_use    \ true or false</pre>
-<p>Functions that access the stacks directly, such as the one for <code>catch</code>, are made into words with <a href="words/extending.html#c-word:"><code>c-word:</code></a>.
+<p>Functions that access the stacks directly, such as the one for <code>throw</code>, are made into words with <a href="words/extending.html#c-word:"><code>c-word:</code></a>.
 <a href="source/src/common/language/first.fs.html"><code>src/common/language/first.fs</code></a> contains these defining words, and the functions that are needed to read the disk.
 <a href="source/src/common/language/functions.fs.html"><code>src/common/language/functions.fs</code></a> contains the others.
 <a href="words/extending.html#kernel'"><code>kernel'</code></a> finds the function in a list of names, to which <a href="source/src/kernel/forth/words/macros.asm.html#EXTERN"><code>EXTERN</code></a> in assembly adds
@@ -228,7 +228,7 @@ create the
 dictionary entries when the kernel is built. Words in assembly that are only needed after the assembler has been loaded are in
 <a href="source/src/common/language/code-words.fs.html"><code>src/common/language/code-words.fs</code></a>, written with <code>code</code>. <a href="source/src/common/language/code-words.fs.html#run-directly"><code>run-directly</code></a> makes them equivalent to the built-in ones: they run
 without <code>run_user</code>, so they are just as fast and can use the interpreter's registers.</p>
-<p>C is used for code that has to exist before Forth can run, or that runs when Forth cannot. Examples are <a href="source/src/kernel/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/kernel/forth/errors.c.html#w_catch"><code>catch</code></a>.
+<p>C is used for code that has to exist before Forth can run, or that runs when Forth cannot. Examples are <a href="source/src/kernel/forth/dictionary.c.html#w_colon"><code>:</code></a> and <a href="source/src/kernel/forth/errors.c.html#throw"><code>throw</code></a>.
 <a href="source/src/kernel/forth/dictionary.c.html"><code>src/kernel/forth/dictionary.c</code></a> finds and defines words, <a href="source/src/kernel/forth/wordlists.c.html"><code>src/kernel/forth/wordlists.c</code></a> enters
 wordlists, <a href="source/src/kernel/forth/locals.c.html"><code>src/kernel/forth/locals.c</code></a> handles named values, <a href="source/src/kernel/forth/code.c.html"><code>src/kernel/forth/code.c</code></a> manages the memory for machine code,
 <a href="source/src/kernel/forth/text.c.html"><code>src/kernel/forth/text.c</code></a> reads text and the numbers in it, <a href="source/src/kernel/forth/errors.c.html"><code>src/kernel/forth/errors.c</code></a> reports errors, <a href="source/src/kernel/forth/task.c.html"><code>src/kernel/forth/task.c</code></a>
@@ -250,7 +250,7 @@ and <code>struct task</code> are repeated there and in <code>first.fs</code>.</p
 the address that it was a stack underflow. The words therefore do not have to check the stack themselves, but each word must read
 every item that it takes, even one that it only drops.</p>
 <p>All errors end in <a href="source/src/kernel/forth/errors.c.html#throw"><code>throw</code></a>. <code>throw</code> removes an unfinished definition and returns to the innermost
-<a href="words/errors.html#catch"><code>catch</code></a>. If there is none, it empties the kernel stack with <a href="source/src/kernel/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/kernel/forth/forth.c.html#restart"><code>restart</code></a>
+<a href="words/errors.html#catch"><code>catch</code></a>. <a href="source/src/kernel/forth/words/errors.asm.html"><code>catch</code></a> has put everything that has to be restored on the return stack, and the interpreter continues with the word and then with <code>(catch-ends)</code> from there. If there is no <code>catch</code>, <code>throw</code> empties the kernel stack with <a href="source/src/kernel/cpu/entry.asm.html#restart_stack"><code>restart_stack</code></a>, and <a href="source/src/kernel/forth/forth.c.html#restart"><code>restart</code></a>
 returns to the desktop or to the prompt. The previous search order is restored.
 In any task but the first, <a href="source/src/kernel/forth/task.c.html#end_task"><code>end_task</code></a> ends the task instead.</p>
 
@@ -271,6 +271,7 @@ machine code and <code>catch</code> that have begun here therefore continue ther
 <p>Most words of the system still need the first processor, as nothing in the kernel has locks. They have the flag of <a href="words/defining.html#first-only"><code>first-only</code></a>, which the interpreter
 on the other processors checks before each word (<a href="source/src/kernel/forth/words/interpreter.asm.html#run_words"><code>run_words</code></a>). For a word with the flag, <a href="source/src/kernel/cpu/processors.c.html#go_home"><code>go_home</code></a> leaves the task in the middle of its definition. The task
 waits for its turn on the first processor, and continues with this word. It can leave again when that turn ends, so a task that often needs the first processor changes a thousand times per second at most.</p>
+<p>The variables of the task itself, such as <code>base</code>, work everywhere, because <a href="source/src/kernel/forth/words/interpreter.asm.html#run_part"><code>run_part</code></a> finds the task of the processor on which it runs. <code>catch</code> does as well. Therefore <code>n&gt;text</code>, <code>text&gt;n</code> and words that handle their own errors do not bring the task back. Only an error itself does.</p>
 <p>A task also comes back in these cases:</p>
 <ul>
 <li><strong>Somebody calls it back</strong> (<a href="source/src/kernel/forth/task.c.html#call_back"><code>call_back</code></a>). A process that waits for a processor does so after 10 milliseconds (<a href="source/src/kernel/drivers/processors.fs.html#recall-task"><code>recall-task</code></a>), and <a href="words/computer.html#run-on"><code>run-on</code></a>, shared loops and

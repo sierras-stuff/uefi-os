@@ -91,7 +91,7 @@ extern const uint8_t run_definition[], run_constant[], run_created[],
                      run_user[], run_wordlist[];
 extern struct word word_exit, word_literal_run, word_string_run, word_w_report, word_w_code_pages, word_w_more_pages, word_w_put_code,
                    word_leave_process, word_w_go_on, word_locals_run, word_exit_locals,
-                   word_local_run, word_alone, word_undisturbed;
+                   word_local_run, word_catch, word_alone, word_undisturbed;
 extern struct word *const last_built_in;
 
 /* ---- The state of the interpreter, and forth.c */
@@ -156,6 +156,7 @@ struct task {
     cell *sp_before;
 };
 extern struct task *task;       /* The one that is running */
+struct task *current_task(void);        /* also on other processors, where that is another one (processors.c) */
 extern struct task main_task;   /* The one that runs what the user enters */
 
 /* The task that gets typed keys. If another one draws an interface, it gets them
@@ -181,6 +182,7 @@ _Static_assert(offsetof(struct task, undisturbed) == 120, "layout");
 _Static_assert(offsetof(struct task, next) == 128, "layout");
 _Static_assert(offsetof(struct task, word) == 136, "layout");
 _Static_assert(offsetof(struct task, return_base) == 144, "layout");
+_Static_assert(offsetof(struct task, catcher) == 152, "layout");
 _Static_assert(offsetof(struct task, kernel_sp) == 160, "layout");
 _Static_assert(offsetof(struct task, stack_guard) == 168, "layout");
 _Static_assert(offsetof(struct task, stack_top) == 176, "layout");
@@ -188,6 +190,7 @@ _Static_assert(offsetof(struct task, defining) == 184, "layout");
 _Static_assert(offsetof(struct task, locals) == 192, "layout");
 _Static_assert(offsetof(struct task, number) == 200, "layout");
 _Static_assert(offsetof(struct task, away) == 336, "layout");
+_Static_assert(offsetof(struct task, order) == 344, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
@@ -232,7 +235,7 @@ _Noreturn void fail(const char *message);
 _Noreturn void fail_name(const char *name, cell length, const char *message);
 
 /* The words CATCH and THROW */
-void w_catch(void);
+void catch(void);
 void w_throw(void);
 
 /* Stops this task if Ctrl-C was typed for it, unless that has to wait. */

@@ -184,7 +184,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   Colours of windows change with the theme, so an application mixes its own from them while it draws (`mix-colours`), and never has them as constants. The offsets of `struct framebuffer` are also in
   `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
-- Tasks that only calculate visit other processors (`task.c`, `doc/forth.html#visits`): at the end of a turn in a word of the user, never in one of the system, and until a word with the flag `first-only` comes.
+- Tasks that only calculate visit other processors (`task.c`, `doc/forth.html#visits`): at the end of a turn in a word of the user, never in one of the system, and until a word with the flag `first-only` comes. `catch` (`words/errors.asm`) and the variables of a task work on every processor. In C, only `current_task()` is the right task there.
   So words of the user can run at the same time as any other word. Words that share variables need `alone`, also those that only read, as only definitions with `alone` exclude each other. `+!` is a single step for all processors.
   A word in C or assembly that uses the task, and any other that needs the first processor, must have the flag. C code is always back on the first processor after `execute`. `bring-tasks-home` is for words that look at the stacks of other tasks.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between

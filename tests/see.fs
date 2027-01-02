@@ -75,7 +75,7 @@ see emit
 2 test: see-taken? pages_in_use  see see-taken?
 \ expect: 2 test: see-taken? pages_in_use
 see state
-\ expect: 64 kernel' task part-of: state first-only
+\ expect: 64 kernel' task part-of: state
 see uptime
 \ expect: 0 function: uptime uptime_ms any-processor
 : see19 1 ; first-only  see see19
@@ -93,8 +93,8 @@ code see18 db $0f, $20, $0d, $00, $c3 end-code  see see18
 \ expect:   db 15                           ; 0f
 
 \ Words that cannot be shown
-see catch
-\ expect: c-word: catch w_catch
+see evaluate
+\ expect: c-word: evaluate w_evaluate
 see :
 \ expect: \ : is written in C. See src/kernel.
 see j

@@ -17,6 +17,10 @@ TASK_RP         equ 8
 TASK_IP         equ 16
 TASK_ALONE      equ 96
 TASK_UNDISTURBED equ 120
+TASK_SOURCE     equ 32
+TASK_CHANGES    equ 88
+TASK_CATCHER    equ 152
+TASK_ORDER      equ 344         ; the address of the lists, and how many there are
 
 ; Names of functions and variables, for KERNEL' in first.fs, and for SEE. Each has a link, the
 ; address, and the address and length of the name.
@@ -55,7 +59,7 @@ EXTERN create, create_parsed, find, parse, parse_name, parse_word, parse_number
 EXTERN print, throw_elsewhere, go_home
 
 ; Functions that are words (see C-WORD: in first.fs)
-EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
+EXTERN w_error, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
 EXTERN tasks_bring_home, processors_wanted
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process

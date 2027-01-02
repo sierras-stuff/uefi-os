@@ -92,7 +92,7 @@ static char lower(char c)
 
 bool parse_number(const char *s, cell length, cell *value)
 {
-    ucell radix = task->base, result = 0;
+    ucell radix = current_task()->base, result = 0;
     bool negative = false;
 
     if (length == 3 && s[0] == '\'' && s[2] == '\'') {

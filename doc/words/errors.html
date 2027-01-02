@@ -67,7 +67,7 @@ error: the volume goes from 0 to 100</pre>
 <kbd>: stop-if ( flag -- ) if ." enough" abort then ." going on" ;</kbd>  ok
 <kbd>false stop-if</kbd> going on ok
 <kbd>true stop-if</kbd> enough</pre>
-<h2 id="catch"><a href="../source/src/common/language/first.fs.html#catch"><code>catch</code></a> <span class="effect"><code>xt -- 0, or code</code></span></h2>
+<h2 id="catch"><a href="../source/src/kernel/forth/words/errors.asm.html#catch"><code>catch</code></a> <span class="effect"><code>xt -- 0, or code</code></span></h2>
 <p>Run a word and return what it threw, or 0.</p>
 <pre class="session"><kbd>: divide ( a b -- n ) / ;</kbd>  ok
 <kbd>10 2 ' divide catch . .</kbd> 0 5  ok</pre>

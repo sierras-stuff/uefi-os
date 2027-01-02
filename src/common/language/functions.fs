@@ -87,7 +87,7 @@ kernel' program_finished constant program-finished
 
 2 function: acpi-table acpi_find_table   \ name n -- table | 0
 1 function: (connect-interrupt) connect_interrupt        \ irq -- vector, see kernel/drivers/interrupts.fs
-0 function: this-cpu apic_id
+0 function: this-cpu apic_id  any-processor
 
 \ Other processors, see kernel/drivers/processors.fs
 2 test: send-request apic_send           \ id request -- flag
@@ -96,7 +96,7 @@ kernel' program_finished constant program-finished
 0 function: new-processor processor_new  \ -- memory | 0
 1 procedure: reset-processor processor_reset             \ memory --
 kernel' starting_processor constant starting-processor
-3 test: (text>n) parse_number
+3 test: (text>n) parse_number  any-processor
 : text>n      ( text length -- n true | false )
   0 -rot  sp@ cell+ cell+ (text>n) dup 0= if nip then ;
 

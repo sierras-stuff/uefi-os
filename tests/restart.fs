@@ -82,9 +82,11 @@ code five mov eax, 5 dpush rax ret end-code
 T{ five four -> 5 4 }T
 forget asm-words
 
-\ A program that loads itself fills the kernel stack, and that is reported.
+\ A program that loads itself fills the return stack, where CATCH is, and that is reported. The innermost LOAD may have
+\ no room to clean up, which is then the same error again.
 load self
-\ expect: error: kernel stack overflow
+\ expect: error: return stack overflow
+\ allow: error: return stack overflow
 
 \ REBOOT starts the OS again while the computer stays on. The assembler, which is gone
 \ now, is back then, and so are the files.

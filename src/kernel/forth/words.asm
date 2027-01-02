@@ -28,6 +28,7 @@ default rel
 %include "src/kernel/forth/words/arithmetic.asm"
 %include "src/kernel/forth/words/memory.asm"
 %include "src/kernel/forth/words/tasks.asm"
+%include "src/kernel/forth/words/errors.asm"
 %include "src/kernel/forth/words/processes.asm"
 %include "src/kernel/forth/words/compiling.asm"
 %include "src/kernel/forth/words/source.asm"
