@@ -87,6 +87,7 @@ as <a href="processor.html">a later lesson</a> shows, so Forth is close to how t
 <kbd>* .s</kbd> &lt;1&gt; 500  ok
 <kbd>.</kbd> 500  ok
 </pre>
+<p><img src="images/stack.png" width="960" height="440" alt="Yuefi points at three piles of blocks: 10, 20 and 30 with 30 at the top, then 10 and 50 after the word +, then 500 after the word *"></p>
 <p>The stack keeps its items from one line to the next. Words use it to pass results to other words.</p>
 <p>Some words only move items around. <a href="../doc/words/stack.html#dup"><code>dup</code></a> copies the top item, <a href="../doc/words/stack.html#swap"><code>swap</code></a> exchanges the top two, and <a href="../doc/words/stack.html#drop"><code>drop</code></a> removes the top item:</p>
 <pre class="session">

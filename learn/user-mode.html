@@ -121,6 +121,7 @@ millisecond, regardless of what the program does.</p>
 checks whether it is permitted in user mode, does the work, and returns. This is called a system call. In this OS, the words that
 can be called in this way are called services. <a href="../doc/words/text.html#."><code>.</code></a> and <a href="../doc/words/text.html#type"><code>type</code></a> use such a service for printing, so definitions that use them
 work in both modes.</p>
+<p><img src="images/counter.png" width="960" height="440" alt="A small program in user mode holds up a note with the word type. Yuefi looks over a counter with the sign services, and behind her, in kernel mode, hang the keys to the ports"></p>
 <p>A system call takes much longer than a call within a program. <a href="../doc/words/text.html#key%3F"><code>key?</code></a> only checks whether a key has been pressed, so the
 measured time is mostly the cost of the system call:</p>
 <pre class="code">

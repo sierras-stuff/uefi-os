@@ -83,6 +83,7 @@ the memory in which Forth stores its words.</p>
 </pre>
 <p><code>dump</code> always prints whole lines of 16 bytes, so the second half belongs to other data. The same bytes are shown as text on the
 right, with a dot for each byte that is not a printable character.</p>
+<p><img src="images/boxes.png" width="960" height="440" alt="Yuefi points at a shelf with eight boxes. The box at the address apples contains 88, the next one 77, and the last one 11"></p>
 <p>The number is stored in reverse order. Its last byte, <code>88</code>, has the lowest address. This order is called little-endian. All x86
 processors use it, and it has a practical advantage: a small number can be read with any length from the same address. <a href="../doc/words/memory.html#c%40"><code>c@</code></a>
 reads one byte, <a href="../doc/words/memory.html#w%40"><code>w@</code></a> two, <a href="../doc/words/memory.html#l%40"><code>l@</code></a> four and <code>@</code> eight:</p>

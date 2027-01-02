@@ -85,6 +85,7 @@ instead. <code>start-task</code> takes an xt, and returns a number that identifi
 <p>Only one task runs at any moment. A timer interrupts the processor every millisecond, and its handler sets a variable to show
 that the turn is over. The interpreter checks this variable between two words. If the variable is set, the next task continues at the place
 where it was stopped.</p>
+<p><img src="images/plates.png" width="960" height="440" alt="Yuefi keeps three plates spinning on sticks: the prompt, the desktop and a counter. Each gets a push for one millisecond"></p>
 <p>Only a small amount of data has to be saved for this. A task is always in the middle of a definition, and its current state is
 on its stacks. Each task therefore has its own stacks, and a switch only exchanges the registers that point to them: <code>rbp</code> for the
 numbers, <code>r12</code> for the return stack, <code>rbx</code> for the next word of the definition, and <code>rsp</code> for machine code.

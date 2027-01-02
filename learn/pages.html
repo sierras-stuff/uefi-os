@@ -180,6 +180,7 @@ process constant other
 <p><code>secret</code> has the same address in the kernel and in the process. The process has stored 7 there, but the kernel still finds 5,
 because the tables of the process lead to a different page. There is no address with which the process could access the kernel's
 variable. This is a very strong protection, and it takes no additional time while the program runs.</p>
+<p><img src="images/doors.png" width="960" height="440" alt="Yuefi stands between two doors with the same name, secret. Behind the door of the kernel is a 5, and behind that of the process a 7"></p>
 <p>The opposite is also possible: entries in two sets of tables can lead to the same page, which two processes then share. The OS
 uses this to pass large amounts of data to its
 <a href="../doc/servers.html">servers</a> without copying them.</p>

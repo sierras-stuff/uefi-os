@@ -154,7 +154,7 @@ $(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(
 
 # The application Web shows the documentation and the lessons from the disk. The pages with the source code are made here, without
 # the checks of "make doc", so that a page that needs an update does not prevent a test.
-PAGES := $(wildcard doc/*.* doc/words/*.html doc/images/*.* learn/*.*)
+PAGES := $(wildcard doc/*.* doc/words/*.html doc/images/*.* learn/*.* learn/images/*.*)
 SOURCES := $(wildcard src/*.* src/*/*.* src/*/*/*.* src/*/*/*/*.* tests/*.* tools/*.*) $(PROGRAMS) linker.ld
 $(B)/pages/made: $(PAGES) $(SOURCES) Makefile
 	rm -rf $(B)/pages

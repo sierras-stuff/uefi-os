@@ -105,6 +105,7 @@ the IDT, and gives its address to the processor. When an interrupt arrives, the 
 </ol>
 <p>The instruction <code>iretq</code> at the end of the handler restores these registers from the stack. The interrupted program can only
 notice the interruption by checking a clock.</p>
+<p><img src="images/interruption.png" width="960" height="440" alt="A bell rings because of a key while Yuefi reads a book. A bookmark shows where to go on"></p>
 
 <h2>Reading the table</h2>
 <p>The instruction <code>sidt</code> stores the address of the table. The assembler of this OS does not know it, but <code>db</code> can write its bytes:</p>

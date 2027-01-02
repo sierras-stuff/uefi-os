@@ -98,6 +98,7 @@ envelope. Each layer adds a header at the front and does not need to understand 
 <tr><td>UDP or TCP</td><td>8 or 20</td><td>The numbers of the two programs, called ports</td></tr>
 <tr><td>The program</td><td></td><td>The message itself</td></tr>
 </table>
+<p><img src="images/envelopes.png" width="960" height="440" alt="Yuefi points at envelopes inside each other: Ethernet from card to card, IP from computer to computer, UDP from program to program, and the message Dear Ann in the middle"></p>
 <p>A header is simply a row of numbers. This example creates an IP header for a packet with 100 bytes from 10.0.2.15 to 10.0.2.2.
 In networks, the highest byte comes first, so <code>w&gt;net</code> stores two bytes in this order:</p>
 <pre class="code">

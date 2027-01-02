@@ -207,6 +207,7 @@ create piece 512 allot
 <kbd>s" BOOT       " cluster-of sector-of read-at</kbd>  ok
 <kbd>s" BOOTX64 EFI" cluster-of follow</kbd> 4 5 6 7 8 9 10 11 ... ok
 </pre>
+<p><img src="images/clusters.png" width="960" height="440" alt="Yuefi looks through a magnifying glass at the clusters of a disk. Those of one file are coloured, and each contains the number of the next: 3, 4, 11, 13, 18, end"></p>
 <p>The table is a linked list, like the <a href="dictionary.html">dictionary</a>. The table gave the format its name: file allocation
 table. As all files depend on this table, the disk has two copies of it. The file with the kernel is stored in one piece, because
 all files were written to an empty disk. After years of use, a file can be scattered over the whole disk, which is called

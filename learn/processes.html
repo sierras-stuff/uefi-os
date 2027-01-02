@@ -98,6 +98,7 @@ error: <var>...</var>
 </pre>
 <p>At the prompt, this would have crashed the OS. In a process, it only destroys a copy. The kernel frees the pages of the
 process, and the rest of the system is not affected.</p>
+<p><img src="images/rooms.png" width="960" height="440" alt="Two rooms. In the first, a dizzy program is surrounded by zeros. In the second, another program sleeps below a shelf with 25 apples. Yuefi stands between them with a broom"></p>
 <p>The shop also still exists, because each process has its own copy:</p>
 <pre class="session">
 <kbd>1 1 1 ' more shop in-process .</kbd> 26  ok

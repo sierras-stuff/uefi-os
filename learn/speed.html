@@ -146,6 +146,7 @@ this. The processor makes sure that the results are the same as if all instructi
 <p>A request to memory takes a few hundred cycles. If each instruction had to wait that long, the processor would spend nearly all
 of its time waiting. The processor therefore keeps copies of recently used data in caches, which are small and fast memories on the same
 chip. A typical processor has three levels of caches, each larger and slower than the previous one.</p>
+<p><img src="images/caches.png" width="960" height="440" alt="Yuefi carries a number to a row of three houses. Cache 1 is small and close, cache 2 is larger, and memory is very large and far away"></p>
 <p>The next experiment shows their effect. The program fills an area of memory with a chain, in which each place contains the address of
 the next one, in random order. The processor cannot read ahead in this chain, because it only knows the next address when the
 previous one has arrived:</p>

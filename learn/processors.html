@@ -153,6 +153,7 @@ are only 8 bytes apart, while caches work with lines of 64 bytes. A line begins 
 <code>counters</code>. Both variables are therefore in the same line, and the processors compete for it although they do not share any data.
 This is called false sharing. Programs avoid it by leaving enough space between such variables.</p>
 <p>The fastest method is to let each processor count separately, and to add the results once at the end.</p>
+<p><img src="images/piles.png" width="960" height="440" alt="Four processors, drawn as four small Yuefis with the numbers 0 to 3, have each counted to 250. The sum is 1000"></p>
 
 <h2>A lock</h2>
 <p><code>lock</code> only protects a single instruction. Longer pieces of code need a separate variable, also called a lock, which is 1 while
