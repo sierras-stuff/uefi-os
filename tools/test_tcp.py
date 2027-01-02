@@ -9,6 +9,7 @@ import struct
 import time
 
 from test_pages import answer
+import test_tls
 
 END, START, RESET, PUSH, CONFIRM = 1, 2, 4, 8, 16
 TCP = 6
@@ -25,6 +26,7 @@ PORTS = {
     20: "sends parts in the wrong order, and only once",
     53: "is a name server",
     80: "is a web server, see test_pages.py",
+    **test_tls.PORTS,
 }
 
 
@@ -45,6 +47,7 @@ class Peer:
         self.connected = self.they_ended = False
         self.window = 0 if self.port == 6 else WINDOW
         self.opened = self.moved = time.time()
+        self.secure = test_tls.Secure(self.port) if self.port in test_tls.PORTS else None
 
     def send(self, flags, number=None, data=b"", **more):
         self.tcp.send(self.key, flags, self.next if number is None else number, self.expected,
@@ -122,6 +125,9 @@ class Peer:
     def text(self, data):
         if self.port in (6, 7):
             self.out += data
+        elif self.secure and not self.ending:
+            more, self.ending = self.secure.take(data)
+            self.out += more
         elif self.port == 80:
             self.asked += data
             if b"\r\n\r\n" in self.asked and not self.ending:

@@ -392,6 +392,13 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/libraries/crypto/field.fs.html"><code>libraries/crypto/field.fs</code></a></td><td>Arithmetic with numbers of 32 bytes</td></tr>
 <tr><td><a href="source/libraries/crypto/x25519.fs.html"><code>libraries/crypto/x25519.fs</code></a></td><td>X25519, for agreeing on a secret</td></tr>
 <tr><td><a href="source/libraries/crypto/random.fs.html"><code>libraries/crypto/random.fs</code></a></td><td>Random numbers from the processor</td></tr>
+<tr><td><a href="source/libraries/tls/main.fs.html"><code>libraries/tls/main.fs</code></a>, <a href="source/libraries/tls/tls.lib.html"><code>tls.lib</code></a></td><td><a href="encryption.html#connections">Encrypted connections</a>: the wordlist and its files</td></tr>
+<tr><td><a href="source/libraries/tls/state.fs.html"><code>libraries/tls/state.fs</code></a></td><td>What a connection has to remember</td></tr>
+<tr><td><a href="source/libraries/tls/records.fs.html"><code>libraries/tls/records.fs</code></a></td><td>Sending and receiving sealed records</td></tr>
+<tr><td><a href="source/libraries/tls/secrets.fs.html"><code>libraries/tls/secrets.fs</code></a></td><td>The keys, and the secrets from which they follow</td></tr>
+<tr><td><a href="source/libraries/tls/hello.fs.html"><code>libraries/tls/hello.fs</code></a></td><td>The first message, and the answer of the server</td></tr>
+<tr><td><a href="source/libraries/tls/handshake.fs.html"><code>libraries/tls/handshake.fs</code></a></td><td>The other messages until both sides have the same keys, and later ones</td></tr>
+<tr><td><a href="source/libraries/tls/connections.fs.html"><code>libraries/tls/connections.fs</code></a></td><td>The words for programs</td></tr>
 <tr><td><a href="source/libraries/binary/binary.fs.html"><code>libraries/binary/binary.fs</code></a>, <a href="source/libraries/binary/binary.lib.html"><code>binary.lib</code></a></td><td>Reading numbers from files that cannot be trusted, and memory that is only needed meanwhile</td></tr>
 <tr><td><a href="source/libraries/deflate/deflate.fs.html"><code>libraries/deflate/deflate.fs</code></a>, <a href="source/libraries/deflate/deflate.lib.html"><code>deflate.lib</code></a></td><td>Unpacking data in PNG, ZIP and gzip files</td></tr>
 <tr><td><a href="source/libraries/images/main.fs.html"><code>libraries/images/main.fs</code></a>, <a href="source/libraries/images/images.lib.html"><code>images.lib</code></a></td><td><a href="images.html">Images</a>: the wordlist and its files</td></tr>
@@ -420,6 +427,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><code>tests/*.fs</code></td><td>The tests, a file for each topic. See <a href="tests.html">Tests</a></td></tr>
 <tr><td><a href="source/tools/run-tests.py.html"><code>tools/run-tests.py</code></a></td><td>Types the tests into the OS and checks the output</td></tr>
 <tr><td><a href="source/tools/test_network.py.html"><code>tools/test_network.py</code></a></td><td>The simulated network for the tests</td></tr>
+<tr><td><a href="source/tools/test_tls.py.html"><code>tools/test_tls.py</code></a></td><td>Servers with TLS for the tests</td></tr>
 <tr><td><a href="source/tools/test_tcp.py.html"><code>tools/test_tcp.py</code></a></td><td>The other side of connections in that network</td></tr>
 <tr><td><a href="source/tools/test_pages.py.html"><code>tools/test_pages.py</code></a></td><td>The web pages in that network</td></tr>
 <tr><td><a href="source/tools/check-boot.py.html"><code>tools/check-boot.py</code></a></td><td>Starts the OS from damaged and unusual disks</td></tr>

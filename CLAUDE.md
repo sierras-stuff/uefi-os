@@ -139,7 +139,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The library `selection` selects and copies text with the mouse in windows whose text cannot be changed: the Forth window, Web and Help. A window with rows calls `selects-rows` when it starts and `select-nothing` before it makes other rows. A click only counts if nothing is `selected?`.
 - The library `images` decodes PNG, JPEG, BMP and ICO (`doc/images.html`) with the libraries `deflate` and `binary`. The last one is for any file that cannot be trusted: read numbers with `small32`, `large16` and so on, which check the
   place, get memory with `work`, and give up with `refuse`, which prints nothing. Put other things that are generally useful in libraries of their own, too. `tests/images/` comes from `tools/make-test-images.py`, which needs Pillow. `make test` does not.
-- The library `crypto` (`doc/encryption.html`) is for TLS 1.3, which is being added in steps. The table on that page says what is done and what is missing. Results are compared with the examples of the standards in `tests/crypto.fs`. Code there must not jump or read a table depending on a secret. QEMU needs `-cpu qemu64,+rdrand` for `random-bytes`.
+- The libraries `crypto` and `tls` (`doc/encryption.html`) are for TLS 1.3, which is being added in steps. `tls` does not check certificates yet, so no application may use it until it does. The table on that page says what is done and what is missing. Results are compared with the examples of the standards in `tests/crypto.fs`. Code there must not jump or read a table depending on a secret. QEMU needs `-cpu qemu64,+rdrand` for `random-bytes`.
 - The page viewer (`applications/web`) also shows pages on disks (`disk-pages.fs`). `make` copies `doc/`, `learn/` and the pages with source code to the disk that the OS starts from (`tools/make-docs.py --pages`), and the applications
   Documentation and Lessons open them. So HTML there has to work without style sheets: `page.fs` knows the tags and some classes, `tables.fs` the tables, and `examples.fs` makes examples clickable, but only on the disk of the system. Images have to be PNG, JPEG, BMP or ICO.
   `tests/documentation.fs` opens every page and checks every link.
@@ -232,7 +232,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - A new file goes in `ORDER` in `tools/run-tests.py` and in the table of `doc/tests.html`.
 - The variables of the network are in its process. Tests look at them with `there@`, and run words with `there`. These words have to be
   defined before `test-network`, and `normal-network` comes last (`tests/tester.fs`).
-- `network`, `tcp` and `web` tests talk to `tools/test_network.py`, `test_tcp.py` and `test_pages.py`, never to a real network.
+- `network`, `tcp`, `tls` and `web` tests talk to `tools/test_network.py`, `test_tcp.py`, `test_tls.py` and `test_pages.py`, never to a real network.
 - Keep typed lines under 200 characters.
 - Before a commit, run `make test` once in one piece: files can disturb later ones, which runs of some of them do not show.
   A change that cannot affect the tests, such as to pictures, the text of pages or tools that they do not use, only needs the checks for what it touches: `make doc` for pages, and `make learn LESSONS="..."` for changed examples.

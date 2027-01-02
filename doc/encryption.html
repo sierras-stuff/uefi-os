@@ -41,7 +41,7 @@
 </nav>
 <main>
 <h1>Encryption</h1>
-<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has all calculations except for those of certificates, and none of the messages of TLS. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
+<p class="lead">The library <code>tls</code> opens encrypted connections, and the library <code>crypto</code> contains the calculations for them. The certificates of servers are not checked yet, so the other side could be an impostor. The page viewer therefore does not open addresses with <code>https</code> yet.</p>
 
 <h2 id="tls">What an encrypted connection needs</h2>
 <p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
@@ -52,9 +52,37 @@
 <tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Done</td></tr>
 <tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Done</td></tr>
 <tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Done</td></tr>
-<tr><td>The messages of TLS</td><td></td><td>Missing</td></tr>
+<tr><td>The messages of TLS</td><td></td><td>Done</td></tr>
 <tr><td>Check that the web site is the right one</td><td>Certificates, with RSA and ECDSA</td><td>Missing</td></tr>
 </table>
+
+<h2 id="connections">Encrypted connections</h2>
+<p>An encrypted connection uses one of <a href="network.html#connections">TCP</a>. This example belongs to a program whose application file says <code>uses: tls</code>:</p>
+<pre>0 value t
+: open-page ( -- )
+  s" example.com"  2dup find-address 443 open-tcp  start-tls to t
+  begin t tls-ready? 0= while 1 ms repeat ;
+: get-page ( -- )
+  s" GET / HTTP/1.0" t send-tls  \ ... and the other lines
+  begin 5000 t receive-tls 0= abort" no answer"  dup while type repeat 2drop
+  t close-tls ;</pre>
+<p><a href="source/libraries/tls/connections.fs.html#start-tls"><code>start-tls</code></a> sends the first message. <a href="source/libraries/tls/connections.fs.html#tls-ready?"><code>tls-ready?</code></a> does not wait, but goes on with what has arrived, so a window can call it in each frame. <a href="source/libraries/tls/connections.fs.html#receive-tls"><code>receive-tls</code></a> works like <code>receive-tcp</code>, and a length of 0 means that the other side has ended the connection on purpose. If TCP ends without this, someone may have cut off the rest, which is an error. <a href="source/libraries/tls/connections.fs.html#close-tls"><code>close-tls</code></a> erases all keys, closes the connection of TCP as well, and is also needed after an error.</p>
+
+<h3 id="handshake">The first messages</h3>
+<table>
+<tr><th>From</th><th>Message</th><th>Contents</th></tr>
+<tr><td>Client</td><td>ClientHello</td><td>The name of the server, the methods that this side knows, and its public key</td></tr>
+<tr><td>Server</td><td>ServerHello</td><td>The public key of the server. Both sides now have a common secret, and everything after this is encrypted</td></tr>
+<tr><td>Server</td><td>EncryptedExtensions</td><td>Nothing that matters here</td></tr>
+<tr><td>Server</td><td>Certificate, CertificateVerify</td><td>Who the server is, and the proof of that. Both are not checked yet</td></tr>
+<tr><td>Server</td><td>Finished</td><td>An HMAC of all messages so far, with a key from the secret</td></tr>
+<tr><td>Client</td><td>Finished</td><td>The same for the other direction</td></tr>
+</table>
+<p>The keys depend on the hash of these messages (<a href="source/libraries/tls/secrets.fs.html"><code>secrets.fs</code></a>). If anyone changes a message on the way, the two sides get different keys, and nothing can be read. Each direction has its own key. After the first messages, both sides change to new ones, and a server can ask for that again later (<a href="source/libraries/tls/handshake.fs.html#renew"><code>renew</code></a>).</p>
+<p>All data are sent in records with up to 16384 bytes, each with a header of five bytes (<a href="source/libraries/tls/records.fs.html"><code>records.fs</code></a>). The nonce of a record contains its number, so a record that is missing, repeated or in the wrong place is noticed.</p>
+
+<h3 id="limits">Limits</h3>
+<p>Only TLS 1.3 is supported, with X25519 and ChaCha20. Servers that have neither TLS 1.3 nor these methods, and those that want a certificate from the client, cause an error that says so. Each connection starts from the beginning, without the shortcuts that TLS has for a second one.</p>
 
 <h2 id="hash">Hashes</h2>
 <p>A hash is a number that is calculated from a text of any length. SHA-256 returns 32 bytes, and nobody knows how to find two texts with the same result. <a href="source/libraries/crypto/hash.fs.html#sha256"><code>sha256</code></a> takes the address and length of the text, and the address for the result:</p>
@@ -91,7 +119,7 @@ secret other result shared-secret        \ false if the other key is not usable<
 <p>A key is only secret if nobody can guess it. <a href="source/libraries/crypto/random.fs.html#random-bytes"><code>random-bytes</code></a> gets its numbers from the processor, with the instruction <code>rdrand</code>. Most processors since about 2015 have it, and <a href="source/libraries/crypto/random.fs.html#random-numbers?"><code>random-numbers?</code></a> tells whether this one does. Without it, <code>random-bytes</code> reports an error, because a clock or a simple formula would be no replacement. Another error is reported if the same number comes twice in a row, as some processors return the same one again and again after a fault.</p>
 <p>In QEMU, <code>-cpu qemu64,+rdrand</code> switches the instruction on, which <code>make run</code> and <code>make test</code> do.</p>
 
-<p>The <a href="source/tests/crypto.fs.html">tests</a> compare the results with the examples of the standards.</p>
+<p>The <a href="source/tests/crypto.fs.html">tests</a> of <code>crypto</code> compare the results with the examples of the standards. Those of <a href="source/tests/tls.fs.html"><code>tls</code></a> connect to servers that use OpenSSL (<a href="source/tools/test_tls.py.html"><code>tools/test_tls.py</code></a>).</p>
 </main>
 </body>
 </html>

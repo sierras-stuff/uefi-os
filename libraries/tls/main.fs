@@ -1,0 +1,19 @@
+\ TLS 1.3 (RFC 8446): encrypted connections, as for web sites with https. This side is always the client.
+\
+\   name length connection start-tls       -- a new encrypted connection on one of TCP, or an error. NAME is that of the server
+\   tls tls-ready?                         -- does not wait. True as soon as texts can be sent
+\   text length tls send-tls
+\   ms tls receive-tls                     -- text length true, or false if nothing has come. A length of 0 means the end
+\   tls close-tls                          -- also after an error. Closes the connection of TCP, too
+\
+\ The certificate of the server is not checked yet. So nobody can listen, but the other side could be an impostor.
+
+default-words net-words internals crypto-words internals
+part tls-words
+
+include libraries/tls/state.fs
+include libraries/tls/records.fs
+include libraries/tls/secrets.fs
+include libraries/tls/hello.fs
+include libraries/tls/handshake.fs
+include libraries/tls/connections.fs
