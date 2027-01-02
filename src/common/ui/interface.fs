@@ -14,6 +14,10 @@ $dfe9f2 value hover-colour
 $9fb8cc value pressed-colour
 $3c6e9c value accent-colour
 $b8d0e8 value selection-colour
+: mix-part { from to percent shift -- n } \ of red, green or blue
+  from shift rshift 255 and 100 percent - *  to shift rshift 255 and percent * +  50 + 100 /  shift lshift ;
+: mix-colours { from to percent -- colour } \ 0 percent is the first one, and 100 the second
+  from to percent 16 mix-part  from to percent 8 mix-part or  from to percent 0 mix-part or ;
 
 \ Widgets are placed relative to the origin, which WINDOW moves.
 
@@ -39,6 +43,7 @@ false value mouse-down                   \ held down now
 false value mouse-pressed                \ went down since the last frame
 false value mouse-released               \ came up since the last frame
 0 value wheel                            \ turned since then; down is positive
+500 value double-click-ms                \ the longest time between its two clicks
 
 \ Makes positions count from the corner of the screen again.
 : no-window ( -- )
@@ -63,4 +68,5 @@ false value closed                       \ the x of a window was clicked
 \ "error: " that it starts with.
 : last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;
 
-export origin-x origin-y ui-key close-ui
+export origin-x origin-y ui-key close-ui mix-colours
+export window-colour text-colour field-colour edge-colour accent-colour

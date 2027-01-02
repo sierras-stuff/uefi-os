@@ -79,7 +79,7 @@ rounds, the result looks like a cloud. <a href="source/tools/make-backgrounds.py
 <tr><td><a href="source/tools/make-backgrounds.py.html#northern_lights"><code>northern_lights</code></a></td><td>Three curtains that begin at a random line and fade upwards, divided into folds by a second line</td></tr>
 <tr><td><a href="source/tools/make-backgrounds.py.html#desert_dunes"><code>desert_dunes</code></a></td><td>Four dunes with a bright edge towards the sun, and a shadow below it</td></tr>
 <tr><td><a href="source/tools/make-backgrounds.py.html#city_night"><code>city_night</code></a>, <a href="source/tools/make-backgrounds.py.html#city_sunset"><code>city_sunset</code></a></td><td>Three rows of houses with one of seven kinds of roof (<a href="source/tools/make-backgrounds.py.html#towers"><code>towers</code></a>). In offices, whole floors are lit, and elsewhere single windows (<a href="source/tools/make-backgrounds.py.html#windows"><code>windows</code></a>)</td></tr>
-<tr><td><a href="source/tools/make-backgrounds.py.html#rainy_street"><code>rainy_street</code></a></td><td>All edges of the houses lead to one point at the end of the street. The signs are random strokes and have no meaning</td></tr>
+<tr><td><a href="source/tools/make-backgrounds.py.html#rainy_street"><code>rainy_street</code></a></td><td>All edges of the houses lead to one point at the end of the street. The neon signs show words of Forth, such as STACK, SWAP and DUP, terms such as BOOT, CPU and RAM, and what else a street has at night. <a href="source/tools/make-backgrounds.py.html#LETTERS"><code>LETTERS</code></a> describes each letter with a few lines</td></tr>
 <tr><td><a href="source/tools/make-backgrounds.py.html#ringed_planet"><code>ringed_planet</code></a></td><td>The brightness of each place on the planet follows from its angle to the sun. The rings are an ellipse whose front half is drawn after the planet</td></tr>
 <tr><td><a href="source/tools/make-backgrounds.py.html#yuefi"><code>yuefi</code></a></td><td>The drawing of <a href="yuefi.html">Yuefi</a> on a hill, with a shadow on the grass and a rim of light from the sunset</td></tr>
 </table>
@@ -90,7 +90,7 @@ calculates the average of several pixels for each one that is shown.</p>
 <p>The pictures are in the repository, so <code>make</code> only copies them. The program needs NumPy, Pillow, pycairo and <code>rsvg-convert</code>. These commands draw one picture, or all of them:</p>
 <pre>tools/make-backgrounds.py backgrounds mountain-lake
 tools/make-backgrounds.py backgrounds</pre>
-<p>For a new picture, add a function to the program and to the list <code>PICTURES</code>. Any other JPEG file in the folder <code>backgrounds</code> also appears in the menu of the settings after the next <code>make</code>.</p>
+<p>For a new picture, add a function to the program and to the list <code>PICTURES</code>. Any other JPEG file in the folder <code>backgrounds</code> also appears in the list of the settings after the next <code>make</code>.</p>
 </main>
 </body>
 </html>

@@ -34,6 +34,23 @@ max-title 2 + text-width constant menu-width
   entries 0 ?do menu-open if i menu-row then loop
   rect! edge-colour rect frame ;
 
+\ The clock at the right. Asking for the time takes longer than drawing it, so this happens once a second.
+create clock-text 16 allot  0 clock-text c!
+0 value clock-read  0 value clock-shown  \ when, and as which choice
+: two-digits ( n -- ) dup 10 < if [char] 0 clock-text append-char then n>text clock-text append-text ;
+: read-clock ( -- )
+  time&date 2drop drop { seconds minutes hours }
+  0 clock-text c!
+  clock-choice 2 = if
+    hours 12 mod dup 0= if drop 12 then n>text clock-text append-text
+  else hours two-digits then
+  [char] : clock-text append-char  minutes two-digits
+  clock-choice 2 = if hours 12 < if s"  am" else s"  pm" then clock-text append-text then ;
+: draw-clock ( -- )
+  clock-choice 0= if exit then
+  uptime clock-read - 1000 > clock-choice clock-shown <> or if read-clock  uptime to clock-read  clock-choice to clock-shown then
+  clock-text count text-colour  screen-width clock-text c@ 1+ text-width -  6 draw-text ;
+
 : draw-menu-bar ( -- )
   bar-window to current-window  0 to origin-x  0 to origin-y
   mouse-pressed press-window bar-window <> and if 0 to menu-open then
@@ -42,4 +59,5 @@ max-title 2 + text-width constant menu-width
   edge-colour 0 bar-height 1- screen-width 1 box
   s" Applications" 0 applications-menu menu-title
   s" System" 14 text-width system-menu menu-title
+  draw-clock
   menu-open if draw-menu then ;

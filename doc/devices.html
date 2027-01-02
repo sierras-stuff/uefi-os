@@ -99,6 +99,7 @@ ones that Unix command lines use, and they also work over the serial port. With 
 (<a href="source/libraries/input/keyboard.fs.html#shifted"><code>shifted</code></a>), so that the editor can select. The serial port discards such codes, because there they would be parts of characters outside of ASCII.</p>
 <p><a href="source/libraries/input/mouse.fs.html"><code>libraries/input/mouse.fs</code></a> assembles messages of three bytes, or four if the mouse has a wheel (<a href="source/libraries/input/mouse.fs.html#receive-mouse"><code>receive-mouse</code></a>).
 <a href="source/drivers/ps2/ps2.fs.html#enable-wheel"><code>enable-wheel</code></a> sends the sequence that makes a mouse report whether it has one.</p>
+<p>The driver reports movements as the mouse sends them. The kernel multiplies them by the speed from the <a href="using.html#settings">settings</a> and keeps what is less than a pixel for the next one (<a href="source/src/kernel/drivers/mouse.fs.html#moved-by"><code>moved-by</code></a>), so slow movements are not lost.</p>
 <p>When the driver starts, the mouse may already be sending data, because the firmware may have turned it on and the user may be
 moving it. This also applies to the pointing stick of a laptop, which acts as a PS/2 mouse. The driver therefore first tells it to
 stop (<a href="source/drivers/ps2/ps2.fs.html#prepare-mouse"><code>prepare-mouse</code></a>), and skips all bytes that are not the answer to a command

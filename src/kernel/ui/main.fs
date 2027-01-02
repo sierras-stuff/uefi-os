@@ -14,4 +14,5 @@ include kernel/ui/hosts.fs
 include kernel/ui/scale.fs
 
 default-words system-words internals file-words internals driver-words internals ui-words internals
+include kernel/ui/options.fs
 include kernel/ui/settings.fs

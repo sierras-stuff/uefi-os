@@ -37,6 +37,20 @@
   width to background-wide  height to background-high  width to asked-wide  height to asked-high ;
 5 0 ' give-background-for service-by give-background
 
+\ ---- How the image is placed, and the plain colour, which is also around an image that does not cover the whole screen
+
+0 value placing-choice  0 value desktop-choice
+: place-again ( -- ) 0 to asked-wide ;
+: use-desktop-colour ( -- )
+  desktop-choice case
+    0 of $20303c endof  1 of $000000 endof  2 of $4a5056 endof  3 of $1f3f66 endof  4 of $234a3a endof  5 of $3a2c55 endof
+    $b8a78a swap
+  endcase to desktop-colour  place-again ;
+' placing-choice ' place-again option: placing fill fit stretch centre tile
+' desktop-choice ' use-desktop-colour option: desktop slate black grey blue green purple sand
+publish placing-choice  publish desktop-choice
+' read-settings catch drop
+
 \ ---- Running the application: when the desktop appears for the first time, and when the scale has changed
 
 : background-due? ( -- flag )

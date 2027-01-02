@@ -403,32 +403,49 @@ shows how many milliseconds the calculation has taken.</p>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
-<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The window has these menus, in which a star marks the current choice:</p>
+<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The list at the left has the sections, and a click or the keys Up and Down choose one. In the drop-down lists, a star marks the current choice. Except for the resolution, every change
+takes effect at once:</p>
 <table>
-<tr><th>Menu</th><th></th></tr>
-<tr><td>Scale</td><td>How much everything is enlarged. Next to each choice is the size of the desktop that results. The change
-takes effect at once</td></tr>
-<tr><td>Resolution</td><td>The resolutions that the monitor offers. Only the firmware can change the resolution, so the change
+<tr><th>Section</th><th></th></tr>
+<tr><td>Screen</td><td>The scale says how much everything is enlarged. Next to each choice is the size of the desktop that results. The list of resolutions contains those that the monitor offers. Only the firmware can change the resolution, so this change
 takes effect after saving and restarting</td></tr>
-<tr><td>Background</td><td>The <a href="#background">picture behind the windows</a>, which changes at once</td></tr>
-<tr><td>File</td><td>Save (also Ctrl-S), and restart</td></tr>
+<tr><td>Background</td><td>The <a href="#background">picture behind the windows</a>, how it is placed, and the plain colour</td></tr>
+<tr><td>Colours</td><td>Light or dark windows, and the colour of titles and selections</td></tr>
+<tr><td>Mouse</td><td>The speed of the pointer, the speed and the direction of the wheel, and how fast a double click has to be</td></tr>
+<tr><td>Clock</td><td>A clock in the menu bar, with 24 or 12 hours</td></tr>
+<tr><td>Windows</td><td>Forget the <a href="#places">places of all windows</a>, so that they open in their usual ones</td></tr>
+<tr><td>About</td><td>The processors, the free memory and the disks, and <a href="yuefi.html">Yuefi</a></td></tr>
 </table>
-<p>Settings are lost at a restart unless they are saved. Save writes the text file <code>settings.txt</code> to the disk that the OS starts
-from. A setting that is <em>Automatic</em> has no line in this file:</p>
+<p>Settings are lost at a restart unless they are saved. Save, or Ctrl-S, writes the text file <code>settings.txt</code> to the disk that the OS starts
+from. A setting that is as usual has no line in this file:</p>
 <pre>scale=2
 resolution=1920x1200
+theme=dark
+accent=teal
+clock=24-hours
+placing=fit
 background=UEFI-OS:backgrounds/mountains.jpg</pre>
+<p>At the prompt, <a href="words/desktop.html#choose"><code>choose</code></a> lists the settings with a few choices and changes them, as in <code>choose theme dark</code>.</p>
 <p>If the picture cannot be used after a restart, open the first partition of the stick on another computer, and change or delete
 this file. A resolution that the monitor does not offer and a scale that is too large are ignored. The first lines in the Forth
 window then contain a message.</p>
 <p>In QEMU, this file is lost whenever <code>make</code> recreates the disk, which happens after a change to the source code.</p>
 <h3 id="background">The background</h3>
-<p><img src="images/background.png" width="1280" height="800" alt="The desktop with a mountain lake behind the settings window, whose menu Background lists the pictures"></p>
-<p>The menu Background lists the pictures of the system: mountains, a lake, forests, the sea and other landscapes, cities by day and night, a planet, and <a href="yuefi.html">Yuefi</a>, the mascot of the OS. They are <a href="backgrounds.html">drawn by a program</a>, and are in the folder
-<code>backgrounds</code> of the disk that the OS starts from, and a file that is added there is in the menu as well. Other opens a dialog for any other <a href="images.html#formats">image</a>, such as a photo on the data disk. None brings back the
+<p><img src="images/background.png" width="1280" height="800" alt="The desktop with a mountain lake behind the settings window, which shows the list of pictures, the placement and the plain colour"></p>
+<p>The section Background lists the pictures of the system: mountains, a lake, forests, the sea and other landscapes, cities by day and night, a planet, and <a href="yuefi.html">Yuefi</a>, the mascot of the OS. They are <a href="backgrounds.html">drawn by a program</a>, and are in the folder
+<code>backgrounds</code> of the disk that the OS starts from, and a file that is added there is in the list as well. Other opens a dialog for any other <a href="images.html#formats">image</a>, such as a photo on the data disk. None brings back the
 plain colour.</p>
 <p>Photos has the same choice in its menu File, and at the prompt there is the command <a href="words/desktop.html#background"><code>background</code></a>. In all three cases, the choice is lost at a restart unless Settings or <code>save-settings</code> saves it.</p>
-<p>A picture covers the whole screen and keeps its proportions, so a part of it can be cut off at two sides. If its file is missing after a restart, the Forth window contains a message, and the desktop has the plain colour.</p>
+<p>A picture can have another shape than the screen. The list Placement decides what happens then:</p>
+<table>
+<tr><th>Placement</th><th></th></tr>
+<tr><td>Fill</td><td>The picture covers the whole screen and keeps its proportions. A part of it can be cut off at two sides. This is the usual choice</td></tr>
+<tr><td>Fit</td><td>All of the picture is visible and keeps its proportions. The plain colour is on two sides of it</td></tr>
+<tr><td>Stretch</td><td>All of the picture is visible and covers the screen, which changes its proportions</td></tr>
+<tr><td>Centre</td><td>The picture has its own size and is in the middle. What does not fit is cut off</td></tr>
+<tr><td>Tile</td><td>The picture has its own size and is repeated over the whole screen</td></tr>
+</table>
+<p>If the file of the picture is missing after a restart, the Forth window contains a message, and the desktop has the plain colour.</p>
 
 <h2>Drawing an interface</h2>
 <p>An interface is a word that draws everything. <a href="words/desktop.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.

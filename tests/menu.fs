@@ -83,6 +83,11 @@ bar-height to top-edge 0 to mouse-y w drag-window
 T{ w cell+ @ -> 50 }T
 0 w cell+ ! w drag-window
 T{ w cell+ @ bar-height = -> true }T
+\ The clock at the right of the bar, as chosen in the settings
+0 value clock-before
+: clock-length ( -- n ) -2000 uptime + to clock-read draw-clock clock-text c@ ;
+T{ clock-choice to clock-before 1 to clock-choice clock-length clock-text 3 + c@ char : = -> 5 true }T
+T{ 2 to clock-choice clock-length 6 > clock-text count + 1- c@ char m = clock-before to clock-choice -> true true }T
 0 to top-edge
 false canvas page
 

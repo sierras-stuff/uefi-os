@@ -168,6 +168,7 @@ open until the process has agreed
 below it do not react to the mouse. Windows cannot be dragged behind it
 (<a href="source/src/common/ui/interface.fs.html#top-edge"><code>top-edge</code></a>). A menu with more entries than fit below each other has several columns
 (<a href="source/src/user/desktop/menu-bar.fs.html#menu-rows"><code>menu-rows</code></a>).</p>
+<p>The clock at the right is off unless the <a href="using.html#settings">settings</a> turn it on. <a href="source/src/user/desktop/menu-bar.fs.html#draw-clock"><code>draw-clock</code></a> asks for the time only once a second, as this takes longer than drawing it.</p>
 <p>The entries of the menu System are in a separate list, <a href="source/src/kernel/gui/menu.fs.html#system-entry"><code>system-entry</code></a>. They run
 <a href="words/computer.html#reboot"><code>reboot</code></a> and <a href="words/computer.html#shutdown"><code>shutdown</code></a> as commands, so these ask about unsaved work as usual.</p>
 <h3 id="app-files">Application files</h3>
@@ -397,19 +398,24 @@ of the hour hand. <a href="source/applications/clock/clock.fs.html#across"><code
 <p>The process cannot use the ports of the clock, so <code>time&amp;date</code> is a <a href="processes.html#services">service</a>. <a href="source/applications/clock/clock.fs.html#day-seconds"><code>day-seconds</code></a> calls it once a minute and uses
 <code>uptime</code> in between.</p>
 
-<h2>The settings</h2>
-<p><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
-everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
+<h2 id="settings">The settings</h2>
+<p><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a> draws the window in a process. Each section in the list at the left is a word of <a href="source/applications/settings/panels.fs.html"><code>applications/settings/panels.fs</code></a>, which draws what is at the right of it. A new scale or resolution enters a command such as <code>2 choose-scale</code> in the Forth window, as only the kernel can change it. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
-<p>The menu Background lists the files of a folder (<a href="source/applications/settings/backgrounds.fs.html"><code>applications/settings/backgrounds.fs</code></a>), and turns their names into titles. It uses the service <a href="words/desktop.html#use-background"><code>use-background</code></a> instead of a command.</p>
+<p>A setting with a few choices is a value with the number of the choice. <a href="source/src/kernel/ui/options.fs.html#option%3A"><code>option:</code></a> in <a href="source/src/kernel/ui/options.fs.html"><code>src/kernel/ui/options.fs</code></a> gives it a name, names for its choices, and a word that runs after a change:</p>
+<pre>0 value theme-choice
+' theme-choice ' use-colours option: theme light dark</pre>
+<p>This line is enough for the setting to have its line in <code>settings.txt</code>, to be changed by <a href="words/desktop.html#choose"><code>choose</code></a>, and to be available as a drop-down list with <a href="source/applications/settings/panels.fs.html#option-list"><code>option-list</code></a>. The program changes it with the service <a href="source/src/kernel/ui/options.fs.html#use-option"><code>use-option</code></a>, which needs no command.</p>
+<p><a href="source/src/kernel/ui/options.fs.html#use-colours"><code>use-colours</code></a> sets the colours of all windows. Only a few are fixed for each theme. The others are mixtures of the chosen colour and that of the background (<a href="words/widgets.html#mix-colours"><code>mix-colours</code></a>), so an application with a colour of its own should mix it, too. The colours are shared values, so each process
+has the new ones in its next frame.</p>
+<p>The section Background lists the files of a folder (<a href="source/applications/settings/backgrounds.fs.html"><code>applications/settings/backgrounds.fs</code></a>), and turns their names into titles. It uses the service <a href="words/desktop.html#use-background"><code>use-background</code></a> instead of a command.</p>
 <p>The window shows values that change in the kernel. <a href="words/desktop.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
 
 <h2 id="background">The background</h2>
 <p>The system does not know the formats of images, because the library for them is not a part of it. Three parts work together:</p>
 <ul>
 <li>The kernel (<a href="source/src/kernel/gui/background.fs.html"><code>src/kernel/gui/background.fs</code></a>) has the name of the file and the pixels, in the size of the screen. <a href="source/src/kernel/gui/background.fs.html#check-background"><code>check-background</code></a> notices that the picture is missing or has the wrong size, which is the case after the start and after a change
-of the scale. It then runs the application with the line <code>job: background</code>, as if its command had been typed.</li>
-<li>This application (<a href="source/applications/background/background.fs.html"><code>applications/background/background.fs</code></a>) reads the file, decodes it with the library <a href="images.html"><code>images</code></a>, and makes it as large as the screen. <a href="words/desktop.html#give-background"><code>give-background</code></a> passes the pixels to the kernel.
+of the scale or the placement. It then runs the application with the line <code>job: background</code>, as if its command had been typed.</li>
+<li>This application (<a href="source/applications/background/background.fs.html"><code>applications/background/background.fs</code></a>) reads the file, decodes it with the library <a href="images.html"><code>images</code></a>, and places it on an area as large as the screen (<a href="source/applications/background/background.fs.html#lay-image"><code>lay-image</code></a>). <a href="words/desktop.html#give-background"><code>give-background</code></a> passes the pixels to the kernel.
 The process then ends, so none of its memory stays in use. In QEMU with KVM, this takes about 70 milliseconds for a picture of 2560&times;1600 pixels.</li>
 <li>The process of the desktop (<a href="source/src/user/desktop/background.fs.html"><code>src/user/desktop/background.fs</code></a>) has a copy of the pixels, which it gets after each change. <a href="source/src/user/desktop/background.fs.html#draw-background"><code>draw-background</code></a> copies them to the canvas at the beginning of each frame, with a <a href="processes.html#helpers">shared loop</a>. This adds about 0.1 milliseconds to a frame
 of 1280&times;800 pixels.</li>

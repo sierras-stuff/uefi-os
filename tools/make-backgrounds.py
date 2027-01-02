@@ -574,14 +574,28 @@ def city_sunset():
     return image
 
 
+# The neon signs of the street, from the top down, for the left and the right side and from the far end to the near one. Each
+# letter is a few lines between points that are three columns and five rows apart.
+SIGNS = ((("BIT", "RAM"), ("SWAP",), ("RADIO",), ("DUP", "ROT"), ("BOOKS",), ("FORTH", "CAFE"), ("TEA",)),
+         (("CPU",), ("DROP",), ("HOTEL",), ("BOOT", "24H"), ("STACK",), ("RAMEN", "OPEN"), ("BAR",)))
+DEPTHS = (0.16, 0.24, 0.34, 0.47, 0.64, 0.88, 1.2)        # of the houses
+LETTERS = {
+    "A": ("04 01 10 21 24", "02 22"), "B": ("00 04 14 23 12 02", "12 21 10 00"), "C": ("21 10 01 03 14 23",),
+    "D": ("00 04 14 23 21 10 00",), "E": ("20 00 04 24", "02 12"), "F": ("20 00 04", "02 12"), "H": ("00 04", "20 24", "02 22"),
+    "I": ("10 14",), "K": ("00 04", "20 02 24"), "L": ("00 04 24",), "M": ("04 00 12 20 24",), "N": ("04 00 24 20",),
+    "O": ("10 01 03 14 23 21 10",), "P": ("04 00 10 21 12 02",), "R": ("04 00 10 21 12 02", "12 24"),
+    "S": ("20 10 01 23 14 04",), "T": ("00 20", "10 14"), "U": ("00 03 14 23 20",), "W": ("00 04 12 24 20",),
+    "2": ("01 10 21 04 24",), "4": ("14 10 02 22",)}
+
+
 def rainy_street():
     image = vertical([(0, "0c1230"), (0.5, "2b2354"), (0.72, "6a2f6c"), (1, "1a1838")])
     light(image, "ff5fa0", glow(1280, 980, 560) * 0.55)
     light(image, "50d0ff", glow(1280, 860, 320) * 0.3)
     eye = (1280, 960)                                   # where all lines along the street meet
     chance = random.Random(8)
-    signs = []
-    for depth in (0.16, 0.24, 0.34, 0.47, 0.64, 0.88, 1.2):
+    signs, tints = [], ("ff3f8e", "35e0ff", "ffb52e", "8a6bff", "44f0a0")
+    for depth in DEPTHS:
         for side in (-1, 1):
             inner, outer = eye[0] + side * 1180 * depth, eye[0] + side * 1180 * depth * 1.42
             top = eye[1] - chance.uniform(950, 1750) * depth
@@ -602,26 +616,24 @@ def rainy_street():
                 mask = shape(lambda c: [polygon(c, pane) for pane in some])
                 put(image, tint, mask * 0.75)
                 light(image, tint, blur(mask, 18) * 0.3)
-            for _ in range(2):
-                high = chance.uniform(150, 330) * depth
-                y = eye[1] - chance.uniform(120, 620) * depth
-                wide = chance.uniform(60, 92) * depth
-                signs.append((inner - side * wide * 0.5 - wide / 2, y, wide, high, chance.choice(("ff3f8e", "35e0ff", "ffb52e", "8a6bff", "44f0a0")), chance.randrange(1 << 30)))
-    for x, y, wide, high, tint, seed in signs:
+            wide, y = 84 * depth, eye[1] - chance.uniform(560, 640) * depth
+            for word in SIGNS[side > 0][DEPTHS.index(depth)]:
+                high = (len(word) * 0.95 + 0.25) * wide
+                signs.append((inner - side * wide * 0.5 - wide / 2, y, wide, high, tints[len(signs) % len(tints)], word))
+                y += high + wide * 0.4
+    for x, y, wide, high, tint, word in signs:
         def frame(context):
             context.set_line_width(max(2, wide * 0.07))
+            context.set_line_cap(cairo.LINE_CAP_ROUND)
+            context.set_line_join(cairo.LINE_JOIN_ROUND)
             context.rectangle(x, y, wide, high)
             context.stroke()
-            marks, step = random.Random(seed), wide * 0.95         # signs that only look like letters
-            for n in range(int(high / step)):
-                left, top = x + wide * 0.24, y + n * step + wide * 0.24
-                for _ in range(4):
-                    a, b = marks.randrange(3), marks.randrange(3)
-                    context.move_to(left + a * wide * 0.26, top + b * wide * 0.26)
-                    context.line_to(left + ((a + marks.randrange(1, 3)) % 3) * wide * 0.26, top + b * wide * 0.26 * marks.choice((1, 1, 0.3)))
-                context.move_to(left + wide * 0.26, top)
-                context.line_to(left + wide * 0.26, top + wide * 0.52)
-                context.stroke()
+            for n, letter in enumerate(word):
+                left, top = x + wide * 0.27, y + (n * 0.95 + 0.25) * wide
+                for line in LETTERS[letter]:
+                    for point in line.split():
+                        context.line_to(left + int(point[0]) * wide * 0.23, top + int(point[1]) * wide * 0.17)
+                    context.stroke()
         put(image, "120c24", shape(lambda c: (c.rectangle(x, y, wide, high), c.fill())) * 0.85)
         mask = shape(frame)
         put(image, tint, mask)

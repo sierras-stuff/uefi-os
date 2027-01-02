@@ -85,6 +85,7 @@
 <li><a href="#close-ui"><code>close-ui</code></a></li>
 <li><a href="#choose-scale"><code>choose-scale</code></a></li>
 <li><a href="#choose-resolution"><code>choose-resolution</code></a></li>
+<li><a href="#choose"><code>choose</code></a></li>
 <li><a href="#save-settings"><code>save-settings</code></a></li>
 <li><a href="#background"><code>background</code></a></li>
 <li><a href="#use-background"><code>use-background</code></a></li>
@@ -349,8 +350,24 @@ error: there is no application of that name</pre>
 <pre class="session"><kbd>123 45 choose-resolution</kbd>
 error: the screen has no such resolution
 <kbd>0 0 choose-resolution</kbd>  ok</pre>
+<h2 id="choose"><a href="../source/src/kernel/ui/options.fs.html#choose"><code>choose</code></a> <span class="effect"><code>"name" "choice" --</code></span></h2>
+<p>Change a setting that has a few choices, such as the colours of the windows.</p>
+<pre class="session"><kbd>choose theme dark</kbd>  ok
+<kbd>choose accent teal</kbd>  ok
+<kbd>choose clock 24-hours</kbd>  ok</pre>
+<p>Without a choice, it shows all choices, with a star at the current one. Without a name, it shows all settings.</p>
+<pre class="session"><kbd>choose theme</kbd>
+theme: light *dark
+ ok
+<kbd>choose theme light</kbd>  ok
+<kbd>choose accent blue</kbd>  ok
+<kbd>choose clock off</kbd>  ok
+<kbd>choose theme pink</kbd>
+
+error: that setting has no such choice</pre>
+<p>The choice is lost at a restart without <code>save-settings</code>.</p>
 <h2 id="save-settings"><a href="../source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Write the scale, the resolution and the name of the background to <code>settings.txt</code>.</p>
+<p>Write all <a href="../using.html#settings">settings</a> to the file <code>settings.txt</code>, which is read at the next start.</p>
 <pre>0 0 choose-resolution save-settings
 1 choose-scale save-settings</pre>
 <h2 id="background"><a href="../source/applications/background/background.app.html"><code>background</code></a> <span class="effect"><code>"name" --</code></span></h2>

@@ -10,6 +10,7 @@ include user/ui/widgets.fs
 include user/ui/text-fields.fs
 include user/ui/windows.fs
 include user/ui/menus.fs
+include user/ui/list-box.fs
 
 default-words driver-words internals ui-words internals
 include user/ui/canvas.fs

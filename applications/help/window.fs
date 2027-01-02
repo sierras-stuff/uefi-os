@@ -109,8 +109,8 @@ false value try-failed?                  \ whether the last example could not be
 
 \ ---- Drawing
 
-$f0f0ea constant example-colour
-$606060 constant output-colour           \ of what nobody types
+: example-colour ( -- colour ) window-colour field-colour 45 mix-colours ;
+: output-colour ( -- colour ) text-colour field-colour 30 mix-colours ;    \ of what nobody types
 -1 value hot-start  -1 value hot-end     \ the lines of the example under the mouse
 : find-hot { | line -- }
   example-here to line

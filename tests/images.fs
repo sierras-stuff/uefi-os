@@ -130,3 +130,10 @@ T{ 65536 2 2 whole 0 shown-pixel 3 shown-pixel -> $102030 0 }T
 T{ small 2 2 32768 3 0 scaled-pixels 1 4 scale-image 0 shown-pixel 1 shown-pixel 2 shown-pixel -> $506070 $506070 0 }T
 \ An image with fewer columns than one step becomes one pixel wide.
 T{ small 1 4 262144 0 0 scaled-pixels 1 1 scale-image 0 shown-pixel -> $3c4038 }T
+\ To an exact size: wider and as high, narrower and higher, and a single pixel
+: stretched ( width height -- ) { width height } small 2 2 scaled-pixels width height stretch-image ;
+T{ 4 2 stretched 0 shown-pixel 1 shown-pixel 3 shown-pixel 4 shown-pixel 7 shown-pixel -> $102030 $102030 $506070 $908040 0 }T
+T{ 1 4 stretched 0 shown-pixel 1 shown-pixel 3 shown-pixel -> $304050 $304050 $484020 }T
+T{ 1 1 stretched 0 shown-pixel -> $3c4038 }T
+T{ 3 1 stretched 0 shown-pixel 2 shown-pixel -> $505038 $283038 }T
+T{ 7 0 shown-pixel drop 0 0 stretched -> 7 }T

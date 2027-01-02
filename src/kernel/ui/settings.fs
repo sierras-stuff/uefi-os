@@ -12,8 +12,6 @@ framebuffer 60 + resolutions resolution-count 8 * move
 : offered? { width height -- flag }
   resolution-count 0 ?do i resolution height = swap width = and if true exit then loop false ;
 
-0 enum: as-before not-saved saved          \ whether settings.txt has all of this
-as-before value settings-state
 : choose-scale ( n -- ) \ 0 for the one that the loader would choose
   dup dup 0= if drop automatic-scale then set-scale
   to chosen-scale  not-saved to settings-state ;
@@ -26,7 +24,7 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
 
 \ The file
 
-512 buffer: settings-text
+1024 buffer: settings-text
 0 value settings-length
 : add-setting { text length -- }
   text settings-text settings-length + length move  length +to settings-length ;
@@ -39,6 +37,11 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
     s" resolution=" add-setting  chosen-width n>text add-setting
     s" x" add-setting  chosen-height n>text add-setting end-setting
   then
+  option-count 0 ?do
+    i nth-option dup option-choice over option-usual @ = if drop else
+      dup option-name count add-setting  s" =" add-setting  dup option-choice swap choice-name add-setting  end-setting
+    then
+  loop
   background-name c@ if s" background=" add-setting  background-name count add-setting end-setting then
   settings-text settings-length 2swap write-file ;
 
@@ -50,13 +53,24 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
   true allowed !  settings-name ['] write-settings catch  before allowed !
   dup if nip nip throw then drop
   saved to settings-state ;
+create setting-key 32 allot
+: read-option { text length option | n -- } \ Anything that is missing or unknown is as usual.
+  option option-name count setting-key place-text  s" =" setting-key append-text
+  text length setting-key count value-of-key option find-choice to n
+  n 0< if option option-usual @ else n then  option set-option ;
+\ Runs once all settings are defined (kernel/gui/background.fs).
 : read-settings ( -- )
   find-system 0< if exit then  settings-name file-exists? 0= if exit then
   settings-name read-file { text length }
-  text length s" background=" value-of-key max-path min background-name place-text  text length free-file ;
-' read-settings catch drop
+  text length s" background=" value-of-key max-path min background-name place-text
+  option-count 0 ?do text length i nth-option read-option loop
+  text length free-file ;
 
 \ The settings program shows these.
-publish chosen-scale  publish chosen-width  publish chosen-height  publish settings-state
+publish chosen-scale  publish chosen-width  publish chosen-height
 
 export choose-scale choose-resolution save-settings
+
+\ What the settings program shows about the computer
+: system-facts ( -- processors free-pages disks milliseconds ) processor-count pages-free drives uptime ;
+0 4 service system-facts

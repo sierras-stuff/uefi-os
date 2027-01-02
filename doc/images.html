@@ -51,6 +51,7 @@ If there is no image, all three are 0, and <a href="source/libraries/binary/bina
 <p>The first bytes of a file decide which format it has, as names are often missing or wrong. <a href="source/libraries/images/decode.fs.html#image-kind"><code>image-kind</code></a> returns only the name of the format.</p>
 <p>If a part of the file is missing or damaged, the rest of the image is still shown, and <a href="source/libraries/images/image.fs.html#image-damaged%3F"><code>image-damaged?</code></a> is true. A file that does not even have a usable beginning is an error.
 Parts that one can see through show <a href="source/libraries/images/image.fs.html#image-background"><code>image-background</code></a>, which is a colour such as <code>$ffffff</code> and is mixed in while the file is decoded.</p>
+<p><a href="source/libraries/images/scale.fs.html#stretch-image"><code>stretch-image</code></a> changes an image to an exact size, which can change its proportions.</p>
 <p id="scale"><a href="source/libraries/images/scale.fs.html#scale-image"><code>scale-image</code></a> makes an image larger or smaller, or only a part of the result. In a smaller image, each pixel is the average of all the pixels that it stands for. In a larger one, pixels are repeated. <a href="source/libraries/images/scale.fs.html#step-for"><code>step-for</code></a> finds the scale with which
 an image fits into a space. All processors share the work.</p>
 

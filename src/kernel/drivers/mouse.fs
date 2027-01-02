@@ -12,10 +12,15 @@ variable wheel-turned  0 wheel-turned !
 : mouse-wheel ( -- n ) \ since the last call. Down is positive.
   alone wheel-turned @  0 wheel-turned ! ;
 
+\ The settings change these two (kernel/ui/options.fs). What is less than a pixel counts for the next movement.
+100 value pointer-percent  0 value right-rest  0 value down-rest
+1 value wheel-factor                     \ negative if the wheel is to work the other way
+: moved-by ( n rest -- pixels rest ) swap pointer-percent * + 100 /mod swap ;
 : on-screen ( n size -- n ) 1- min 0 max ;
 : move-mouse ( right down buttons turned -- )
   alone { right down buttons turned }
-  turned wheel-turned +!
+  turned wheel-factor * wheel-turned +!
+  right right-rest moved-by to right-rest to right  down down-rest moved-by to down-rest to down
   mouse drop  down + screen-height on-screen  swap right + screen-width on-screen  swap
   buttons 7 and mouse! ;
 

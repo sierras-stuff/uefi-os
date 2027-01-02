@@ -4,7 +4,7 @@
 : mark-at ( n -- mark ) 4 * web-marks + l@ ;
 : mark-colour ( mark -- colour )
   dup mark-link and if drop accent-colour else
-    mark-heading and if $a03020 else text-colour then then ;
+    mark-heading and if $a03020 text-colour 25 mix-colours else text-colour then then ;
 : same-marks { start end | place first -- n } \ how many characters from START on have the same one
   start mark-at to first  start to place
   begin 1 +to place  place end < if place mark-at first = else false then while repeat

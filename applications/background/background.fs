@@ -1,22 +1,47 @@
 \ The command BACKGROUND, which shows an image behind the windows. The system uses it as well, after the start and when the
-\ scale of the screen has changed (kernel/gui/background.fs).
+\ scale of the screen or the way in which images are placed has changed (kernel/gui/background.fs).
 
-default-words image-words binary-words internals
+default-words ui-words internals gui-words internals image-words internals binary-words internals
 part background-words
 
-\ The image covers the whole screen. What is too wide or too high is cut off, as much on one side as on the other.
-: step-to-cover { width height -- step }
-  width same-size * screen-width /  height same-size * screen-height /  min 1 max ;
-: too-much ( n step size -- n ) >r scaled r> - 2/ 0 max ;
-: covering { pixels width height | step address -- address }
-  width height step-to-cover to step
-  screen-width screen-height * 4 * bytes>pages pages to address  address 0= abort" there is not enough memory"
-  pixels width height step  width step screen-width too-much  height step screen-height too-much
-  address screen-width screen-height scale-image  address ;
-: show-background { name length | pixels width height -- }
+0 value image  0 value image-wide  0 value image-high    \ the pixels of the file
+0 value sheet                            \ the result, in the size of the screen
+: some-memory ( width height -- address ) * 4 * bytes>pages pages dup 0= abort" there is not enough memory" ;
+: new-sheet ( -- ) \ in the plain colour
+  screen-width screen-height some-memory to sheet
+  desktop-colour colour>pixel sheet screen-width screen-height * fill-pixels ;
+: sheet-row ( x y -- address ) screen-width * + 4 * sheet + ;
+
+\ The image in this scale, in the middle of the screen. What is too wide or too high is cut off, as much on one side as on the other.
+: lay { step | wide high left top part-width part-height part -- }
+  image-wide step scaled to wide  image-high step scaled to high
+  wide screen-width min to part-width  high screen-height min to part-height
+  part-width part-height some-memory to part
+  image image-wide image-high step  wide part-width - 2/  high part-height - 2/  part part-width part-height scale-image
+  screen-width part-width - 2/ to left  screen-height part-height - 2/ to top
+  part-height 0 ?do  part i part-width * 4 * +  left top i + sheet-row  part-width 4 * move  loop ;
+: across-step ( -- step ) image-wide same-size * screen-width / 1 max ;
+: down-step   ( -- step ) image-high same-size * screen-height / 1 max ;
+: lay-tiles { | y width -- } \ from the top left corner, in the size of the file
+  screen-height 0 ?do
+    i image-high mod to y
+    screen-width 0 ?do
+      image-wide screen-width i - min to width
+      y image-wide * 4 * image +  i j sheet-row  width 4 * move
+    image-wide +loop
+  loop ;
+: lay-image ( -- )
+  placing-choice case
+    0 of across-step down-step min lay endof          \ fill
+    1 of across-step down-step max lay endof          \ fit
+    2 of image image-wide image-high sheet screen-width screen-height stretch-image endof
+    3 of same-size lay endof                          \ centre
+    drop lay-tiles 0
+  endcase ;
+: show-background { name length -- }
   length 0= if s" " use-background exit then
-  name length read-file decode-image to height to width to pixels
-  pixels 0= if true abort" this file is not an image that can be shown" then
-  pixels width height covering  screen-width screen-height name length give-background ;
+  name length read-file decode-image  to image-high to image-wide to image
+  image 0= abort" this file is not an image that can be shown"
+  new-sheet lay-image  sheet screen-width screen-height name length give-background ;
 
 export show-background

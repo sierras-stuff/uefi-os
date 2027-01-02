@@ -56,4 +56,4 @@ memory: clip-memory
 : clip@ ( address size -- length ) \ copies it to there
   clip-length min tuck clipboard -rot move ;
 
-export field: field-text clear-field set-field
+export field: field-text clear-field set-field key-up key-down

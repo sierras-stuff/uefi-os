@@ -48,6 +48,9 @@
 <li><a href="#runs%3A"><code>runs:</code></a></li>
 <li><a href="#presses%3A"><code>presses:</code></a></li>
 <li><a href="#menu-items"><code>menu-items</code></a></li>
+<li><a href="#begin-lists"><code>begin-lists</code></a></li>
+<li><a href="#drop-down"><code>drop-down</code></a></li>
+<li><a href="#draw-open-list"><code>draw-open-list</code></a></li>
 <li><a href="#window%3A"><code>window:</code></a></li>
 <li><a href="#window"><code>window</code></a></li>
 <li><a href="#resizable"><code>resizable</code></a></li>
@@ -64,6 +67,11 @@
 <li><a href="#clear-field"><code>clear-field</code></a></li>
 <li><a href="#scrollbar"><code>scrollbar</code></a></li>
 <li><a href="#progress"><code>progress</code></a></li>
+<li><a href="#list-state"><code>list-state</code></a></li>
+<li><a href="#list-box"><code>list-box</code></a></li>
+<li><a href="#show-chosen"><code>show-chosen</code></a></li>
+<li><a href="#move-chosen"><code>move-chosen</code></a></li>
+<li><a href="#mix-colours"><code>mix-colours</code></a></li>
 <li><a href="#ui-key"><code>ui-key</code></a></li>
 <li><a href="#origin-x"><code>origin-x</code></a></li>
 <li><a href="#origin-y"><code>origin-y</code></a></li>
@@ -131,6 +139,35 @@ items: apple-items
   s" Apples" menu if apple-items ['] use-key menu-items then
   s" Edit" menu if edit-items ['] use-key menu-items then ;</pre>
 <pre class="session"><kbd>' items-window open-window</kbd>  ok</pre>
+<h2 id="begin-lists"><a href="../source/src/user/ui/menus.fs.html#begin-lists"><code>begin-lists</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Begin a window with drop-down lists, before the first of them.</p>
+<p>A window has either a menu bar or drop-down lists. This one has two lists:</p>
+<pre class="code">variable fruit  variable amount
+: fruit-items ( -- )
+  s" Apples" s" " menu-item if 0 fruit ! then
+  s" Pears"  s" " menu-item if 1 fruit ! then ;
+: amount-items ( -- )
+  4 1 do i n&gt;text s" " menu-item if i amount ! then loop ;
+: fruit-text ( -- text length ) fruit @ if s" Pears" else s" Apples" then ;
+: shop-window ( -- )
+  s" Shop" menu-frame window  begin-lists
+  fruit-text 20 20 200 ['] fruit-items drop-down drop
+  amount @ n&gt;text 20 60 200 ['] amount-items drop-down drop
+  draw-open-list ;</pre>
+<pre class="session"><kbd>' shop-window open-window</kbd>  ok</pre>
+<h2 id="drop-down"><a href="../source/src/user/ui/menus.fs.html#drop-down"><code>drop-down</code></a> <span class="effect"><code>text length x y width xt -- open?</code></span></h2>
+<p>Draw a button with the current choice, which opens a list of all choices.</p>
+<p>The word draws the items with <a href="#menu-item"><code>menu-item</code></a>. It runs in <a href="#draw-open-list"><code>draw-open-list</code></a>, and only while the list is open.</p>
+<pre class="code">: one-list ( -- )
+  s" One list" menu-frame window  begin-lists
+  fruit-text 20 20 200 ['] fruit-items drop-down if s" Choose one" 20 120 label then
+  draw-open-list ;</pre>
+<pre class="session"><kbd>' one-list open-window</kbd>  ok</pre>
+<h2 id="draw-open-list"><a href="../source/src/user/ui/menus.fs.html#draw-open-list"><code>draw-open-list</code></a> <span class="effect"><code>--</code></span></h2>
+<p>Draw the items of the open drop-down list, over the rest of the window.</p>
+<p>It has to be the last word that draws something. A list that does not fit on the screen below its button is moved up.</p>
+<pre>s" Apples" 20 20 200 ['] fruit-items drop-down drop
+draw-open-list</pre>
 <h2 id="window:"><a href="../source/src/common/ui/windows.fs.html#window%3A"><code>window:</code></a> <span class="effect"><code>x y width height "name" --</code></span></h2>
 <p>Create a window.</p>
 <pre class="session"><kbd>550 100 300 160 window: tool-frame</kbd>  ok</pre>
@@ -261,6 +298,35 @@ items: apple-items
   uptime 1000 / 60 mod 60 10 20 270 progress ;</pre>
 <pre class="session"><kbd>' progress-window open-window</kbd>  ok</pre>
 <pre class="code">: apples-left ( -- ) apples @ 20 10 60 270 progress ;</pre>
+<h2 id="list-state"><a href="../source/src/user/ui/list-box.fs.html#list-state"><code>list-state</code></a> <span class="effect"><code>-- n</code></span></h2>
+<p>Return the number of bytes that a list needs for its first visible line and the chosen one.</p>
+<pre class="session"><kbd>create names-state list-state allot</kbd>  ok
+<kbd>0 names-state list-top !  0 names-state list-chosen !</kbd>  ok</pre>
+<p>The two cells are <code>list-top</code> and <code>list-chosen</code>, which is -1 if no line is chosen.</p>
+<pre class="session"><kbd>names-state list-chosen @ .</kbd> 0  ok</pre>
+<h2 id="list-box"><a href="../source/src/user/ui/list-box.fs.html#list-box"><code>list-box</code></a> <span class="effect"><code>count rows x y width xt state -- clicked?</code></span></h2>
+<p>Draw a list of texts that can be scrolled, and return whether a line has just been chosen.</p>
+<p>The word gets the number of a line and returns its text. This list has 20 lines and shows 6 of them:</p>
+<pre class="code">: line-name ( n -- text length ) 100 + n&gt;text ;
+: names-window ( -- )
+  s" Numbers" menu-frame window
+  20 6 20 20 200 ['] line-name names-state list-box drop ;</pre>
+<pre class="session"><kbd>' names-window open-window</kbd>  ok</pre>
+<h2 id="show-chosen"><a href="../source/src/user/ui/list-box.fs.html#show-chosen"><code>show-chosen</code></a> <span class="effect"><code>state rows --</code></span></h2>
+<p>Scroll a list so that the chosen line is visible.</p>
+<pre class="session"><kbd>15 names-state list-chosen !  names-state 6 show-chosen</kbd>  ok
+<kbd>names-state list-top @ .</kbd> 10  ok</pre>
+<h2 id="move-chosen"><a href="../source/src/user/ui/list-box.fs.html#move-chosen"><code>move-chosen</code></a> <span class="effect"><code>key count state -- used?</code></span></h2>
+<p>Choose the next or the previous line of a list if the key is Down or Up.</p>
+<pre class="session"><kbd>key-down 20 names-state move-chosen .</kbd> -1  ok
+<kbd>names-state list-chosen @ .</kbd> 16  ok
+<kbd>char a 20 names-state move-chosen .</kbd> 0  ok</pre>
+<p>A window passes <a href="#ui-key"><code>ui-key</code></a>, and then sets it to 0 if it was used.</p>
+<h2 id="mix-colours"><a href="../source/src/common/ui/interface.fs.html#mix-colours"><code>mix-colours</code></a> <span class="effect"><code>colour colour percent -- colour</code></span></h2>
+<p>Mix two colours. 0 percent is the first one, and 100 percent the second.</p>
+<pre class="session"><kbd>$000000 $ffffff 50 mix-colours hex . decimal</kbd> 808080  ok</pre>
+<p>The <a href="../using.html#settings">settings</a> change the colours of the windows: <code>window-colour</code>, <code>text-colour</code>, <code>field-colour</code> behind texts in fields and lists, <code>edge-colour</code> and <code>accent-colour</code>. Colours that are mixed from them remain readable with every theme:</p>
+<pre class="code">: pale-colour ( -- colour ) text-colour window-colour 40 mix-colours ;</pre>
 <h2 id="ui-key"><a href="../source/src/common/ui/interface.fs.html#ui-key"><code>ui-key</code></a> <span class="effect"><code>-- char</code></span></h2>
 <p>The key that was typed since the last frame, or 0.</p>
 <p>Letters and other characters have their usual codes. Of the other keys, Enter is 10, Esc 27, Tab 9, Backspace 8, Del 4, Left 2, Right 28, Up 16, Down 14, Home 1, End 5, Page Up 20 and Page Down 12.</p>

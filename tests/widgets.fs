@@ -157,5 +157,36 @@ items: some-items
 0 to open-bar  w to top-window
 T{ 35 choose-row chosen-item open-bar -> 107 0 }T
 T{ 60 choose-row chosen-item open-bar -> 9 0 }T
+
+\ Drop-down lists. A press opens the list, which covers what is below, and letting go on an item chooses it.
+: three-items ( -- ) s" x" s" " menu-item if 11 to chosen-item then s" y" s" " menu-item if 12 to chosen-item then s" z" s" " menu-item if 13 to chosen-item then ;
+200 value list-place
+: draw-menus w to current-window 0 to top-so-far begin-lists s" now" 20 40 200 ['] three-items drop-down drop s" low" 20 list-place 100 ['] three-items drop-down drop draw-open-list ;
+: menu-frame ( -- ) draw-menus top-so-far w max to top-window ;
+0 to open-bar  0 to chosen-item  w to top-window
+: go-to-row ( x y x y -- ) mouse! menu-frame menu-frame ;
+: press-list ( y -- ) 30 swap 2dup go-to-row  w to press-window true to mouse-down true to mouse-pressed menu-frame false to mouse-pressed menu-frame ;
+: let-go-at ( y -- ) 30 swap 2dup go-to-row false to mouse-down true to mouse-released menu-frame false to mouse-released menu-frame ;
+T{ 50 press-list open-bar w = open-title list-word ' three-items = -> true 1 true }T
+T{ 50 let-go-at open-bar w = chosen-item 68 row-height + 5 + let-go-at chosen-item open-bar -> true 0 12 0 }T
+\ The list is as wide as its widget, and a second press closes it.
+T{ 210 press-list 210 let-go-at open-title item-wide 210 press-list open-bar -> 2 100 0 }T
+\ Near the lower edge of the screen, it is moved up, so that all of it is visible.
+screen-height 30 - to list-place  w to top-window
+T{ list-place 5 + press-list menu-frame item-y -> screen-height }T
+T{ screen-height 5 - let-go-at chosen-item -> 13 }T
+0 to open-bar  w to top-window
+
+\ A list in a window: the wheel moves it up to its ends, a click chooses, and the keys go from line to line.
+create ten-state list-state allot  0 ten-state list-top !  -1 ten-state list-chosen !
+: ten-name ( n -- text length ) n>text ;
+: ten-list ( -- clicked? ) w to current-window 10 4 20 40 200 ['] ten-name ten-state list-box ;
+: wheel-list ( n -- top ) to wheel ten-list drop 0 to wheel ten-state list-top @ ;
+T{ 30 50 30 50 mouse! 1 wheel-list 9 wheel-list -9 wheel-list -> 3 6 0 }T
+T{ 300 300 300 300 mouse! 1 wheel-list -> 0 }T
+T{ 30 40 line-height 2 * + 3 + 2dup mouse! true to mouse-pressed ten-list false to mouse-pressed ten-list ten-state list-chosen @ -> true false 2 }T
+T{ key-down 10 ten-state move-chosen key-up 10 ten-state move-chosen char x 10 ten-state move-chosen ten-state list-chosen @ -> true true false 2 }T
+T{ 9 ten-state list-chosen ! key-down 10 ten-state move-chosen ten-state list-chosen @ ten-state 4 show-chosen ten-state list-top @ -> true 9 6 }T
+T{ 1 ten-state list-chosen ! ten-state 4 show-chosen ten-state list-top @ -> 1 }T
 no-window
 false canvas page

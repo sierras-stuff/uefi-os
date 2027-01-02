@@ -15,7 +15,7 @@
   both origin-x  both origin-y
   both window-colour  both title-colour  both title-text-colour  both text-colour
   both edge-colour  both field-colour  both button-colour  both hover-colour
-  both pressed-colour  both accent-colour  both selection-colour
+  both pressed-colour  both accent-colour  both selection-colour  both desktop-colour  both double-click-ms
   both disk-changes  both data-drive
   both screen-width  both screen-height  both screen-scale
   area area-width add-shared  area area-height add-shared  \ what BOX and DRAW-TEXT cut off

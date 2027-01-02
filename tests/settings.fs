@@ -70,7 +70,49 @@ T{ s" scale=" in-file? s" resolution=" in-file? -> false false }T
 : sorted? true resolution-count 1 ?do i 1- resolution swap 65536 * + i resolution swap 65536 * + > and loop ;
 T{ sorted? resolution-count 0> -> true true }T
 
-\ The program in its process. The mouse opens the menu Scale and chooses the larger one, and the window moves so that all of it is
+\ Settings with a few choices. Each has its usual one, and only the others are in the file.
+: in-settings ( text length -- flag ) save-settings in-file? ;
+T{ theme-choice s" theme" find-option nth-option option-choice s" nothing" find-option -> 0 0 -1 }T
+choose theme dark
+T{ theme-choice settings-state not-saved = s" theme=dark" in-settings s" accent=" in-file? -> 1 true true false }T
+T{ 0 to theme-choice read-settings theme-choice window-colour text-colour > -> 1 false }T
+choose theme light
+T{ s" theme=" in-settings window-colour text-colour > -> false true }T
+\ A line that makes no sense is as if it was not there.
+T{ s" theme=pink" s" theme" find-option nth-option read-option theme-choice -> 0 }T
+choose theme pink
+\ expect: error: that setting has no such choice
+choose nothing dark
+\ expect: error: there is no such setting
+9 0 use-option
+\ expect: error: that setting has no such choice
+0 99 use-option
+\ expect: error: there is no such setting
+choose double-click
+\ expect: double-click: slow *normal fast
+T{ s" fast" s" double-click" find-option nth-option find-choice s" double-click" find-option nth-option count-choices -> 2 3 }T
+T{ $000000 $ffffff 50 mix-colours $102030 $405060 0 mix-colours $102030 $405060 100 mix-colours -> $808080 $102030 $405060 }T
+\ With every theme and accent, the text stays readable: its colour is far from that of what is behind it.
+: green-part 8 rshift 255 and ;
+: apart? ( colour colour -- flag ) green-part swap green-part - abs 60 > ;
+: readable-all? true 2 0 do 7 0 do i to accent-choice j to theme-choice use-colours
+  text-colour window-colour apart? text-colour field-colour apart? text-colour selection-colour apart? text-colour hover-colour apart? and and and and loop loop ;
+T{ readable-all? 0 to theme-choice 0 to accent-choice use-colours -> true }T
+
+\ The mouse. What is less than a pixel is not lost, in both directions.
+: moved-to ( right down times -- x y ) 300 300 0 mouse! 0 ?do 2dup 0 0 move-mouse loop 2drop mouse drop ;
+T{ 3 -5 10 moved-to -> 330 250 }T
+choose pointer slowest
+T{ 1 -1 10 moved-to -> 304 296 }T
+choose pointer fastest
+T{ 2 -2 10 moved-to -> 350 250 }T
+choose pointer normal
+: turned { n -- n } mouse-wheel drop 0 0 0 n move-mouse mouse-wheel ;
+T{ 2 turned choose wheel triple 2 turned choose wheel-direction reversed 2 turned -> 2 6 -6 }T
+choose wheel normal
+choose wheel-direction normal
+
+\ The program in its process. The mouse opens the list for the scale and chooses the larger one, and the window moves so that all of it is
 \ on the screen.
 : settings-host ['] settings-window own-host ;
 true canvas
@@ -79,14 +121,28 @@ true canvas
 : settings-frame-now top-so-far to top-window 0 to top-so-far begin-hosts settings-host host-process @ wait-for-process settings-host show-host false to mouse-pressed false to mouse-released ;
 : press-at to mouse-y to mouse-x settings-frame-now true to mouse-down true to mouse-pressed mouse-x to press-x mouse-y to press-y top-so-far to press-window settings-frame-now ;
 : release-now false to mouse-down true to mouse-released settings-frame-now ;
+: there ( xt -- n ) >body settings-host host-process @ get-value ;
+: frame-there ( n -- n ) cells settings-frame + settings-host host-process @ get-value ;
+: at-panel ( x y -- x y ) 1 frame-there + title-height + swap 0 frame-there + panel-x + swap ;
 : bottom settings-host host-picture @ settings-host host-length @ picture-rect rot + nip nip ;
-T{ settings-frame-now settings-host host-length @ 0> bottom -> true 440 }T
-420 165 press-at release-now
+T{ settings-frame-now settings-host host-length @ 0> bottom -> true 590 }T
+: scale-list 40 45 at-panel ;
+T{ scale-list press-at release-now ' list-word there 0<> -> true }T
 \ The choice is a command, as if it had been typed.
-420 192 24 larger * + press-at release-now
+scale-list row-height larger * 27 + + press-at release-now
 T{ job @ 0<> screen-scale larger = -> true false }T
 job @ 0 job ! execute
-T{ screen-scale chosen-scale settings-state -> larger larger not-saved }T
+T{ screen-scale chosen-scale settings-state not-saved = -> larger larger true }T
 T{ settings-frame-now bottom screen-height > -> false }T
 0 choose-scale
+settings-frame-now
+\ A click on the list at the left shows another section, and the options there need no command.
+: click-section ( n -- ) line-height * 20 + 1 frame-there + title-height + 0 frame-there 40 + swap press-at release-now ;
+T{ 2 click-section section-state list-chosen settings-host host-process @ get-value -> 2 }T
+T{ scale-list press-at release-now scale-list row-height 1 * 27 + + press-at release-now theme-choice job @ -> 1 0 }T
+choose theme light
+\ Each section can be drawn, also in the smallest window.
+: all-sections section-count 0 do i click-section settings-frame-now loop settings-host host-error @ closed ;
+T{ all-sections -> 0 false }T
 ' settings-window end-own  no-window  false canvas page
+as-before to settings-state

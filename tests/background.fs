@@ -21,6 +21,24 @@ background UEFI-OS:forth/load.fs
 \ expect: error: this file is not an image that can be shown
 T{ s" shared:images/colours.png" named? background-pixels 0<> -> true true }T
 
+\ Other ways of placing it. Around what does not cover the screen is the plain colour.
+: plain? ( pixel -- flag ) desktop-colour colour>pixel $ffffff and = ;
+: middle ( -- n ) background-wide 2/ background-high 2/ pixel-at ;
+: remade ( -- ) background-due? 0= abort" nothing has changed" make-background ;
+choose placing stretch
+T{ remade 0 0 pixel-at $0006ff colour>pixel = background-wide 1- background-high 1- pixel-at $faed1f colour>pixel = middle $827d87 colour>pixel = -> true true true }T
+choose placing fit
+T{ remade 0 0 pixel-at plain? 0 background-high 2/ pixel-at plain? middle $827d87 colour>pixel = -> true false true }T
+choose placing centre
+T{ remade 0 background-high 2/ pixel-at plain? middle plain? background-wide 2/ 30 - background-high 2/ pixel-at plain? -> true false true }T
+choose desktop sand
+T{ remade desktop-colour 0 0 pixel-at plain? -> $b8a78a true }T
+choose desktop slate
+choose placing tile
+T{ remade 0 0 pixel-at $0006ff colour>pixel = 0 0 pixel-at 37 21 pixel-at = 0 0 pixel-at 37 0 pixel-at = 1 0 pixel-at 0 0 pixel-at = -> true true true false }T
+choose placing fill
+T{ remade 0 0 pixel-at plain? middle $827d87 colour>pixel = -> false true }T
+
 \ It is only made again if there is a reason, such as another scale.
 T{ background-due? job @ -> false 0 }T
 0 value before
@@ -80,6 +98,9 @@ two-lines 3 use-background
 \ The menu of the settings program has every picture of the system, with a readable name, and each can be shown.
 find-pictures
 T{ picture-count 11 > s" UEFI-OS:backgrounds/mountain-lake.jpg" title-of s" Mountain lake" text= -> true true }T
+\ An image that is not from there gets a line of its own.
+T{ current-picture line-count picture-count - s" shared:images/two.png" use-background current-picture picture-count - line-count picture-count - current-picture picture-line s" Two" text= -> 0 1 1 2 true }T
+T{ 1 use-line current-picture 0 use-line current-picture -> 1 0 }T
 T{ s" a.b.png" title-of s" A.b" text= s" x" title-of s" X" text= s" " title-of nip -> true true 0 }T
 : shows-all? true picture-count 0 ?do i path-of use-background make-background background-pixels 0<> and loop ;
 T{ shows-all? s" " use-background background-pixels -> true 0 }T

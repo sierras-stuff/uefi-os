@@ -52,7 +52,6 @@ false value place-changed?
 
 6 constant edge-size                     \ how near to the edge the mouse has to be
 16 constant corner-size
-500 constant double-click-ms
 8 constant click-distance                \ The mouse can move a little between the two clicks.
 1 constant right-edge  2 constant bottom-edge      \ The corner is both.
 0 value sized-window                     \ the one that WINDOW draws next with a mark at the corner, or 0

@@ -1,10 +1,10 @@
-\ The settings program: a window with menus for the scale and the resolution of the screen, and the picture behind the windows. It
-\ has a process, and enters commands (kernel/ui/settings.fs) for what most menus do.
+\ The settings program: a list of sections at the left, and the settings of the chosen one at the right. It has a process. What only
+\ the kernel can do, such as changing the scale, it enters as commands (kernel/ui/settings.fs).
 
 default-words system-words internals file-words internals driver-words internals ui-words internals gui-words internals
 part settings-words
 
-280 120 620 320 window: settings-frame
+190 90 860 500 window: settings-frame
 
 \ Texts
 
@@ -14,10 +14,12 @@ create size-text 24 allot
 create line-text 64 allot
 : begin-line ( text length -- ) line-text place-text ;
 : add-line ( text length -- ) line-text append-text ;
-: add-scale ( n -- ) dup n>text add-line  1 = if s"  time" else s"  times" then add-line ;
-: begin-choice ( chosen? -- ) if s" * " else s"   " then begin-line ;    \ a star for what is used now
+create scale-text 48 allot
+: scale-title { n -- text length } \ with the size of the desktop that results
+  n n>text scale-text place-text  n 1 = if s"  time, " else s"  times, " then scale-text append-text
+  full-width n / full-height n / size-name scale-text append-text  scale-text count ;
 
-\ The menus. The values change after the command has run, and each frame has the current ones.
+\ Commands. The values change after they have run, and each frame has the current ones.
 
 false value had-to-wait                  \ whether the last choice came while another command was running
 : order ( text length -- ) busy? dup to had-to-wait  if 2drop else enter-line then ;
@@ -26,54 +28,41 @@ false value had-to-wait                  \ whether the last choice came while an
   swap n>text begin-line  s"  " add-line  n>text add-line  s"  choose-resolution" add-line  line-text count order ;
 : keep-settings ( -- ) s" save-settings" order ;
 : restart-soon ( -- ) show-forth s" reboot" order ;       \ There may be messages.
-: automatic-item ( chosen? -- flag ) begin-choice s" Automatic" add-line  line-text count s" " menu-item ;
-: scale-items ( -- )
-  chosen-scale 0= automatic-item if 0 use-scale then
-  10 1 do
-    i scale-fits? if
-      chosen-scale i = begin-choice  i add-scale
-      line-text count  full-width i / full-height i / size-name  menu-item if i use-scale then
-    then
-  loop ;
-: resolution-items ( -- )
-  chosen-width 0= automatic-item if 0 0 use-resolution then
-  resolution-count 0 ?do
-    i resolution chosen-height = swap chosen-width = and begin-choice  i resolution size-name add-line
-    line-text count s" " menu-item if i resolution use-resolution then
-  loop ;
-include applications/settings/backgrounds.fs
 
-: close-settings ( -- ) true to closed ;
-items: settings-file-items
-  ' keep-settings  runs: Save|Ctrl-S
-  ' restart-soon   runs: Restart...
-  ' close-settings runs: Close
-: no-press ( key -- ) drop ;
-: draw-settings-menus ( -- )
-  settings-frame window-width @ menu-bar
-  s" File" menu if settings-file-items ['] no-press menu-items then
-  s" Scale" menu if scale-items then
-  s" Resolution" menu if resolution-items then
-  s" Background" menu if background-items then ;
+include applications/settings/backgrounds.fs
+include applications/settings/panels.fs
+
+\ The sections
+
+: section-names ( -- text length ) s" Screen Background Colours Mouse Clock Windows About" ;
+create section-words
+  ' draw-screen ,  ' draw-background ,  ' draw-colours ,  ' draw-mouse ,  ' draw-clock ,  ' draw-windows ,  ' draw-about ,
+here section-words - 8 / constant section-count
+create section-state list-state allot  0 section-state list-top !  0 section-state list-chosen !
+: section-name ( n -- text length ) section-names rot nth-part ;
+: draw-sections { | rows -- }
+  panel-height 16 - line-height / to rows
+  section-count rows 14 12 196 ['] section-name section-state list-box drop ;
+: section-key { | rows -- } \ UI-KEY
+  ui-key section-count section-state move-chosen 0= if exit then
+  0 to ui-key  section-state panel-height 16 - line-height / show-chosen ;
 
 \ The window
 
-: row ( text length n -- ) line-height 8 + * bar-height + 20 +  20 swap label ;
-: show-values ( -- )
-  s" Scale:       " begin-line  screen-scale add-scale  chosen-scale 0= if s" , automatic" add-line then
-  line-text count 0 row
-  s" For windows: " begin-line  screen-width screen-height size-name add-line  line-text count 1 row
-  s" Resolution:  " begin-line  full-width full-height size-name add-line  line-text count 2 row
-  s" Next start:  " begin-line
-  chosen-width if chosen-width chosen-height size-name else s" automatic" then add-line  line-text count 3 row
-  s" Background:  " begin-line
-  background-file dup if title-of else 2drop s" none" then add-line  line-text count 4 row
-  had-to-wait if s" A command is still running" 6 row exit then
+52 constant foot-height                  \ for the buttons below
+: state-text ( -- text length )
+  had-to-wait if s" A command is running" exit then
   settings-state case
     not-saved of s" Not saved yet" endof
-    saved     of s" Saved in settings.txt" endof
-    s" " rot
-  endcase 6 row ;
+    saved     of s" Saved" endof
+    drop s" " 0
+  endcase ;
+: draw-foot { | y right -- }
+  panel-height 10 + to y  settings-frame window-width @ to right
+  edge-colour origin-x  origin-y panel-height +  right 1 box
+  state-text 14 y 8 + label
+  s" Save" right 270 - y 110 32 button if keep-settings then
+  s" Restart" right 150 - y 136 32 button if restart-soon then ;
 
 \ At the start and after a change of the scale, all of the window has to be on the screen, so that the scale can be changed back.
 0 value width-before
@@ -84,10 +73,17 @@ items: settings-file-items
 
 19 constant save-key                     \ Ctrl-S
 : settings-window ( -- )
-  s" Settings" settings-frame window  stay-visible
+  600 340 settings-frame resizable  stay-visible
+  s" Settings" settings-frame window
+  settings-frame window-width @ panel-x - to panel-width
+  settings-frame window-height @ title-height - foot-height - to panel-height
   mouse-pressed press-window settings-frame = and if settings-frame to focus then
-  focus settings-frame =  ui-key save-key = and if 0 to ui-key  keep-settings then
-  show-values draw-settings-menus ;
+  begin-lists
+  focus settings-frame = if
+    ui-key save-key = if 0 to ui-key  keep-settings then  section-key
+  then
+  draw-sections  section-state list-chosen @ cells section-words + @ execute
+  draw-foot draw-open-list ;
 : show-settings ( -- ) find-pictures  ['] settings-window draw-with  settings-frame to focus ;
 
 export show-settings

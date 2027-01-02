@@ -165,7 +165,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.
 - `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
-  them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). `read-settings` takes the line `background=` from it. The offsets of `struct framebuffer` are also in
+  them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). `read-settings` takes the others from it. A setting with a few choices is one line with `option:` (`kernel/ui/options.fs`), which gives it a line in that file, `choose` and a drop-down list (`option-list`).
+  Colours of windows change with the theme, so an application mixes its own from them while it draws (`mix-colours`), and never has them as constants. The offsets of `struct framebuffer` are also in
   `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between

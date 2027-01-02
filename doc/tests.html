@@ -114,12 +114,12 @@ and errors in code</td></tr>
 same picture as one. Also the driver of the screen: starting it again, requests of other processes, drawing in groups, and the pictures of windows</td></tr>
 <tr><td><a href="source/tests/drivers.fs.html"><code>drivers</code></a></td><td>The drivers of the keyboard, the mouse and the serial port: codes, messages, the way through the controller, Ctrl-C while
 a driver is busy or hangs, and starting it again after errors. Also reports of USB keyboards and mice, a full queue of typed characters, a word that runs in interrupts, and starting the other processors</td></tr>
-<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, their sizes and filling the screen, menus and text
+<tr><td><a href="source/tests/widgets.fs.html"><code>widgets</code></a></td><td>Buttons, sliders, windows, their sizes and filling the screen, menus, lists and text
 fields, with a simulated mouse</td></tr>
 <tr><td><a href="source/tests/desktop.fs.html"><code>desktop</code></a></td><td>The Forth window, windows that fail, and commands that borrow the screen</td></tr>
 <tr><td><a href="source/tests/forth-window.fs.html"><code>forth-window</code></a></td><td>Selecting and copying output in the Forth window, lines that are too long or gone, pasting into the command line, and breaking lines for the size of the window</td></tr>
 <tr><td><a href="source/tests/completion.fs.html"><code>completion</code></a></td><td>Completing names and arguments with Tab, and completers of programs</td></tr>
-<tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, and starting them from the menu bar; the menu System</td></tr>
+<tr><td><a href="source/tests/menu.fs.html"><code>menu</code></a></td><td>Registering applications, and starting them from the menu bar; the menu System and the clock</td></tr>
 <tr><td><a href="source/tests/order.fs.html"><code>order</code></a></td><td>What the desktop keeps to itself: the order of the windows, and the dialog for a question</td></tr>
 <tr><td><a href="source/tests/desktop-process.fs.html"><code>desktop-process</code></a></td><td>The process of the desktop: frames, values, a new process after an error, and the services that only it may use</td></tr>
 <tr><td><a href="source/tests/files.fs.html"><code>files</code></a></td><td>Reading and writing, the names of files, and what they mean without a data disk</td></tr>
@@ -154,11 +154,11 @@ with ports and interrupts</td></tr>
 <tr><td><a href="source/tests/applications.fs.html"><code>applications</code></a></td><td>Application files: the menu, several windows, commands with and without a window, libraries, permissions, machine code in a process, and mistakes</td></tr>
 <tr><td><a href="source/tests/places.fs.html"><code>places</code></a></td><td>Remembering where the windows of applications were: the file, moving and resizing, and the next process of an application</td></tr>
 <tr><td><a href="source/tests/clock.fs.html"><code>clock</code></a></td><td>The time of day, the command <code>date</code>, and the clock application: its angles, its window and its process</td></tr>
-<tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, and the settings application with its file</td></tr>
+<tr><td><a href="source/tests/settings.fs.html"><code>settings</code></a></td><td>Changing the scale while windows are open, the settings with a few choices, the mouse and the themes, and the settings application with its file</td></tr>
 <tr><td><a href="source/tests/mandelbrot.fs.html"><code>mandelbrot</code></a></td><td>The Mandelbrot application: single points, the same picture with one and with all processors, enlarging it, and its window</td></tr>
 <tr><td><a href="source/tests/images.fs.html"><code>images</code></a></td><td>The libraries for <a href="images.html">images</a>, for unpacking and for reading binary files: every kind of PNG, JPEG, BMP and ICO, files with random damage, and other sizes</td></tr>
 <tr><td><a href="source/tests/photos.fs.html"><code>photos</code></a></td><td>The application Photos: going through a folder, sizes, moving the view, its window, and finding the application for a file</td></tr>
-<tr><td><a href="source/tests/background.fs.html"><code>background</code></a></td><td>The picture behind the windows: the command, another scale, a missing file, the process of the desktop, and the settings</td></tr>
+<tr><td><a href="source/tests/background.fs.html"><code>background</code></a></td><td>The picture behind the windows: the command, the ways of placing it, another scale, a missing file, the process of the desktop, and the settings</td></tr>
 <tr><td><a href="source/tests/stop.fs.html"><code>stop</code></a></td><td>Signals to processes before turning off, and questions to the user, also with a list of files and a query</td></tr>
 <tr><th>The whole system</th><th></th></tr>
 <tr><td><a href="source/tests/devices.fs.html"><code>devices</code></a></td><td>PCI devices for drivers in user mode: registers, memory, drivers that end, and a card that is told to read forbidden memory, and the list of drivers</td></tr>
