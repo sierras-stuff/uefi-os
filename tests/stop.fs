@@ -156,8 +156,8 @@ T{ dialog-open -> false }T
 s" 1" s" shared:aaa" write-file
 s" shared:" go-to
 open-dialog dialog-name clear-field
-\ Folders come first, and there are two.
-key-page-up dialog-with key-down dialog-with key-down dialog-with
+\ Folders come first, and there are three.
+key-page-up dialog-with key-down dialog-with key-down dialog-with key-down dialog-with
 T{ s" aaa" field? dialog-choice -> true -1 }T
 s" 2:" dialog-name set-field key-enter dialog-with
 T{ dialog-choice s" " field? s" 2:" shown? -> -1 true true }T

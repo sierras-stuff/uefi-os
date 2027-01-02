@@ -93,7 +93,8 @@ def shared_folder(path):
     (path / "change me").write_text("not changed\n")
     (path / "delete me").write_text("not deleted\n")
     (path / "keep me").write_text("kept\n")
-    shutil.copytree(Path(__file__).resolve().parent.parent / "tests/images", path / "images")
+    for folder in "images", "certificates":
+        shutil.copytree(Path(__file__).resolve().parent.parent / "tests" / folder, path / folder)
 
 
 def main():

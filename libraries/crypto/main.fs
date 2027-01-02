@@ -12,3 +12,7 @@ include libraries/crypto/sealing.fs
 include libraries/crypto/field.fs
 include libraries/crypto/x25519.fs
 include libraries/crypto/random.fs
+include libraries/crypto/sha512.fs
+include libraries/crypto/modular.fs
+include libraries/crypto/rsa.fs
+include libraries/crypto/curves.fs

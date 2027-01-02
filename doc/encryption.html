@@ -41,7 +41,7 @@
 </nav>
 <main>
 <h1>Encryption</h1>
-<p class="lead">The library <code>tls</code> opens encrypted connections, and the library <code>crypto</code> contains the calculations for them. The certificates of servers are not checked yet, so the other side could be an impostor. The page viewer therefore does not open addresses with <code>https</code> yet.</p>
+<p class="lead">The library <code>tls</code> opens encrypted connections, and the library <code>crypto</code> contains the calculations for them. The library <code>certificates</code> can read certificates and check their signatures, but connections do not use it yet, so the other side could be an impostor. The page viewer therefore does not open addresses with <code>https</code> yet.</p>
 
 <h2 id="tls">What an encrypted connection needs</h2>
 <p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
@@ -53,7 +53,8 @@
 <tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Done</td></tr>
 <tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Done</td></tr>
 <tr><td>The messages of TLS</td><td></td><td>Done</td></tr>
-<tr><td>Check that the web site is the right one</td><td>Certificates, with RSA and ECDSA</td><td>Missing</td></tr>
+<tr><td>Read certificates, and check their signatures</td><td>X.509, with RSA and ECDSA</td><td>Done</td></tr>
+<tr><td>Check that the web site is the right one</td><td>Its name, the time, and a list of trusted authorities</td><td>Missing</td></tr>
 </table>
 
 <h2 id="connections">Encrypted connections</h2>
@@ -114,6 +115,21 @@ secret 32 random-bytes  secret public public-key
 secret other result shared-secret        \ false if the other key is not usable</pre>
 <p>A public key is a point on a curve. It is the result of adding a fixed point to itself as many times as the secret says. This takes 255 steps, each of which is <a href="source/libraries/crypto/x25519.fs.html#climb"><code>climb</code></a>, but nobody knows a fast way to find the secret from the result. All calculations are modulo 2<sup>255</sup> &minus; 19 (<a href="source/libraries/crypto/field.fs.html"><code>field.fs</code></a>). Numbers of 32 bytes are four cells, which machine code multiplies and adds.</p>
 <p>X25519 does not show who the other side is. Someone in between could agree on one secret with each side. Certificates prevent this.</p>
+
+<h2 id="certificates">Certificates</h2>
+<p>A certificate says whose key this is, and somebody else has signed it. That signer has a certificate, too, and so on, until one that the computer already knows. The library <code>certificates</code> reads them:</p>
+<pre>certificate-size buffer: site  certificate-size buffer: issuer
+text length site read-certificate         \ false if it cannot be understood
+site issuer signed-by?                     \ whether the key of ISSUER has signed SITE</pre>
+<p>A certificate is a row of elements, each with a kind, a length and contents, which can be elements again (<a href="source/libraries/certificates/der.fs.html"><code>der.fs</code></a>). <a href="source/libraries/certificates/reading.fs.html#read-certificate"><code>read-certificate</code></a> notes where the parts are, such as the key, the names and the times. Every length is compared with what is there. Parts that the certificate marks as important but that are unknown here are noted in <a href="source/libraries/certificates/reading.fs.html#cert-strange"><code>cert-strange</code></a>, as nobody may rely on such a certificate.</p>
+
+<h3 id="signatures">Signatures</h3>
+<p>A signature is made from the <a href="#hash">hash</a> of a text with a secret key. Everyone can check it with the public key. There are two kinds:</p>
+<ul>
+<li><strong>RSA</strong> (<a href="source/libraries/crypto/rsa.fs.html"><code>rsa.fs</code></a>): the signature is raised to the power of a small number, modulo a large one. The result has to contain the hash. <a href="source/libraries/crypto/rsa.fs.html#rsa-signed?"><code>rsa-signed?</code></a> is for the older form in most certificates, and <a href="source/libraries/crypto/rsa.fs.html#rsa-pss-signed?"><code>rsa-pss-signed?</code></a> for the newer one in the messages of TLS. Keys have 2048 to 4096 bits, as shorter ones are not safe any more.</li>
+<li><strong>ECDSA</strong> (<a href="source/libraries/crypto/curves.fs.html"><code>curves.fs</code></a>): the points of a curve can be added, as for X25519. <a href="source/libraries/crypto/curves.fs.html#ecdsa-signed?"><code>ecdsa-signed?</code></a> adds the base point and the key as many times as the signature says, and has to arrive at a point that is also in the signature. The curves are P-256 and P-384.</li>
+</ul>
+<p>Both calculate with numbers of up to 4096 bits. <a href="source/libraries/crypto/modular.fs.html#multiply-modular"><code>multiply-modular</code></a> multiplies two of them modulo a third one without a division. Checking a certificate takes about one or two million cycles, which is less than a millisecond. The hash can be SHA-256, SHA-384 or SHA-512 (<a href="source/libraries/crypto/sha512.fs.html"><code>sha512.fs</code></a>). SHA-1 is missing on purpose, because others can find two texts with the same hash.</p>
 
 <h2 id="random">Random numbers</h2>
 <p>A key is only secret if nobody can guess it. <a href="source/libraries/crypto/random.fs.html#random-bytes"><code>random-bytes</code></a> gets its numbers from the processor, with the instruction <code>rdrand</code>. Most processors since about 2015 have it, and <a href="source/libraries/crypto/random.fs.html#random-numbers?"><code>random-numbers?</code></a> tells whether this one does. Without it, <code>random-bytes</code> reports an error, because a clock or a simple formula would be no replacement. Another error is reported if the same number comes twice in a row, as some processors return the same one again and again after a fault.</p>
