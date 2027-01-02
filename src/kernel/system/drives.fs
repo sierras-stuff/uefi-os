@@ -8,6 +8,11 @@
 512 constant sector-bytes
 : sectors ( bytes -- n ) sector-bytes 1- + sector-bytes / ;
 
+\ The system started from the FAT volume whose first sector has this checksum. Without the sector, it is 0. Labels are left to the user.
+: volume-mark ( sector -- n ) sector-bytes checksum ;
+: mark-if-known ( sector | 0 -- n ) dup if volume-mark then ;
+kernel' boot_sector @ mark-if-known constant system-mark
+
 \ ---- What is known about each disk
 
 structure
@@ -102,4 +107,4 @@ end-structure found-bytes
 : drive-flush ( n -- ) try-flush 0= abort" cannot write to that disk" ;
 
 export sector-bytes sectors drives data-drive shared-drive drive-size drive-writable? allow-drive
-export drive-read drive-write drive-flush disk-changes
+export drive-read drive-write drive-flush disk-changes volume-mark system-mark

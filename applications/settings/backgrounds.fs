@@ -1,14 +1,17 @@
 \ The pictures for the background. Those of the system are in a folder of its disk, and any other image can be chosen with a
 \ dialog. The desktop shows the choice at once (kernel/gui/background.fs).
 
-: pictures-folder ( -- text length ) s" UEFI-OS:backgrounds" ;
+: pictures-folder ( -- text length ) s" backgrounds" on-system ;
 64 constant max-picture
 16 max-picture table: picture-file       \ counted names
 0 value picture-count
 : note-picture { name length size folder? -- }
   folder?  length max-picture 1- >  or if exit then
   name length  picture-count ['] picture-file need-entry  place-text  1 +to picture-count ;
-: find-pictures ( -- ) 0 to picture-count  pictures-folder ['] note-picture each-file ;
+\ Without the folder, there is a message in the Forth window, and the other settings still work.
+create system-folder max-path 1+ allot  0 system-folder c!
+: list-pictures ( -- ) pictures-folder 2dup system-folder place-text  ['] note-picture each-file ;
+: find-pictures ( -- ) 0 to picture-count  ['] list-pictures catch drop ;
 
 \ "mountain-lake" becomes "Mountain lake".
 create title-buffer max-path 1+ allot
@@ -22,7 +25,7 @@ create title-buffer max-path 1+ allot
   name length readable ;
 create picture-path max-path 1+ allot
 : path-of ( n -- path length )
-  pictures-folder picture-path place-text  [char] / picture-path append-char
+  system-folder count picture-path place-text  [char] / picture-path append-char
   picture-file count picture-path append-text  picture-path count ;
 
 \ The list: none, those of the system, and the current one if it is another

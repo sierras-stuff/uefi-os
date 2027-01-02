@@ -29,6 +29,7 @@ structure                                \ in the current volume
   volume-cell: fat-copies                \ 0 if this driver cannot change them
   volume-cell: last-taken                \ the cluster that was taken last
   volume-cell: info-sector               \ has the number of free clusters, or 0
+  volume-cell: serial-mark               \ see VOLUME-MARK
   volume-cell: volume-name               \ up to 11 characters
 8 + end-structure volume-size
 8 volume-size table: nth-volume
@@ -108,7 +109,7 @@ first-sector 510 + constant first-end-mark
     info 1 first-fat-place w@ within if sector info + info-sector ! then
   then
   cluster-limit @ 3 < if exit then
-  name-volume  1 +to volume-count ;
+  name-volume  first-sector volume-mark serial-mark !  1 +to volume-count ;
 
 : try-volume { drive sector -- flag }
   first-sector sector-bytes sector drive drive-read

@@ -58,6 +58,7 @@ Second, the PE file must declare that it can be moved. For this reason,
 <ol>
 <li><a href="source/src/kernel/boot/settings.c.html#read_settings"><code>read_settings</code></a> reads <a href="using.html#settings"><code>settings.txt</code></a> from the disk that the loader was started from, if the file exists.</li>
 <li><a href="source/src/kernel/boot/files.c.html#read_files"><code>read_files</code></a> reads the <a href="#files">Forth files</a> from the same disk.</li>
+<li id="first-sector"><a href="source/src/kernel/boot/files.c.html#read_first_sector"><code>read_first_sector</code></a> reads the first sector of this disk, or of the partition. With this sector, the OS <a href="files.html#system-disk">recognises the disk</a> later with its own drivers.</li>
 <li><a href="source/src/kernel/boot/screen.c.html#find_framebuffer"><code>find_framebuffer</code></a> asks the Graphics Output Protocol for the address and layout of the
 screen's memory, and <a href="display.html#large">chooses the resolution</a>. Without a usable display, the kernel works over the serial port.</li>
 <li><a href="source/src/kernel/boot/boot.c.html#find_acpi"><code>find_acpi</code></a> records the address of the ACPI tables, which describe the hardware.</li>

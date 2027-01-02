@@ -55,6 +55,7 @@ struct boot_info {
     uint64_t descriptor_size;
     const void *acpi;           /* ACPI root pointer, or NULL */
     struct boot_file *files;    /* a list */
+    const uint8_t *first_sector;    /* of the volume that the system started from, or NULL */
 };
 
 /* Returns an entry of the memory map, or NULL past the end. */
@@ -78,6 +79,7 @@ void read_settings(struct efi_file *disk, struct screen_settings *settings);
 
 /* files.c */
 struct efi_file *open_own_disk(void *image, struct efi_boot_services *bs);  /* NULL if there is none */
+const uint8_t *read_first_sector(void *image, struct efi_boot_services *bs);     /* NULL if that fails */
 void read_files(struct efi_file *disk, struct efi_boot_services *bs, struct boot_file **files);
 
 /* entry.asm */

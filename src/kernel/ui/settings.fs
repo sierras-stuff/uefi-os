@@ -29,7 +29,12 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
 : add-setting { text length -- }
   text settings-text settings-length + length move  length +to settings-length ;
 : end-setting ( -- ) 10 settings-text settings-length + c!  1 +to settings-length ;
-: write-settings ( name length -- )
+\ The disk of the system can have another name at the next start, so a picture from there is saved without the disk.
+: save-background { name length -- }
+  length 0= if exit then
+  name length on-system? if s" system-background=" add-setting  name length [char] : split 2drop add-setting
+  else s" background=" add-setting  name length add-setting then end-setting ;
+: write-settings { file file-length -- }
   0 to settings-length
   s" # Read when the system starts. The system decides about settings that are missing here." add-setting  end-setting
   chosen-scale if s" scale=" add-setting  chosen-scale n>text add-setting end-setting then
@@ -42,11 +47,11 @@ create background-name max-path 1+ allot  0 background-name c!       \ its file,
       dup option-name count add-setting  s" =" add-setting  dup option-choice swap choice-name add-setting  end-setting
     then
   loop
-  background-name c@ if s" background=" add-setting  background-name count add-setting end-setting then
-  settings-text settings-length 2swap write-file ;
+  background-name count save-background
+  settings-text settings-length file file-length write-file ;
 
 \ The disk of the system is protected, except while this writes to it.
-: settings-name ( -- text length ) system-volume s" settings.txt" on-volume ;
+: settings-name ( -- text length ) s" settings.txt" on-system ;
 : save-settings ( -- )
   { | allowed before }
   settings-name volume-of listed-drive @ drive drive-allowed to allowed  allowed @ to before
@@ -63,6 +68,7 @@ create setting-key 32 allot
   find-system 0< if exit then  settings-name file-exists? 0= if exit then
   settings-name read-file { text length }
   text length s" background=" value-of-key max-path min background-name place-text
+  text length s" system-background=" value-of-key dup if 200 min on-system background-name place-text else 2drop then
   option-count 0 ?do text length i nth-option read-option loop
   text length free-file ;
 

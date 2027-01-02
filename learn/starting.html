@@ -91,9 +91,9 @@ At byte 446 is a list of up to four partitions, with 16 bytes for each. <code>ef
 number is the start of the partition, sector <code>$3f</code>, and the last one is its size, <code>$186a0</code> sectors.</p>
 
 <h2>A program file</h2>
-<p>The file contains more than instructions. The file begins with a description of how it has to be loaded:</p>
+<p>The file contains more than instructions. <a href="../doc/words/files.html#on-system"><code>on-system</code></a> puts the name of the disk that the computer started from before the name of the file. The file begins with a description of how it has to be loaded:</p>
 <pre class="code">
-s" UEFI-OS:EFI/BOOT/BOOTX64.EFI" read-file
+s" EFI/BOOT/BOOTX64.EFI" on-system read-file
 constant program-size  constant program
 program 60 + l@ program + constant header
 </pre>
@@ -163,7 +163,7 @@ processors: 4
 <h2>Forth loads itself</h2>
 <p>The kernel in C is small. Most of the OS is text in Forth, in the folder <code>forth</code> of the same disk. The loader reads these files into memory while the firmware still runs, because the drivers for disks are written in Forth, too, and are among these files. A few other files are built into the kernel (<a href="../doc/source/src/kernel/forth/core.asm.html"><code>core.asm</code></a>). The last of them loads <code>load.fs</code>, which includes all others, except for applications and drivers:</p>
 <pre class="session">
-<kbd>s" UEFI-OS:forth/load.fs" read-file 2dup 48 min type free-file</kbd> <var>\ What the system loads when it starts, from the</var> ok
+<kbd>s" forth/load.fs" on-system read-file 2dup 48 min type free-file</kbd> <var>\ What the system loads when it starts, from the</var> ok
 </pre>
 <p>The interpreter processes these files in the same way as typed lines. Even <a href="../doc/words/control.html#if"><code>if</code></a> and <a href="../doc/words/defining.html#constant"><code>constant</code></a> are defined there, in
 <a href="../doc/source/src/common/language/first.fs.html"><code>first.fs</code></a>. When all files have been loaded, the desktop starts.</p>

@@ -164,10 +164,18 @@ mail-size buffer: reply
   reply part size *  first part + dup count = if drop 0 then ;
 
 \ Volumes, as they are for others
+\ If the firmware could not read the first sector of its disk, every volume with the kernel and the files of Forth counts, and others take the
+\ first of them.
+: has-system? ( -- flag ) s" efi/boot/bootx64.efi" find-file if s" forth/load.fs" find-file else false then ;
+: started-from? ( -- flag ) \ the current volume
+  volume-sectors @ 0= if false exit then
+  system-mark if serial-mark @ system-mark = exit then
+  0 to known-volume  ['] has-system? catch dup changed-code = if throw then  if false then ;
 : put-volume { place -- } \ the current one
   place listed-volume-size erase
   volume-drive @ place listed-drive !  volume-sectors @ place listed-sectors !
   fat-copies @ 0<> place listed-changeable? !  on-shared? place listed-shared? !
+  started-from? place listed-system? !
   volume-name count place listed-label place-text ;
 : reply-volume ( n address -- ) swap volume! put-volume ;
 : for-volumes ( -- text length next ) find-volumes  volume-count listed-volume-size ['] reply-volume reply-list ;

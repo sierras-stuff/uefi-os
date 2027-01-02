@@ -30,6 +30,23 @@ struct efi_file *open_own_disk(efi_handle image, struct efi_boot_services *bs)
     return folder;
 }
 
+/* The names that the firmware has for disks mean nothing to the drivers of the OS. The first sector of a
+ * volume describes it, with a serial number, so the OS finds the same volume again by this sector. */
+const uint8_t *read_first_sector(efi_handle image, struct efi_boot_services *bs)
+{
+    static const struct efi_guid image_guid = EFI_LOADED_IMAGE_GUID, blocks_guid = EFI_BLOCK_IO_GUID;
+    static uint8_t block[4096] __attribute__((aligned(4096)));
+    struct efi_loaded_image *loaded;
+    struct efi_block_io *disk;
+
+    if (bs->handle_protocol(image, &image_guid, (void **)&loaded) != EFI_SUCCESS ||
+        bs->handle_protocol(loaded->device, &blocks_guid, (void **)&disk) != EFI_SUCCESS ||
+        disk->media->block_size > sizeof(block) ||
+        disk->read_blocks(disk, disk->media->id, 0, disk->media->block_size, block) != EFI_SUCCESS)
+        return NULL;
+    return block;
+}
+
 /* The kernel leaves memory of this type alone. A file that cannot be read is left out, and the kernel
  * reports it when it is needed. */
 static void read_file(struct efi_file *file, uint64_t size, uint64_t path_length)

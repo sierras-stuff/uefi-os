@@ -103,4 +103,4 @@ false value places-gone?
   s" Disks: " begin-line disks add-number line-text count 84 line-at
   s" Running for " begin-line running 60000 / add-number s"  minutes" add-line line-text count 104 line-at
   s" The mascot of the system" 144 line-at  s" is called Yuefi." 164 line-at
-  s" Show Yuefi" panel-x 192 list-width 32 button if s" UEFI-OS:backgrounds/yuefi.jpg" use-background then ;
+  s" Show Yuefi" panel-x 192 list-width 32 button if s" backgrounds/yuefi.jpg" on-system use-background then ;

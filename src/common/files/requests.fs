@@ -26,6 +26,7 @@ structure
   cell: listed-sectors
   cell: listed-changeable?               \ whether FAT-WRITE.FS can change this kind
   cell: listed-shared?                   \ whether it has the shared folder
+  cell: listed-system?                   \ whether the system started from it
   16 bytes: listed-label                 \ up to 11 characters
 end-structure listed-volume-size
 

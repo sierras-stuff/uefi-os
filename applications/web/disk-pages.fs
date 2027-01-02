@@ -1,11 +1,11 @@
-\ Pages on a disk, such as the documentation. Their address is the name of the file, which always has a disk, as in "UEFI-OS:doc/index.html".
+\ Pages on a disk, such as the documentation. Their address is the name of the file, which always has a disk, as in "shared:notes.html".
 \ Addresses of web servers begin with "http://" here, once SET-TARGET has completed them.
 
-: documentation ( -- text length ) s" UEFI-OS:doc/index.html" ;
-: lessons ( -- text length ) s" UEFI-OS:learn/index.html" ;
+: documentation ( -- text length ) s" doc/index.html" on-system ;
+: lessons ( -- text length ) s" learn/index.html" on-system ;
 : on-server? ( text length -- flag ) 2dup s" http://" starts? >r s" https://" starts? r> or ;
-: system-page? ( text length -- flag ) s" UEFI-OS:" starts? ;
 : on-disk? ( text length -- flag ) dup if on-server? 0= else 2drop false then ;
+: system-page? ( text length -- flag ) 2dup on-disk? if on-system? else 2drop false then ;
 \ Whether a typed address is a file. A computer can have a colon as well, but then a number follows.
 : ends? { text length end size -- flag }
   length size < if false exit then  text length + size - size end size text= ;

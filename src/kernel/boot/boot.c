@@ -67,6 +67,7 @@ EFIAPI efi_status efi_main(efi_handle image, struct efi_system_table *st)
         read_settings(disk, &info.fb.wanted);
         read_files(disk, st->boot_services, &info.files);
         disk->close(disk);
+        info.first_sector = read_first_sector(image, st->boot_services);
     }
     find_framebuffer(st->boot_services, &info.fb);
     find_acpi(st);

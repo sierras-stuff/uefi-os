@@ -189,6 +189,23 @@ struct efi_file_info {
     char16_t name[];
 };
 
+/* The sectors of a disk or of a partition */
+#define EFI_BLOCK_IO_GUID \
+    { 0x964e5b21, 0x6459, 0x11d2, \
+      { 0x8e, 0x39, 0x00, 0xa0, 0xc9, 0x69, 0x72, 0x3b } }
+
+struct efi_block_io {
+    uint64_t revision;
+    struct {
+        uint32_t id;
+        uint8_t removable, present, is_partition, read_only, caches_writes;
+        uint32_t block_size;
+    } *media;
+    void *reset;
+    efi_status (EFIAPI *read_blocks)(struct efi_block_io *self, uint32_t media, uint64_t block,
+                                     uint64_t size, void *data);
+};
+
 struct efi_file_system {
     uint64_t revision;
     efi_status (EFIAPI *open_volume)(struct efi_file_system *self, struct efi_file **folder);

@@ -1,7 +1,7 @@
 \ The command BACKGROUND, which shows an image behind the windows. The system uses it as well, after the start and when the
 \ scale of the screen or the way in which images are placed has changed (kernel/gui/background.fs).
 
-default-words ui-words internals gui-words internals image-words internals binary-words internals
+default-words file-words internals ui-words internals gui-words internals image-words internals binary-words internals
 part background-words
 
 0 value image  0 value image-wide  0 value image-high    \ the pixels of the file
@@ -38,8 +38,18 @@ part background-words
     3 of same-size lay endof                          \ centre
     drop lay-tiles 0
   endcase ;
-: show-background { name length -- }
-  length 0= if s" " use-background exit then
+\ A name alone can also be that of a picture of the system: "yuefi.jpg"
+: has-disk? ( name length -- flag ) [char] : scan nip 0<> ;
+: on-main-disk? ( name length -- flag ) data-drive 0< shared-drive 0< and if 2drop false else file-exists? then ;
+create folder-path max-path 1+ allot
+: of-system ( name length -- path length ) \ unchanged if there is no such picture
+  2dup has-disk? if exit then  2dup on-main-disk? if exit then
+  dup 200 > if exit then
+  s" backgrounds/" folder-path place-text  2dup folder-path append-text
+  folder-path count on-system 2dup file-exists? if 2swap then 2drop ;
+: show-background ( name length -- )
+  dup 0= if use-background exit then
+  of-system { name length }
   name length read-file decode-image  to image-high to image-wide to image
   image 0= abort" this file is not an image that can be shown"
   new-sheet lay-image  sheet screen-width screen-height name length give-background ;

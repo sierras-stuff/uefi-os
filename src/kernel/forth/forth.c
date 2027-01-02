@@ -24,6 +24,7 @@ extern const char core_start[], core_end[];
 
 const struct framebuffer *display;
 const struct boot_file *boot_files; /* for boot.fs */
+const uint8_t *boot_sector;         /* for drives.fs */
 
 cell in_desktop;
 cell canvas_in_use;
@@ -155,6 +156,7 @@ void forth_start(const struct boot_info *info)
 {
     display = &info->fb;
     boot_files = info->files;
+    boot_sector = info->first_sector;
     tasks_init();
     code_init();
     wordlists_init();

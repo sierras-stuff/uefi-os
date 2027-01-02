@@ -371,9 +371,10 @@ error: that setting has no such choice</pre>
 <pre>0 0 choose-resolution save-settings
 1 choose-scale save-settings</pre>
 <h2 id="background"><a href="../source/applications/background/background.app.html"><code>background</code></a> <span class="effect"><code>"name" --</code></span></h2>
-<p>Show an image behind the windows of the desktop. Without a name, the desktop has its plain colour again. <a href="../using.html#background">More</a>.</p>
-<pre>background UEFI-OS:backgrounds/mountains.jpg
-background UEFI-OS:backgrounds/yuefi.jpg
+<p>Show an image behind the windows of the desktop. Without a name, the desktop has its plain colour again. The pictures of the system need no disk and no folder. <a href="../using.html#background">More</a>.</p>
+<pre>background mountains.jpg
+background yuefi.jpg
+background shared:holiday.jpg    an image on another disk
 save-settings                    also after the next start
 background                       the plain colour</pre>
 <pre class="session"><kbd>background no-picture.jpg</kbd>
@@ -381,12 +382,12 @@ background                       the plain colour</pre>
 error: there is no file of that name</pre>
 <h2 id="use-background"><a href="../source/src/kernel/gui/background.fs.html#use-background"><code>use-background</code></a> <span class="effect"><code>name length --</code></span></h2>
 <p>Choose the image behind the windows, for programs. The desktop reads the file soon after that, when no command is running. An empty name is for the plain colour. Applications can use this word, too.</p>
-<pre class="session"><kbd>s" UEFI-OS:backgrounds/city-night.jpg" use-background</kbd>  ok
+<pre class="session"><kbd>s" backgrounds/city-night.jpg" on-system use-background</kbd>  ok
 <kbd>s" " use-background</kbd>  ok</pre>
 <h2 id="background-file"><a href="../source/src/kernel/gui/background.fs.html#background-file"><code>background-file</code></a> <span class="effect"><code>-- name length</code></span></h2>
 <p>Return the name of the image behind the windows, which is empty if there is none.</p>
-<pre class="session"><kbd>s" UEFI-OS:backgrounds/mountains.jpg" use-background</kbd>  ok
-<kbd>background-file type</kbd> UEFI-OS:backgrounds/mountains.jpg ok
+<pre class="session"><kbd>s" backgrounds/mountains.jpg" on-system use-background</kbd>  ok
+<kbd>background-file type</kbd> <var>UEFI-OS:backgrounds/mountains.jpg</var> ok
 <kbd>s" " use-background background-file nip .</kbd> 0  ok</pre>
 <h2 id="give-background"><a href="../source/src/kernel/gui/background.fs.html#give-background"><code>give-background</code></a> <span class="effect"><code>pixels width height name length --</code></span></h2>
 <p>Pass the pixels of the background to the desktop, in an <a href="../using.html#app-files">application</a> that makes one. The size has to be that of the screen, and the pixels are as for <a href="drawing.html#draw-image"><code>draw-image</code></a>. Pixels of another size are ignored. The name is that of the file,

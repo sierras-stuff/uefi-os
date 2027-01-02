@@ -95,7 +95,8 @@ CASES = {
     "changed-inside": (leave_as_is, ["Forth is ready.", "Forth is ready.", "3  ok", NO_DOWNLOAD]),
     # The file startup could be there, so the OS looks at that disk when it starts.
     "bad-data": (leave_as_is, ["Forth is ready.", "error: the catalog of the data disk is damaged", "3  ok"]),
-    "gpt": (leave_as_is, ["Forth is ready.", "3  ok"]),
+    # This disk has another label, which stays its name. The OS finds its own files there.
+    "gpt": (leave_as_is, ["Forth is ready.", "3  ok", "or START:", "found START -1  ok"]),
 }
 
 
@@ -169,6 +170,8 @@ def main():
                         text = shorten(build / "esp/forth")
                     elif NO_DOWNLOAD not in CASES[name][1]:
                         text = "1 2 + .\n"
+                    if name == "gpt":
+                        text += 'disks\n.( found ) system-disk type space s" learn/index.html" on-system file-exists? .\n'
                     time.sleep(.2)
                     try:
                         running[name][1].stdin.write(text.encode())

@@ -22,6 +22,27 @@ memory: volume-list
 : disk-name { volume n -- text length }
   volume listed-label c@ if volume listed-label count else n 1+ n>text then ;
 
+\ The disk that the system started from has files of the system, such as the documentation. Its label can be anything, so programs
+\ ask for its name.
+: find-system ( -- n | -1 ) \ the number of its volume, from 0
+  volumes { volume n }
+  n 0 ?do  volume listed-system? @ if i exit then  listed-volume-size +to volume loop  -1 ;
+: system-disk ( -- text length ) \ as in "1" or "UEFI-OS"
+  find-system dup 0< abort" the disk that the system started from was not found"
+  dup listed-volume-size * volume-list memory-at @ +  swap disk-name ;
+create system-path max-path 1+ allot     \ for the last name that was asked for
+: on-system ( name length -- path length ) \ "doc/index.html" becomes "UEFI-OS:doc/index.html"
+  dup max-path 16 - > abort" that name is too long"
+  { name length }
+  system-disk system-path place-text  [char] : system-path append-char  name length system-path append-text
+  system-path count ;
+: on-system? ( path length -- flag ) \ whether this is a name as ON-SYSTEM makes it
+  { path length | disk size }
+  find-system 0< if false exit then
+  system-disk to size to disk
+  length size > if path size disk size text=  path size + c@ [char] : = and else false then ;
+export system-disk on-system
+
 \ Without the disk if that is the main one, so that a file has the same name everywhere.
 : plain-name ( name length -- name length )
   alone { name length }

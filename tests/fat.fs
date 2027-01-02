@@ -36,7 +36,12 @@ T{ s" 1:efi/boot/bootx64.efi" read-file over w@ -rot free-file -> $5a4d }T
 \ The loader has read the files of Forth from that disk. INCLUDE can load such a file again.
 \ If it cannot, it says where the error is, and nothing of the file stays open.
 file-words internals
-T{ system-volume -> 0 }T
+T{ find-system -> 0 }T
+T{ system-disk s" UEFI-OS" text= s" doc/index.html" on-system s" UEFI-OS:doc/index.html" text= -> true true }T
+T{ s" uefi-os:doc" on-system? s" UEFI-OS" on-system? s" 2:doc" on-system? s" " on-system? -> true false false false }T
+T{ s" forth/load.fs" on-system file-exists? -> true }T
+\ It is recognised by its first sector, so a copy of the files on another disk does not matter.
+T{ system-mark 0<> volume-list memory-at @ dup listed-system? @ swap listed-volume-size + listed-system? @ -> true true false }T
 include nothing.fs
 \ expect: error: nothing.fs is not in the folder forth
 create wrong 10 c, char 1 c, 10 c, 10 c, char n c, char o c, char ! c, 10 c, char 2 c,

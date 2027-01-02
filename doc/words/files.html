@@ -142,6 +142,14 @@ error: there is no folder of that name</pre>
    32768 KiB  data: (can be changed)
    50000 KiB  1: or UEFI-OS:</var>
  ok</pre>
+<h2 id="system-disk"><a href="../source/src/common/files/volumes.fs.html#system-disk"><code>system-disk</code></a> <span class="effect"><code>-- name length</code></span></h2>
+<p>Return the name of the disk that the OS <a href="../files.html#system-disk">started from</a>. This is the label, or the number if the label cannot be used as a name.</p>
+<pre class="session"><kbd>system-disk type</kbd> <var>UEFI-OS</var> ok</pre>
+<h2 id="on-system"><a href="../source/src/common/files/volumes.fs.html#on-system"><code>on-system</code></a> <span class="effect"><code>name length -- name length</code></span></h2>
+<p>Put the name of the disk that the OS started from before the name of a file. A program finds files of the system with this word, whatever the label of the disk is. The result is valid until the next <code>on-system</code>.</p>
+<pre class="session"><kbd>s" doc/index.html" on-system type</kbd> <var>UEFI-OS:doc/index.html</var> ok
+<kbd>s" doc/index.html" on-system file-exists? .</kbd> -1  ok
+<kbd>s" doc/no-such-page.html" on-system file-exists? .</kbd> 0  ok</pre>
 <h2 id="allow-writing"><a href="../source/src/kernel/files/allow.fs.html#allow-writing"><code>allow-writing</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Permit changes to the files on a FAT disk until the system restarts or the disk is removed, as in <code>allow-writing 2:</code>.</p>
 <pre>allow-writing 2:

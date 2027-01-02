@@ -138,12 +138,12 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The library `images` decodes PNG, JPEG, BMP and ICO (`doc/images.html`) with the libraries `deflate` and `binary`. The last one is for any file that cannot be trusted: read numbers with `small32`, `large16` and so on, which check the
   place, get memory with `work`, and give up with `refuse`, which prints nothing. Put other things that are generally useful in libraries of their own, too. `tests/images/` comes from `tools/make-test-images.py`, which needs Pillow. `make test` does not.
 - The page viewer (`applications/web`) also shows pages on disks (`disk-pages.fs`). `make` copies `doc/`, `learn/` and the pages with source code to the disk that the OS starts from (`tools/make-docs.py --pages`), and the applications
-  Documentation and Lessons open them. So HTML there has to work without style sheets: `page.fs` knows the tags and some classes, `tables.fs` the tables, and `examples.fs` makes examples clickable, but only on `UEFI-OS:`. Images have to be PNG, JPEG, BMP or ICO.
+  Documentation and Lessons open them. So HTML there has to work without style sheets: `page.fs` knows the tags and some classes, `tables.fs` the tables, and `examples.fs` makes examples clickable, but only on the disk of the system. Images have to be PNG, JPEG, BMP or ICO.
   `tests/documentation.fs` opens every page and checks every link.
 - The line `kinds:` of an application file lists the endings of the files that it is for. The explorer asks with `application-for`, so it does not know Photos (`applications/photos`).
 - The picture behind the windows (`doc/desktop.html#background`): `kernel/gui/background.fs` has its name and pixels, and runs the application with `job: background` (`applications/background`) as a command if they are missing or have another
   size than the screen. The process of the desktop has a copy (`user/desktop/background.fs`). The pictures in `backgrounds/` come from `tools/make-backgrounds.py FOLDER NAME...` (`doc/backgrounds.html`), which needs NumPy, Pillow, pycairo and rsvg-convert. `make` copies them to the folder `backgrounds` of the disk
-  that the OS starts from, whose name is `UEFI-OS:`.
+  that the OS starts from, whose label can be anything. So never write its name in code: `s" doc/index.html" on-system` gives the whole name (`common/files/volumes.fs`). The loader notes the first sector of the volume that the firmware started from, and the server for files looks for it (`system-mark`).
 - Yuefi is the mascot (`doc/yuefi.html`, `doc/images/yuefi.svg`). After a change to the SVG, make `yuefi.png` again: `rsvg-convert -w 400 -h 560`. She is drawn for all ages.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.

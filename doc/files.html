@@ -57,6 +57,11 @@ One of them is <a href="words/files.html#read-file"><code>read-file</code></a>, 
 <p><strong>Volumes.</strong> <a href="source/src/user/files/fat.fs.html#find-volumes"><code>find-volumes</code></a> examines all disks when a FAT disk is needed for the first time. A disk consists of a
 single volume, or has a partition table. This can be an MBR with up to four partitions, or a GPT, which is the format of UEFI
 (<a href="source/src/user/drivers/partitions.fs.html#each-partition"><code>each-partition</code></a>).</p>
+<p>A volume is named after its label, or after its number if the label is missing or used twice. </p>
+<p id="system-disk"><strong>The disk of the system.</strong> The disk that the OS started from has files that programs need, such as the documentation and the backgrounds. Its label can be anything, and its number depends on the other disks. Programs therefore
+ask for its name with <a href="words/files.html#on-system"><code>on-system</code></a>. The first sector of a volume contains a serial number and the size. The loader <a href="boot.html#first-sector">notes this sector</a> of the volume that the firmware has started, and the kernel keeps a
+checksum of it (<a href="source/src/kernel/system/drives.fs.html#system-mark"><code>system-mark</code></a>). <a href="source/src/user/files/server.fs.html#started-from%3F"><code>started-from?</code></a> compares it with that of each volume. If the firmware could not read the sector, the first volume with the kernel and the
+Forth files is taken. Two disks with copies of the same image have the same sector, and the first one is taken then.</p>
 <p><strong>Chains.</strong> A volume is divided into clusters. The file allocation table, which gave the format its name, stores
 for each cluster the number of the next cluster of the same file. <a href="source/src/user/files/fat.fs.html#read-chain"><code>read-chain</code></a> follows this chain, and reads adjacent clusters in
 a single step. <a href="source/src/user/files/fat.fs.html#fat-byte"><code>fat-byte</code></a> keeps a part of the table in memory.</p>

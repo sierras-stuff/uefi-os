@@ -82,11 +82,20 @@ T{ free-before pages-free - 20 < -> true }T
 \ expect: error: only the desktop can do this
 end-desktop-process false canvas page  12 to frame-patience-ms
 
+\ The pictures of the system need no disk and no folder, unless there is a file of that name on the main disk.
+background yuefi.jpg
+T{ s" UEFI-OS:backgrounds/yuefi.jpg" named? background-pixels 0<> -> true true }T
+background nothing.jpg
+\ expect: error: there is no file of that name
+
 \ The name is saved with the other settings, and read at the next start.
 : in-file? ( text length -- flag ) settings-name read-file { wanted size text length } false length size - 1+ 0 max 0 ?do text i + size wanted size text= or loop text length free-file ;
 s" UEFI-OS:backgrounds/yuefi.jpg" use-background save-settings
-T{ settings-state not-saved = s" background=UEFI-OS:backgrounds/yuefi.jpg" in-file? -> false true }T
+T{ settings-state not-saved = s" system-background=backgrounds/yuefi.jpg" in-file? -> false true }T
 T{ 0 background-name c! read-settings s" UEFI-OS:backgrounds/yuefi.jpg" named? -> true }T
+\ Only pictures of the system are saved without the disk.
+s" shared:images/colours.png" use-background save-settings
+T{ s" background=shared:images/colours.png" in-file? 0 background-name c! read-settings s" shared:images/colours.png" named? -> true true }T
 s" " use-background save-settings
 T{ s" background=" in-file? read-settings s" " named? -> false true }T
 

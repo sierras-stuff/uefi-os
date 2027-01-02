@@ -11,7 +11,7 @@ from fat import LABEL, Volume, entry, store_folder, write_mbr
 
 START, SECTORS = 63, 100000             # 50 MB, most of it free
 SYSTEM_PARTITION = 0xef
-NAME = "UEFI-OS"                        # The OS finds its own files by this name.
+NAME = "UEFI-OS"                        # A label for the user. The OS recognises the disk without it.
 
 
 def make_boot(folder, image):
