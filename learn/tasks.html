@@ -72,17 +72,17 @@ instead. <code>start-task</code> takes an xt, and returns a number that identifi
 <pre class="session">
 <kbd>tasks</kbd>
 <var>...</var>
-<var>$3d37000</var>: beating
+<var>$3d37000</var>: beating<var> (on another processor)</var>
  ok
 </pre>
-<p>In the desktop, there are more tasks. For example, a separate task draws the windows. <a href="../doc/words/tasks.html#stop-task"><code>stop-task</code></a> ends a task:</p>
+<p>A task that only calculates, such as this one, can use another processor if the computer has several. In the desktop, there are more tasks. For example, a separate task draws the windows. <a href="../doc/words/tasks.html#stop-task"><code>stop-task</code></a> ends a task:</p>
 <pre class="session">
 <kbd>beater stop-task</kbd>  ok
 <kbd>beats @ 100 ms beats @ = .</kbd> -1  ok
 </pre>
 
 <h2>How a turn ends</h2>
-<p>Only one task runs at any moment. A timer interrupts the processor every millisecond, and its handler sets a variable to show
+<p>A processor can only run one task at any moment. A timer interrupts the processor every millisecond, and its handler sets a variable to show
 that the turn is over. The interpreter checks this variable between two words. If the variable is set, the next task continues at the place
 where it was stopped.</p>
 <p><img src="images/plates.png" width="960" height="440" alt="Yuefi keeps three plates spinning on sticks: the prompt, the desktop and a counter. Each gets a push for one millisecond"></p>
@@ -92,6 +92,9 @@ numbers, <code>r12</code> for the return stack, <code>rbx</code> for the next wo
 <a href="threaded-code.html">Threaded code</a> explains the first three. When a task gets the processor again, all these registers
 have their previous values, so it continues as if nothing had happened. The code is in
 <a href="../doc/source/src/kernel/forth/task.c.html"><code>task.c</code></a>.</p>
+<p>Most computers have several processors. If a turn ends in the middle of a calculation and another processor is free, the OS moves the task to that
+processor, where it does not have to share the time. The task comes back when it needs something from the system, such as printing. Two tasks can therefore really run at the same
+moment. <a href="processors.html">Several processors</a> says more about this.</p>
 <p>A task can also end its turn early with <a href="../doc/words/tasks.html#pause"><code>pause</code></a>. If no other task has work to do, the following example mainly measures the
 time for switching between tasks:</p>
 <pre class="code">
@@ -134,7 +137,7 @@ variable finished
 <pre class="session">
 <kbd>business balance @ .</kbd> <var>1375396</var>  ok
 </pre>
-<p>The result should be 2000000. <code>deposit</code> is correct as long as only one task runs. The problem occurs if a turn ends after <code>balance @</code>:</p>
+<p>The result should be 2000000. <code>deposit</code> is correct as long as only one task runs. The problem occurs if a turn ends after <code>balance @</code>, or if another processor runs the other task at this moment:</p>
 <table>
 <tr><th>Task A</th><th>Task B</th><th><code>balance</code></th></tr>
 <tr><td>reads 500</td><td></td><td>500</td></tr>
@@ -144,8 +147,8 @@ variable finished
 <p>All deposits that B has made in its turn are lost. This is a race condition, as in the lesson about <a href="driver.html">a
 driver</a>. Such mistakes are very hard to find. With a hundred deposits instead of a million, the result would nearly always be
 correct.</p>
-<p>The three steps of <code>deposit</code> must not be separated. <a href="../doc/words/tasks.html#alone"><code>alone</code></a> at the beginning of a definition ensures this: no other task runs
-until the definition ends.</p>
+<p>The three steps of <code>deposit</code> must not be separated. <a href="../doc/words/tasks.html#alone"><code>alone</code></a> at the beginning of a definition ensures this: no other definition
+with <code>alone</code> runs until this one ends.</p>
 <pre class="code">
 : deposit alone balance @ 1+ balance ! ;
 : customer 1000000 0 do deposit loop  1 finished +! ;
@@ -159,8 +162,8 @@ until the definition ends.</p>
 </pre>
 <p>All three words had to be defined again, because <code>customer</code> contains the address of the old <code>deposit</code>. A single word in machine
 code would also have solved the problem: <a href="../doc/words/memory.html#%2B%21"><code>+!</code></a> cannot be interrupted by another task, because switches only happen between
-words.</p>
-<p><code>alone</code> should only be used where it is needed, and only for a short time, because everything else stops in the meantime, even
+words, and it also makes other processors wait for a moment.</p>
+<p><code>alone</code> should only be used where it is needed, and only for a short time, because everything else on the first processor stops in the meantime, even
 the mouse pointer.</p>
 
 <h2>When a task fails</h2>
@@ -207,8 +210,8 @@ variable left   variable right
 <pre class="session">
 <kbd>compare-both</kbd> <var>13761294 14068888</var>  ok
 </pre>
-<p>Both get about the same amount of time. In 100 milliseconds, each had about 50 turns, so one turn was long enough for more than
-two hundred thousand additions on this computer.</p></details></li>
+<p>Both get about the same amount of time. With several processors, each task has one of its own after its first turn. So in 100 milliseconds, each task had about 100 times as long as a turn, and one
+turn is long enough for more than a hundred thousand additions on this computer.</p></details></li>
 <li>Would <code>deposit</code> be safe without <code>alone</code> if it were defined as <code>: deposit 1 balance +! ;</code>? And would `: withdraw balance @ 0>
 if -1 balance +! then ;` be safe?
 <details><summary>Answer</summary>

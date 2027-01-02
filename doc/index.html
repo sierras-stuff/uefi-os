@@ -87,8 +87,8 @@ without conversion.</li>
 prompt.</li>
 <li><strong>The hardware detects stack errors.</strong> Each stack lies between unmapped pages, so words do not have to check
 whether the stack is empty or full.</li>
-<li><strong>The kernel needs no locks.</strong> Tasks, the dictionary and the drivers all run on one processor. The <a href="cpu.html#processors">others</a> only
-run processes, and words that use none of these. Switches between tasks only happen between two Forth words, and interrupt
+<li><strong>The kernel needs no locks.</strong> Everything that uses the dictionary, the memory or the devices runs on one processor. The <a href="cpu.html#processors">others</a>
+run processes, and tasks until these need one of the above. Switches between tasks only happen between two Forth words, and interrupt
 handlers only collect input and count time.</li>
 </ul>
 </main>

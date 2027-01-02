@@ -2,13 +2,15 @@
 
 \ This task counts all the time, and shows by that whether it gets to run.
 variable beats
-: beating begin 1 beats +! again ;
+: beat alone 1 beats +! ;
+: beating begin beat again ;
 ' beating start-task constant beater
 : sees-beat beats @ begin beats @ over <> until drop ;
 T{ sees-beat -> }T
 T{ beats @ 5 ms beats @ = -> false }T
 
-\ ALONE prevents that, until the definition ends in whatever way.
+\ ALONE prevents that, until the definition ends in whatever way. BEAT needs the same, as a task could count
+\ on another processor otherwise (tests/visits.fs).
 : spend uptime 20 + begin uptime over > until drop ;
 : quiet alone beats @ spend beats @ = ;
 T{ quiet sees-beat -> true }T

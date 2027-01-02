@@ -63,6 +63,7 @@ because the kernel does not save the registers that they use.</li>
 <li>A bad memory access or a division by zero is reported as in Forth. Ctrl-C over the serial port stops the code, unless it has turned
 interrupts off with <code>cli</code>. Ctrl-C from the keyboard has to wait until the code returns. With <a href="words/processes.html#safely"><code>safely</code></a>, the code runs in a process, and both can
 stop it.</li>
+<li>The instructions <code>cli</code>, <code>sti</code>, <code>hlt</code>, <code>popfq</code>, <code>rdmsr</code>, <code>wrmsr</code>, <code>wbinvd</code>, <code>invlpg</code>, <code>in</code> and <code>out</code>, and those with control registers, are about one processor or about devices. A word that contains one only runs on the first processor, as with <a href="words/defining.html#first-only"><code>first-only</code></a>, because a <a href="forth.html#visits">task can visit others</a>, which get no interrupts from the timer.</li>
 </ul>
 
 <h2>How the assembler works</h2>

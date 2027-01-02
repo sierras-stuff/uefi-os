@@ -164,6 +164,7 @@ void forth_start(const struct boot_info *info)
     cpu_set_fault_handler(on_fault);
     evaluate(core_start, core_end - core_start);
     kprintf("\nForth is ready. Type help to look up words.\n");
+    note_system_words();
     run_if_loaded("run-startup");
     run_if_loaded("start-desktop");     /* Returns if there is no screen. */
     leave_graphics();

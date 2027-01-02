@@ -15,7 +15,15 @@ variable ins-name  variable ins-length
   name length  2dup last-char [char] : = if s" is not a label; labels start with a dot"
   else s" is not an instruction" then error-about ;
 
+\ These instructions are about one processor, such as its interrupts, or about devices. The interrupts of the timer and of most
+\ devices only reach the first processor, where HLT therefore waits for them. A word with one of them gets the flag of
+\ FIRST-ONLY, so that it has the same effect in a task, which can visit other processors. ANY-PROCESSOR removes the flag.
+names: processor-instructions
+: processor-instructions: ( count "names" -- ) 0 do 0 parse-name processor-instructions add-name loop ;
+10 processor-instructions: cli sti hlt popfq rdmsr wrmsr wbinvd invlpg in out
+
 : write-instruction ( name length -- )
+  2dup processor-instructions find-name if drop true to for-first? then
   find-instruction  4 osize !  0 prefix !  false jumping !  execute  finish-rip ;
 
 : assemble-next ( -- done? )
@@ -23,7 +31,7 @@ variable ins-name  variable ins-length
   dup >in +!
   2dup s" end-code" text= if
     2drop word-calls, resolve-labels code-buffer code-length @ finish-code
-    forget-uses
+    forget-uses  for-first? if first-only then
     true exit then
   over c@ [char] . = if
     2dup last-char [char] : <> if s" needs a colon, if it is a label" error-about then
@@ -44,6 +52,6 @@ variable ins-name  variable ins-length
 
 : code ( "name" -- )
   ['] assemble start-code                \ waits if another task is doing this
-  clear-code  0 label-count !  0 fixup-count !  -1 rip-at ! ;
+  clear-code  0 label-count !  0 fixup-count !  -1 rip-at !  false to for-first? ;
 
 export code

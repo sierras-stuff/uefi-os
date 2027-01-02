@@ -88,7 +88,7 @@ the memory of the kernel, so nothing has to be copied.</p>
 <kbd>0 ' greet 1 run-on</kbd>
 error: type only works on the first processor
 </pre>
-<p>The code for the screen, the tasks and the dictionary was written for a single processor. <code>run-on</code> checks a definition and all
+<p>The code for the screen, for switching tasks and for the dictionary was written for a single processor. <code>run-on</code> checks a definition and all
 words that it uses, and refuses to run it if it needs any of this code. The rest of this lesson shows what could happen
 otherwise.</p>
 
@@ -192,16 +192,17 @@ variable door   0 door !
 <p>The code between <code>enter</code> and <code>leave-it</code> now only runs on one processor at a time. If a program forgets <code>leave-it</code>, it blocks
 all others. If it forgets <code>enter</code>, the variable is no longer protected. Nothing in the hardware connects the lock to the variable
 that it protects, so every program has to follow the rule.</p>
-<p><code>alone</code> would not help here. <code>alone</code> only prevents other tasks from getting a turn, but another processor does not need a turn to run.</p>
+<p><code>alone</code> cannot be used here, as <code>run-on</code> refuses it. In <a href="tasks.html">tasks</a>, it works: a definition with <code>alone</code> brings its task back to the first processor, which runs only one of them at a time.</p>
 
 <h2>How the OS avoids locks</h2>
-<p>Large kernels have thousands of locks, and using them correctly is difficult. This OS avoids locks with a simple rule: tasks,
-the dictionary and the drivers are only used by the first processor. The others get work that needs none of these:</p>
+<p>Large kernels have thousands of locks, and using them correctly is difficult. This OS avoids locks with a simple rule:
+the dictionary, the devices and nearly everything else in the kernel are only used by the first processor. The others get work that needs none of these:</p>
 <table>
 <tr><th>Work</th><th>Why it needs no lock</th></tr>
 <tr><td>Processes</td><td>Each has its own memory. If a process needs a service, it stops, and the first processor carries out the service</td></tr>
 <tr><td>Drawing the desktop</td><td>The screen is divided into strips. Each processor takes the next one with a single <code>lock</code>
 instruction, and no other processor draws there</td></tr>
+<tr><td>Tasks that calculate</td><td>Before each word that needs the first processor, the task goes back there</td></tr>
 <tr><td>Words with <code>run-on</code></td><td>They are checked before they run</td></tr>
 </table>
 <p>With <a href="../doc/words/processes.html#meanwhile"><code>meanwhile</code></a>, a whole line becomes a process, which the OS calls a job. Another processor runs the job, and the prompt is free at once:</p>

@@ -2,12 +2,15 @@
  *
  * kernel/drivers/processors.fs finds and starts them, one after the other. Each then sets up its own
  * tables, and sleeps until that file gives it a word to run. It can also ask all of them to
- * help with the same work, which those do that have nothing else to do. */
+ * help with the same work, which those do that have nothing else to do.
+ *
+ * Tasks can also visit them: see forth/task.c. */
 #include <stddef.h>
 #include <string.h>
 
 #include "cpu/cpu.h"
 #include "cpu/processors.h"
+#include "forth/internal.h"
 #include "memory/memory.h"
 #include "memory/paging.h"
 #include "platform/apic.h"
@@ -59,8 +62,20 @@ struct start_data {
 } __attribute__((packed));
 
 _Static_assert(offsetof(struct processor, running) == 8, "layout");
-_Static_assert(offsetof(struct processor, rp) == 80, "layout");
 _Static_assert(offsetof(struct processor, thrown) == 96, "layout");
+_Static_assert(offsetof(struct processor, task) == 112, "layout");
+_Static_assert(offsetof(struct processor, visitor) == 120, "layout");
+_Static_assert(offsetof(struct processor, recall) == 128, "layout");
+_Static_assert(offsetof(struct processor, stop) == 129, "layout");
+_Static_assert(offsetof(struct processor, since) == 136, "layout");
+
+/* The first page of the memory. The task is never one of those that get turns. */
+struct first_page {
+    struct processor processor;
+    struct task task;
+    uint64_t *kernel_sp;        /* of the processor itself, while it has a visitor */
+};
+_Static_assert(sizeof(struct first_page) <= PAGE_SIZE, "layout");
 
 /* processors.asm */
 #define START_CODE extern __attribute__((visibility("hidden"))) const uint8_t
@@ -70,6 +85,7 @@ void processor_main(struct processor *processor);
 
 /* The one that is being started */
 struct processor *starting_processor;
+struct processor *first_other;
 
 static uint64_t first_id;       /* The number of the first processor */
 
@@ -116,13 +132,15 @@ uint64_t helper_stack_top(const struct processor *helper)
 
 static struct processor *prepare(uint8_t *pages, struct cpu_tables *tables)
 {
-    struct processor *new = (void *)pages;
+    struct first_page *page = (void *)pages;
+    struct processor *new = &page->processor;
 
+    memset(page, 0, sizeof(*page));
     *new = (struct processor){
         .stack_top = pages + (STACK + STACK_PAGES) * PAGE_SIZE,
         .data_top = pages + DATA_END * PAGE_SIZE,
         .return_top = pages + RETURN_END * PAGE_SIZE,
-        .tables = tables, .self = new,
+        .tables = tables, .self = new, .task = &page->task,
     };
     return new;
 }
@@ -139,7 +157,10 @@ struct processor *processor_new(void)
     }
     for (int i = 0; i < GUARDS; i++)
         unmap_page(pages + guards[i].page * PAGE_SIZE);
-    return prepare(pages, tables);
+
+    struct processor *new = prepare(pages, tables);
+    new->next = first_other;
+    return first_other = new;
 }
 
 /* Its address is the same in the space, which frees it at the end. */
@@ -164,6 +185,8 @@ void processor_reset(struct processor *p)
     cpu_reset_tables(p->tables);
     p->running = false;
     p->work = p->word = NULL;
+    p->visitor = NULL;
+    p->task = &((struct first_page *)p)->task;
 }
 
 /* Forgets addresses that the first processor has mapped differently since. */
@@ -181,15 +204,63 @@ static void finish(struct processor *p)
     apic_send(first_id, VECTOR_WAKE);
 }
 
+/* From then on, the first processor can go on with the task. */
+static void end_visit(struct processor *p)
+{
+    struct task *t = p->visitor;
+
+    interrupts_off();
+    p->task = &((struct first_page *)p)->task;
+    p->recall = p->stop = false;
+    __atomic_store_n(&t->away, NULL, __ATOMIC_RELEASE);
+    p->visitor = NULL;
+    apic_send(first_id, VECTOR_WAKE);
+}
+
+/* Runs the task on its own kernel stack, until go_home() switches back. Interrupts are on, so that it can be
+ * stopped in machine code. */
+static void receive(struct processor *p)
+{
+    p->task = p->visitor;
+    interrupts_on();
+    switch_stack(&((struct first_page *)p)->kernel_sp, p->visitor->kernel_sp);
+    end_visit(p);
+}
+
+static struct processor *this_processor(void)
+{
+    struct processor *p;
+
+    __asm__("mov %%gs:%c1, %0" : "=r"(p) : "i"(offsetof(struct processor, self)));
+    return p;
+}
+
+bool go_home(void)
+{
+    struct processor *p = this_processor();
+
+    if (!p->visitor)
+        return false;
+    switch_stack(&p->visitor->kernel_sp, ((struct first_page *)p)->kernel_sp);
+    task_came_home();
+    return true;
+}
+
 static _Noreturn void work(struct processor *p)
 {
     for (;;) {
         interrupts_off();
-        while (!p->work) {
+        while (!p->work && !p->visitor) {
             wait_for_interrupt();
             interrupts_off();
         }
         forget_translations();
+        if (p->visitor) {
+            receive(p);
+            continue;
+        }
+        /* A request for the last visitor can have come just after that had gone. */
+        p->recall = p->stop = false;
         p->sp = execute_elsewhere(p->work, p->sp, p->return_top);
         finish(p);
     }
@@ -228,17 +299,20 @@ static void recover(void *argument, uint64_t vector, uint64_t address)
 {
     struct processor *p = argument;
 
-    processor_note_error(p, vector, address);
-    finish(p);
+    if (p->visitor) {
+        task_fails(p->visitor, vector, address);
+        end_visit(p);
+    } else {
+        processor_note_error(p, vector, address);
+        finish(p);
+    }
     work(p);
 }
 
 _Noreturn void processor_fail(const char *message, int64_t length, int64_t code)
 {
-    struct processor *p;
+    struct processor *p = this_processor();     /* This also works in user mode. */
 
-    /* This also works in user mode. */
-    __asm__("mov %%gs:%c1, %0" : "=r"(p) : "i"(offsetof(struct processor, self)));
     p->address = 0;
     p->thrown = code;
     p->error_length = length;
@@ -253,10 +327,11 @@ _Noreturn void processor_fail(const char *message, int64_t length, int64_t code)
 void processor_main(struct processor *p)
 {
     use_combined_writes();
-    cpu_set_recovery(p->tables, recover, p, p->stack_top);
+    cpu_set_recovery(p->tables, recover, p, p->stack_top, &p->stop);
     cpu_use_tables(p->tables);
     cpu_mark_other();
     apic_init_other();
+    p->id = apic_id();
     p->running = true;
     work(p);
 }

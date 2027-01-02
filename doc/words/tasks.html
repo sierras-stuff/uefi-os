@@ -54,7 +54,7 @@
 <li><a href="#task-exists%3F"><code>task-exists?</code></a></li>
 </ul>
 <h2 id="start-task"><a href="../source/src/common/language/functions.fs.html#start-task"><code>start-task</code></a> <span class="effect"><code>xt -- task</code></span></h2>
-<p>Create a task that runs a word and then ends.</p>
+<p>Create a task that runs a word and then ends. While the word only calculates, the task uses another processor if one is free.</p>
 <pre class="session"><kbd>variable beats</kbd>  ok
 <kbd>: beating ( -- ) begin 1 beats +! 10 ms again ;</kbd>  ok
 <kbd>' beating start-task constant beater</kbd>  ok
@@ -73,13 +73,14 @@
 <kbd>: wait-for-it ( -- ) false ready ! ['] prepare start-task drop begin ready @ 0= while pause repeat ." ready" ;</kbd>  ok
 <kbd>wait-for-it</kbd> ready ok</pre>
 <h2 id="alone"><a href="../source/src/kernel/forth/words/tasks.asm.html#alone"><code>alone</code></a> <span class="effect"><code>--</code></span></h2>
-<p>At the start of a definition: no other task runs until it ends.</p>
+<p>At the start of a definition: no other definition with <code>alone</code> runs until it ends, and no other task on the first processor.</p>
 <pre class="session"><kbd>variable apples 100 apples ! variable pears</kbd>  ok
 <kbd>: exchange ( -- ) alone -1 apples +! 1 pears +! ;</kbd>  ok
 <kbd>exchange exchange apples @ . pears @ .</kbd> 98 2  ok</pre>
 <p>Without <code>alone</code>, another task could run between the two changes, and see an apple less but no pear more.</p>
 <pre class="session"><kbd>: both ( -- n ) alone apples @ pears @ + ;</kbd>  ok
 <kbd>both .</kbd> 100  ok</pre>
+<p>A word without <code>alone</code> can still run at the same time on another processor, so the words that only read the variables need <code>alone</code> as well.</p>
 <h2 id="undisturbed"><a href="../source/src/kernel/forth/words/tasks.asm.html#undisturbed"><code>undisturbed</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Like <code>alone</code>, but Ctrl-C also has to wait. Only for short definitions that would leave the system inconsistent if they were stopped halfway.</p>
 <pre class="session"><kbd>variable first-half variable second-half</kbd>  ok
@@ -111,7 +112,7 @@ stopped</pre>
 <kbd>first-task stop-task</kbd>
 error: the first task cannot be stopped</pre>
 <h2 id="tasks"><a href="../source/src/kernel/system/tasks.fs.html#tasks"><code>tasks</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Show all tasks.</p>
+<p>Show all tasks, and which of them are on another processor at the moment.</p>
 <pre class="session"><kbd>: waiting ( -- ) begin 1000 ms again ;</kbd>  ok
 <kbd>' waiting start-task constant waiter</kbd>  ok
 <kbd>tasks</kbd>

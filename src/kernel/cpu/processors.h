@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 struct processor;
+struct task;
 struct word;
 
 /* Puts the code with which processors start in the first MiB. Returns its page, or 0 if
@@ -27,10 +28,16 @@ struct processor {
     struct word *word;          /* Only for processors.fs: the last work, or 0 */
     void *data_top;             /* Where the data stack is empty */
     void *return_top;
-    void *rp;                   /* While it runs machine code of the user (interpreter.asm) */
+    uint64_t id;                /* for apic_send() */
     volatile int64_t error_length;
     volatile int64_t thrown;    /* If the error is a number for THROW */
     struct processor *self;     /* gs only gives the contents of an address. */
+    struct task *task;          /* What its words use as their task: the visitor, or one that is only for this */
+    struct task *volatile visitor;      /* A task that runs here now (task.c), or NULL */
+    volatile bool recall;       /* The visitor has to go back before its next word, */
+    volatile bool stop;         /* also from the middle of machine code of the user. */
+    volatile uint64_t since;    /* When the visitor came, in milliseconds */
+    struct processor *next;
 };
 
 /* Allocates what a processor needs for itself, or returns NULL. */
@@ -38,6 +45,13 @@ struct processor *processor_new(void);
 
 /* Has to be called before it starts, also when it starts again. */
 void processor_reset(struct processor *processor);
+
+/* All that have memory */
+extern struct processor *first_other;
+
+/* For a visitor on another processor: goes on with it on the first one, and returns there. Returns false
+ * if the caller is no task. */
+bool go_home(void);
 
 /* Which of these the next one to start gets */
 extern struct processor *starting_processor;

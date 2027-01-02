@@ -88,6 +88,7 @@ processor, which are stored at the end of the page. At <a href="source/src/kerne
 <li><a href="source/src/kernel/cpu/processors.c.html#processor_main"><code>processor_main</code></a> loads its own tables, turns on its interrupt controller, reports that it runs, and sleeps.</li>
 </ol>
 <h3>Work for them</h3>
+<p>These processors run <a href="processes.html">processes</a>, and <a href="forth.html#visits">tasks</a> that only calculate. A word can also get a processor of its own.</p>
 <p><a href="using.html#processors">Using the OS</a> shows an example. <a href="words/computer.html#run-on"><code>run-on</code></a> copies the arguments to the data stack of the other processor, writes the address of the
 word to its <a href="source/src/kernel/cpu/processors.h.html#struct-processor"><code>struct processor</code></a>, and wakes it with an interrupt. <a href="source/src/kernel/cpu/processors.c.html#work"><code>work</code></a> there runs the word, clears the address, and wakes
 the first processor. <a href="words/computer.html#processor-results"><code>processor-results</code></a> waits for that and copies back what is on the stack.</p>
@@ -96,7 +97,7 @@ the first processor. <a href="words/computer.html#processor-results"><code>proce
 <li><strong>Exceptions.</strong> <a href="source/src/kernel/cpu/cpu.c.html#dispatch_other"><code>dispatch_other</code></a> makes the interrupt return to <a href="source/src/kernel/cpu/processors.c.html#recover"><code>recover</code></a>, which records what happened.
 <code>processor-results</code> then reports it as an error. The stacks of these processors also lie between unmapped pages.</li>
 <li><strong>Forth.</strong> Each processor has a data stack and a return stack. The <a href="forth.html#inner">inner interpreter</a> for them is
-<a href="source/src/kernel/forth/words/interpreter.asm.html#run_elsewhere"><code>run_elsewhere</code></a>, which works like the normal one, but without tasks and Ctrl-C. Some code has to behave differently on these
+<a href="source/src/kernel/forth/words/interpreter.asm.html#run_words"><code>run_words</code></a>, which has a second loop for them, without turns and Ctrl-C. Some code has to behave differently on these
 processors, such as the code that switches between machine code and Forth (<a href="source/src/kernel/forth/words/interpreter.asm.html#run_user"><code>run_user</code></a>, <a href="source/src/kernel/forth/words/interpreter.asm.html#call_forth"><code>call_forth</code></a>). This code recognizes them by a mark
 in the register <code>fs</code>.</li>
 <li><strong>Words that need the first processor.</strong> Words that use the task, the dictionary, output or a device have a flag,

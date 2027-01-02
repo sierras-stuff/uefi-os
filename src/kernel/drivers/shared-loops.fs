@@ -38,7 +38,8 @@ variable loop-owner                      \ a task, which can have ended without 
 64 1 table: loop-helper                  \ 1 for each processor that takes part
 : helps? ( n -- flag ) ['] loop-helper need-entry c@ 0<> ;
 : can-help? ( n -- flag ) \ not if it has work from RUN-ON, or results that nobody has taken
-  dup running? if processor processor-memory @ memory-word @ 0= else drop false then ;
+  dup running? 0= if drop false exit then
+  dup processor processor-memory @  dup memory-word @ if 2drop false exit then  false 2 no-visitor? ;
 : ask-helpers { count xt sums? -- } \ no more of them than there are pieces
   processor-total 1 ?do
     count 1 > 0= if leave then

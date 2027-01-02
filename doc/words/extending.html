@@ -228,7 +228,7 @@ error: no_such_thing is not in the kernel</pre>
 <kbd>: key-owner ( -- task ) [kernel'] key_task @ ;</kbd>  ok
 <kbd>key-owner first-task = .</kbd> -1  ok</pre>
 <h2 id="any-processor"><a href="../source/src/common/language/first.fs.html#any-processor"><code>any-processor</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Permit other processors to run the newest word, for functions in C that work on all processors.</p>
+<p>Permit other processors to run the newest word, for functions in C that work on all processors, and for machine code that is about the processor on which it runs.</p>
 <p>Without <code>any-processor</code>, a word for a function in C only runs on the first processor.</p>
 <pre class="session"><kbd>0 function: ticks uptime_ms</kbd>  ok
 <kbd>0 ' ticks 1 run-on</kbd>

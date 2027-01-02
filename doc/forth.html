@@ -264,10 +264,26 @@ stack, and restores those of the other task from the new one. To each task, a sw
 time.</p>
 <p>A task that waits for a key or for time to pass calls <a href="source/src/kernel/forth/task.c.html#wait_turn"><code>wait_turn</code></a>, which is <a href="words/tasks.html#wait-turn"><code>wait-turn</code></a> in Forth. When all tasks are waiting,
 this function lets the processor sleep.</p>
+<h3 id="visits">Visits to other processors</h3>
+<p>A task that only calculates can use another processor. If its turn ends in a definition of the user, <a href="source/src/kernel/forth/task.c.html#attend"><code>attend</code></a> looks for a processor that is free
+(<a href="source/src/kernel/forth/task.c.html#processor_for_task"><code>processor_for_task</code></a>) and switches to the next task. The other processor then goes on with the stacks of the task, including the kernel stack (<a href="source/src/kernel/cpu/processors.c.html#receive"><code>receive</code></a>). Definitions, named values,
+machine code and <code>catch</code> that have begun here therefore continue there, as after any other switch. The task has no turns there, and runs until it has to come back.</p>
+<p>Most words of the system still need the first processor, as nothing in the kernel has locks. They have the flag of <a href="words/defining.html#first-only"><code>first-only</code></a>, which the interpreter
+on the other processors checks before each word (<a href="source/src/kernel/forth/words/interpreter.asm.html#run_words"><code>run_words</code></a>). For a word with the flag, <a href="source/src/kernel/cpu/processors.c.html#go_home"><code>go_home</code></a> leaves the task in the middle of its definition. The task
+waits for its turn on the first processor, and continues with this word. It can leave again when that turn ends, so a task that often needs the first processor changes a thousand times per second at most.</p>
+<p>A task also comes back in these cases:</p>
+<ul>
+<li><strong>Somebody calls it back</strong> (<a href="source/src/kernel/forth/task.c.html#call_back"><code>call_back</code></a>). A process that waits for a processor does so after 10 milliseconds (<a href="source/src/kernel/drivers/processors.fs.html#recall-task"><code>recall-task</code></a>), and <a href="words/computer.html#run-on"><code>run-on</code></a>, shared loops and
+<code>forget</code> do so at once. <code>forget</code> has to search the stacks of all tasks.</li>
+<li><strong>Ctrl-C or <a href="words/tasks.html#stop-task"><code>stop-task</code></a>.</strong> These also end machine code in the middle.</li>
+<li><strong>An exception.</strong> <a href="source/src/kernel/forth/task.c.html#task_fails"><code>task_fails</code></a> notes it, and the first processor reports the error when the turn of the task comes.</li>
+</ul>
+<p>Definitions of the system never leave the first processor by themselves, because they can share variables with each other (<a href="source/src/kernel/forth/wordlists.c.html#is_from_user"><code>is_from_user</code></a>). If all tasks are away, <a href="source/src/kernel/forth/task.c.html#run_idle"><code>run_idle</code></a> lets the
+first processor sleep.</p>
 <h3>What tasks share</h3>
 <p>As switches only happen between words, words in assembly and C need no locks. In a Forth definition, another task can run
-between any two words. The words for files, windows and <code>see</code> use variables that all tasks share, so they begin with <a href="words/tasks.html#alone"><code>alone</code></a>. <code>alone</code> increases a counter in the task, which prevents switching, and puts an address on the return stack. When the definition ends,
-<code>exit</code> finds two words at this address that decrease the counter again and return. <code>catch</code> also restores the counter. If the
+between any two words, and on another processor even at the same time. The words for files, windows and <code>see</code> use variables that all tasks share, so they begin with <a href="words/tasks.html#alone"><code>alone</code></a>. <code>alone</code> increases a counter in the task, which prevents switching, and puts an address on the return stack. When the definition ends,
+<code>exit</code> finds two words at this address that decrease the counter again and return. <code>catch</code> also restores the counter. <code>alone</code> itself needs the first processor, so two definitions with <code>alone</code> never run at the same time. If the
 task's turn ended in the meantime, the switch to the next task follows immediately (<a href="source/src/kernel/forth/task.c.html#turn_owed"><code>turn_owed</code></a>).</p>
 <p>Each frame of the desktop is drawn in this way. The <a href="desktop.html">desktop</a> has its own task. Apart from this one, only the first task can
 run an interface (<a href="source/src/kernel/ui/frames.fs.html#check-screen"><code>check-screen</code></a>).</p>
@@ -284,7 +300,7 @@ time either. <code>forget</code> and the
 words that move others between lists begin with <code>undisturbed</code>, because the dictionary would be inconsistent if Ctrl-C stopped them halfway.</p>
 <h3>Ending a task</h3>
 <p>A task that ends still needs its kernel stack to switch to the next task. The next task therefore frees its memory
-(<a href="source/src/kernel/forth/task.c.html#free_ended"><code>free_ended</code></a>).</p>
+(<a href="source/src/kernel/forth/task.c.html#finish_switch"><code>finish_switch</code></a>).</p>
 
 <h2>Remembering the program</h2>
 <p><a href="source/src/kernel/system/program.fs.html#interpret-line"><code>interpret-line</code></a> runs a typed line. If the line has changed the dictionary or entered another wordlist, which

@@ -9,7 +9,8 @@ how examples are written:
 
 - <pre class="session"> has lines to type, in <kbd>, and the output as it appears. What differs from one run
   or computer to another is in <var>. A line with only <var>...</var> stands for any number of lines,
-  and so does <var class="lines">, which shows some of them. <kbd class="key"> is a key that is pressed while something runs.
+  and so does <var class="lines">, which shows some of them. A remark in <var> that begins with " (" can be missing.
+  <kbd class="key"> is a key that is pressed while something runs.
 - <pre class="code"> is typed as it is, and has to be accepted without output.
 
 Each lesson has a wordlist for itself, so it cannot depend on words from the one before.
@@ -97,9 +98,10 @@ def pattern(kind, parts):
         if part == "key":
             continue
         text += "\0" if part == "lines" or part == "varies" and content == "..." else \
+                "\2" if part == "varies" and content.startswith(" (") else \
                 "\1" if part == "varies" else content
     text = re.escape(tidy(re.sub(r"\n\s*\n", "\n", text))).replace(r"\ ", " ")
-    return text.replace(re.escape("\0"), r"(?:.|\n)*?").replace(re.escape("\1"), r"[^\n]+?")
+    return text.replace(re.escape("\0"), r"(?:.|\n)*?").replace(re.escape("\1"), r"[^\n]+?").replace(re.escape("\2"), r"[^\n]*?")
 
 
 def goes_on(parts):

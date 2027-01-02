@@ -197,11 +197,13 @@ cell *throw_elsewhere(struct word *w, cell *sp)
 {
     cell n = *sp++;
 
+    if (w->function == w_throw && !n)
+        return sp;
+    if (go_home())
+        return NULL;
     if (w->function == w_error)
         processor_fail((const char *)*sp, n, 0);
-    if (n)
-        processor_fail("", 0, n);
-    return sp;
+    processor_fail("", 0, n);
 }
 
 /* ERROR-ABOUT ( name length message length -- ) */

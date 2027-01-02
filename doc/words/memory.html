@@ -109,7 +109,7 @@
 <kbd>target c@ . target 3 + c@ .</kbd> 10 2  ok
 <kbd>target net-l@ .address</kbd> 10.0.2.2 ok</pre>
 <h2 id="+!"><a href="../source/src/kernel/forth/words/memory.asm.html#%2B%21"><code>+!</code></a> <span class="effect"><code>n address --</code></span></h2>
-<p>Add n to the number at the address.</p>
+<p>Add n to the number at the address. This is a single step, also for other processors and tasks that use the same address.</p>
 <pre class="session"><kbd>variable total 10 total !</kbd>  ok
 <kbd>5 total +! total @ .</kbd> 15  ok
 <kbd>-3 total +! total @ .</kbd> 12  ok

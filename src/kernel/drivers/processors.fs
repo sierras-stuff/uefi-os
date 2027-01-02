@@ -36,6 +36,10 @@ end-structure processor-size
  72 offset: memory-return-top
  88 offset: memory-error-length
  96 offset: memory-thrown
+120 offset: memory-visitor               \ a task that runs there (task.c), or 0
+128 offset: memory-recall                \ whether that has to come home before its next word,
+129 offset: memory-stop                  \ also from the middle of machine code
+136 offset: memory-since                 \ when that came
 16384 constant stack-bytes               \ of each stack
 
 \ A process has no processors, but it can have helpers, which run words at the same time and use its memory.
@@ -82,14 +86,31 @@ $4600 constant start-request             \ and the number of the page
 
 $4031 constant wake-request              \ VECTOR_WAKE in cpu.h
 : interrupt-processor ( n -- ) wake-request request ;
-\ Waits until it does not run a process. An interrupt can come just before the work begins, and be lost.
-: vacate { n memory -- }
-  begin memory memory-word @ 0=  memory memory-work @ 0<> and while n interrupt-processor repeat ;
+\ Waits until it does not run a process or a task. An interrupt can come just before the work begins, and be lost.
+\ Only STOP? ends a task that is in machine code, as that can take for ever. Otherwise, this waits for a number of
+\ milliseconds at most.
+: no-visitor? { n memory stop? limit -- flag }
+  uptime limit + to limit
+  begin memory memory-visitor @ while
+    stop? memory memory-stop c!  1 memory memory-recall c!  n interrupt-processor
+    uptime limit > stop? 0= and if false exit then
+  repeat true ;
+: vacate { n memory stop? -- }
+  begin memory memory-word @ 0=  memory memory-work @ 0<> and while n interrupt-processor repeat
+  n memory stop? 100 no-visitor? 0= abort" that processor is busy with a task" ;
+\ For processes: calls back a task that has been on another processor for some time.
+: recall-task { ms | memory -- }
+  processor-total 1 ?do
+    i processor processor-memory @ to memory
+    memory if memory memory-visitor @ 0<>  uptime memory memory-since @ - ms < 0= and if
+      1 memory memory-recall c!  i interrupt-processor  exit
+    then then
+  loop ;
 
 \ They may have started before. A process would never continue if its processor were reset.
 : start-processors ( -- )
   alone list-processors  processor-total 1 = if exit then
-  processor-total 1 ?do i running? if i  i processor processor-memory @  vacate then loop
+  processor-total 1 ?do i running? if i  i processor processor-memory @  true vacate then loop
   prepare-processors { page }
   page 0= abort" there is no memory for starting the other processors"
   processor-total 1 ?do i init-request request loop  10 ms
@@ -150,7 +171,7 @@ stack-bytes 16 / constant max-arguments    \ They take half of the stack at most
 : free-processor? { n | memory -- flag }
   n running? 0= if false exit then
   n processor processor-memory @ to memory
-  memory memory-word @  memory memory-work @ or 0= ;
+  memory memory-word @  memory memory-work @ or  memory memory-visitor @ or 0= ;
 : processor-tables ( n -- tables ) processor processor-memory @ memory-tables @ ;
 : start-slice { item xt n | memory -- } \ runs a word with one item there
   n processor processor-memory @ to memory
@@ -162,7 +183,7 @@ stack-bytes 16 / constant max-arguments    \ They take half of the stack at most
   alone { n xt number | memory items }
   number other-processor to memory
   memory memory-word @ abort" that processor is busy until processor-results has the results"
-  number memory vacate
+  number memory false vacate
   xt check-support
   n max-arguments u> abort" that is too much for another processor"
   memory memory-top @ n cells - to items
@@ -195,7 +216,7 @@ stack-bytes 16 / constant max-arguments    \ They take half of the stack at most
 \ Ends work that takes too long, by starting the processor again.
 : stop-processor ( processor -- )
   undisturbed { n }
-  n dup other-processor vacate
+  n dup other-processor true vacate
   n init-request request  10 ms
   n  prepare-processors 4096 / start-request or  start-processor  finish-processors ;
 
@@ -218,7 +239,9 @@ stack-bytes 16 / constant max-arguments    \ They take half of the stack at most
   n running? 0= if ." did not start" exit then
   n processor-work to word 2drop
   word 0= if
-    n free-processor? if ." has nothing to do" else ." runs a process" then exit
+    n free-processor? if ." has nothing to do" else
+      n processor processor-memory @ memory-visitor @ if ." runs a task" else ." runs a process" then
+    then exit
   then
   n processor-working? if ." runs " else ." has finished " then  word word-name type ;
 : processors ( -- )
@@ -233,4 +256,5 @@ stack-bytes 16 / constant max-arguments    \ They take half of the stack at most
 
 export processors processor-count run-on processor-results processor-working? stop-processor
 export processor-total processor-work processor-stack
+export recall-task no-visitor?
 export free-processor? interrupt-processor processor-tables start-slice

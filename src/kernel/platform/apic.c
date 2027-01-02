@@ -176,9 +176,14 @@ bool apic_send(uint64_t id, uint64_t request)
     }
     if (id >= 255)              /* 255 would mean all of them. */
         return false;
+
+    /* An interrupt that sends a request, too, must not come between these. */
+    uint64_t flags;
+    __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
     lapic_write(LAPIC_COMMAND_ID, id << 24);
     lapic_write(LAPIC_COMMAND, request);
     while (lapic_read(LAPIC_COMMAND) & LAPIC_SENDING)
         ;
+    __asm__ volatile("pushq %0; popfq" : : "r"(flags) : "memory", "cc");
     return true;
 }

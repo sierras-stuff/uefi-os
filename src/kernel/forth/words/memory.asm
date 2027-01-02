@@ -29,7 +29,7 @@ STORE "c!", c_store, al
 CODE "+!", plus_store
     dpop rcx
     dpop rax
-    add [rcx], rax
+    lock add [rcx], rax         ; Another processor may do the same.
     ret
 END_CODE
 

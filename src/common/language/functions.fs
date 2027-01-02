@@ -36,6 +36,8 @@ c-word: pause w_pause
 c-word: stop-task w_stop_task
 c-word: wait-turn w_wait_turn
 c-word: check-stop w_check_stop
+0 test: bring-tasks-home tasks_bring_home       \ from other processors; false if one does not come
+kernel' processors_wanted constant processors-wanted     \ until when no task may leave
 kernel' main_task constant first-task
 kernel' key_task constant key-task
 kernel' ui_task constant ui-task
@@ -100,6 +102,7 @@ kernel' starting_processor constant starting-processor
 
 export show-cursor capture erase-char transcript transcript-lines transcript-newest transcript-continues?
 export transcript-width output-width screen screen-width screen-height screen-stride screen-scale in-desktop first-task key-task ui-task takes-ctrl-c
+export bring-tasks-home processors-wanted
 export start-task pause stop-task wait-turn check-stop new-process
 export copy-to-process copy-from-process copy-rows process-pages free-process-pages process-code write-code
 export call-handler first-process code-area code-area-size code-room

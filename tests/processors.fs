@@ -102,7 +102,7 @@ code count-steps ( -- n )
   je .next
   dpush rax
   ret
-end-code
+end-code any-processor
 0 signal !
 0 ' count-steps 1 run-on
 : many-codes 200 0 do s" code added nop ret end-code" evaluate loop ;

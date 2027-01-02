@@ -167,8 +167,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   share the variables, so words of the explorer change the list of the dialogs.
 - `shutdown` sends each process `stop-signal`. A process with work to save says with `on-signal` what to do, and asks
   the user with `ask-user`, as it cannot wait. Kernel words use `ask`. Tests answer at the text prompt: `1name`.
-- Tasks, the dictionary, C and the drivers belong to the first processor, because nothing has locks. The others
-  (`kernel/drivers/processors.fs`) run words that need none of these (`run-on`). A word in assembly that does need them says `first-only`.
+- The dictionary, C and the drivers belong to the first processor, because nothing has locks. The others
+  (`kernel/drivers/processors.fs`) run processes, tasks, and words that need none of these (`run-on`). A word in assembly that does need them says `first-only`. The assembler adds this flag itself for instructions such as `cli`, `hlt` and `in` (`processor-instructions`).
   Those for C functions have that flag already, and `any-processor` removes it. C for the others (`cpu/processors.c`) must not use
   what the first one changes.
 - The driver of the screen is a server (`drivers/graphics/graphics.fs`), and shares a canvas and a list with whoever draws whole frames (`common/graphics/canvas.fs`): the process of the
@@ -184,6 +184,9 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
   Colours of windows change with the theme, so an application mixes its own from them while it draws (`mix-colours`), and never has them as constants. The offsets of `struct framebuffer` are also in
   `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
+- Tasks that only calculate visit other processors (`task.c`, `doc/forth.html#visits`): at the end of a turn in a word of the user, never in one of the system, and until a word with the flag `first-only` comes.
+  So words of the user can run at the same time as any other word. Words that share variables need `alone`, also those that only read, as only definitions with `alone` exclude each other. `+!` is a single step for all processors.
+  A word in C or assembly that uses the task, and any other that needs the first processor, must have the flag. C code is always back on the first processor after `execute`. `bring-tasks-home` is for words that look at the stacks of other tasks.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between
   any two words of a definition, so assembly and C need no locks. Forth words that share
   variables begin with `alone`.

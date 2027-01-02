@@ -28,7 +28,7 @@ apart create in-the-way
 \ FORGET waits for definitions to end, unless it cannot.
 wordlist other-list end-wordlist
 : forgets-alone alone s" forget other-list" evaluate ; forgets-alone
-\ expect: error: another task is defining a word
+\ expect: error: another task is defining a word or is busy in machine code
 : between 5 0 do leave [ true go ! worker finish ] loop 3 ;
 T{ between apart whole forth -> 3 4 }T
 

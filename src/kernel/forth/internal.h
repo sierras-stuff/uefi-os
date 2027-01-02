@@ -52,6 +52,7 @@ struct wordlist {
     struct word *name;          /* The word that enters it */
     uint64_t freed[4];          /* A bit for each page that is freed now */
     struct task *writer;        /* The last to add to it (see claim_wordlist) */
+    uint8_t *system_end;        /* What comes after this is from the user. */
 };
 
 /* The words in words/ use some of these, and first.fs and wordlists.fs have them again. */
@@ -65,7 +66,7 @@ _Static_assert(offsetof(struct wordlist, first_child) == 56, "layout");
 _Static_assert(offsetof(struct wordlist, next_sibling) == 64, "layout");
 _Static_assert(offsetof(struct wordlist, name) == 72, "layout");
 _Static_assert(offsetof(struct wordlist, freed) == 80, "layout");
-_Static_assert(sizeof(struct wordlist) == 120, "layout");
+_Static_assert(sizeof(struct wordlist) == 128, "layout");
 _Static_assert(offsetof(struct word, code) == 8, "layout");
 _Static_assert(offsetof(struct word, does) == 16, "layout");
 _Static_assert(offsetof(struct word, name) == 24, "layout");
@@ -138,6 +139,7 @@ struct task {
     cell defining;              /* Whether it is between : and ; */
     struct locals *locals;      /* The names of its values, or NULL */
     char number[NUMBER_ROOM];   /* For numbers.fs */
+    struct processor *volatile away;    /* The other processor that has it, or NULL (see task.c) */
 
     /* Forth does not use what follows. */
     struct search_order order;  /* CURRENT_LIST is always the first. */
@@ -145,6 +147,8 @@ struct task {
     cell *stack_limit, *return_limit;
     struct word *assembler;     /* If set, reads the source instead of INTERPRET. */
     bool waiting;               /* It only looks whether it can go on. */
+    bool failed;                /* FAULT has happened on another processor. */
+    struct fault fault;
 
     /* What to go back to if a definition fails */
     struct word *latest_before;
@@ -183,6 +187,7 @@ _Static_assert(offsetof(struct task, stack_top) == 176, "layout");
 _Static_assert(offsetof(struct task, defining) == 184, "layout");
 _Static_assert(offsetof(struct task, locals) == 192, "layout");
 _Static_assert(offsetof(struct task, number) == 200, "layout");
+_Static_assert(offsetof(struct task, away) == 336, "layout");
 
 /* The accesses are volatile so that each one really happens, and can fault,
  * before the stack pointer is used again. */
@@ -284,7 +289,8 @@ extern uint8_t *code_area;                  /* All machine code of the user is h
 /* Gives back the pages for machine code that have no word of the list. */
 void free_code_pages(struct wordlist *list);
 
-/* What run_c does on another processor. Of the words in C, only ERROR and THROW work there. */
+/* What run_c does on another processor. Of the words in C, only ERROR and THROW work there. Returns NULL if
+ * this is the first processor now, where the word can go on as usual. */
 cell *throw_elsewhere(struct word *w, cell *sp);
 
 /* ---- wordlists.c */
@@ -317,6 +323,10 @@ void drop_wordlist(const struct wordlist *list);
 /* Call before adding to a list. Only one task at a time can do that. */
 void claim_wordlist(struct wordlist *list);
 
+/* Notes which words belong to the system, and tells whether an address is in another word. */
+void note_system_words(void);
+bool is_from_user(const void *address);
+
 /* Goes through the whole tree, parents first, and then the forgotten lists that
  * are still in use. NULL stands for the start and the end. */
 struct wordlist *next_wordlist(const struct wordlist *list);
@@ -325,6 +335,11 @@ struct wordlist *next_wordlist(const struct wordlist *list);
 
 void tasks_init(void);
 _Noreturn void end_task(void);  /* Ends the one that is running. */
+
+/* Called by processors.c: the first when a task goes on after go_home(), and the second on the other
+ * processor, if a task has caused an exception there. */
+void task_came_home(void);
+void task_fails(struct task *t, uint64_t vector, uint64_t address);
 
 /* Lets others run while this task waits for something. Returns after a moment,
  * so call it until that has happened. */

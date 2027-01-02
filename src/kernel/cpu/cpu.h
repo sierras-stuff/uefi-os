@@ -31,15 +31,25 @@ void cpu_reset_tables(struct cpu_tables *tables);
 
 /* Where another processor goes on after an exception, or after int VECTOR_CALL. The function gets
  * the argument and what happened, with interrupts off, on an empty stack. It must not return.
- * The address is that of a page fault, or for VECTOR_CALL what was in rdi. */
+ * The address is that of a page fault, or for VECTOR_CALL what was in rdi. VECTOR_WAKE means that *stop
+ * was set during machine code of the user. */
 void cpu_set_recovery(struct cpu_tables *tables,
                       void (*function)(void *argument, uint64_t vector, uint64_t address),
-                      void *argument, void *stack_top);
+                      void *argument, void *stack_top, const volatile bool *stop);
 
 /* Other processors have this in fs, where the first one never does. interpreter.asm looks at it. */
 enum { OTHER_PROCESSOR_MARK = 0x2b };
 /* Sets fs, and in gs the address that is the argument of cpu_set_recovery(). */
 void cpu_mark_other(void);
+
+/* Whether this is another processor, or a helper of a process */
+static inline bool on_other_processor(void)
+{
+    uint32_t mark;
+
+    __asm__ volatile("mov %%fs, %0" : "=r"(mark));
+    return mark == OTHER_PROCESSOR_MARK;
+}
 
 _Noreturn void cpu_halt(void);
 

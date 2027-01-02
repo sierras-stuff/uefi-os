@@ -101,7 +101,9 @@ false value only-servers
 : schedule ( -- )
   alone
   begin state-stopped find-state ?dup while attend repeat  attend-waiting
-  use-free-processors if interrupt-longest then ;
+  use-free-processors if
+    interrupt-longest  slice-ms recall-task  uptime slice-ms + processors-wanted !
+  then ;
 \ The same, for when nothing else has to be done here
 : schedule-here ( -- )
   alone schedule  state-ready find-state ?dup if run-here then ;

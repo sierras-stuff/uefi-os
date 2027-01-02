@@ -328,11 +328,13 @@ before the line that caused it. <a href="words/files.html#new"><code>new</code><
 ' ten start-task drop                counts while the prompt accepts input</pre>
 <p><a href="words/tasks.html#start-task"><code>start-task</code></a> leaves a number that identifies the task. <a href="words/tasks.html#stop-task"><code>stop-task</code></a> takes this number and ends the task early, and <a href="words/tasks.html#tasks"><code>tasks</code></a> lists
 all tasks with their numbers. An error only ends the task in which it occurs.</p>
+<p>A task that only calculates uses <a href="forth.html#visits">another processor</a> if one is free, and so does a command at the prompt. So several calculations can run at the same time, and the desktop stays fast. This needs no preparation: for each word that needs
+the first processor, such as one that prints, the task comes back for a moment.</p>
 <p><strong>Ctrl-C</strong> normally stops the command that was entered at the prompt. If another task has not let anything else
 run for half a second, Ctrl-C stops that task instead. The keyboard has a driver in user mode, which also needs time. During a word that begins with <code>alone</code>, or an endless loop in
 machine code, Ctrl-C therefore only works over the serial port.</p>
-<p><strong>Shared variables.</strong> If several tasks change the same variables, begin the words that do this with <a href="words/tasks.html#alone"><code>alone</code></a>. No
-other task runs until such a word ends, so keep it short:</p>
+<p><strong>Shared variables.</strong> If several tasks change the same variables, begin the words that change or read them with <a href="words/tasks.html#alone"><code>alone</code></a>. Until such a word
+ends, no other word with <code>alone</code> runs, and the first processor does nothing else, so keep it short. Words without <code>alone</code> can go on at the same time on another processor:</p>
 <pre>variable apples  variable pears
 : swap-one alone -1 apples +! 1 pears +! ;</pre>
 <p><strong>Defining words.</strong> Only one task at a time can add to a wordlist. A task that defines words needs its own list,
@@ -612,8 +614,8 @@ error message names it:</p>
 <p>A word for another processor should therefore only calculate, and leave its result on the stack or in memory. The result can be
 printed afterwards. For memory, there are two rules:</p>
 <ul>
-<li>The word can use variables and all other memory, but another processor can change the same memory at the same time. Even <code>+!</code>
-can lose a change if two processors apply it to the same variable. The simplest solution is to give each processor its own part of
+<li>The word can use variables and all other memory, but another processor can change the same memory at the same time. <a href="words/memory.html#%2B%21"><code>+!</code></a> and <code>+to</code>
+are a single step for all processors, but <code>@ 1+</code> followed by <code>!</code> is not. The simplest solution is to give each processor its own part of
 the memory.</li>
 <li>A word that must never run on another processor can be marked with <a href="words/defining.html#first-only"><code>first-only</code></a> after its definition, in the same way as with <code>immediate</code>.</li>
 </ul>

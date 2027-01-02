@@ -36,7 +36,7 @@ INNER "execute", execute
     jmp [rdi + WORD_CODE]
 .other:
     push rdi                    ; This also aligns the stack. FORGET finds the word there.
-    call run_elsewhere
+    call run_words
     pop rdi
     ret
 END_CODE

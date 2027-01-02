@@ -351,6 +351,7 @@ An address from before is then no longer valid.</p>
 error: twice-as-long only works inside a definition</pre>
 <h2 id="first-only"><a href="../source/src/common/language/first.fs.html#first-only"><code>first-only</code></a> <span class="effect"><code>--</code></span></h2>
 <p>Make it an error to run the newest word on another processor. This is for words in machine code that need the first one. See <a href="../cpu.html#processors">processors</a>.</p>
+<p>Words with instructions about interrupts, ports or control registers, such as <code>cli</code>, <code>hlt</code> and <code>in</code>, are marked by the <a href="../assembler.html">assembler</a>. <a href="extending.html#any-processor"><code>any-processor</code></a> removes the mark.</p>
 <pre class="session"><kbd>code five ( -- n ) mov eax, 5 dpush rax ret end-code</kbd>  ok
 <kbd>0 ' five 1 run-on 1 processor-results .</kbd> 5  ok
 <kbd>code six ( -- n ) mov eax, 6 dpush rax ret end-code first-only</kbd>  ok

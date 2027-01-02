@@ -52,10 +52,11 @@ EXTERN attention, attend, turn_owed, claim_wordlist, fail, throw, allot, align_h
 EXTERN compile_word, enter_wordlist, next_wordlist, free_code_pages, drop_wordlist
 EXTERN end_wordlist, nth_available, available_to, remember_line_order
 EXTERN create, create_parsed, find, parse, parse_name, parse_word, parse_number
-EXTERN print, throw_elsewhere
+EXTERN print, throw_elsewhere, go_home
 
 ; Functions that are words (see C-WORD: in first.fs)
 EXTERN w_error, w_catch, w_throw, w_evaluate, w_locals, w_find_local, w_start_code, w_finish_code
+EXTERN tasks_bring_home, processors_wanted
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process
 EXTERN w_new_helper, w_start_helper, w_copy_rows

@@ -15,7 +15,7 @@
  64 offset: list-sibling                 \ the next one with the same parent
  72 offset: list-name                    \ the word that enters it
  80 offset: list-freed                   \ a bit for each page that is freed now
-120 constant list-header
+128 constant list-header
 256 constant list-pages                  \ memory for each list, with the header
 
   8 offset: >code

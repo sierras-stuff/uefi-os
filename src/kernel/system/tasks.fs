@@ -16,6 +16,7 @@
 168 offset: task-kernel-guard            \ the kernel stack is from here
 176 offset: task-kernel-top              \ to here
 184 offset: task-defining
+336 offset: task-away                    \ not 0 while another processor runs it
 
 : task-exists? ( task -- flag )
   alone this-task begin                  \ task other
@@ -28,6 +29,7 @@
     cr ." $" dup base @ swap hex 0 u.r base ! ." : "
     dup task-word @ ?dup if .word else ." the first task" then
     dup this-task = if ."  (running)" then
+    dup task-away @ if ."  (on another processor)" then
     task-next @ dup this-task =
   until drop cr ;
 

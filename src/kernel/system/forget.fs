@@ -232,6 +232,7 @@ create pages-used list-pages allot       \ whether something is in use on each
 : free-forgotten ( -- )
   undisturbed  sp@ to sp-before  rp@ to rp-before
   find-range  highest 0= if exit then
+  bring-tasks-home 0= if exit then       \ as their stacks change elsewhere. They cannot leave again during this.
   true to found                          \ there may be some from a search that failed
   search-tasks 0= if exit then           \ keep everything for now
   search-processors search-lists search-blocks search-found sweep ;
@@ -301,7 +302,7 @@ kernel' interrupt_word @ home constant interrupt-list
 
 \ Taking words out of lists could change the one before an unfinished one.
 : try-forget ( "name" -- done? )
-  undisturbed others-define? if false exit then
+  undisturbed others-define?  bring-tasks-home 0= or if false exit then
   ' dup check-forgettable
   dup unlink-word  0 over !              \ it still is in memory that is searched
   >body @  dup gather-words  dup unlink-list  detach
@@ -310,7 +311,7 @@ kernel' interrupt_word @ home constant interrupt-list
 : forget ( "name" -- )
   check-no-definition
   begin try-forget 0= while
-    this-task task-alone @ abort" another task is defining a word"
+    this-task task-alone @ abort" another task is defining a word or is busy in machine code"
     wait-turn
   repeat ;
 

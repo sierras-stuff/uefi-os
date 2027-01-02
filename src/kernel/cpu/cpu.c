@@ -98,6 +98,7 @@ struct cpu_tables {
     /* Only for other processors, see cpu_set_recovery */
     void (*recovery)(void *argument, uint64_t vector, uint64_t address);
     void *recovery_argument, *recovery_stack;
+    const volatile bool *stop;
 };
 _Static_assert(offsetof(struct cpu_tables, closed_ports) ==
                offsetof(struct cpu_tables, tss) + sizeof(struct tss), "layout");
@@ -147,11 +148,12 @@ void cpu_use_tables(struct cpu_tables *t)
 
 void cpu_set_recovery(struct cpu_tables *t,
                       void (*function)(void *argument, uint64_t vector, uint64_t address),
-                      void *argument, void *stack_top)
+                      void *argument, void *stack_top, const volatile bool *stop)
 {
     t->recovery = function;
     t->recovery_argument = argument;
     t->recovery_stack = stack_top;
+    t->stop = stop;
 }
 
 /* Those of the processor that this runs on */
@@ -368,26 +370,33 @@ static bool from_user_mode(const struct interrupt_frame *f)
     return f->cs & 3;
 }
 
+static bool in_stoppable_code(const struct interrupt_frame *f)
+{
+    return f->rip - stoppable.start < stoppable.size;
+}
+
 /* Another processor only gets requests to wake up, and exceptions of the code that it runs. In user
- * mode, such a request interrupts the process. The variables here are for the first processor. */
+ * mode, such a request interrupts the process. Machine code of the user ends if it has to stop. The
+ * variables here are for the first processor. */
 static void dispatch_other(struct interrupt_frame *f, struct cpu_tables *t,
                            uint64_t address)
 {
     if (f->vector >= VECTOR_TIMER && f->vector != VECTOR_CALL) {
         if (f->vector != VECTOR_SPURIOUS)
             apic_end_interrupt();
-        if (from_user_mode(f))
+        if (from_user_mode(f)) {
             leave(f, t, address);
-        return;
-    }
-    if (from_user_mode(f)) {
+            return;
+        }
+        if (f->vector != VECTOR_WAKE || !*t->stop || !in_stoppable_code(f))
+            return;
+    } else if (from_user_mode(f)) {
         leave(f, t, address);
         return;
     }
     /* The first one makes the area for machine code writable for a moment when it adds some, and
      * nothing there can run meanwhile. So this tries again. */
-    if (f->vector == VECTOR_PAGE_FAULT && f->error & FAULT_FETCH &&
-        f->rip - stoppable.start < stoppable.size)
+    if (f->vector == VECTOR_PAGE_FAULT && f->error & FAULT_FETCH && in_stoppable_code(f))
         return;
 
     f->rdx = f->vector == VECTOR_CALL ? f->rdi : address;

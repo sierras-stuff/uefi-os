@@ -1,7 +1,8 @@
 ; The inner interpreter: runs words, and does what each kind of word does.
 
 %define OTHER_PROCESSOR_MARK 0x2b   ; Must match cpu.h.
-%define PROCESSOR_RP 80             ; in struct processor, see processors.c
+%define PROCESSOR_TASK 112          ; in struct processor, see processors.c
+%define PROCESSOR_RECALL 128
 
 ; Goes to a label if this is not the first processor.
 %macro if_other 1
@@ -10,8 +11,26 @@
     je %1
 %endmacro
 
+; Gets the address of the task whose words run here. On another processor, struct processor at gs has it.
+%macro current_task 1
+    if_other %%other
+    mov %1, [task]
+    jmp %%done
+%%other:
+    mov %1, [gs:PROCESSOR_TASK]
+%%done:
+%endmacro
+
+; Notes in the task how far it is, for C functions and for FORGET.
+%macro save_registers 0
+    current_task rax
+    mov [rax + TASK_SP], rbp
+    mov [rax + TASK_RP], r12
+    mov [rax + TASK_IP], rbx
+%endmacro
+
 ; void execute(struct word *w)
-; Runs a word to completion. A definition saves the 0 in rbx as its return
+; Runs a word to completion, and returns on the first processor. A definition saves the 0 in rbx as its return
 ; address, so rbx becomes 0 again when it is done. Words get their own address in
 ; rdi.
 ;
@@ -34,18 +53,9 @@ execute:
     mov r12, [rax + TASK_RP]
     mov rax, [rax + TASK_IP]
     rpush rax
-    call [rdi + WORD_CODE]
-    jmp .check
-.next:
-    cmp byte [attention], 0
-    jne .attend
-.go:
-    mov rdi, [rbx]
-    add rbx, 8
-    call [rdi + WORD_CODE]
-.check:
-    test rbx, rbx
-    jnz .next
+    call run_words
+    if_other .return
+.home:
     add r12, 8
     mov rax, [task]
     mov [rax + TASK_SP], rbp
@@ -58,13 +68,66 @@ execute:
     pop rbp
     pop rbx
     ret
+.return:                        ; C goes on here, so that has to be the first processor.
+    save_registers
+    call go_home
+    jmp .home
+
+; Runs the word in rdi with the registers of the interpreter, and what it calls, until all of that is done.
+; Only rbx is the same afterwards, as well as r12 and r15 if the words are right.
+;
+; There are two loops, because a task can change to another processor in the middle (see task.c). The one for the
+; first processor looks for the end of a turn before each word. The other one looks whether the word needs the
+; first processor, as RUN-ON cannot know what EXECUTE will get either.
+run_words:
+    push rbx
+    xor ebx, ebx
+    if_other .run_there
+.run:
+    call [rdi + WORD_CODE]
+    test rbx, rbx
+    jz .done
+.next:
+    cmp byte [attention], 0
+    jne .attend
+.go:
+    mov rdi, [rbx]
+    add rbx, 8
+    call [rdi + WORD_CODE]
+    test rbx, rbx
+    jnz .next
+.done:
+    pop rbx
+    ret
 .attend:
-    mov rax, [task]
-    mov [rax + TASK_SP], rbp
-    mov [rax + TASK_RP], r12
-    mov [rax + TASK_IP], rbx
-    call attend                 ; can take a while, or throw an error
+    save_registers
+    call attend                 ; can take a while, throw an error, or return on another processor
+    if_other .next_there
     jmp .go
+
+.next_there:
+    mov rdi, [rbx]
+    add rbx, 8
+.run_there:
+    test byte [rdi + WORD_FLAGS], FIRST_ONLY
+    jnz .leave
+    cmp byte [gs:PROCESSOR_RECALL], 0
+    jne .leave
+    call [rdi + WORD_CODE]
+    test rbx, rbx
+    jz .done
+    if_other .next_there        ; The word may have brought the task back.
+    jmp .next
+.leave:
+    push rdi
+    push rdi                    ; aligns the stack
+    save_registers
+    call go_home
+    pop rdi
+    pop rdi
+    test al, al
+    jnz .run
+    int 48                      ; VECTOR_CALL. processors.c reports the word in rdi.
 
 ; cell *execute_elsewhere(struct word *w, cell *sp, cell *rp)
 ; The same for another processor, which has no task. Takes and returns the data stack.
@@ -79,7 +142,7 @@ execute_elsewhere:
     sub rsp, 8                  ; aligns the stack
     mov rbp, rsi
     mov r12, rdx
-    call run_elsewhere
+    call run_words
     cld
     mov rax, rbp
     add rsp, 8
@@ -91,30 +154,11 @@ execute_elsewhere:
     pop rbx
     ret
 
-; Runs the word in rdi there, with the registers of the interpreter. It looks at the flags of every
-; word, as RUN-ON cannot know what EXECUTE will get.
-run_elsewhere:
-    push rbx
-    xor ebx, ebx
-    jmp .run
-.next:
-    mov rdi, [rbx]
-    add rbx, 8
-.run:
-    test byte [rdi + WORD_FLAGS], FIRST_ONLY
-    jnz .refuse
-    call [rdi + WORD_CODE]
-    test rbx, rbx
-    jnz .next
-    pop rbx
-    ret
-.refuse:
-    int 48                      ; VECTOR_CALL. processors.c reports the word in rdi.
-
 ; What the kinds of word do. C compares with these addresses.
 
 run_c:
     if_other .other
+.here:
     mov rax, [task]
     mov [rax + TASK_SP], rbp
     mov [rax + TASK_RP], r12
@@ -127,8 +171,13 @@ run_c:
     mov rbx, [rax + TASK_IP]
     ret
 .other:                         ; Only ERROR and THROW get here.
+    save_registers
     mov rsi, rbp
-    ccall throw_elsewhere
+    push rdi
+    call throw_elsewhere
+    pop rdi
+    test rax, rax
+    jz .here
     mov rbp, rax
     ret
 
@@ -184,20 +233,15 @@ run_user:
     push rbx
     push r12
     push r15                    ; This also aligns the stack.
-    if_other .other
-    mov rax, [task]
+    current_task rax
     mov [rax + TASK_RP], r12    ; for call_forth
     mov [rax + TASK_IP], rbx
-.run:
     call [rdi + WORD_BODY]
     cld
     pop r15
     pop r12
     pop rbx
     ret
-.other:                         ; Its struct processor is at gs.
-    mov [gs:PROCESSOR_RP], r12
-    jmp .run
 
 ; Runs the word in rdi for the user's machine code, which may have changed the
 ; direction flag and r12, and may have any number of bytes on the stack.
@@ -214,13 +258,15 @@ call_forth:
     mov rbp, [rax + TASK_SP]
     ret
 .other:
-    mov r12, [gs:PROCESSOR_RP]
+    mov rax, [gs:PROCESSOR_TASK]
+    mov r12, [rax + TASK_RP]
     mov rax, rsp
     and rsp, -16
     push rax
     sub rsp, 8
-    call run_elsewhere
-    mov [gs:PROCESSOR_RP], r12
+    call run_words
+    current_task rax
+    mov [rax + TASK_RP], r12
     add rsp, 8
     pop rsp
     ret

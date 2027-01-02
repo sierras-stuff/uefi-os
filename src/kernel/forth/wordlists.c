@@ -34,6 +34,22 @@ struct wordlist *next_wordlist(const struct wordlist *list)
     return list ? list->next_sibling : NULL;
 }
 
+void note_system_words(void)
+{
+    for (struct wordlist *l = NULL; (l = next_wordlist(l));)
+        l->system_end = l->here;
+}
+
+bool is_from_user(const void *address)
+{
+    const uint8_t *a = address;
+
+    for (struct wordlist *l = NULL; (l = next_wordlist(l));)
+        if (a >= l->start && a < l->end)
+            return a >= l->system_end;
+    return false;
+}
+
 static bool is_inside(const struct wordlist *list, const struct wordlist *branch)
 {
     while (list && list != branch)

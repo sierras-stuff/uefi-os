@@ -85,6 +85,7 @@ variable prefix                         \ a byte that some opcodes start with
 
 \ ---- Instructions. The words that write them get a parameter from the list.
 
+false value for-first?                   \ whether the word has to run on the first processor
 variable mnemonics  0 mnemonics !
 variable writer
 : written-by ( "name" -- ) ' writer ! ;
@@ -160,6 +161,7 @@ written-by write-exchange  $0fb0 ins cmpxchg  $0fc0 ins xadd
   osize @ asm-number, ;
 : write-mov ( 0 -- )
   drop 2 need
+  op1 o-size @ 16 =  op2 o-size @ 16 = or if true to for-first? then    \ a control register
   op1 o-size @ 16 = if
     op2 register? op2 o-size @ 8 = and must
     4 osize !  $0f22 op1 o-reg @ op2 encode exit then
