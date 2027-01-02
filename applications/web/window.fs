@@ -153,7 +153,7 @@ items: web-go-items
 : begin-web ( -- ) \ Words tried in the kernel may have changed the variables that this process starts with.
   page-memory start-page fit-screen  selects-page
   0 to image-count  0 to place-count  0 to places-used  0 to fetched-image  field-colour to image-background  true to any-kind?    \ also images
-  forget-folds  0 wanted-place c!  false to examples?  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  false to fetching  0 to past-count
+  forget-folds  0 wanted-place c!  false to examples?  0 to raw  0 to shown-raw  0 to page-start  fetch-nothing to fetch-step  0 to connection  0 to secure-connection  false to fetching  0 to past-count
   web-url clear-field  web-address clear-field  0 web-status c!  0 web-top ! ;
 : show-web ( -- ) begin-web  ['] web-window draw-with  web-address to focus ;
 : show-pages ( xt -- ) \ The documentation and the lessons are applications of their own in the menu.

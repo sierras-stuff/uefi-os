@@ -15,7 +15,7 @@ from test_tcp import TCP, Tcp
 
 GATEWAY, OS, SILENT = "10.9.0.1", "10.9.0.77", "10.9.0.99"
 OUR_MAC, EVERYBODY = bytes.fromhex("020000000001"), b"\xff" * 6
-NAMES = {"gate.test": GATEWAY, "silent.test": SILENT, "far.test": "192.0.2.5"}
+NAMES = {"gate.test": GATEWAY, "wrong.test": GATEWAY, "silent.test": SILENT, "far.test": "192.0.2.5"}
 # The data for each kind of question about dig.test. In it, c00c is a reference to that name.
 RECORDS = {
     2: [b"\2ns\xc0\x0c"],

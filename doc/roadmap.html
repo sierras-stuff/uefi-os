@@ -46,10 +46,10 @@
 <h2>1. More for the network</h2>
 <p>These features could use the existing <a href="network.html#connections">connections</a>:</p>
 <ul>
-<li><strong>Web sites with <code>https</code>.</strong> The <a href="using.html#web">page viewer</a> and <code>download</code> cannot open them yet. The library <code>tls</code> has
-<a href="encryption.html">the encrypted connections</a> for this.</li>
+<li><strong>Finding words in a page.</strong> The <a href="using.html#web">page viewer</a> has no dialog for this yet, unlike the editor.</li>
+<li><strong>More web servers.</strong> Some only have TLS 1.2, which the <a href="encryption.html#limits">encrypted connections</a> do not support.</li>
 <li><strong>Connections from others</strong>, so that the OS can act as a server, for example to be controlled from another
-computer. This would only be suitable for trusted networks, as nothing is encrypted.</li>
+computer. This would only be suitable for trusted networks, as the OS can only be the client of an encrypted connection.</li>
 </ul>
 
 <h2>2. Work for the other processors</h2>

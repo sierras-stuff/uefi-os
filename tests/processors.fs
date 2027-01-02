@@ -109,12 +109,12 @@ end-code
 T{ many-codes 1 processor-working? 1 signal ! 1 processor-results 1000 > -> true true }T
 
 \ FORGET keeps what another processor runs, and what its arguments point to.
-variable go-on  0 go-on !
+variable may-end  0 may-end !
 wordlist lent
 create lent-text 104 c, 105 c,
 code lent-code ( text -- char )
 .wait:
-  cmp qword [go-on], 0
+  cmp qword [may-end], 0
   je .wait
   dpop rdx
   movzx eax, byte [rdx + 1]
@@ -126,7 +126,7 @@ end-wordlist
 forget lent
 overwrite
 wordlist filler code fill-code ud2 end-code end-wordlist
-T{ 1 processor-working? 1 go-on ! 1 processor-results -> true 105 }T
+T{ 1 processor-working? 1 may-end ! 1 processor-results -> true 105 }T
 forget filler
 
 \ Every processor can work at the same time.
@@ -212,27 +212,27 @@ T{ 0 ' abort 1 run-on 1 ' processor-results catch nip -> -1 }T
 : forever begin again ;
 T{ 0 ' forever 1 run-on 5 ms 1 processor-working? 1 stop-processor 1 processor-working? -> true false }T
 : starts-it ( xt -- n ) execute 1+ ;
-0 go-on !
+0 may-end !
 wordlist lent-forth
-: told-by-now begin go-on @ until ;
+: told-by-now begin may-end @ until ;
 : hidden-part told-by-now 33 ;
 ' hidden-part 1 ' starts-it 1 run-on
 end-wordlist
 forget lent-forth
 overwrite
 wordlist filler : fill1 1 2 3 ; code fill-code ud2 end-code end-wordlist
-T{ 1 processor-working? 1 go-on ! 1 processor-results -> true 34 }T
+T{ 1 processor-working? 1 may-end ! 1 processor-results -> true 34 }T
 forget filler
 \ The same for machine code, which leaves its address nowhere else
-0 go-on !
+0 may-end !
 wordlist lent-machine
-code machine-wait .wait: cmp qword [go-on], 0 je .wait mov eax, 44 dpush rax ret end-code
+code machine-wait .wait: cmp qword [may-end], 0 je .wait mov eax, 44 dpush rax ret end-code
 ' machine-wait 1 ' starts-it 1 run-on
 end-wordlist
 forget lent-machine
 overwrite
 wordlist filler code fill-code ud2 end-code end-wordlist
-T{ 1 processor-working? 1 go-on ! 1 processor-results -> true 45 }T
+T{ 1 processor-working? 1 may-end ! 1 processor-results -> true 45 }T
 forget filler
 
 \ Definitions that are added meanwhile do not disturb those that run.

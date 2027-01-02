@@ -64,9 +64,14 @@ false value ui-running
 : close-ui ( -- ) false to ui-running ;
 false value closed                       \ the x of a window was clicked
 
-\ Errors go to the transcript, where the last one is now on line 1. Leaves out the
-\ "error: " that it starts with.
-: last-error ( -- text length ) 1 transcript 7 - 0 max swap 7 + swap ;
+\ Errors go to the transcript, where the last one now ends on line 1. A long one has several lines there. Leaves out the "error: "
+\ that it starts with. The text stays until the next error.
+create error-text 3 transcript-width * 1+ allot
+: last-error ( -- text length )
+  0 error-text c!
+  0 begin 1+ dup 3 < if dup 1+ transcript-continues? else false then while repeat
+  begin dup while dup transcript error-text append-text  1- repeat drop
+  error-text count 7 - 0 max swap 7 + swap ;
 
 export origin-x origin-y ui-key close-ui mix-colours
 export window-colour text-colour field-colour edge-colour accent-colour

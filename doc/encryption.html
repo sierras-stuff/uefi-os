@@ -41,20 +41,19 @@
 </nav>
 <main>
 <h1>Encryption</h1>
-<p class="lead">The library <code>tls</code> opens encrypted connections, and the library <code>crypto</code> contains the calculations for them. The library <code>certificates</code> checks that the other side is the right one. The page viewer and <code>download</code> do not use these libraries yet, so they do not open addresses with <code>https</code>.</p>
+<p class="lead">The library <code>tls</code> opens encrypted connections, and the library <code>crypto</code> contains the calculations for them. The library <code>certificates</code> checks that the other side is the right one. The <a href="using.html#web">page viewer</a> and <code>download</code> use them for addresses with <code>https</code>, through the library <code>http</code>.</p>
 
 <h2 id="tls">What an encrypted connection needs</h2>
-<p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
+<p>Web sites with <code>https</code> use the protocol TLS. The OS has version 1.3 (RFC 8446), with few methods for each task:</p>
 <table>
-<tr><th>Task</th><th>Method</th><th>State</th></tr>
-<tr><td>Identify a text, and detect changes to the first messages</td><td>SHA-256</td><td>Done</td></tr>
-<tr><td>Make keys from a shared secret</td><td>HMAC and HKDF</td><td>Done</td></tr>
-<tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Done</td></tr>
-<tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Done</td></tr>
-<tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Done</td></tr>
-<tr><td>The messages of TLS</td><td></td><td>Done</td></tr>
-<tr><td>Read certificates, and check their signatures</td><td>X.509, with RSA and ECDSA</td><td>Done</td></tr>
-<tr><td>Check that the web site is the right one</td><td>Its name, the time, and a list of trusted authorities</td><td>Done</td></tr>
+<tr><th>Task</th><th>Method</th></tr>
+<tr><td>Identify a text, and detect changes to the first messages</td><td>SHA-256</td></tr>
+<tr><td>Make keys from a shared secret</td><td>HMAC and HKDF</td></tr>
+<tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td></tr>
+<tr><td>Agree on a secret although others listen</td><td>X25519</td></tr>
+<tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td></tr>
+<tr><td>Read certificates, and check their signatures</td><td>X.509, with RSA and ECDSA</td></tr>
+<tr><td>Check that the web site is the right one</td><td>Its name, the time, and a list of trusted authorities</td></tr>
 </table>
 
 <h2 id="connections">Encrypted connections</h2>
@@ -67,7 +66,7 @@
   s" GET / HTTP/1.0" t send-tls  \ ... and the other lines
   begin 5000 t receive-tls 0= abort" no answer"  dup while type repeat 2drop
   t close-tls ;</pre>
-<p><a href="source/libraries/tls/connections.fs.html#start-tls"><code>start-tls</code></a> sends the first message. <a href="source/libraries/tls/connections.fs.html#tls-ready?"><code>tls-ready?</code></a> does not wait, but goes on with what has arrived, so a window can call it in each frame. <a href="source/libraries/tls/connections.fs.html#receive-tls"><code>receive-tls</code></a> works like <code>receive-tcp</code>, and a length of 0 means that the other side has ended the connection on purpose. If TCP ends without this, someone may have cut off the rest, which is an error. <a href="source/libraries/tls/connections.fs.html#close-tls"><code>close-tls</code></a> erases all keys, closes the connection of TCP as well, and is also needed after an error.</p>
+<p><a href="source/libraries/tls/connections.fs.html#start-tls"><code>start-tls</code></a> sends the first message. <a href="source/libraries/tls/connections.fs.html#tls-ready?"><code>tls-ready?</code></a> does not wait, but goes on with what has arrived, so a window can call it in each frame. <a href="source/libraries/tls/connections.fs.html#receive-tls"><code>receive-tls</code></a> works like <code>receive-tcp</code>, and a length of 0 means that the other side has ended the connection on purpose. If TCP ends without this, someone may have cut off the rest, which is an error. Some web servers do that anyway, so the library <code>http</code> stops as soon as an answer has the length that the server has announced (<a href="source/libraries/http/fetch.fs.html#all-there%3F"><code>all-there?</code></a>). <a href="source/libraries/tls/connections.fs.html#close-tls"><code>close-tls</code></a> erases all keys, closes the connection of TCP as well, and is also needed after an error.</p>
 
 <h3 id="handshake">The first messages</h3>
 <table>

@@ -80,7 +80,7 @@ certificate-size buffer: server-certificate
       type message-extensions <> wrong-message
       message length tls tls-hash add-to-hash  tls-certificate endof
     tls-certificate of
-      type message-request = abort" the server wants to know who is asking, which is not possible here"
+      type message-request = abort" the server wants a certificate from this side, which has none"
       type message-certificate <> wrong-message  read-certificates
       message length tls tls-hash add-to-hash  tls-proof endof
     tls-proof of

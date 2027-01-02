@@ -130,8 +130,8 @@ keeps its memory until the program ends.</li>
 in the next frame. <code>receive-tcp</code> and
 <code>receive-udp</code> also return at once if the given time is 0. The page viewer works in this way.</p>
 
-<p>The OS can open connections, but it does not accept connections from other computers. Most web sites require encryption. A
-<a href="encryption.html">library</a> offers that, but the page viewer does not use this library yet.
+<p>The OS can open connections, but it does not accept connections from other computers. A
+<a href="encryption.html">library</a> offers encrypted connections, which most web sites require.
 <a href="using.html#web">Using the OS</a> shows how to look at pages in a window.</p>
 <p><a href="words/network.html#download"><code>download</code></a> (<a href="source/applications/download/download.fs.html"><code>applications/download/download.fs</code></a>) saves a file. This application has no window, and uses the same library as the
 page viewer to get the answer of the server (<a href="source/libraries/http/fetch.fs.html"><code>libraries/http/fetch.fs</code></a>). This happens in a <a href="processes.html">process</a> that ends afterwards, because the data comes from outside. The file is
@@ -247,7 +247,7 @@ uses the network. If the time ends before this happens, the next program that us
 In a network without DHCP, set the address with <a href="words/network.html#use-address"><code>use-address</code></a>.</p>
 
 <h2>Security</h2>
-<p>Nothing is encrypted, and any computer in the same network can pretend to be another one.
+<p>Only <a href="encryption.html">connections with TLS</a> are encrypted. For everything else, any computer in the same network can pretend to be another one.
 Answers have to repeat numbers that <a href="source/src/user/net/udp.fs.html#random"><code>random</code></a> generates. These numbers are hard to guess, but not impossible. Received data should
 not be trusted, and secrets should not be sent.</p>
 </main>

@@ -216,11 +216,14 @@ the Forth window. The window shows the text of the page, with its links underlin
 <tr><td>Copy text</td><td>Drag the mouse over the text, and press Ctrl-C. Dragging beyond the edge scrolls. Select all is in the menu Edit. Images are left out</td></tr>
 <tr><td>Stop waiting for a page</td><td>Stop</td></tr>
 </table>
-<p>Only addresses with <code>http</code> work. Most web sites require <code>https</code>, which the page viewer does not support yet. The window
-then shows a message. Colours, forms and scripts are left out. A page can use up to a quarter of the free memory. Of a longer page, only the first part is shown. The
+<p>An address that begins with <code>https://</code> uses an <a href="encryption.html">encrypted connection</a>. Nobody on the way can then read or change the page, and the OS checks that
+the server is the one with this name. If that fails, the window shows the reason and keeps the old page. Without <code>https://</code>, a typed address means a page without encryption, but many
+servers then lead to the encrypted one. The opposite is refused: an encrypted page only leads to one without encryption through a link. A wrong clock makes certificates look too old or too new,
+so check it with <code>time&amp;date</code> if no such page opens.</p>
+<p>Colours, forms and scripts are left out. A page can use up to a quarter of the free memory. Of a longer page, only the first part is shown. The
 history of visited pages is lost when the window closes.</p>
 <p>The text appears first, and the images follow one after the other. An image is on lines of its own, and never wider than the window. Instead of an image that cannot be
-loaded, for example because its address begins with <code>https</code>, the window shows the text that the page has for it, if there is one. The address of an
+loaded, or that an encrypted page wants to get without encryption, the window shows the text that the page has for it, if there is one. The address of an
 image can also be opened directly.</p>
 <p>Download page in the menu File, or Ctrl-S, saves the page that is shown, as the server has sent it. Without a name, the file gets the last part of the address as its
 name. A page that is too long to be shown whole can only be saved with <code>download</code>.</p>
@@ -557,7 +560,7 @@ command: discard nothing doc-reload</pre>
 <h4 id="libraries">Libraries</h4>
 <p>Code that several applications need can be in a library. A library has a file, too, whose name ends with <code>.lib</code>. This file contains lines with <code>load:</code> and <code>uses:</code>. The file can also name the wordlist of the library with <code>words:</code>, and is then not loaded if the process already has this list. An
 application with the line <code>uses: shapes</code> loads the library <code>shapes</code>, which is described by the file <code>shapes.lib</code> on the main disk. Each library is loaded only once, even if several others use it.</p>
-<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use these: <a href="assembler.html"><code>assembler</code></a> has <code>code</code>, <code>http</code> gets pages and files from web servers, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window. <a href="images.html"><code>images</code></a> decodes images, with the help of <a href="images.html#deflate"><code>deflate</code></a>, which unpacks data, and <a href="images.html#binary"><code>binary</code></a>, which reads files that cannot be trusted.</p>
+<p>The libraries of the system are in its folder <code>forth/libraries/</code>, each in a folder of its own, and come before those on the main disk. Applications use these: <a href="assembler.html"><code>assembler</code></a> has <code>code</code>, <code>http</code> gets pages and files from web servers, <a href="encryption.html"><code>tls</code></a> opens encrypted connections with the help of <code>crypto</code> and <code>certificates</code>, <code>reference</code> has the text of <a href="#help">the word reference</a>, and <a href="desktop.html#documents"><code>documents</code></a> opens and saves the file of a window. <a href="images.html"><code>images</code></a> decodes images, with the help of <a href="images.html#deflate"><code>deflate</code></a>, which unpacks data, and <a href="images.html#binary"><code>binary</code></a>, which reads files that cannot be trusted.</p>
 
 <h2 id="assembly">Writing words in assembly</h2>
 <p>Between <a href="words/defining.html#code"><code>code</code></a> and <code>end-code</code> the text consists of x86-64 instructions

@@ -4,26 +4,34 @@
 include libraries/binary/binary.fs
 include libraries/deflate/deflate.fs
 include libraries/images/main.fs
+include libraries/crypto/main.fs
+include libraries/certificates/main.fs
+include libraries/tls/main.fs
 include libraries/http/main.fs
 include libraries/selection/main.fs
 include applications/web/main.fs
 default-words
-net-words internals system-words internals
+net-words internals system-words internals certificate-words
 \ How many connections the server for the network has, without those that are only kept after the end
 : count-used 0 ['] connection room-of 0 do i connection to tcp phase @ dup unused <> swap lingering <> and if 1+ then loop ;
 test-network
 look-inside driver-words internals binary-words internals image-words internals file-words internals ui-words internals gui-words internals
 http-words internals selection-words internals page-words internals
+\ The servers of the tests have certificates of their own authority. Processes get a copy of the dictionary, so it is there.
+4000 buffer: test-authorities
+: trust-tests ( -- ) s" shared:certificates/authorities.der" read-file 2dup test-authorities swap move  dup test-authorities swap use-authorities free-file ;
 page-memory  selects-page  70 to columns  10 to web-rows
 : process-count ( -- n ) 0 first-process @ begin dup while swap 1+ swap process-next @ repeat drop ;
+trust-tests
 need-network  process-count constant before
 
 \ Addresses. A link can leave out what it has in common with the page it is on.
 : target? ( text length -- flag ) web-target field-text text= ;
 T{ s"  gate.test " set-target s" http://gate.test/" target? s" http://a:81?x y" set-target s" http://a:81/?x%20y" target? -> true true }T
 T{ s" http://a:81/x" split-url url-server -rot s" a" text= -> 81 true }T
-s" https://gate.test/" set-target
-\ expect: error: that page needs encryption (https), which is missing here
+: port-of ( text length -- port ) split-url url-server nip nip ;
+T{ s" https://a/x" port-of s" a" port-of s" HTTPS://a:81" port-of -> 443 80 81 }T
+T{ s" https://a" set-target s" https://a/" target? -> true }T
 s" http:///x" set-target
 \ expect: error: that is not the address of a page
 s" a:8x/" set-target web-target field-text split-url url-server
@@ -33,8 +41,12 @@ T{ s" http://a/b/x" s" x" link? s" http://a/x" s" /x" link? s" http://a/x" s" ..
 T{ s" http://a/b/x" s" ./x#y" link? s" http://a/x" s" ../../../x" link? s" http://a/b/c?x" s" ?x" link? -> true true true }T
 T{ s" http://z/x" s" //z/x" link? s" http://z/" s" http://z" link? s" http://a/x?a&b" s" /x?a&amp;b" link? -> true true true }T
 T{ s" http://a/b/c" s" " link? s" http://a/b/x?u=q:r" s" x?u=q:r" link? -> true true }T
+\ From an encrypted page, only a full address leads to one without encryption.
+: secure-link? ( result length link length -- flag ) s" https://a/b/c" web-base set-field follow-link target? ;
+T{ s" https://a/b/x" s" x" secure-link? less-secure? s" https://z/x" s" //z/x" secure-link? less-secure? -> true false true false }T
+T{ s" http://z/x" s" http://z/x" secure-link? less-secure? s" https://z/" s" https://z" link? less-secure? -> true true true false }T
 s" mailto:x@y" follow-link
-\ expect: error: only pages with http can be shown
+\ expect: error: only pages with http or https can be shown
 
 \ What a page looks like. The style, the script and the comment are not shown.
 : show-lines ( -- ) line-count 0 ?do cr [char] | emit i web-line dup line-indent w@ spaces dup line-start l@ web-text + swap line-length w@ type loop cr ;
@@ -179,10 +191,10 @@ T{ s" a:b/index.html" s" file:a:b/" file-target? s" http://a:81/" s" a:81" file-
 T{ s" d:b/c/x" s" x" disk-link? s" d:b/x y" s" .././x%20y" disk-link? s" d:x" s" ../../../x" disk-link? s" d:x" s" /x" disk-link? -> true true true true }T
 T{ s" d:b/c/p.html" s" #q" disk-link? wanted-place count s" q" text= s" d:b/index.html" s" ../" disk-link? s" http://a/x" s" http://a/x" disk-link? -> true true true true }T
 s" " s" mailto:x@y" disk-link?
-\ expect: error: only pages with http and pages of the same disk can be shown
+\ expect: error: only pages with http or https and pages of the same disk can be shown
 \ A page from a server cannot lead to a file.
 s" http://a/b" web-base set-field s" shared:x.html" follow-address
-\ expect: error: only pages with http can be shown
+\ expect: error: only pages with http or https can be shown
 
 \ Images. Each takes lines of its own, here shown as the number of its place and the part. The text comes again from the
 \ next line on. What cannot be loaded is shown as its text.
@@ -245,10 +257,9 @@ T{ s" http://gate.test/second?a=1&b=2" at? past-count 0> link-count -> true true
 1 open-nth
 T{ s" http://gate.test/second?a=1&b=2" at? -> true }T
 2 ' open-nth catch 2drop
-\ expect: error: only pages with http can be shown
-3 ' open-nth catch 2drop
-\ expect: error: that page needs encryption (https), which is missing here
-T{ link-count s" http://gate.test/second?a=1&b=2" at? -> 4 true }T
+\ expect: error: only pages with http or https can be shown
+3 open-nth
+T{ s" https://gate.test/" at? back link-count s" http://gate.test/second?a=1&b=2" at? -> true 4 true }T
 4 open-nth 2 open-nth 1 open-nth show-lines
 \ expect: |plain <b>text</b>
 \ expect: |  second line &amp;
@@ -262,14 +273,42 @@ T{ s" http://gate.test/second?a=1&b=2" at? -> true }T
 T{ s" gate.test/old" view-page s" http://gate.test/plain" at? -> true }T
 s" gate.test/circle" view-page
 \ expect: error: that page leads from one address to another without an end
-s" gate.test/safe" view-page
-\ expect: error: that page needs encryption (https), which is missing here
+T{ s" gate.test/safe" view-page s" https://gate.test/plain" at? -> true }T
+
+\ Encrypted pages, of which one is long. Nobody can lead from there to a page without encryption, except with a link.
+T{ s" https://gate.test/old" view-page s" https://gate.test/plain" at? line-count connection secure-connection -> true 2 0 0 }T
+T{ s" https://gate.test/long" view-page out s" https://gate.test/exact" view-page line-count -> 399999 1 }T
+s" https://gate.test/unsafe" view-page
+\ expect: error: that page leads to one without encryption
+\ A server that is not the right one, and one that has no encryption
+s" https://wrong.test/plain" view-page
+\ expect: error: the certificate of the server is for other names
+T{ connection secure-connection -> 0 0 }T
+s" https://gate.test:450/plain" view-page
+\ expect: error: the server does not answer with TLS
+\ A server that ends the connection without saying so: the page is complete if the length is right, and otherwise something may be missing.
+T{ s" https://gate.test:451/exact" view-page s" https://gate.test:451/exact" at? -> true }T
+s" https://gate.test:451/plain" view-page
+\ expect: error: the server has ended the connection too early
+T{ s" https://gate.test:451/exact" at? -> true }T
+\ Encrypted images are shown in every page, and others only in pages without encryption.
+: image-states ( -- a b c ) settle-images 3 0 do i web-image image-state @ image-there = loop ;
+T{ s" https://gate.test/mixed" view-page image-states -> true false true }T
+T{ s" gate.test/mixed" view-page image-states -> true true true }T
+1 open-nth
+T{ s" http://gate.test/plain" at? -> true }T
 s" gate.test/picture" view-page
 \ expect: error: that is neither a text nor an image
 s" gate.test/nonsense" view-page
 \ expect: error: the server sent something that is not a page
 s" gate.test/headless" view-page
 \ expect: error: the server sent something that is not a page
+\ The window shows the error, also one that is longer than a line of the transcript. Only what the desktop shows is in there.
+: shown-error ( text length -- text length ) true capture view-page false capture web-status count ;
+T{ s" https://wrong.test" shown-error s" the certificate of the server is for other names" text= -> true }T
+\ allow: error: the certificate of the server is for other names
+T{ s" gate.test/circle" shown-error s" that page leads from one address to another without an end" text= -> true }T
+\ allow: error: that page leads from one address to another without an end
 s" missing.test" view-page
 \ expect: error: there is no computer of that name
 T{ s" http://gate.test/plain" at? -> true }T
@@ -428,9 +467,13 @@ frames-until-loaded
 over-link click-now frames-until-loaded
 T{ s" http://gate.test/second?a=1&b=2" there? -> true }T
 \ An address that is wrong changes nothing.
-web https://gate.test/
-\ expect: error: that page needs encryption (https), which is missing here
+web https://wrong.test/
+frames-until-loaded
+\ expect: error: the certificate of the server is for other names
 T{ ' fetching value-of ' web-window opened? -> false true }T
+web https://gate.test/old
+frames-until-loaded
+T{ s" https://gate.test/plain" there? ' line-count value-of -> true 2 }T
 \ Closing the window ends its process. The server for the network finds that out, and closes the connection.
 web gate.test/slow
 : frames ( n -- ) 0 ?do frame-now 10 ms loop ;
@@ -495,8 +538,9 @@ download gate.test
 \ expect: error: the address does not end with a name, so the file needs one
 download gate.test/plain a/b
 \ expect: error: a name on the data disk cannot have a slash, a colon or a quote
+\ This process has the list of the system, which does not contain the authority of the tests.
 download https://gate.test/plain
-\ expect: error: that page needs encryption (https), which is missing here
+\ expect: error: the certificate does not come from an authority trusted here
 download
 \ expect: error: an address is missing
 download missing.test/x
@@ -504,6 +548,21 @@ download missing.test/x
 : none? ( name length -- flag ) file-exists? 0= ;
 T{ s" less" none? s" odd" none? s" pieces" none? s" none" none? s" circle" none? s" x" none? -> true true true true true true }T
 T{ all-ended process-count before = -> true true }T
+\ The command in the kernel, with the authority of the tests
+include applications/download/download.fs
+default-words
+net-words internals system-words internals certificate-words
+look-inside driver-words internals binary-words internals image-words internals file-words internals ui-words internals gui-words internals
+http-words internals selection-words internals page-words internals download-words
+s" https://gate.test/files/data.bin?v=1" s" safe" run-download
+\ expect: saved safe, 700000 bytes
+T{ s" safe" data-right? -> true }T
+s" https://gate.test/less" s" less" run-download
+\ expect: error: the connection has ended before all of the file was there
+s" https://gate.test/unsafe" s" less" run-download
+\ expect: error: that page leads to one without encryption
+T{ s" less" none? -> true }T
+delete safe
 delete exact
 delete "three letters"
 delete shared:exact

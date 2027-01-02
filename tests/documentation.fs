@@ -3,6 +3,12 @@
 include libraries/binary/binary.fs
 include libraries/deflate/deflate.fs
 include libraries/images/main.fs
+include libraries/crypto/main.fs
+include libraries/certificates/main.fs
+include libraries/tls/main.fs
+include libraries/crypto/main.fs
+include libraries/certificates/main.fs
+include libraries/tls/main.fs
 include libraries/http/main.fs
 include libraries/selection/main.fs
 include applications/web/main.fs

@@ -1,1 +1,2 @@
+uses: tls
 load: libraries/http/main.fs

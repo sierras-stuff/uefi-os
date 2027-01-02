@@ -98,8 +98,11 @@ false value page-cut                     \ whether there is more of it
 
 \ The images of the page, one after the other. An error only means that the text for the image stays.
 0 value fetched-image                    \ the one that is being loaded, or 0
-: can-fetch? ( text length -- flag ) \ Without this, each image with encryption would print an error.
-  2dup s" https://" starts? if 2drop false else other-kind? 0= then ;
+\ Images without encryption are left out of an encrypted page, as somebody could have changed them. Without this check, each would print an error.
+: page-secure? ( -- flag ) web-url field-text s" https://" starts? ;
+: can-fetch? ( text length -- flag )
+  2dup s" https://" starts? if 2drop true exit then
+  2dup s" http://" starts? if 2drop page-secure? 0= exit then  other-kind? 0= ;
 : next-image ( -- entry | 0 )
   image-count 0 ?do i web-image image-state @ image-waits = if i web-image unloop exit then loop 0 ;
 : image-failed ( -- ) fetched-image if image-fails fetched-image image-state !  0 to fetched-image then  end-fetch ;

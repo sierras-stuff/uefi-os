@@ -18,6 +18,7 @@ PORTS = {
     448: "sends everything back",
     449: "wants a certificate from the other side",
     450: "knows nothing of TLS",
+    451: "is a web server that ends without saying so in TLS",
 }
 
 
@@ -79,12 +80,12 @@ class Secure:
     def text(self, text):
         if self.port == 448:
             self.tls.write(text)
-        elif self.port == 443:
+        elif self.port in (443, 451):
             self.asked += text
             if b"\r\n\r\n" in self.asked and not self.ended:
                 page, self.ended = answer(self.asked)
                 self.tls.write(page)
-                if self.ended:
+                if self.ended and self.port == 443:
                     try:
                         self.tls.unwrap()
                     except ssl.SSLWantReadError:

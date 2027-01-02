@@ -135,7 +135,7 @@ done
 445 open-secure
 \ expect: error: the server has no encryption method that is known here
 449 open-secure
-\ expect: error: the server wants to know who is asking, which is not possible here
+\ expect: error: the server wants a certificate from this side, which has none
 450 open-secure
 \ expect: error: the server does not answer with TLS
 : visit ( name length -- ) 443 open-as done ;
@@ -143,9 +143,9 @@ done
 s" gate.test" visit  s" star.gate.test" visit  s" other.gate.test" visit  s" big.test" visit  s" long.test" visit
 \ And those that prove nothing
 s" old.test" visit
-\ expect: error: the certificate of the server has expired, or the clock of this computer is wrong
+\ expect: error: the certificate has expired, or the clock here is wrong
 s" later.test" visit
-\ expect: error: the certificate of the server is not valid yet, or the clock of this computer is wrong
+\ expect: error: the certificate is not valid yet, or the clock here is wrong
 s" wrong.test" visit
 \ expect: error: the certificate of the server is for other names
 s" nameless.test" visit
@@ -155,21 +155,21 @@ s" mail.test" visit
 s" strange.test" visit
 \ expect: error: the certificate is not meant for a server
 s" self.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" unknown.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" false.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" between.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" below.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" nosigner.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" past.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 s" oldroot.test" visit
-\ expect: error: the certificate of the server does not come from an authority that is trusted here
+\ expect: error: the certificate does not come from an authority trusted here
 \ One part too many for the star
 s" a.b.gate.test" 443 open-as
 \ expect: error: the server does not know this name

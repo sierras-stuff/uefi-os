@@ -113,9 +113,9 @@ certificate-size buffer: authority
   sent-count 0= if unusable then  need-authorities
   time&date set-times  0 to checks  0 nth-sent to site
   site name length has-name? 0= abort" the certificate of the server is for other names"
-  site too-early? abort" the certificate of the server is not valid yet, or the clock of this computer is wrong"
-  site too-late? abort" the certificate of the server has expired, or the clock of this computer is wrong"
+  site too-early? abort" the certificate is not valid yet, or the clock here is wrong"
+  site too-late? abort" the certificate has expired, or the clock here is wrong"
   site cert-strange @ site cert-for-servers @ 0= or abort" the certificate is not meant for a server"
-  site 0 leads-to-trust? 0= abort" the certificate of the server does not come from an authority that is trusted here" ;
+  site 0 leads-to-trust? 0= abort" the certificate does not come from an authority trusted here" ;
 
 export forget-sent add-sent nth-sent check-server use-authorities

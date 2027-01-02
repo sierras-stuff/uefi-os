@@ -1,5 +1,6 @@
 """The web pages of the test network. `answer` gets a request, and returns the answer and whether
 the connection ends after it."""
+import re
 from pathlib import Path
 
 IMAGES = Path(__file__).resolve().parent.parent / "tests/images"
@@ -34,6 +35,8 @@ PAGES = {
 <img src=https://gate.test/x.png alt=safe><img src=data:image/png;base64,x alt=inside><img src=none.png alt=none>
 <img src=/plain alt=text><img src=moved.bmp width=10 height=5 alt=moved><img src=dot.gif width=1 height=1>
 <img src=two.png width=50%>end"""),
+    "/mixed": ("200 OK", "text/html", b"<p>mixed</p><img src=https://gate.test/album/two.png alt=safe><img src=http://gate.test/album/two.png alt=unsafe>"
+                                      b"<img src=/album/two.png alt=same><a href=//gate.test/plain>other</a>"),
     "/album/colours.png": ("200 OK", "image/png", (IMAGES / "colours.png").read_bytes()),
     "/album/half.jpg": ("200 OK", "text/plain", (IMAGES / "half.jpg").read_bytes()),
     "/album/hole.ico": ("200 OK", "image/x-icon", (IMAGES / "hole.ico").read_bytes()),
@@ -43,14 +46,14 @@ PAGES = {
 # These have a length in the first part, which can be wrong.
 LENGTHS = {"/exact": b"Content-Length: 5", "/less": b"Content-Length: 50", "/more": b"Content-Length: 3",
            "/odd": b"Content-Length: five", "/pieces": b"Transfer-Encoding: chunked"}
-MOVED = {"/old": "/plain", "/moved-file": "/files/data.bin?v=1", "/circle": "/circle", "/album/moved.bmp": "/album/hole.ico", "/safe": "https://gate.test/"}
+MOVED = {"/old": "/plain", "/moved-file": "/files/data.bin?v=1", "/circle": "/circle", "/album/moved.bmp": "/album/hole.ico", "/safe": "https://gate.test/plain", "/unsafe": "http://gate.test/plain"}
 
 
 def answer(request):
     first, *lines = request.decode("latin-1").split("\r\n")
     path = first.split(" ")[1]
     if not first.startswith("GET ") or not first.endswith(" HTTP/1.0") \
-            or "Host: gate.test" not in lines:
+            or not any(re.fullmatch(r"Host: gate\.test(:\d+)?", line) for line in lines):
         return b"HTTP/1.0 400 Bad Request\r\n\r\nbad request", True
     if path == "/slow":
         return b"", False

@@ -1,5 +1,5 @@
 \ Pages on a disk, such as the documentation. Their address is the name of the file, which always has a disk, as in "shared:notes.html".
-\ Addresses of web servers begin with "http://" here, once SET-TARGET has completed them.
+\ Addresses of web servers begin with "http://" or "https://" here, once SET-TARGET has completed them.
 
 : documentation ( -- text length ) s" doc/index.html" on-system ;
 : lessons ( -- text length ) s" learn/index.html" on-system ;
@@ -67,7 +67,7 @@
   web-base field-text on-disk? 0= if 2dup follow-link take-place 2drop exit then
   trim  2dup on-server? if 2dup take-place 2drop set-target exit then
   take-place  dup 0= if 2drop web-base field-text web-target set-field exit then
-  2dup other-kind? abort" only pages with http and pages of the same disk can be shown"
+  2dup other-kind? abort" only pages with http or https and pages of the same disk can be shown"
   follow-path complete-folder ;
 
 \ The file in the memory that is otherwise for the answer of a server
