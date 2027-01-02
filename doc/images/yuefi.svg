@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1120" role="img" aria-label="Yuefi, the mascot of uefi-os">
+<defs>
+<linearGradient id="hair" x1="0" y1="110" x2="0" y2="860" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b5f93"/><stop offset=".45" stop-color="#315a8c"/><stop offset=".75" stop-color="#2f8f9f"/><stop offset="1" stop-color="#5fe0c4"/></linearGradient>
+<linearGradient id="back" x1="0" y1="200" x2="0" y2="880" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#223c64"/><stop offset=".55" stop-color="#234a73"/><stop offset=".8" stop-color="#26788a"/><stop offset="1" stop-color="#49c9b2"/></linearGradient>
+<linearGradient id="iris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3b12"/><stop offset=".5" stop-color="#e08a1e"/><stop offset="1" stop-color="#ffe07a"/></linearGradient>
+<linearGradient id="coat" x1="0" y1="520" x2="0" y2="860" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f6f5ef"/><stop offset="1" stop-color="#dcdcd6"/></linearGradient>
+<linearGradient id="skirt" x1="0" y1="790" x2="0" y2="910" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#31506f"/><stop offset="1" stop-color="#22364d"/></linearGradient>
+<radialGradient id="blush"><stop offset="0" stop-color="#ff8d86" stop-opacity=".6"/><stop offset="1" stop-color="#ff8d86" stop-opacity="0"/></radialGradient>
+<clipPath id="face"><path d="M256 300C252 392 288 440 338 470C372 490 428 490 462 470C512 440 548 392 544 300C540 170 260 170 256 300Z"/></clipPath>
+<clipPath id="left"><path d="M288 378C290 346 306 332 328 332C350 332 362 348 362 376C362 404 350 420 328 420C306 420 292 406 288 378Z"/></clipPath>
+<clipPath id="right"><path d="M512 378C510 346 494 332 472 332C450 332 438 348 438 376C438 404 450 420 472 420C494 420 508 406 512 378Z"/></clipPath>
+</defs>
+<g stroke="#1c2742" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<!-- the hair behind her -->
+<path fill="url(#back)" d="M236 260C190 380 196 520 168 640C150 720 128 776 98 818C138 822 170 808 188 788C184 822 170 850 150 874C196 872 232 846 250 812C256 838 254 860 246 884C290 866 318 830 330 790L470 790C482 830 510 866 554 884C546 860 544 838 550 812C568 846 604 872 650 874C630 850 616 822 612 788C630 808 662 822 702 818C672 776 650 720 632 640C604 520 610 380 564 260Z"/>
+<!-- legs and boots -->
+<path fill="#2c3a55" d="M326 870L334 1010L388 1010L392 870Z"/>
+<path fill="#2c3a55" d="M474 870L466 1010L412 1010L408 870Z"/>
+<path fill="#e4e4dc" d="M322 984C340 976 378 976 394 984L396 1046C400 1066 396 1078 384 1080L316 1080C296 1080 290 1064 304 1050C318 1040 324 1030 322 984Z"/>
+<path fill="#e4e4dc" d="M478 984C460 976 422 976 406 984L404 1046C400 1066 404 1078 416 1080L484 1080C504 1080 510 1064 496 1050C482 1040 476 1030 478 984Z"/>
+<path fill="#3c6e9f" d="M297 1066L395 1066C396 1076 392 1082 384 1082L316 1082C304 1082 297 1076 297 1066Z"/>
+<path fill="#3c6e9f" d="M503 1066L405 1066C404 1076 408 1082 416 1082L484 1082C496 1082 503 1076 503 1066Z"/>
+<path fill="none" stroke="#3c6e9f" stroke-width="7" d="M330 1000L388 1000M412 1000L470 1000"/>
+<!-- skirt -->
+<path fill="url(#skirt)" d="M300 778C284 826 268 868 250 904C340 930 460 930 550 904C532 868 516 826 500 778Z"/>
+<path fill="none" stroke-width="3.5" d="M322 800C314 846 304 884 296 914M364 804C360 850 356 890 354 921M436 804C440 850 444 890 446 921M478 800C486 846 496 884 504 914"/>
+<path fill="none" stroke="#5fe0c4" stroke-width="5" d="M262 890C346 914 454 914 538 890"/>
+<!-- neck and jacket -->
+<path fill="#f7cdb4" d="M368 462L368 540L432 540L432 462Z"/>
+<path fill="#eab196" stroke="none" d="M371 486C390 502 412 502 429 486L429 506C410 522 388 520 371 506Z"/>
+<path fill="url(#coat)" d="M352 516C312 524 288 540 280 572C276 650 282 730 288 800C356 826 444 826 512 800C518 730 524 650 520 572C512 540 488 524 448 516C432 540 368 540 352 516Z"/>
+<path fill="#3c6e9f" d="M288 784C356 810 444 810 512 784L512 806C444 832 356 832 288 806Z"/>
+<path fill="#f0efe8" d="M350 512C322 520 318 548 336 568C358 578 384 570 400 556C416 570 442 578 464 568C482 548 478 520 450 512C436 534 364 534 350 512Z"/>
+<path fill="none" stroke="#3c6e9f" d="M378 568L374 606M422 568L426 606"/>
+<!-- arms -->
+<path fill="url(#coat)" d="M284 556C250 580 236 640 236 692C236 728 262 746 290 744L352 738L350 694L300 690C306 660 310 630 310 604Z"/>
+<path fill="url(#coat)" d="M516 556C550 580 564 640 564 692C564 728 538 746 510 744L448 738L450 694L500 690C494 660 490 630 490 604Z"/>
+<path fill="#3c6e9f" d="M332 690L352 690L354 742L334 744Z"/>
+<path fill="#3c6e9f" d="M468 690L448 690L446 742L466 744Z"/>
+</g>
+<!-- the stack that she carries -->
+<g transform="translate(0 -16)" stroke="#1c2742" stroke-width="5" stroke-linejoin="round" font-family="DejaVu Sans Mono, monospace" font-weight="bold" font-size="30" text-anchor="middle">
+<rect x="318" y="684" width="164" height="40" rx="7" fill="#5fcdb6"/>
+<rect x="326" y="644" width="152" height="40" rx="7" fill="#f2b84b"/>
+<rect x="320" y="604" width="156" height="40" rx="7" fill="#ef8f88"/>
+<g stroke="none" fill="#1c2742"><text x="400" y="715">swap</text><text x="402" y="674">42</text><text x="398" y="634">dup</text></g>
+</g>
+<g stroke="#1c2742" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#fbdcc8" d="M350 706C340 712 340 740 356 746L388 744C400 740 398 728 388 726L376 724C372 712 362 704 350 706Z"/>
+<path fill="#fbdcc8" d="M450 706C460 712 460 740 444 746L412 744C400 740 402 728 412 726L424 724C428 712 438 704 450 706Z"/>
+<!-- head -->
+<path fill="#fbdcc8" d="M256 300C252 392 288 440 338 470C372 490 428 490 462 470C512 440 548 392 544 300C540 170 260 170 256 300Z"/>
+</g>
+<g clip-path="url(#face)"><path fill="#efb9a0" opacity=".75" d="M240 180L560 180L560 352C540 330 530 318 516 310C508 340 494 362 474 374C476 340 470 312 458 292C446 330 426 356 400 368C406 336 402 306 392 284C376 322 352 350 322 362C328 334 326 308 318 290C296 320 280 340 262 380L240 380Z"/></g>
+<ellipse cx="300" cy="432" rx="34" ry="20" fill="url(#blush)"/><ellipse cx="500" cy="432" rx="34" ry="20" fill="url(#blush)"/>
+<!-- eyes -->
+<g clip-path="url(#left)"><rect x="280" y="325" width="90" height="100" fill="#fff"/><ellipse cx="330" cy="380" rx="28" ry="39" fill="url(#iris)"/><ellipse cx="330" cy="376" rx="12" ry="18" fill="#3a1a0a"/><path fill="#3a1a0a" opacity=".45" d="M280 325H370V356C340 346 310 346 280 360Z"/></g>
+<g clip-path="url(#right)"><rect x="430" y="325" width="90" height="100" fill="#fff"/><ellipse cx="470" cy="380" rx="28" ry="39" fill="url(#iris)"/><ellipse cx="470" cy="376" rx="12" ry="18" fill="#3a1a0a"/><path fill="#3a1a0a" opacity=".45" d="M430 325H520V360C490 346 460 346 430 356Z"/></g>
+<g fill="#fff"><ellipse cx="319" cy="362" rx="9.5" ry="12"/><ellipse cx="459" cy="362" rx="9.5" ry="12"/><circle cx="341" cy="398" r="5.5"/><circle cx="481" cy="398" r="5.5"/></g>
+<g fill="none" stroke="#1c2742" stroke-linecap="round" stroke-linejoin="round">
+<path stroke-width="10" d="M287 372C292 340 308 330 330 330C348 330 360 340 364 360"/><path stroke-width="10" d="M513 372C508 340 492 330 470 330C452 330 440 340 436 360"/>
+<path stroke-width="6" d="M288 366L276 358M292 352L282 342M512 366L524 358M508 352L518 342"/>
+<path stroke-width="4" d="M308 419C320 424 338 424 348 418M492 419C480 424 462 424 452 418"/>
+<path stroke-width="5" stroke="#29406a" d="M300 312C314 302 332 301 346 307M500 312C486 302 468 301 454 307"/>
+<path stroke-width="3.5" stroke="#c98468" d="M399 416L402 421"/>
+</g>
+<path fill="#a8433f" stroke="#1c2742" stroke-width="4" stroke-linejoin="round" d="M376 438C390 443 410 443 424 438C422 458 412 466 400 466C388 466 378 458 376 438Z"/>
+<path fill="#ff9a93" d="M385 456C392 449 408 449 415 456C411 462 406 464 400 464C394 464 389 462 385 456Z"/>
+<!-- the hair in front -->
+<g stroke="#1c2742" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path fill="url(#hair)" d="M246 300C222 380 232 470 214 548C208 584 196 616 180 640C214 634 240 604 252 566C256 590 252 612 244 632C272 612 284 570 282 528C280 470 262 420 268 340Z"/>
+<path fill="url(#hair)" d="M554 300C578 380 568 470 586 548C592 584 604 616 620 640C586 634 560 604 548 566C544 590 548 612 556 632C528 612 516 570 518 528C520 470 538 420 532 340Z"/>
+<path fill="url(#hair)" d="M236 346C214 190 296 106 400 106C504 106 586 190 564 346C560 378 552 402 540 424C542 380 532 334 514 298C508 330 494 350 472 362C476 330 470 300 456 276C444 318 424 344 396 356C402 326 400 296 390 272C374 310 350 338 320 350C326 322 326 298 318 280C296 312 272 350 260 424C248 402 240 378 236 346Z"/>
+<path fill="url(#hair)" d="M392 112C378 76 400 44 446 46C424 56 418 78 430 92C442 84 458 84 470 92C448 94 430 106 420 120Z"/>
+</g>
+<g fill="none" stroke="#8fc6e8" stroke-width="9" stroke-linecap="round" opacity=".75"><path d="M276 236C284 214 298 196 314 184M334 172C346 165 360 160 374 158M452 162C484 172 508 192 522 220"/></g>
+<g fill="none" stroke="#1f3557" stroke-width="3.5" stroke-linecap="round" opacity=".7"><path d="M390 272C388 240 392 210 402 184M318 280C316 250 322 222 336 200M456 276C456 244 450 214 440 192M514 298C512 264 502 234 488 214M226 560C232 520 234 480 234 440M574 560C568 520 566 480 566 440"/></g>
+<!-- the clips: a colon begins a definition in Forth, and a semicolon ends it -->
+<g stroke="#1c2742" stroke-width="4" stroke-linejoin="round">
+<g fill="#ffcf5c" transform="translate(286 246) rotate(-22)"><rect x="-10" y="-28" width="20" height="20" rx="5"/><rect x="-10" y="6" width="20" height="20" rx="5"/></g>
+<g fill="#ffcf5c" transform="translate(514 246) rotate(22)"><rect x="-10" y="-28" width="20" height="20" rx="5"/><path d="M-5 6H5C8 6 10 8 10 11V20C10 30 4 38 -6 42L-9 37C-5 34 -2 30 -2 26H-5C-8 26 -10 24 -10 21V11C-10 8 -8 6 -5 6Z"/></g>
+</g>
+</svg>

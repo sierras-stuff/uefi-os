@@ -86,6 +86,10 @@
 <li><a href="#choose-scale"><code>choose-scale</code></a></li>
 <li><a href="#choose-resolution"><code>choose-resolution</code></a></li>
 <li><a href="#save-settings"><code>save-settings</code></a></li>
+<li><a href="#background"><code>background</code></a></li>
+<li><a href="#use-background"><code>use-background</code></a></li>
+<li><a href="#background-file"><code>background-file</code></a></li>
+<li><a href="#give-background"><code>give-background</code></a></li>
 <li><a href="#in-desktop"><code>in-desktop</code></a></li>
 <li><a href="#ui-task"><code>ui-task</code></a></li>
 <li><a href="#takes-ctrl-c"><code>takes-ctrl-c</code></a></li>
@@ -346,9 +350,35 @@ error: there is no application of that name</pre>
 error: the screen has no such resolution
 <kbd>0 0 choose-resolution</kbd>  ok</pre>
 <h2 id="save-settings"><a href="../source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> <span class="effect"><code>--</code></span></h2>
-<p>Write the scale and the resolution to <code>settings.txt</code>.</p>
+<p>Write the scale, the resolution and the name of the background to <code>settings.txt</code>.</p>
 <pre>0 0 choose-resolution save-settings
 1 choose-scale save-settings</pre>
+<h2 id="background"><a href="../source/applications/background/background.app.html"><code>background</code></a> <span class="effect"><code>"name" --</code></span></h2>
+<p>Show an image behind the windows of the desktop. Without a name, the desktop has its plain colour again. <a href="../using.html#background">More</a>.</p>
+<pre>background UEFI-OS:backgrounds/mountains.jpg
+background UEFI-OS:backgrounds/yuefi.jpg
+save-settings                    also after the next start
+background                       the plain colour</pre>
+<pre class="session"><kbd>background no-picture.jpg</kbd>
+
+error: there is no file of that name</pre>
+<h2 id="use-background"><a href="../source/src/kernel/gui/background.fs.html#use-background"><code>use-background</code></a> <span class="effect"><code>name length --</code></span></h2>
+<p>Choose the image behind the windows, for programs. The desktop reads the file soon after that, when no command is running. An empty name is for the plain colour. Applications can use this word, too.</p>
+<pre class="session"><kbd>s" UEFI-OS:backgrounds/city-night.jpg" use-background</kbd>  ok
+<kbd>s" " use-background</kbd>  ok</pre>
+<h2 id="background-file"><a href="../source/src/kernel/gui/background.fs.html#background-file"><code>background-file</code></a> <span class="effect"><code>-- name length</code></span></h2>
+<p>Return the name of the image behind the windows, which is empty if there is none.</p>
+<pre class="session"><kbd>s" UEFI-OS:backgrounds/mountains.jpg" use-background</kbd>  ok
+<kbd>background-file type</kbd> UEFI-OS:backgrounds/mountains.jpg ok
+<kbd>s" " use-background background-file nip .</kbd> 0  ok</pre>
+<h2 id="give-background"><a href="../source/src/kernel/gui/background.fs.html#give-background"><code>give-background</code></a> <span class="effect"><code>pixels width height name length --</code></span></h2>
+<p>Pass the pixels of the background to the desktop, in an <a href="../using.html#app-files">application</a> that makes one. The size has to be that of the screen, and the pixels are as for <a href="drawing.html#draw-image"><code>draw-image</code></a>. Pixels of another size are ignored. The name is that of the file,
+which the desktop passes to the application again when the scale has changed. This example shows a plain red background:</p>
+<pre class="code">: red-background ( name length -- )
+  screen-width screen-height * { name length n | pixels }
+  n 4 * 4096 / 1+ pages to pixels
+  n 0 ?do $c04040 colour&gt;pixel pixels i 4 * + l! loop
+  pixels screen-width screen-height name length give-background ;</pre>
 <h2 id="in-desktop"><a href="../source/src/common/language/functions.fs.html#in-desktop"><code>in-desktop</code></a> <span class="effect"><code>-- address</code></span></h2>
 <p>A variable: whether the desktop is in use.</p>
 <pre class="session"><kbd>in-desktop @ 0&lt;&gt; .</kbd> -1  ok

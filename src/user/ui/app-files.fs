@@ -13,7 +13,8 @@
 \   start:    a word that prepares the window, and says with DRAW-WITH what draws it
 \   title:    the name in the menu
 \   opens:    a word that gets a text, such as the name of a file
-\   job:      "prompt" if this is the window for commands. Of several, the first one is.
+\   job:      "prompt" if this is the window for commands, or "background" if its first command shows a file behind the windows, which
+\             needs no window. Of several, the first one is.
 \   windows:  how many windows it can have at once, each with a process of its own. Without this line, it is one.
 \
 \ There can be several lines with USES:, LOAD: and COMMAND:.

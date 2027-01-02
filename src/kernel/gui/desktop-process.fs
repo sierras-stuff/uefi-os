@@ -59,6 +59,15 @@ nothing-wanted value work-state
 : start-entry-for ( n menu -- ) check-desktop  2dup entry? if start-entry else 2drop then ;
 2 0 ' start-entry-for service-by start-entry
 
+\ The picture behind the windows. The process copies it after a change, and then needs memory of the same size.
+: background-state ( -- change width height ) background-change background-wide background-high ;
+: background-state-for ( -- change width height ) check-desktop background-state ;
+0 3 ' background-state-for service-by background-state
+: copy-background ( address bytes -- copied? ) background-bytes <> if drop false exit then  background-pixels swap background-bytes move true ;
+: copy-background-for { address bytes -- copied? }
+  check-desktop  bytes background-bytes <> if false exit then  background-pixels address bytes to-caller  true ;
+2 1 ' copy-background-for service-by copy-background
+
 0 1 service open-question
 0 1 service wants-name?
 : question-text-for ( -- text length ) check-desktop question-text answer ;
@@ -93,7 +102,7 @@ nothing-wanted value work-state
 \ During a frame, the process soon needs something again, so this does not wait if anything else can go on. Commands
 \ still get their turns, as this task is not ALONE.
 : desktop-turn ( -- )
-  check-desktop-process keep-drawing wake-frames do-work
+  check-desktop-process keep-drawing wake-frames do-work check-background
   frame-process if
     schedule-here  nothing-runs? work-wanted? 0= and if wait-turn then
   else run-processes  frame-process 0= if 1 ms then then ;
@@ -102,4 +111,4 @@ nothing-wanted value work-state
 \ The first word draws a frame, and the second one runs when the process begins.
 : desktop-runs ( xt xt -- ) to prepare-word to frame-word ;
 
-export desktop-runs
+export desktop-runs background-state copy-background

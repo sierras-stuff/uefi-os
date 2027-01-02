@@ -80,7 +80,7 @@ true canvas
 : press-at to mouse-y to mouse-x settings-frame-now true to mouse-down true to mouse-pressed mouse-x to press-x mouse-y to press-y top-so-far to press-window settings-frame-now ;
 : release-now false to mouse-down true to mouse-released settings-frame-now ;
 : bottom settings-host host-picture @ settings-host host-length @ picture-rect rot + nip nip ;
-T{ settings-frame-now settings-host host-length @ 0> bottom -> true 412 }T
+T{ settings-frame-now settings-host host-length @ 0> bottom -> true 440 }T
 420 165 press-at release-now
 \ The choice is a command, as if it had been typed.
 420 192 24 larger * + press-at release-now

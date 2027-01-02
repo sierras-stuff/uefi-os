@@ -1,5 +1,5 @@
-\ Commands for the settings: they change the scale, and write settings.txt, which the loader reads at the next start
-\ (kernel/boot/settings.c). The settings program (applications/settings/settings.fs) enters the same commands.
+\ Commands for the settings: they change the scale, and write settings.txt. At the next start, the loader reads what it says about
+\ the screen (kernel/boot/settings.c), and READ-SETTINGS the rest. The settings program (applications/settings/settings.fs) enters the same commands.
 
 \ What the loader has found, see struct framebuffer in boot.h. For what the user has not chosen, there is a 0.
 framebuffer 36 + l@ 1 max constant automatic-scale
@@ -21,19 +21,26 @@ as-before value settings-state
   2dup or if 2dup offered? 0= abort" the screen has no such resolution" then
   to chosen-height to chosen-width  not-saved to settings-state ;
 
+\ The image behind the windows (kernel/gui/background.fs)
+create background-name max-path 1+ allot  0 background-name c!       \ its file, or empty
+
 \ The file
 
-create settings-text 256 allot
-: add-setting ( text length -- ) settings-text append-text ;
-: end-setting ( -- ) 10 settings-text append-char ;
+512 buffer: settings-text
+0 value settings-length
+: add-setting { text length -- }
+  text settings-text settings-length + length move  length +to settings-length ;
+: end-setting ( -- ) 10 settings-text settings-length + c!  1 +to settings-length ;
 : write-settings ( name length -- )
-  s" # Read when the system starts. It decides about what is missing here." settings-text place-text  end-setting
+  0 to settings-length
+  s" # Read when the system starts. It decides about what is missing here." add-setting  end-setting
   chosen-scale if s" scale=" add-setting  chosen-scale n>text add-setting end-setting then
   chosen-width if
     s" resolution=" add-setting  chosen-width n>text add-setting
     s" x" add-setting  chosen-height n>text add-setting end-setting
   then
-  settings-text count 2swap write-file ;
+  background-name c@ if s" background=" add-setting  background-name count add-setting end-setting then
+  settings-text settings-length 2swap write-file ;
 
 \ The disk of the system is protected, except while this writes to it.
 : settings-name ( -- text length ) system-volume s" settings.txt" on-volume ;
@@ -43,6 +50,11 @@ create settings-text 256 allot
   true allowed !  settings-name ['] write-settings catch  before allowed !
   dup if nip nip throw then drop
   saved to settings-state ;
+: read-settings ( -- )
+  find-system 0< if exit then  settings-name file-exists? 0= if exit then
+  settings-name read-file { text length }
+  text length s" background=" value-of-key max-path min background-name place-text  text length free-file ;
+' read-settings catch drop
 
 \ The settings program shows these.
 publish chosen-scale  publish chosen-width  publish chosen-height  publish settings-state

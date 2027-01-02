@@ -135,6 +135,10 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - The library `images` decodes PNG, JPEG, BMP and ICO (`doc/images.html`) with the libraries `deflate` and `binary`. The last one is for any file that cannot be trusted: read numbers with `small32`, `large16` and so on, which check the
   place, get memory with `work`, and give up with `refuse`, which prints nothing. Put other things that are generally useful in libraries of their own, too. `tests/images/` comes from `tools/make-test-images.py`, which needs Pillow. `make test` does not.
 - The line `kinds:` of an application file lists the endings of the files that it is for. The explorer asks with `application-for`, so it does not know Photos (`applications/photos`).
+- The picture behind the windows (`doc/desktop.html#background`): `kernel/gui/background.fs` has its name and pixels, and runs the application with `job: background` (`applications/background`) as a command if they are missing or have another
+  size than the screen. The process of the desktop has a copy (`user/desktop/background.fs`). The pictures in `backgrounds/` come from `tools/make-backgrounds.py FOLDER NAME...` (`doc/backgrounds.html`), which needs NumPy, Pillow, pycairo and rsvg-convert. `make` copies them to the folder `backgrounds` of the disk
+  that the OS starts from, whose name is `UEFI-OS:`.
+- Yuefi is the mascot (`doc/yuefi.html`, `doc/images/yuefi.svg`). She is drawn for all ages.
 - What an application needs from the desktop, such as an answer of the user (`ask-user`) or a command, is a service of `kernel/gui/services.fs`. Its process cannot wait,
   so it gives a word that runs when the answer is there.
 - The desktop itself (`user/desktop`) is a process with the order of the windows, the menu bar and the dialogs. It only uses words that `kernel/gui` exports, and nothing else uses its words.
@@ -161,7 +165,7 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - `screen-width` and `screen-height` count enlarged pixels, `screen-stride` and `screen` real ones (`screen-scale`, `boot/screen.c`). Only what writes to
   the framebuffer may know the difference: `drivers/graphics/graphics.fs`, `console.c`, and tests with `at`.
 - `set-scale` (`kernel/ui/scale.fs`) changes these values while the OS runs, even in the middle of a frame. Machine code reads them from `area`, and windows of processes get
-  them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). The offsets of `struct framebuffer` are also in
+  them with `shared-values`. `settings.txt` is on the disk of the system, as only the loader can change the resolution (`boot/settings.c`). `read-settings` takes the line `background=` from it. The offsets of `struct framebuffer` are also in
   `functions.fs`, `common/graphics/drawing.fs` and `kernel/ui/settings.fs`.
 - What the CPU uses during interrupts goes in `.data.cpu` or `.bss.cpu`, which user mode page tables have.
 - State that belongs to one thread of work goes in `struct task`. Tasks switch between

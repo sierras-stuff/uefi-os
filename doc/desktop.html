@@ -34,6 +34,8 @@
 <li><a href="source.html">Source files</a></li>
 <li><a href="tests.html">Tests</a></li>
 <li><a href="roadmap.html">Roadmap</a></li>
+<li><a href="backgrounds.html">Backgrounds</a></li>
+<li><a href="yuefi.html">Yuefi</a></li>
 </ul>
 </nav>
 <main>
@@ -399,7 +401,21 @@ of the hour hand. <a href="source/applications/clock/clock.fs.html#across"><code
 <p><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a> draws the window in a process. Each choice in a menu enters a command such as <code>2 choose-scale</code> in the Forth window, so
 everything that the program does can also be typed. <a href="source/src/kernel/ui/settings.fs.html"><code>src/kernel/ui/settings.fs</code></a> contains these commands. The system disk is protected against
 writing, except while <a href="source/src/kernel/ui/settings.fs.html#save-settings"><code>save-settings</code></a> writes this one file.</p>
+<p>The menu Background lists the files of a folder (<a href="source/applications/settings/backgrounds.fs.html"><code>applications/settings/backgrounds.fs</code></a>), and turns their names into titles. It uses the service <a href="words/desktop.html#use-background"><code>use-background</code></a> instead of a command.</p>
 <p>The window shows values that change in the kernel. <a href="words/desktop.html#publish"><code>publish</code></a> adds them to the values that each process gets before it draws a frame.</p>
+
+<h2 id="background">The background</h2>
+<p>The system does not know the formats of images, because the library for them is not a part of it. Three parts work together:</p>
+<ul>
+<li>The kernel (<a href="source/src/kernel/gui/background.fs.html"><code>src/kernel/gui/background.fs</code></a>) has the name of the file and the pixels, in the size of the screen. <a href="source/src/kernel/gui/background.fs.html#check-background"><code>check-background</code></a> notices that the picture is missing or has the wrong size, which is the case after the start and after a change
+of the scale. It then runs the application with the line <code>job: background</code>, as if its command had been typed.</li>
+<li>This application (<a href="source/applications/background/background.fs.html"><code>applications/background/background.fs</code></a>) reads the file, decodes it with the library <a href="images.html"><code>images</code></a>, and makes it as large as the screen. <a href="words/desktop.html#give-background"><code>give-background</code></a> passes the pixels to the kernel.
+The process then ends, so none of its memory stays in use. In QEMU with KVM, this takes about 70 milliseconds for a picture of 2560&times;1600 pixels.</li>
+<li>The process of the desktop (<a href="source/src/user/desktop/background.fs.html"><code>src/user/desktop/background.fs</code></a>) has a copy of the pixels, which it gets after each change. <a href="source/src/user/desktop/background.fs.html#draw-background"><code>draw-background</code></a> copies them to the canvas at the beginning of each frame, with a <a href="processes.html#helpers">shared loop</a>. This adds about 0.1 milliseconds to a frame
+of 1280&times;800 pixels.</li>
+</ul>
+<p>The kernel keeps its own copy, so a new process of the desktop, for example after an error, does not need the file again.</p>
+<p>The pictures in <code>backgrounds/</code> are <a href="backgrounds.html">drawn by a program</a>. The results are in the repository, and <code>make</code> copies them to the disk.</p>
 
 <h2 id="photos">Photos</h2>
 <p>The application Photos shows an image that the library <a href="images.html"><code>images</code></a> has decoded. <a href="source/applications/photos/view.fs.html#load-photo"><code>load-photo</code></a> reads and decodes the file. During this time, the window keeps its last picture. A file that is no image is not an error here, so that the user can go on to the next one.</p>

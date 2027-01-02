@@ -7,6 +7,7 @@ part desktop-words
 
 include user/desktop/canvas.fs
 include user/desktop/late.fs
+include user/desktop/background.fs
 
 default-words file-words internals ui-words internals gui-words desktop-words internals
 include user/desktop/order.fs

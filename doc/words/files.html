@@ -135,12 +135,12 @@ error: there is no folder of that name</pre>
 <p>List all disks with their numbers and names.</p>
 <pre class="session"><kbd>disks</kbd>
 <var class="lines">   32768 KiB  data: (can be changed)
-   50000 KiB  1: or BOOT:</var>
+   50000 KiB  1: or UEFI-OS:</var>
  ok
 <kbd>: room ( -- ) ." The disks of this computer:" disks ;</kbd>  ok
 <kbd>room</kbd> <var class="lines">The disks of this computer:
    32768 KiB  data: (can be changed)
-   50000 KiB  1: or BOOT:</var>
+   50000 KiB  1: or UEFI-OS:</var>
  ok</pre>
 <h2 id="allow-writing"><a href="../source/src/kernel/files/allow.fs.html#allow-writing"><code>allow-writing</code></a> <span class="effect"><code>"name" --</code></span></h2>
 <p>Permit changes to the files on a FAT disk until the system restarts or the disk is removed, as in <code>allow-writing 2:</code>.</p>

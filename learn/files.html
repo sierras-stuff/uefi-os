@@ -109,12 +109,13 @@ for the type, and further on the location and the size. An entry that begins wit
 </pre>
 <pre class="session">
 <kbd>root-start read-at list-room</kbd>
-BOOT              0         0
+UEFI-OS           0         0
 EFI               2         0
-FILE~1 <var>243</var>         0 ok
+FILE~1 <var>208</var>         0
+FILE~2 <var>2582</var>         0 ok
 </pre>
-<p><code>BOOT</code> is the name of the disk, and the other two are folders. The actual name of the second folder is <code>forth</code>, and the next
-section shows where this name is stored. The first number shows where the contents begin. It is the number of a cluster, which is
+<p><code>UEFI-OS</code> is the name of the disk, and the other three are folders. The actual names of the last two are <code>backgrounds</code> and <code>forth</code>, and the next
+section shows where these names are stored. The first number shows where the contents begin. It is the number of a cluster, which is
 a group of four sectors on this disk. The first cluster has the number 2:</p>
 <pre class="code">
 : sector-of ( cluster -- sector ) 2 - cluster-sectors * data-start + ;
@@ -129,7 +130,7 @@ a group of four sectors on this disk. The first cluster has the number 2:</p>
 <p>In 1981, names with eleven capital letters were considered sufficient. When longer names were introduced, old programs still
 had to work with the same disks. For this reason, the long name is stored in additional entries before the real one. In these
 entries, byte 11 is 15, a value that was not used before, and old programs skip such entries. They only see a generated short
-name, such as <code>FILE~1</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
+name, such as <code>FILE~2</code>. Each piece contains up to 13 characters with two bytes each. The characters are divided into three groups,
 because byte 11 and some others were already in use:</p>
 <pre class="code">
 create places 1 c, 3 c, 5 c, 7 c, 9 c, 14 c, 16 c, 18 c, 20 c, 22 c, 24 c, 28 c, 30 c,
@@ -150,8 +151,9 @@ create long-name 20 allot
 <pre class="session">
 <kbd>root-start read-at list-long</kbd>
 EFI               2         0
-forth     <var>209</var>         0 ok
-<kbd>s" FILE~1     " cluster-of sector-of read-at list-long</kbd>
+backgrounds     <var>208</var>         0
+forth    <var>2582</var>         0 ok
+<kbd>s" FILE~2     " cluster-of sector-of read-at list-long</kbd>
 applications     <var>210</var>         0
 common    <var>278</var>         0
 drivers   <var>402</var>         0

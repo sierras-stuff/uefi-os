@@ -11,6 +11,13 @@ have attributes and are found by queries. It also reads and writes FAT disks, ex
 
 ![The desktop with the Forth window, a clock and the file explorer](doc/images/desktop.png)
 
+## Yuefi
+
+<img src="doc/images/yuefi.svg" width="200" alt="Yuefi, a girl with blue and turquoise hair who carries a stack of blocks">
+
+Yuefi is the mascot of the OS. `doc/yuefi.html` explains her name, her hair clips and the blocks. She is also one of the pictures that
+the desktop can show behind its windows.
+
 ## Building and running
 
 Requires GCC, GNU binutils, NASM, GNU make, Python 3, and QEMU with its bundled

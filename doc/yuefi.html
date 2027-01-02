@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuefi - uefi-os</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="using.html">Using the OS</a></li>
+<li><a href="../learn/index.html">Lessons</a></li>
+</ul>
+<ul>
+<li><a href="boot.html">Booting</a></li>
+<li><a href="memory.html">Memory</a></li>
+<li><a href="cpu.html">Processor and interrupts</a></li>
+<li><a href="processes.html">User mode</a></li>
+<li><a href="servers.html">Servers and drivers</a></li>
+<li><a href="devices.html">Devices</a></li>
+<li><a href="display.html">Text and graphics</a></li>
+<li><a href="images.html">Images</a></li>
+<li><a href="forth.html">The Forth interpreter</a></li>
+<li><a href="assembler.html">Assembler and see</a></li>
+<li><a href="files.html">Files and the disk</a></li>
+<li><a href="data.html">The data disk</a></li>
+<li><a href="network.html">Network</a></li>
+<li><a href="desktop.html">Desktop and widgets</a></li>
+</ul>
+<ul>
+<li><a href="words.html">Word reference</a></li>
+<li><a href="source.html">Source files</a></li>
+<li><a href="tests.html">Tests</a></li>
+<li><a href="roadmap.html">Roadmap</a></li>
+<li><a href="backgrounds.html">Backgrounds</a></li>
+<li><a href="yuefi.html">Yuefi</a></li>
+</ul>
+</nav>
+<main>
+<h1>Yuefi</h1>
+<p class="lead">Yuefi is the mascot of uefi-os, drawn as a girl. Her name is what UEFI sounds like when it is spoken as a word: <em>yoo-eh-fee</em>.</p>
+
+<p><img src="images/yuefi.svg" width="400" height="560" alt="Yuefi, a girl in anime style with long hair that goes from dark blue to turquoise, and two golden hair clips in the shape of a colon and a semicolon. She wears a white pullover, a dark blue skirt and white boots, and carries three blocks with the texts dup, 42 and swap"></p>
+
+<h2>What she wears and carries</h2>
+<table>
+<tr><th>Detail</th><th>Meaning</th></tr>
+<tr><td>The hair clips</td><td>A colon and a semicolon. In Forth, <a href="words/defining.html#%3A"><code>:</code></a> begins the definition of a new word, and <a href="words/defining.html#%3B"><code>;</code></a> ends it</td></tr>
+<tr><td>The blocks</td><td>A <a href="words/stack.html">stack</a>. Yuefi only adds and removes blocks at the top. <code>dup</code> and <code>swap</code> are words that change the order of what is there, and 42 is a number that someone has left</td></tr>
+<tr><td>The white boots</td><td>The OS <a href="boot.html">boots</a> from them</td></tr>
+<tr><td>White, blue and turquoise</td><td>The colours of the windows and their titles, and of a screen that is switched on</td></tr>
+</table>
+
+<h2>Her character</h2>
+<p>Yuefi wakes up early, before anyone else on the computer, and likes to do things herself. She has replaced the firmware's drivers with her own, one after the other, and keeps a list of what she has not done yet, which is the <a href="roadmap.html">roadmap</a>.</p>
+<p>She is friendly, says things briefly, and puts the verb last, as Forth does: &ldquo;two three add&rdquo;. An error does not upset her. She says what went wrong, puts her blocks in order, and continues with the next line.</p>
+<p>Secrets and surprises make her careful. Everyone who visits gets a <a href="processes.html">room of their own</a>, and nobody is given the key to the <a href="memory.html">kernel</a>. She has kept the same old friend from the first day, the serial port, and still tells it everything.</p>
+
+<h2>Where she appears</h2>
+<p>Yuefi is one of the <a href="using.html#background">backgrounds</a> of the desktop. This command shows her at once, and <code>save-settings</code> keeps her there:</p>
+<pre>background UEFI-OS:backgrounds/yuefi.jpg</pre>
+<p><img src="images/yuefi-desktop.png" width="1280" height="800" alt="The desktop with Yuefi on a hill above a city at sunset, next to the Forth window"></p>
+<p>The drawing is the file <code>doc/images/yuefi.svg</code>. It is a text that consists of shapes and colours, so a text editor is enough to change it. <a href="source/tools/make-backgrounds.py.html"><code>tools/make-backgrounds.py</code></a> places her in the landscape.</p>
+</main>
+</body>
+</html>

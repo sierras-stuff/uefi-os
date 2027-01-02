@@ -34,6 +34,8 @@
 <li><a href="source.html">Source files</a></li>
 <li><a href="tests.html">Tests</a></li>
 <li><a href="roadmap.html">Roadmap</a></li>
+<li><a href="backgrounds.html">Backgrounds</a></li>
+<li><a href="yuefi.html">Yuefi</a></li>
 </ul>
 </nav>
 <main>
@@ -382,6 +384,7 @@ It makes a large image smaller, so that all of it is visible, and shows a small 
 <tr><td>See the whole image again</td><td><code>0</code></td></tr>
 <tr><td>See another part of a large image</td><td>Drag it</td></tr>
 <tr><td>Open another file</td><td>Ctrl-O</td></tr>
+<tr><td>Show the image behind the windows</td><td>Use as background in the menu File. See <a href="#background">The background</a></td></tr>
 </table>
 <p>The line at the bottom shows the size, the format and the scale. It also says so if a part of the file is missing or damaged. Photos does not change any files.</p>
 
@@ -400,23 +403,32 @@ shows how many milliseconds the calculation has taken.</p>
 <p><img src="images/mandelbrot.png" width="1280" height="800" alt="A part of the Mandelbrot set, with the time that four processors needed for it"></p>
 
 <h2 id="settings">Settings</h2>
-<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The window has three menus, in which a star marks the current choice:</p>
+<p>Choose Settings in the menu Applications, or type <code>start Settings</code>. The window has these menus, in which a star marks the current choice:</p>
 <table>
 <tr><th>Menu</th><th></th></tr>
 <tr><td>Scale</td><td>How much everything is enlarged. Next to each choice is the size of the desktop that results. The change
 takes effect at once</td></tr>
 <tr><td>Resolution</td><td>The resolutions that the monitor offers. Only the firmware can change the resolution, so the change
 takes effect after saving and restarting</td></tr>
+<tr><td>Background</td><td>The <a href="#background">picture behind the windows</a>, which changes at once</td></tr>
 <tr><td>File</td><td>Save (also Ctrl-S), and restart</td></tr>
 </table>
 <p>Settings are lost at a restart unless they are saved. Save writes the text file <code>settings.txt</code> to the disk that the OS starts
 from. A setting that is <em>Automatic</em> has no line in this file:</p>
 <pre>scale=2
-resolution=1920x1200</pre>
+resolution=1920x1200
+background=UEFI-OS:backgrounds/mountains.jpg</pre>
 <p>If the picture cannot be used after a restart, open the first partition of the stick on another computer, and change or delete
 this file. A resolution that the monitor does not offer and a scale that is too large are ignored. The first lines in the Forth
 window then contain a message.</p>
 <p>In QEMU, this file is lost whenever <code>make</code> recreates the disk, which happens after a change to the source code.</p>
+<h3 id="background">The background</h3>
+<p><img src="images/background.png" width="1280" height="800" alt="The desktop with a mountain lake behind the settings window, whose menu Background lists the pictures"></p>
+<p>The menu Background lists the pictures of the system: mountains, a lake, forests, the sea and other landscapes, cities by day and night, a planet, and <a href="yuefi.html">Yuefi</a>, the mascot of the OS. They are <a href="backgrounds.html">drawn by a program</a>, and are in the folder
+<code>backgrounds</code> of the disk that the OS starts from, and a file that is added there is in the menu as well. Other opens a dialog for any other <a href="images.html#formats">image</a>, such as a photo on the data disk. None brings back the
+plain colour.</p>
+<p>Photos has the same choice in its menu File, and at the prompt there is the command <a href="words/desktop.html#background"><code>background</code></a>. In all three cases, the choice is lost at a restart unless Settings or <code>save-settings</code> saves it.</p>
+<p>A picture covers the whole screen and keeps its proportions, so a part of it can be cut off at two sides. If its file is missing after a restart, the Forth window contains a message, and the desktop has the plain colour.</p>
 
 <h2>Drawing an interface</h2>
 <p>An interface is a word that draws everything. <a href="words/desktop.html#run-ui"><code>run-ui</code></a> calls it whenever something changes.
@@ -476,6 +488,7 @@ start: start-counter</pre>
 <tr><td><code>kinds:</code></td><td>The endings of the files that the application is for, such as <code>png jpg</code>. The file explorer then opens these files with it, and <a href="words/desktop.html#application-for"><code>application-for</code></a> finds it. Optional</td></tr>
 <tr><td><code>windows:</code></td><td>How many windows the application can have at once, each with its own process. Without this line, it is one. <code>any</code> means that there is no limit</td></tr>
 <tr><td><code>job: prompt</code></td><td>The window is the one for commands, as the Forth window of the system is. If several applications have this line, the first one is used, which is that of the system. Optional</td></tr>
+<tr><td><code>job: background</code></td><td>The first command of the application shows a file as the <a href="desktop.html#background">background</a>. Such an application needs no window. Optional</td></tr>
 <tr><td><code>command:</code></td><td>A <a href="#app-commands">command</a> for the prompt. There can be several</td></tr>
 <tr><td><code>offers:</code></td><td>What Tab can add to the line of a <a href="#app-commands">command</a>. Optional</td></tr>
 <tr><td><code>may: run commands</code></td><td>Permits the application to run <a href="desktop.html#services">commands</a> in the kernel. Optional</td></tr>

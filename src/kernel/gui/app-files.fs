@@ -64,6 +64,14 @@ mail-size buffer: for-process
   key-reader to before  program new-process to new  new to key-reader
   n new ['] run-and-finish catch  dup if nip nip then
   before to key-reader  new end-process  throw ;
+\ For the system itself: the first command of this program, which has to take a file
+: run-with-file { name length program | command -- }
+  ['] nth-command room-of 0 do
+    i nth-command command-program @ program =  command 0= and if i nth-command to command then
+  loop
+  command 0= abort" the application has no command"
+  0 to for-process-length  command command-action count add-counted  name length add-counted
+  program 1 run-without-window ;
 : open-argument { program kind | text length -- }
   first-argument to length to text
   length if
@@ -126,6 +134,7 @@ mail-size buffer: for-process
   loop
   free 0< if ['] nth-command room-of else free then ;
 0 value reading-program                  \ the one whose file is read
+0 value background-program               \ the one with "job: background" (background.fs), or 0
 : check-command-name ( name length -- name length )
   dup 1 max-command-name 1+ within 0= abort" a command needs a name of 1 to 31 characters"
   2dup system-word? abort" a command has the name of a word of the system" ;
@@ -196,6 +205,9 @@ mail-size buffer: for-process
   s" windows:" value-of-key dup 0= if 2drop 1 exit then
   2dup s" any" text= if 2drop any-number exit then
   text>n 0= if 0 then  dup 1 < abort" the line windows: needs a number from 1 on, or any" ;
+: note-job { job length program -- } \ Of several applications for the same job, the first one gets it.
+  job length s" prompt" text=  prompt-program 0= and if program to prompt-program then
+  job length s" background" text=  background-program 0= and if program to background-program then ;
 \ Returns the title, which stays in memory until the next one is read.
 : read-program { program | text length -- title length }
   program to reading-program
@@ -204,7 +216,7 @@ mail-size buffer: for-process
   text length s" start:" value-of-key nip 0<> program program-windowed !
   text length s" opens:" value-of-key nip 0<> program program-opens !
   text length s" kinds:" value-of-key max-kinds min program program-kinds place-text
-  text length s" job:" value-of-key s" prompt" text=  prompt-program 0= and if program to prompt-program then
+  text length s" job:" value-of-key program note-job
   text length windows-line program program-windows !
   text length s" title:" value-of-key max-title min app-title place-text
   text length s" command:" ['] note-command each-value
@@ -227,7 +239,7 @@ mail-size buffer: for-process
   dup forget-commands  dup program-file count type ."  is left out of the menu" cr  0 swap program-file c! ;
 \ Reads all application files again. One that cannot be used is left out, and the error has been printed.
 : read-applications ( -- )
-  alone free-programs  0 forget-commands  0 to prompt-program  ['] note-all-apps catch drop
+  alone free-programs  0 forget-commands  0 to prompt-program  0 to background-program  ['] note-all-apps catch drop
   ['] nth-program room-of 0 do
     i nth-program dup program-file c@ if
       ['] register-program catch if i nth-program leave-out drop then

@@ -46,9 +46,13 @@ create photo-status 65 allot  0 photo-status c!          \ a message, until the 
     key-open      of choose-photo endof
     key-switch    of next-window endof
   endcase ;
+\ The settings program can save this for the next start.
+: photo-behind ( -- )
+  photo-name c@ if photo-name count use-background  s" This is the background now." photo-say then ;
 : close-photos ( -- ) true to closed ;
 items: photo-file-items
   key-open       presses: Open...|Ctrl-O
+  ' photo-behind runs: Use as background
   ' close-photos runs: Close
 items: photo-view-items
   char +         presses: Larger|+

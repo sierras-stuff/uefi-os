@@ -1,6 +1,7 @@
 /* Reads settings.txt from the disk that the firmware has started this program from. It is a text with
  * lines such as "scale=2" and "resolution=1920x1200". Anything else in it is skipped. The desktop has a
- * program that writes it (src/user/settings.fs), and so can any editor on another computer. */
+ * program that writes it (applications/settings), and so can any editor on another computer. Forth reads the
+ * line "background=" (src/kernel/ui/settings.fs). */
 #include "boot/boot.h"
 #include "boot/efi.h"
 

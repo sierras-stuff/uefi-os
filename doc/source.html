@@ -34,6 +34,8 @@
 <li><a href="source.html">Source files</a></li>
 <li><a href="tests.html">Tests</a></li>
 <li><a href="roadmap.html">Roadmap</a></li>
+<li><a href="backgrounds.html">Backgrounds</a></li>
+<li><a href="yuefi.html">Yuefi</a></li>
 </ul>
 </nav>
 <main>
@@ -170,6 +172,7 @@ running its work</td></tr>
 <tr><td><a href="source/src/kernel/gui/menu.fs.html"><code>src/kernel/gui/menu.fs</code></a></td><td>The applications and commands in the menus</td></tr>
 <tr><td><a href="source/src/kernel/gui/app-windows.fs.html"><code>src/kernel/gui/app-windows.fs</code></a></td><td>Desktop: the applications that have a file, and their windows</td></tr>
 <tr><td><a href="source/src/kernel/gui/app-files.fs.html"><code>src/kernel/gui/app-files.fs</code></a></td><td>Desktop: the files of applications, and the commands in them</td></tr>
+<tr><td><a href="source/src/kernel/gui/background.fs.html"><code>src/kernel/gui/background.fs</code></a></td><td>Desktop: the picture behind the windows, and running the application that makes it</td></tr>
 <tr><td><a href="source/src/kernel/gui/completion.fs.html"><code>src/kernel/gui/completion.fs</code></a></td><td>Completing names and arguments with Tab</td></tr>
 <tr><td><a href="source/src/kernel/gui/completers.fs.html"><code>src/kernel/gui/completers.fs</code></a></td><td>What can be an argument of the commands for files, the network and wordlists</td></tr>
 <tr><td><a href="source/src/kernel/gui/commands.fs.html"><code>src/kernel/gui/commands.fs</code></a></td><td>Desktop: commands that are entered in windows, and the lines so far</td></tr>
@@ -246,6 +249,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/src/user/desktop/main.fs.html"><code>src/user/desktop/main.fs</code></a></td><td>The desktop itself: its wordlist and its files</td></tr>
 <tr><td><a href="source/src/user/desktop/canvas.fs.html"><code>src/user/desktop/canvas.fs</code></a></td><td>The pictures of the windows on the canvas of the desktop</td></tr>
 <tr><td><a href="source/src/user/desktop/late.fs.html"><code>src/user/desktop/late.fs</code></a></td><td>Windows that take long or do not respond</td></tr>
+<tr><td><a href="source/src/user/desktop/background.fs.html"><code>src/user/desktop/background.fs</code></a></td><td>Drawing the picture behind the windows</td></tr>
 <tr><td><a href="source/src/user/desktop/order.fs.html"><code>src/user/desktop/order.fs</code></a></td><td>The order of the windows</td></tr>
 <tr><td><a href="source/src/user/desktop/menu-bar.fs.html"><code>src/user/desktop/menu-bar.fs</code></a></td><td>The menu bar</td></tr>
 <tr><td><a href="source/src/user/desktop/dialog.fs.html"><code>src/user/desktop/dialog.fs</code></a></td><td>The dialog for a question</td></tr>
@@ -323,7 +327,9 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/applications/photos/folder.fs.html"><code>applications/photos/folder.fs</code></a></td><td>The next and the previous image in the folder</td></tr>
 <tr><td><a href="source/applications/photos/view.fs.html"><code>applications/photos/view.fs</code></a></td><td>Which part of the image is visible at which size</td></tr>
 <tr><td><a href="source/applications/photos/window.fs.html"><code>applications/photos/window.fs</code></a></td><td>The window of Photos, its keys and menus</td></tr>
+<tr><td><a href="source/applications/background/background.fs.html"><code>applications/background/background.fs</code></a></td><td>The command <code>background</code>, with its file <a href="source/applications/background/background.app.html"><code>background.app</code></a></td></tr>
 <tr><td><a href="source/applications/settings/settings.fs.html"><code>applications/settings/settings.fs</code></a></td><td>The settings application, with its file <a href="source/applications/settings/settings.app.html"><code>settings.app</code></a></td></tr>
+<tr><td><a href="source/applications/settings/backgrounds.fs.html"><code>applications/settings/backgrounds.fs</code></a></td><td>The menu of the settings application for the picture behind the windows</td></tr>
 <tr><td><a href="source/applications/web/web.app.html"><code>applications/web/web.app</code></a></td><td>Page viewer: its application file</td></tr>
 <tr><td><a href="source/applications/web/main.fs.html"><code>applications/web/main.fs</code></a></td><td>Page viewer: which files its process loads</td></tr>
 <tr><td><a href="source/applications/web/images.fs.html"><code>applications/web/images.fs</code></a></td><td>Page viewer: the images of a page, and their sizes</td></tr>
@@ -405,6 +411,7 @@ kinds of words, and how to tell them apart</td></tr>
 <tr><td><a href="source/tools/make-stick.py.html"><code>tools/make-stick.py</code></a></td><td>Creates the image for a <a href="using.html#real">real disk</a>, with a partition for files</td></tr>
 <tr><td><a href="source/tools/make-fat.py.html"><code>tools/make-fat.py</code></a></td><td>Creates the disks for the tests</td></tr>
 <tr><td><a href="source/tools/make-test-images.py.html"><code>tools/make-test-images.py</code></a></td><td>Creates the images for the tests, which are in the repository</td></tr>
+<tr><td><a href="source/tools/make-backgrounds.py.html"><code>tools/make-backgrounds.py</code></a></td><td>Draws the pictures in <code>backgrounds/</code>, which are in the repository</td></tr>
 <tr><td><a href="source/tools/data_disk.py.html"><code>tools/data_disk.py</code></a></td><td>Creates, lists, extracts and checks data disks</td></tr>
 <tr><td><a href="source/tools/check-disks.py.html"><code>tools/check-disks.py</code></a></td><td>Checks the disks after the tests</td></tr>
 <tr><td><a href="source/tools/fat.py.html"><code>tools/fat.py</code></a></td><td>Creating and reading FAT disks, for the other scripts</td></tr>

@@ -123,19 +123,19 @@ true canvas                              \ An error turns it off.
 : image-host ( -- host ) ['] image-app find-host ;
 : image-value ( n xt -- ) >body image-host host-process @ send-value ;
 : image-frame-now ( -- ) $123456 0 0 screen-width screen-height box  ['] image-app frame-of  paint-list ;
-$123456 colour>pixel constant background
+$123456 colour>pixel constant behind
 300 ' image-x-place image-value  image-frame-now
-T{ 300 300 on-canvas 339 300 on-canvas 300 301 on-canvas 339 329 on-canvas 300 330 on-canvas -> 1 40 41 1200 background }T
+T{ 300 300 on-canvas 339 300 on-canvas 300 301 on-canvas 339 329 on-canvas 300 330 on-canvas -> 1 40 41 1200 behind }T
 \ What is drawn after it is above it.
 T{ 300 310 on-canvas 301 310 on-canvas -> $00ff00 402 }T
 -10 ' image-x-place image-value  image-frame-now
-T{ 0 300 on-canvas 29 300 on-canvas 30 300 on-canvas 0 329 on-canvas -> 11 40 background 1171 }T
+T{ 0 300 on-canvas 29 300 on-canvas 30 300 on-canvas 0 329 on-canvas -> 11 40 behind 1171 }T
 screen-width 10 - ' image-x-place image-value  image-frame-now
-T{ screen-width 1- 300 on-canvas 0 301 on-canvas -> 10 background }T
+T{ screen-width 1- 300 on-canvas 0 301 on-canvas -> 10 behind }T
 0 0 ' free-image image-host host-process @ in-process
 300 ' image-x-place image-value
 $123456 0 0 screen-width screen-height box ' image-app frame-of paint-list
-T{ 300 300 on-canvas image-host host-error @ closed -> background 0 false }T
+T{ 300 300 on-canvas image-host host-error @ closed -> behind 0 false }T
 ' image-app end-own
 \ The same word draws on the canvas without a process.
 create two-rows 24 allot  : fill-rows 6 0 do i 1+ two-rows i 4 * + l! loop ;  fill-rows

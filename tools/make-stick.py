@@ -12,15 +12,16 @@ from runpy import run_path
 from data_disk import KIND, write_empty
 from fat import LABEL, SECTOR, SYSTEM_KIND, Volume, entry, store_folder, write_gpt
 
-SECTORS = run_path(str(Path(__file__).with_name("make-boot.py")))["SECTORS"]   # so that one can replace the other
+make_boot = run_path(str(Path(__file__).with_name("make-boot.py")))
+SECTORS, NAME = make_boot["SECTORS"], make_boot["NAME"]     # so that one can replace the other
 MEGABYTE = (1 << 20) // SECTOR
 
 
 def make_stick(folder, image, megabytes):
     start = MEGABYTE                        # Flash memory works best with parts that begin at such places.
     data = -(-(start + SECTORS) // MEGABYTE) * MEGABYTE
-    volume = Volume(16, SECTORS, 4, "BOOT", system="UEFIOS")
-    root = entry(b"BOOT".ljust(11), LABEL, 0, 0) + store_folder(volume, folder)
+    volume = Volume(16, SECTORS, 4, NAME, system="UEFIOS")
+    root = entry(NAME.encode().ljust(11), LABEL, 0, 0) + store_folder(volume, folder)
     with image.open("wb") as file:
         volume.write(file, start, root)
         write_gpt(file, [(1, SYSTEM_KIND, "UEFI-OS system", start, SECTORS),

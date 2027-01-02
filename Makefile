@@ -147,8 +147,11 @@ $(FORTH)/load.fs: $(DISK_FORTH) $(PROGRAMS) tools/make-help.py doc/words.html $(
 	tools/make-help.py $(FORTH)/help.txt
 	install -m 644 src/load.fs $@
 
-# This also undoes what the OS has changed on that disk.
-$(BOOT): $(EFI) $(FORTH)/load.fs tools/make-boot.py tools/fat.py
+# This also undoes what the OS has changed on that disk. The backgrounds are images for the desktop.
+BACKGROUNDS := $(wildcard backgrounds/*.jpg)
+$(BOOT): $(EFI) $(FORTH)/load.fs $(BACKGROUNDS) backgrounds tools/make-boot.py tools/fat.py
+	rm -rf $(B)/esp/backgrounds
+	install -D -m 644 -t $(B)/esp/backgrounds $(BACKGROUNDS)
 	tools/make-boot.py $(B)/esp $@
 
 $(B)/kernel.elf: $(OBJS) linker.ld

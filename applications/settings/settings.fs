@@ -1,10 +1,10 @@
-\ The settings program: a window with menus for the scale and the resolution of the screen. It has a process, and
-\ enters commands (kernel/ui/settings.fs) for what the menus do.
+\ The settings program: a window with menus for the scale and the resolution of the screen, and the picture behind the windows. It
+\ has a process, and enters commands (kernel/ui/settings.fs) for what most menus do.
 
 default-words system-words internals file-words internals driver-words internals ui-words internals gui-words internals
 part settings-words
 
-300 120 560 292 window: settings-frame
+280 120 620 320 window: settings-frame
 
 \ Texts
 
@@ -41,6 +41,8 @@ false value had-to-wait                  \ whether the last choice came while an
     i resolution chosen-height = swap chosen-width = and begin-choice  i resolution size-name add-line
     line-text count s" " menu-item if i resolution use-resolution then
   loop ;
+include applications/settings/backgrounds.fs
+
 : close-settings ( -- ) true to closed ;
 items: settings-file-items
   ' keep-settings  runs: Save|Ctrl-S
@@ -51,7 +53,8 @@ items: settings-file-items
   settings-frame window-width @ menu-bar
   s" File" menu if settings-file-items ['] no-press menu-items then
   s" Scale" menu if scale-items then
-  s" Resolution" menu if resolution-items then ;
+  s" Resolution" menu if resolution-items then
+  s" Background" menu if background-items then ;
 
 \ The window
 
@@ -63,12 +66,14 @@ items: settings-file-items
   s" Resolution:  " begin-line  full-width full-height size-name add-line  line-text count 2 row
   s" Next start:  " begin-line
   chosen-width if chosen-width chosen-height size-name else s" automatic" then add-line  line-text count 3 row
-  had-to-wait if s" A command is still running" 5 row exit then
+  s" Background:  " begin-line
+  background-file dup if title-of else 2drop s" none" then add-line  line-text count 4 row
+  had-to-wait if s" A command is still running" 6 row exit then
   settings-state case
     not-saved of s" Not saved yet" endof
     saved     of s" Saved in settings.txt" endof
     s" " rot
-  endcase 5 row ;
+  endcase 6 row ;
 
 \ At the start and after a change of the scale, all of the window has to be on the screen, so that the scale can be changed back.
 0 value width-before
@@ -83,6 +88,6 @@ items: settings-file-items
   mouse-pressed press-window settings-frame = and if settings-frame to focus then
   focus settings-frame =  ui-key save-key = and if 0 to ui-key  keep-settings then
   show-values draw-settings-menus ;
-: show-settings ( -- ) ['] settings-window draw-with  settings-frame to focus ;
+: show-settings ( -- ) find-pictures  ['] settings-window draw-with  settings-frame to focus ;
 
 export show-settings
