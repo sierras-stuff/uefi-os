@@ -182,6 +182,7 @@ create received 100 allot
 <pre class="session">
 <kbd>s" The quick brown fox" ' once send-all</kbd> Thquicrownfox ok
 </pre>
+<p><img src="images/lost.png" width="960" height="440" alt="Yuefi sends packets. Packet 1 arrives, packet 2 gets lost and is sent once more, and packet 3 follows"></p>
 <p>A simple solution is to confirm each packet. If there is no confirmation, the sender sends the packet again:</p>
 <pre class="code">
 : until-confirmed { char -- }

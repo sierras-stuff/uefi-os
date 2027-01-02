@@ -188,6 +188,7 @@ variable door   0 door !
 <kbd>' careless both-run</kbd> <var>1025750</var>  ok
 <kbd>' careful both-run</kbd> 2000000  ok
 </pre>
+<p><img src="images/lock.png" width="960" height="440" alt="One Yuefi has the key to a door with the name total. Another one waits on the other side"></p>
 <p>The code between <code>enter</code> and <code>leave-it</code> now only runs on one processor at a time. If a program forgets <code>leave-it</code>, it blocks
 all others. If it forgets <code>enter</code>, the variable is no longer protected. Nothing in the hardware connects the lock to the variable
 that it protects, so every program has to follow the rule.</p>

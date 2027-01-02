@@ -439,7 +439,34 @@ def envelope_with(x, y, what):
     return box(x - 142, y - 28, 284, 56, WHITE, 6) + text(x, y, what, 22)
 
 
-PICTURES = (welcome, stack, bits, boxes, steps, caches, interruption, doors, beads, plates, counter, rooms, piles, clusters, envelopes, pixels, journey, stairs, notes, sectors, chain, switch, messages)
+def sleep():
+    """The processor sleeps until an interrupt wakes it."""
+    moon = path("M800 60A52 52 0 1 0 850 130A42 42 0 0 1 800 60Z", AMBER)
+    bell = path("M690 306Q692 246 730 244Q768 246 770 306L780 320H680Z", AMBER) + circle(730, 330, 9, CORAL)
+    return scene(moon, sparkle(620, 80, 12), sparkle(900, 210, 10), sparkle(90, 90, 12), text(470, 190, "z", 30, BLUE), text(510, 146, "z", 40, BLUE), text(560, 96, "z", 52, BLUE),
+                 box(630, 344, 200, 14, "#b98a5e", 4), path("M655 360V412M805 360V412", width=9, colour="#8a6240"), bell, text(540, 300, "hlt", 40),
+                 yuefi(300, GROUND, left=(360, 720), right=(440, 720), eyes="happy", mouth="smile"), sky="#c9d8ec", floor="#b4c8dc")
+
+
+def lock():
+    """Only the one with the key may go in. The other waits."""
+    door = box(405, 90, 150, 326, WHITE, 6) + box(418, 102, 124, 314, TEAL, 3) + block(480, 150, "total", PAPER, 100, 42, 26) + circle(480, 262, 20, AMBER) + path("M480 266V300", width=12)
+    key = circle(660, 490, 30, "none", 14, AMBER) + path("M660 524V620M660 586h30M660 614h30", width=16, colour="#c78a1f")
+    return scene(door, text(230, 30, "has the lock", 24), text(730, 30, "waits", 24),
+                 yuefi(230, GROUND, .34, left=(310, 740), right=(650, 560), eyes="happy", held=key), yuefi(730, GROUND, .34, left=(360, 720), right=(440, 720), mouth="smile", look=(-8, 0)))
+
+
+def lost():
+    """A packet without an answer is sent again."""
+    def row(y, what, arrives):
+        return (block(380, y, what, SKY if arrives else CORAL, 90, 52, 26) + (arrow(440, y, 770, y) if arrives else arrow(440, y, 590, y, dashed=True)
+                + path(f"M618 {y - 14}l28 28m0 -28l-28 28", width=6, colour=CORAL)))
+    return scene(row(90, "1", True), row(170, "2", False), row(250, "2", True), row(330, "3", True), text(605, 222, "once more", 22, BLUE),
+                 box(790, 56, 130, 306, WHITE, 10), "".join(block(855, y, n, SKY, 84, 52, 26) for y, n in ((90, "1"), (250, "2"), (330, "3"))),
+                 yuefi(160, GROUND, left=(310, 740), right=(640, 620), mouth="oops", look=(8, 0)))
+
+
+PICTURES = (welcome, stack, bits, boxes, steps, caches, interruption, doors, beads, plates, counter, rooms, piles, clusters, envelopes, pixels, journey, stairs, notes, sectors, chain, switch, messages, sleep, lock, lost)
 
 
 def main():
