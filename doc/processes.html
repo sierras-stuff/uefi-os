@@ -177,6 +177,7 @@ and the first processor does not notice any of it.</p>
 <p>The kernel has no locks, so the first processor can change a number at any moment while the service reads it. For a single number, both the old and the new value are right. A service that returns two
 numbers which belong together has to notice a change and read them again, as <a href="source/src/kernel/gui/services.fs.html#transcript-range"><code>transcript-range</code></a> does. When a number says that something else is ready, such as the number of a question, the kernel
 changes this number last. Such a service must not wait, change anything or cause an error, and does not know which process has called it. <code>for-any-processor</code> refuses words that need the first processor.</p>
+<p>A few other services have a word of their own for other processors, which knows the process and leaves everything unusual to the first processor (<a href="source/src/kernel/system/processes.fs.html#done-there-by"><code>done-there-by</code></a>). These are the services for <a href="servers.html#direct">requests to servers</a>, and those with which the driver of a disk checks a command.</p>
 
 <p>A word that needs the kernel but is not in the table works on the copy, and sooner or later accesses a device or memory that is
 not mapped in the process. This is reported as an error and has no effect on the system.</p>

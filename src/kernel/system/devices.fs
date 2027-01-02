@@ -97,7 +97,7 @@ end-structure used-size
   process device-of to used
   used if used used-unit @ 0= if 0 to used then then
   used 0= if true exit then
-  address used used-pages @ used used-unit @ unit-levels entry-for @ 0<> ;
+  address used used-pages @ used used-unit @ unit-levels page-allowed? ;
 
 \ ---- Services for the driver
 

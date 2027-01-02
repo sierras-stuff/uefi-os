@@ -18,6 +18,9 @@ end-structure shared-size
   process-server @ dup if dup server-change-count @ if 1 over server-wake ! then then drop ;
 \ Once nobody has it any more, the memory is free.
 : free-unshared ( block -- )
+  dup shared-maker @ 0=  over shared-server @ 0<> and if
+    true over shared-server @ process-old-memory !  dup shared-server @ stir        \ It loses the memory if it waits for a message.
+  then
   dup shared-maker @ 0=  over shared-server @ dup 0<> rot and if wake-waiting else drop then
   dup shared-maker @ over shared-server @ or if drop exit then
   dup shared-address @ over shared-pages @ free-pages  0 swap shared-address ! ;
@@ -31,6 +34,7 @@ end-structure shared-size
 \ Its maker decides how long it is needed. The server may be using it at that moment, so it only loses
 \ it when it waits for the next message.
 : drop-old { process | block -- } \ from the process of a server
+  process process-old-memory @ 0= if exit then  false process process-old-memory !
   ['] nth-shared room-of 0 do
     i nth-shared to block
     block shared-address @ 0<>  block shared-maker @ 0= and  block shared-server @ process = and if

@@ -10,7 +10,9 @@ create request-buffer mail-size allot    \ one for all tasks, so it is sent at o
   begin n while  -1 +to n  n cells request-buffer + !  repeat
   request-buffer size ;
 : post-with ( i*x n text length kind server -- message ) alone >r >r make-request r> r> true post-message ;
-: ask-with ( i*x n text length kind server -- text length code ) post-with await-answer ;
+\ For a process, asking and waiting is one service, which is faster (kernel/system/direct.fs).
+: ask-with ( i*x n text length kind server -- text length code ) 
+  user-mode c@ if >r >r make-request r> r> ask-server else post-with await-answer then ;
 
 \ How a server reads them
 0 value request  0 value request-length

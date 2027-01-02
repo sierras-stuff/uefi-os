@@ -16,6 +16,7 @@ structure
   cell: service-out                      \ and how many it returns
   cell: service-before                   \ the machine code of the word in the kernel
   cell: service-next                     \ in the list of those for any processor
+  cell: service-there                    \ what another processor does for it, or 0 for the same as the first one: see direct.fs
 end-structure service-size
 128 service-size table: nth-service
 0 value service-count
@@ -122,9 +123,10 @@ end-structure borrowed-size
 
 0 value any-services                     \ the last one, or 0
 : last-service ( -- service ) service-count 1- nth-service ;
-: for-any-processor ( -- ) \ the last service
-  last-service service-does @ check-support
-  any-services last-service service-next !  last-service to any-services ;
+: add-any ( xt -- ) last-service service-there !  any-services last-service service-next !  last-service to any-services ;
+: for-any-processor ( -- ) last-service service-does @ check-support  0 add-any ;      \ the last service
+\ Another word does it on other processors, and gets the process: "process -- next". NEXT is as for DO-THERE (schedule.fs).
+: done-there-by ( xt -- ) dup check-support add-any ;
 : any-service { word | service -- service | 0 }
   any-services to service
   begin service while
@@ -141,8 +143,12 @@ end-structure borrowed-size
   process place items service service-out @ cells give-process to items
   service service-out @ 0 ?do drop loop
   items if place process process-sp ! then  items ;
-: do-any-service ( process word -- done? ) any-service dup if do-here else 2drop false then ;
-' do-any-service to answered-here
+: do-any-service { process word | service -- next }
+  word any-service to service
+  service 0= if 0 exit then
+  service service-there @ ?dup if process swap execute exit then
+  process service do-here if process else 0 then ;
+' do-any-service to do-there
 
 \ Making and using a process
 
@@ -264,7 +270,7 @@ false value asked-name
 \ The same for a word that is not trusted. It can print and read keys, and cannot change anything outside.
 : safely ( "name" -- ) ' run-apart ;
 
-export process in-process start-in-process safely run-apart service service-by for-any-processor not-yet no-service
+export process in-process start-in-process safely run-apart service service-by for-any-processor done-there-by not-yet no-service
 export borrow lend answer mail check-mail mail-size
 export service-memory
 export send-value get-value from-process keep-text to-caller caller process-signal

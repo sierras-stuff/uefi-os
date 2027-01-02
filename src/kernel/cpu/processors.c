@@ -203,10 +203,15 @@ static void forget_translations(void)
 }
 
 /* The first processor may be waiting for this one. */
+void processors_wake_first(void)
+{
+    apic_send(first_id, VECTOR_WAKE);
+}
+
 static void finish(struct processor *p)
 {
     p->work = NULL;
-    apic_send(first_id, VECTOR_WAKE);
+    processors_wake_first();
 }
 
 /* From then on, the first processor can go on with the task. */
@@ -219,7 +224,7 @@ static void end_visit(struct processor *p)
     p->recall = p->stop = false;
     __atomic_store_n(&t->away, NULL, __ATOMIC_RELEASE);
     p->visitor = NULL;
-    apic_send(first_id, VECTOR_WAKE);
+    processors_wake_first();
 }
 
 /* Runs the task on its own kernel stack, until go_home() switches back. Interrupts are on, so that it can be

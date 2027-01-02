@@ -26,6 +26,15 @@
 304 offset: process-command              \ the process of a command that it waits for, or 0 (kernel/gui/app-files.fs)
 312 offset: process-program              \ the application whose file it loads, or 0 (kernel/gui/app-windows.fs)
 320 offset: process-used                 \ the time that it has used, and since when, as SO-FAR reads it (usage.fs)
+336 offset: process-first-message        \ These are for messages (messages.fs): what this server has not read yet, from the oldest
+344 offset: process-last-message         \ to the newest,
+352 offset: process-taken                \ the one that it works on, or 0,
+360 offset: process-answered             \ and the last one that it has answered on another processor, or 0
+368 offset: process-asked                \ the message for what it asks itself, or 0
+376 offset: process-waits                \ the same while it waits for the answer
+384 offset: process-old-memory           \ whether it has shared memory that only it still has (sharing.fs)
+392 offset: process-numbers              \ of a service that another processor does (direct.fs)
+ 72 offset: process-called               \ the service that it has called, if that is why it has stopped
   1 constant may-command                 \ It can run commands in the kernel (kernel/gui/services.fs).
 
 0 enum: state-free state-ready state-running state-stopped state-held state-waiting
@@ -52,6 +61,36 @@ false value only-servers
     then process process-next @ to process
   repeat found ;
 
+\ ---- Another processor can take a waiting process over (direct.fs), and the messages belong to several processors. So there is
+\ one lock for both. It is only held for some microseconds, by words that cannot wait or fail. On the first processor, they also
+\ need ALONE, as another task could want the lock.
+variable lock-place
+\ A stack that is full must not end anything halfway. So this looks at memory further down first, and where a stack has no
+\ room left, that causes the error before anything has changed. The page after a stack is not mapped.
+code need-stacks ( -- )
+  mov rax, [r12 - 2048]
+  mov rax, [rbp - 2048]
+  ret
+end-code inner
+code take-lock ( -- )
+  mov rax, [r12 - 512]
+  mov rax, [rbp - 512]
+  mov rdx, lock-place
+.again:
+  mov eax, 1
+  xchg [rdx], eax
+  test eax, eax
+  jz .done
+  pause
+  jmp .again
+.done:
+  ret
+end-code inner
+: free-lock ( -- ) 0 lock-place ! ;
+\ The first processor takes a process that does not run. This returns false if another one was faster.
+: hold? { process -- flag }
+  take-lock  process process-state @ state-running <> dup if state-held process process-state ! then  free-lock ;
+
 \ When a process last got a processor or had a service done. Many services take only some microseconds, which is less than
 \ going to sleep and waking up, so whoever waits stays awake for about a tenth of a millisecond after that.
 0 value last-progress                    \ in cycles
@@ -70,7 +109,7 @@ false value only-servers
 \ the task that waits, so it has to come after this, or it would end the process instead.
 : attend ( process -- )
   undisturbed { process }
-  state-held process process-state !
+  process hold? 0= if exit then
   process ['] (attend-process) catch     \ ended? 0, or an item and the error
   dup if nip process end-run run-ended exit then drop
   if 0 process end-run run-ended exit then
@@ -102,10 +141,20 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
 \ After this, the process belongs to the first processor again, so it comes last.
 : has-stopped ( process -- ) state-stopped swap process-state ! ;
 \ On another processor. Interrupts are off between two slices, so one that comes then ends the next slice at once.
-: nothing-here ( process word -- flag ) 2drop false ;
-' nothing-here value answered-here       \ whether the service has been done there: processes.fs sets this
-: run-elsewhere ( process -- )
-  begin dup run-slice  dup if over swap answered-here execute then 0= until  has-stopped ;
+\ A service that is done there returns the process that goes on. That can be another one, which has waited and whose
+\ service can be done now. Without one, NOBODY says that the process waits, and 0 that the first processor has to do the service.
+-1 constant nobody
+: nothing-here ( process word -- next ) 2drop 0 ;
+' nothing-here value do-there            \ processes.fs sets this
+: run-elsewhere { process | next -- }
+  begin
+    process run-slice  dup if process swap do-there execute then to next
+    begin next nobody <>  next 0<> and  next process <> and while
+      next to process  process dup process-called @ do-there execute to next
+    repeat
+    next nobody = if exit then
+  next 0= until
+  process has-stopped ;
 : run-on-other { process n -- }
   process n processor-tables add-processor-tables
   n process set-running  process ['] run-elsewhere n start-slice ;
@@ -122,7 +171,7 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
 : use-free-processors ( -- process | 0 ) \ returns one that could go on, too
   begin state-ready find-state dup if dup free-processor else 0 then ?dup while run-on-other repeat ;
 : schedule ( -- )
-  alone
+  alone need-stacks
   begin state-stopped find-state ?dup while attend repeat  attend-waiting
   use-free-processors if
     interrupt-longest  slice-ms recall-task  uptime slice-ms + processors-wanted !
@@ -152,11 +201,13 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
 
 : interrupt-process { process -- } \ until it does not run
   begin process process-state @ state-running = while process process-processor @ interrupt-processor repeat ;
-: stop-run { process -- } \ if something runs there
-  process interrupt-process
-  process process-state @ case
-    state-free of endof  state-held of endof  -1 process end-run
-  endcase ;
+: stop-run ( process -- ) \ if something runs there
+  alone { process }
+  begin
+    process interrupt-process
+    process process-state @ dup state-free = swap state-held = or if exit then
+  process hold? until
+  -1 process end-run ;
 \ What the kernel has kept for a process has to go with it: servers.fs, sharing.fs.
 16 cells buffer: when-ended  0 value when-ended-count
 : when-process-ends ( xt -- ) \ process --
@@ -175,7 +226,7 @@ $7fffffffffffffff constant whenever      \ a time for those that wait without a 
     dup stop-run  dup end-helpers  when-ended-count 0 ?do dup i cells when-ended + @ execute loop
   then (end-process) ;
 
-export stir whenever waits-for-ends
+export stir whenever waits-for-ends take-lock free-lock nobody
 export process-program process-used process-rights may-command process-owner process-helper helper interrupt-helpers interrupt-process stop-run use-free-processors process-server process-number process-exists? process-next process-ready process-state
 export help-processes help-servers schedule-servers
 export process-finished schedule schedule-here

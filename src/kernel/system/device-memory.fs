@@ -21,11 +21,11 @@
 \ A server counts as working until this time, and so does one that waits for it. Otherwise it would seem to hang.
 : note-busy { time server | message sender -- }
   time server server-worked !
-  server server-process @ message-taken oldest-to to message
-  message 0= if server server-process @ message-sent oldest-to to message then
+  server server-process @ process-taken @ to message
+  message 0= if server server-process @ process-first-message @ to message then
   message 0= if exit then
-  message message-from @ to sender
-  sender process-exists? if sender process-server @ ?dup if time swap server-worked ! then then ;
+  take-lock  message message-client @ to sender
+  sender if sender process-server @ ?dup if time swap server-worked ! then then  free-lock ;
 
 \ Waits for a change in memory (see CHANGES? in servers.fs), for a message, or until this time. Returns whether there is
 \ a message. The memory has to be from DEVICE-PAGES or SHARE-PAGES.

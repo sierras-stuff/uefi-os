@@ -116,6 +116,8 @@ the programming language. Details: `doc/*.html`, starting with `doc/index.html`.
 - Several processes can run at once (`kernel/system/schedule.fs`). Other processors only run them until an interrupt, and all else about them
   happens on the first one, in `schedule`. A word that waits for a process has to call `schedule-here`. Only services marked with `for-any-processor` are done by the processor that
   calls them (`doc/processes.html#any-processor`). They read numbers that can change at any moment, and must not use `caller`, wait, cause an error or change anything. What says that something else is ready has to be written last.
+  Requests to servers do not need the first processor either (`kernel/system/direct.fs`, `doc/servers.html#direct`): `done-there-by` names a word for a service that other processors run, which returns 0 to leave the work to the first one.
+  States of messages, and taking over a process that waits, need `take-lock`, with `alone` before it on the first processor. Nothing may wait or cause an error while it is held.
 - The editor is an application whose windows each have a process. In `tests/applications/editor.fs`, `at-editor` runs a text in the last one, and the words that the tests have
   included into the kernel (`tests/tester.fs`) have other variables.
 - The editor shows rows, of which a long line has several (`make-rows`, `applications/files/editor/text.fs`). `ed-top`, scrolling and the arrows count rows, and only the numbers at the left and `cursor-line` count lines. Code that changes the text without `put-text` or `take-text` sets `rows-for` to 0.

@@ -72,10 +72,10 @@ The server gets a copy, so the message cannot change while the server reads it, 
 and messages that a process names are checked first (<a href="source/src/kernel/system/servers.fs.html#check-server"><code>check-server</code></a>, <a href="source/src/kernel/system/messages.fs.html#check-message"><code>check-message</code></a>).</p>
 <table>
 <tr><th>State</th><th>Meaning</th></tr>
-<tr><td><code>message-sent</code></td><td>The server has not seen it yet. It gets the oldest first</td></tr>
+<tr><td><code>message-sent</code></td><td>The server has not seen it yet. Each server has a list of these messages, and gets the oldest first</td></tr>
 <tr><td><code>message-taken</code></td><td>The server is working on it</td></tr>
 <tr><td><code>message-answered</code>, <code>message-refused</code></td><td>There is an answer or an error, which the sender can read</td></tr>
-<tr><td><code>message-kept</code></td><td>A task of the kernel has read the answer. It stays until the next message of that task</td></tr>
+<tr><td><code>message-kept</code></td><td>The sender has read the answer. A task of the kernel can use the text until its next message, and a process uses the same place for its next request</td></tr>
 </table>
 <p>If 8 messages of a process are unread, it has to wait before it can send another one, so a sender that is faster than the server cannot fill the memory.
 The kernel never has to wait to send a message.
@@ -83,6 +83,22 @@ An answer may take at most 5 seconds, because the desktop would freeze if the ke
 (<a href="source/src/kernel/system/messages.fs.html#check-patience"><code>check-patience</code></a>). Each disk access restarts this time limit, as a large file can take longer.
 If the kernel stack is nearly full, <code>ask-server</code> refuses to wait (<a href="source/src/kernel/system/messages.fs.html#check-kernel-stack"><code>check-kernel-stack</code></a>), because an overflow would then look like
 an error of the server.</p>
+
+<h3 id="direct">Without the first processor</h3>
+<p>A request could take a long way: the process stops, the first processor gives the message to the server, starts that on some processor, fetches the answer, and starts the process again. In nearly all cases, the server waits for a message,
+and the process has nothing to do until the answer is there. So the processor of the process goes on with the server itself, and returns to the process with the answer
+(<a href="source/src/kernel/system/direct.fs.html"><code>src/kernel/system/direct.fs</code></a>):</p>
+<ol>
+<li><code>ask-server</code> copies the text into the message. The process waits from then on, and the processor takes over the server (<a href="source/src/kernel/system/direct.fs.html#take-over%3F"><code>take-over?</code></a>).</li>
+<li><code>wait-message</code> gives the message to the server, which then works on it in user mode.</li>
+<li><code>answer-message</code> keeps the answer.</li>
+<li>The server calls <code>wait-message</code> again. Without another message, the processor takes over the process that has the answer.</li>
+</ol>
+<p>The server can ask another one in the same way, so a process that reads a file, the server for files and the driver of the disk can all run on one processor, one after the other. In QEMU, a short request takes about 15,000 cycles in this way, and about 77,000 with the help of the
+first processor.</p>
+<p>The first processor still does the work in all other cases: the first request of a process, a server that is busy or has ended, and wrong numbers, for which it reports the error. The words for other processors change nothing in such a case, and the same service runs again there.</p>
+<p>Messages and waiting processes can therefore change on several processors at the same time. One lock protects them (<a href="source/src/kernel/system/schedule.fs.html#take-lock"><code>take-lock</code></a>). It is held only for a few microseconds, by words that cannot wait or cause an error. A process that waits
+belongs to whoever changes its state with this lock.</p>
 
 <h2 id="waiting">Waiting</h2>
 <p>Most services run on the first processor, and nothing else happens there until they are done. A service must therefore not wait. If it

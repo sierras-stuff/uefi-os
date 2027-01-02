@@ -74,4 +74,7 @@ struct processor *helper_new(uint64_t *space);
 /* Where its stack for machine code begins, whatever the process has written there */
 uint64_t helper_stack_top(const struct processor *helper);
 
+/* Any processor can call this after a change that the first one may be waiting for. */
+void processors_wake_first(void);
+
 #endif

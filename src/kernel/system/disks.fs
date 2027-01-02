@@ -18,7 +18,12 @@
   caller-server server-disks @ 0= abort" this server may not use the disks" ;
 : disks-changed-for ( -- flag )
   check-disks  disk-changes dup seen-changes <>  swap to seen-changes ;
-0 1 ' disks-changed-for service-by disks-changed?
+\ A change that comes between the two lines is found the next time.
+: disks-changed-there { process | changes -- next }
+  process process-server @ dup if server-disks @ then 0= if 0 exit then
+  disk-changes to changes  changes seen-changes <> process 0 nth-number !
+  changes to seen-changes  process 0 1 give-numbers? drop  process ;
+0 1 ' disks-changed-for service-by disks-changed?  ' disks-changed-there done-there-by
 
 \ All others get an error from these.
 : refuse-disk ( i*x -- ) check-disks  true abort" this server has to use its own words for disks" ;
@@ -77,10 +82,31 @@
   sector n on-whole-disk drive drive-place @
   address caller device-reaches? 0= if address buffer-bytes 4096 / caller device-may-use then
   uptime disk-patience + caller-server note-busy  0 ;
-5 3 ' begin-command-for service-by begin-command
+\ Another processor can do this if nothing has to change for it, and that is so for nearly all commands that read.
+: may-read-there? { process | client -- flag }
+  process 0 nth-number @ buffer-bytes process shared-by-client? 0= if false exit then
+  process process-taken @ message-client @ dup if process-server @ then to client
+  client if client server-disks @ else false then 0=  disk-changes seen-changes <> or if false exit then
+  process 4 nth-number @ disk-read <> if false exit then
+  disk-read  process 3 nth-number @  process 2 nth-number @  process 1 nth-number @  sane-command? 0= if false exit then
+  process 1 nth-number @ dup server-of process process-server @ =  swap gone? 0= and if
+    process 0 nth-number @ process device-reaches?
+  else false then ;
+: begin-command-there { process | n -- next }
+  process 5 take-numbers? 0= if 0 exit then
+  take-lock process may-read-there? free-lock 0= if 0 exit then     \ The lock keeps the process that has asked.
+  process 3 nth-number @  process 1 nth-number @  on-whole-disk to n  process 2 nth-number !
+  n drive drive-place @ process 1 nth-number !  0 process 0 nth-number !
+  uptime disk-patience + process process-server @ note-busy
+  process 5 3 give-numbers? drop  process ;
+5 3 ' begin-command-for service-by begin-command  ' begin-command-there done-there-by
 : end-command ( -- ) refuse-disk ;
 : end-command-for ( -- ) caller-device drop  uptime caller-server note-busy ;
-0 0 ' end-command-for service-by end-command
+: end-command-there { process | server -- next }
+  process process-server @ to server
+  server 0= if 0 exit then  server server-pci @ 0= if 0 exit then
+  uptime server note-busy  process ;
+0 0 ' end-command-for service-by end-command  ' end-command-there done-there-by
 
 \ For a driver that is busy with something else, such as starting a controller
 : takes-time ( ms -- ) refuse-disk ;

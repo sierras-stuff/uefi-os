@@ -64,7 +64,7 @@ EXTERN tasks_bring_home, processors_wanted
 EXTERN w_start_task, w_pause, w_stop_task, w_wait_turn, w_check_stop
 EXTERN w_new_process, w_end_process, w_run_process, w_start_process, w_attend_process
 EXTERN w_new_helper, w_start_helper, w_copy_rows
-EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, process_give, process_take, w_copy_to_process, w_copy_from_process
+EXTERN w_end_run, w_finish_process, process_add_tables, process_run_slice, process_give, process_take, process_has_tables, processors_wake_first, w_copy_to_process, w_copy_from_process
 EXTERN idle_time, used_before, w_own_pages, w_process_pages, w_process_code, w_write_code, w_code_pages, w_more_pages, w_enter_wordlist, w_code_room, w_put_code, w_free_process_pages, w_allow_ports, w_allow_device, w_allow_screen, w_share_pages, w_unshare_pages
 
 ; Functions elsewhere in the kernel

@@ -59,6 +59,8 @@ c-word: finish-process w_finish_process
 1 function: run-slice process_run_slice  any-processor   \ process -- word | 0
 4 test: give-process process_give  any-processor         \ process to from length -- flag
 4 test: take-process process_take  any-processor         \ process from to length -- flag
+2 test: has-tables? process_has_tables  any-processor    \ process tables -- flag
+0 procedure: wake-first processors_wake_first  any-processor
 c-word: copy-to-process w_copy_to_process
 c-word: copy-from-process w_copy_from_process
 c-word: copy-rows w_copy_rows

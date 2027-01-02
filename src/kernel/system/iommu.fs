@@ -79,6 +79,12 @@ $ffffffffff000 constant entry-address
     dup @ 0= if new-table level table-entry over set-entry then
     @ entry-address and to table
   repeat ;
+: page-allowed? { address table level -- flag } \ changes nothing, so any processor can do it
+  begin
+    table  address level 1- 9 * 12 + rshift 511 and cells + @  -1 +to level
+  dup 0<> level 0<> and while
+    entry-address and to table
+  repeat 0<> ;
 : allow-page { address table unit -- } address page-entry  address table unit unit-levels entry-for  set-entry ;
 : forbid-page { address table unit -- } 0  address table unit unit-levels entry-for  set-entry ;
 : free-tables { table level -- }

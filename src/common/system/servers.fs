@@ -1,8 +1,8 @@
 \ Talking to servers. These words are the same in the kernel and in processes, because what they use is
 \ there a word and here a service.
 
-\ Waits for the answer. If the server had an error, it is thrown here. The text of the answer stays until
-\ the next message, or in a process until the next service that returns a text.
+\ Waits for the answer. If the server had an error, it is thrown here. The text of the answer stays until the next message, or
+\ in a process until the next service that returns a text. For processes, this is a service of its own (kernel/system/direct.fs).
 : ask-server  ( text length code server -- text length code ) true post-message await-answer ;
 : tell-server ( text length code server -- ) false post-message drop ;   \ This does not wait.
 

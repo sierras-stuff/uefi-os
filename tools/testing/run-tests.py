@@ -22,7 +22,7 @@ TESTS = Path(__file__).resolve().parents[2] / "tests"
 # one to look at. The last one restarts the OS and removes the assembler.
 ORDER = """stack control defining tables errors system assembler machine-code graphics drivers touchpad
     widgets desktop forth-window completion menu order desktop-process files fat fat-write file-server sata nvme data attributes programs editor hex explorer see help help-window wordlists
-    forget tasks switching task-words processors visits processes jobs helpers schedule servers shared whole-screen apps
+    forget tasks switching task-words processors visits processes jobs helpers schedule servers direct shared whole-screen apps
     app-services applications places clock settings task-manager mandelbrot crypto signatures certificates images photos background stop devices network tcp tls web documentation ctrl-c restart""".split()
 
 def file_of(name):

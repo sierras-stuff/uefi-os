@@ -55,6 +55,12 @@ struct process {
     cell program;               /* Only for Forth: the application whose file it loads, or 0 */
     volatile uint64_t used;     /* The time that processors have spent on it, in cycles, */
     volatile uint64_t began;    /* and when the one that has it now began, or 0 */
+    /* Only for Forth, about messages (messages.fs): those to this server that nobody has read, from the oldest to the newest,
+     * the one that it works on, and the last one that it has answered */
+    cell first_message, last_message, taken, answered;
+    cell asked, waits;          /* The message for its own questions, and the same while it waits for the answer */
+    cell old_memory;            /* Whether it has shared memory that nobody else needs any more (sharing.fs) */
+    cell numbers[5];            /* of a service that another processor does (direct.fs) */
     struct port_range *ports;   /* in PORT_PAGES pages, or NULL */
     uint64_t port_count, port_pages;
     uint64_t *space;
@@ -81,6 +87,9 @@ _Static_assert(offsetof(struct process, helper) == 288, "layout");
 _Static_assert(offsetof(struct process, quiet) == 296, "layout");
 _Static_assert(offsetof(struct process, command) == 304, "layout");
 _Static_assert(offsetof(struct process, used) == 320, "layout");
+_Static_assert(offsetof(struct process, frame.rdi) == 72, "layout");
+_Static_assert(offsetof(struct process, first_message) == 336, "layout");
+_Static_assert(offsetof(struct process, numbers) == 392, "layout");
 
 bool user_mode;
 
@@ -576,6 +585,7 @@ WORD(w_end_run)
     if (code)
         p->code = code;
     p->finished = true;
+    p->waits = 0;
     p->state = PROCESS_FREE;
 }
 
@@ -595,6 +605,11 @@ void process_add_tables(struct process *p, const struct cpu_tables *tables)
 {
     if (!space_has(p->space, tables))
         space_map(p->space, tables, tables, cpu_tables_pages(), SPACE_KERNEL);
+}
+
+bool process_has_tables(const struct process *p, const struct cpu_tables *tables)
+{
+    return space_has(p->space, tables);
 }
 
 /* Any processor can call this. It returns when something interrupts the process, with the word that the process has

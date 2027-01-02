@@ -8,28 +8,34 @@
 structure
   cell: message-state
   cell: message-from                     \ a process, or a task of the kernel, or 0
+  cell: message-client                   \ the same if it is a process, and otherwise 0
   cell: message-to                       \ a process, or 0 once that has ended
   cell: message-code                     \ later that of the answer, or an error
   cell: message-length
-  cell: message-number                   \ They are counted, so that the oldest comes first.
+  cell: message-next                     \ the next one that the server has not read yet, or 0
   cell: message-since                    \ when it was sent
   cell: message-wanted                   \ whether somebody waits for an answer
   cell: message-page                     \ for the text, or 0. It stays for the next message.
 end-structure message-bytes
 32 message-bytes table: nth-message  stays-in-kernel
 : message-text ( message -- address ) message-page @ ;
+0 value message-count                    \ how many the kernel has sent, for tests
 8 constant waiting-after                 \ A process that has sent so many that nobody has read has to wait.
-0 value message-count
 
 : free-message ( message -- ) message-free swap message-state ! ;
-: oldest-to { process state | message found -- message | 0 }
-  ['] nth-message room-of 0 do
-    i nth-message to message
-    message message-state @ state =  message message-to @ process = and if
-      found 0= if message to found then
-      message message-number @ found message-number @ < if message to found then
-    then
-  loop found ;
+\ Each server has a list of those that it has not read yet. The states and these lists need the lock (schedule.fs), as other
+\ processors change them, too (direct.fs).
+: append { message receiver -- }
+  0 message message-next !
+  receiver process-last-message @ ?dup if message swap message-next ! else message receiver process-first-message ! then
+  message receiver process-last-message ! ;
+: take-first { receiver | message -- message } \ There is one.
+  receiver process-first-message @ to message
+  message message-next @ dup receiver process-first-message !  0= if 0 receiver process-last-message ! then  message ;
+: unlink { message receiver | place last -- } \ one that nobody has read, wherever it is
+  receiver process-first-message to place
+  begin place @ message <> while  place @ to last  last message-next to place  repeat
+  message message-next @ dup place !  0= if last receiver process-last-message ! then ;
 : unread-from { sender -- n }
   0 ['] nth-message room-of 0 do
     i nth-message dup message-state @ message-sent =  swap message-from @ sender = and if 1+ then
@@ -38,8 +44,10 @@ end-structure message-bytes
 \ Nobody waits for the answer any more. If the server is working on it, its answer frees the message. One
 \ that has ended will not answer.
 : forget-message ( message -- )
-  dup message-state @ message-taken =  over message-to @ 0<> and
-  if false swap message-wanted ! else free-message then ;
+  alone take-lock { message }
+  message message-state @ message-sent =  message message-to @ 0<> and if message message message-to @ unlink then
+  message message-state @ message-taken =  message message-to @ 0<> and
+  if false message message-wanted ! else message free-message then  free-lock ;
 : free-place ( -- message | 0 )
   ['] nth-message room-of 0 do i nth-message dup message-state @ message-free = if unloop exit then drop loop 0 ;
 \ Those of tasks that were stopped while they waited, or after they read the answer
@@ -64,6 +72,7 @@ end-structure message-bytes
 
 \ ---- Sending. This returns 0 if there is no room for now.
 
+\ The words that call this are ALONE.
 : post { text length kind server wanted sender | message -- message | 0 }
   length 0 mail-size 1+ within 0= abort" that message is too long"
   server start-server
@@ -71,12 +80,13 @@ end-structure message-bytes
   sender free-read
   sender process-exists? if sender unread-from waiting-after = if 0 exit then then
   new-message to message  message 0= if 0 exit then
-  sender message message-from !  server server-process @ message message-to !
-  server server-process @ stir
+  sender message message-from !  sender process-exists? if sender else 0 then message message-client !
+  server server-process @ message message-to !
   kind message message-code !  wanted message message-wanted !
   text message message-text length move  length message message-length !
-  1 +to message-count  message-count message message-number !
-  uptime message message-since !  message-sent message message-state !  message ;
+  uptime message message-since !  1 +to message-count
+  take-lock  message-sent message message-state !  message server server-process @ append  server server-process @ stir  free-lock
+  message ;
 
 \ Whether the answer is there. A server that has ended does not give any.
 : settled? ( message -- flag )
@@ -112,7 +122,7 @@ end-structure message-bytes
   process process-state @ state-waiting <> if true exit then
   server server-pending  server wake-due? or  server server-changes? or if true exit then
   server server-event @ ?dup if execute if true exit then then
-  process message-sent oldest-to 0<> ;
+  process process-first-message @ 0<> ;
 : servers-busy? ( -- flag )
   alone false server-count 0 ?do i nth-server server-busy? or loop ;
 
@@ -158,6 +168,7 @@ code kernel-sp ( -- address )
   ret
 end-code
 : check-kernel-stack ( -- )
+  need-stacks
   kernel-sp this-task task-kernel-guard @ 4096 + - stack-for-servers < abort" kernel stack overflow" ;
 
 : post-message ( text length code server wanted? -- message )
@@ -196,22 +207,23 @@ end-code
 : answer-message ( text length code -- ) wait-message ;
 : refuse-message ( code -- ) wait-message ;
 
-: stir-sender ( message -- ) message-from @ dup process-exists? if stir else drop then ;
-: end-message ( state message -- ) \ if somebody still waits for the answer
-  dup stir-sender
-  dup message-wanted @ if message-state ! else nip free-message then ;
+: stir-sender ( message -- ) message-client @ ?dup if stir then ;
+: end-message { state message -- } \ if somebody still waits for the answer
+  take-lock
+  0 caller process-taken !  message stir-sender
+  message message-wanted @ if state message message-state ! else message free-message then  free-lock ;
 \ 0 would be no error, and the kernel uses some of the negative numbers for itself.
 : refuse { error message -- }
   error 0> 0= if -1 to error then
   error message message-code !  message-refused message end-message ;
-: taken-message ( -- message | 0 ) caller message-taken oldest-to ;
-: message?-for ( -- flag ) caller-server drop  caller message-sent oldest-to 0<> ;
+: taken-message ( -- message | 0 ) caller process-taken @ ;
+: message?-for ( -- flag ) caller-server drop  caller process-first-message @ 0<> ;
 \ The text stays until the next service that returns one.
 : wait-message-for ( -- address length code )
   caller-server drop  caller drop-old
   taken-message ?dup if -1 swap refuse then              \ it has not answered the last one
-  caller message-sent oldest-to  dup 0= if drop  true caller process-quiet !  not-yet then
-  message-taken over message-state !
+  caller process-first-message @ 0= if true caller process-quiet !  not-yet then
+  take-lock  caller take-first  message-taken over message-state !  dup caller process-taken !  free-lock
   dup message-text over message-length @ answer  rot message-code @ ;
 : current-message ( -- message ) taken-message dup 0= abort" there is no message to answer" ;
 : answer-message-for ( address length code -- )
@@ -219,9 +231,7 @@ end-code
   address length check-mail borrow  dup message message-length !  message message-text swap move
   kind message message-code !  message-answered message end-message ;
 : refuse-message-for ( code -- ) current-message refuse ;
-0 3 ' wait-message-for service-by wait-message
 0 1 ' message?-for service-by message?
-3 0 ' answer-message-for service-by answer-message
 1 0 ' refuse-message-for service-by refuse-message
 
 \ Who has sent the message: 0 for the kernel, or the number of a process, or -1 if that has ended. A server
@@ -240,7 +250,6 @@ end-code
 : shared-by-sender-for ( address bytes -- flag )
   current-message message-from @ dup 0= if drop 2drop false exit then
   dup process-exists? 0= if drop for-kernel then  caller shared-with? ;
-2 1 ' shared-by-sender-for service-by shared-by-sender?
 0 1 ' message-sender-for service-by message-sender
 1 1 ' sender-exists-for service-by sender-exists?
 
@@ -251,16 +260,17 @@ end-code
   message?-for if drop 0 exit then  caller drop-old  allow-all until-interrupt ;
 0 1 ' wait-event-for service-by wait-event
 
-: drop-messages { process | message -- } \ of a process that ends
+: drop-messages ( process -- ) \ of a process that ends
+  alone { process | message }
   ['] nth-message room-of 0 do
     i nth-message to message
     message message-state @ message-free <> if
-      message message-to @ process = if
-        0 message message-to !  message stir-sender
-        message message-wanted @ 0= if message free-message then
-      then
       message message-from @ process = if
-        0 message message-from !  message message-wanted @ if message forget-message then
+        message message-wanted @ if message forget-message then  0 message message-from !  0 message message-client !
+      then
+      message message-to @ process = if
+        take-lock  0 message message-to !  message stir-sender
+        message message-wanted @ 0= if message free-message then  free-lock
       then
     then
   loop ;

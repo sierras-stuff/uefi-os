@@ -60,7 +60,7 @@ T{ 4 ask-echo 100 1 0 ' tell-many in-user 4 ask-echo swap - -> 101 }T
 : tell-at-once alone tell-many ;
 T{ 4 ask-echo 100 tell-at-once 4 ask-echo swap - -> 101 }T
 \ They also arrive while nothing asks for them.
-T{ 200 ms echo server-process @ message-sent oldest-to -> 0 }T
+T{ 200 ms echo server-process @ process-first-message @ -> 0 }T
 
 \ One that has ended is started again. Whoever was waiting gets an error.
 0 0 ' ask-there one start-in-process one results

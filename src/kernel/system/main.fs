@@ -25,6 +25,7 @@ include kernel/system/sharing.fs
 include kernel/system/messages.fs
 include kernel/system/device-memory.fs
 include common/system/servers.fs
+include kernel/system/direct.fs
 include common/system/requests.fs
 include kernel/system/drives.fs
 include kernel/system/disks.fs

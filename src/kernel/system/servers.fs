@@ -122,21 +122,24 @@ end-structure registers-size
     server server-collector @  server server-irqs i cells + @  keep-irq
   loop ;
 
+\ It can then continue on any processor that a process was on which asks it (direct.fs).
+: use-everywhere { process -- } processor-total 1 ?do i running? if process i processor-tables add-processor-tables then loop ;
 \ A server that has ended, for example after an error, is started again when somebody needs it.
 : start-server ( server -- )
   alone check-server dup server-process @ alive? if drop exit then
   dup server-process @ ?dup if end-process then
   process { server new }
   server new process-server !  new server server-process !  0 server server-wake !
-  server new give-devices
+  server new give-devices  new use-everywhere
   0 0 server server-main @ new start-in-process ;
 : stop-server ( server -- )
   check-server  false over server-watched !
   server-process @ ?dup if end-process then ;
 : server-ended ( process -- )
+  alone
   process-server @ { server }
   server 0= if exit then
-  0 server server-process !
+  take-lock  0 server server-process !  free-lock        \ Another processor may be about to take it over.
   server server-irq-count @ 0 ?do server server-irqs i cells + @ disconnect-irq loop ;
 ' server-ended when-process-ends
 
