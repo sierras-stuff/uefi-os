@@ -61,6 +61,8 @@ false value ui-running
 : next-input ( -- key x y buttons turned ) true abort" only a process with the screen can wait for input" ;
 : frame-soon ( -- ) frames-due 1 max to frames-due ;       \ In a process, this is a service.
 : redraw-soon ( -- ) 2 to frames-due ;                    \ when the frame after the next one is needed, too
+0 value frame-at                         \ when one is needed at a certain time, or 0
+: frame-in ( ms -- ) 1 max uptime +  frame-at dup if min else drop then to frame-at ;    \ a service in a process as well
 : close-ui ( -- ) false to ui-running ;
 false value closed                       \ the x of a window was clicked
 

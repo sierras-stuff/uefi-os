@@ -87,7 +87,7 @@ $303030 constant behind-photo
   photo 0= if
     photo-problem count dup 0= if 2drop s" Ctrl-O opens an image" then  $ffffff centred exit
   then
-  1 +to rx  use-mouse  make-view
+  1 +to rx  use-mouse  next-picture make-view
   view-pixels part-wide  rx margin-x +  ry margin-y +  part-wide part-high  draw-image ;
 
 create photo-line 240 allot
@@ -117,7 +117,7 @@ create photo-title max-path 20 + allot
   draw-photo-menus ;
 
 : begin-photos ( -- )
-  0 to photo  0 photo-name c!  0 photo-problem c!  0 photo-status c!  true to fitted?
+  0 to photo  0 to photo-moves  0 photo-name c!  0 photo-problem c!  0 photo-status c!  true to fitted?
   0 to view-pages  shown-view view-bytes erase
   screen-width 3 * 4 / photo-frame window-width !  screen-height 3 * 4 / photo-frame window-height ! ;
 : show-photos ( -- ) begin-photos  ['] draw-photos draw-with  photo-frame to focus ;

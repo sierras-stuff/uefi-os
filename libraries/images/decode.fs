@@ -5,15 +5,17 @@
 : bmp? ( -- flag ) 0 30 in-file? if 0 large16 $424d = else false then ;
 : ico? ( -- flag ) 0 22 in-file? if 0 small32 $10000 =  4 small16 0<> and else false then ;
 : image-kind ( address length -- text length ) \ or an empty text
-  use-bytes  png? if s" PNG" exit then  jpeg? if s" JPEG" exit then  bmp? if s" BMP" exit then  ico? if s" ICO" else s" " then ;
+  use-bytes  png? if s" PNG" exit then  jpeg? if s" JPEG" exit then  bmp? if s" BMP" exit then  gif? if s" GIF" exit then
+  ico? if s" ICO" else s" " then ;
 
 : decode-ico { | entry -- }
   best-icon icon-entry to entry
   entry 12 + small32 entry 8 + small32  over left-after min  tuck at-file swap use-bytes
   png? if decode-png else decode-icon-bmp then ;
 : decode-file ( -- )
-  png? if decode-png exit then  jpeg? if decode-jpeg exit then  bmp? if decode-bmp exit then  ico? if decode-ico exit then
-  s" this is no PNG, JPEG, BMP or ICO file" refuse ;
+  png? if decode-png exit then  jpeg? if decode-jpeg exit then  bmp? if decode-bmp exit then
+  gif? if decode-gif exit then  ico? if decode-ico exit then
+  s" this is no PNG, JPEG, GIF, BMP or ICO file" refuse ;
 \ The address is 0 if there is no image, and PROBLEM says why. IMAGE-DAMAGED? is true if a part of it is missing.
 : decode-image ( address length -- pixels width height )
   use-bytes  0 to pixels  false to image-damaged?  image-background colour>pixel to back-pixel
@@ -23,7 +25,7 @@
 \ Whether a name looks like that of an image. In a list of files, there is no time to look into all of them.
 names: image-endings
 0 s" png" image-endings add-name  0 s" jpg" image-endings add-name  0 s" jpeg" image-endings add-name
-0 s" bmp" image-endings add-name  0 s" ico" image-endings add-name
+0 s" bmp" image-endings add-name  0 s" ico" image-endings add-name  0 s" gif" image-endings add-name
 5 buffer: small-ending
 : image-name? { name length | at -- flag }
   length to at

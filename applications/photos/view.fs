@@ -5,6 +5,7 @@
 create photo-kind 8 allot                \ such as JPEG
 create photo-problem 80 allot  0 photo-problem c!        \ why there is none
 false value photo-damaged?
+0 value photo-moves                      \ for an image that moves, or 0
 0 value photo-number                     \ counts them, for SHOWN-VIEW
 
 600 value area-wide  400 value area-high \ the room for it in the window
@@ -64,13 +65,19 @@ create new-view view-bytes allot
   photo photo-wide photo-high  view-step view-left view-top  view-pixels part-wide part-high  scale-image
   new-view shown-view view-bytes move ;
 
+: next-picture ( -- ) \ of an image that moves
+  photo-moves 0= if exit then
+  photo-moves move-on if 1 +to photo-number then
+  photo-moves until-next if frame-in then ;
+
 \ ---- Another image
 
-: drop-photo ( -- ) photo photo-wide photo-high free-image  0 to photo ;
+: drop-photo ( -- ) photo-moves end-moving  0 to photo-moves  photo photo-wide photo-high free-image  0 to photo ;
 : load-photo { name length | text size -- } \ A file that is no image is not an error here, so that one can go on to the next.
   name length read-file to size to text
   drop-photo  1 +to photo-number  name length photo-name place-text
   text size image-kind photo-kind place-text
-  text size decode-image to photo-high to photo-wide to photo  text size free-file
+  text size decode-image to photo-high to photo-wide to photo
+  text size photo photo-wide photo-high moving-image to photo-moves  text size free-file
   image-damaged? to photo-damaged?  photo if s" " else problem then photo-problem place-text
   0 to view-left  0 to view-top  whole-photo ;

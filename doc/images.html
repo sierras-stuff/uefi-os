@@ -41,7 +41,7 @@
 </nav>
 <main>
 <h1>Images</h1>
-<p class="lead">The library <code>images</code> turns PNG, JPEG, BMP and ICO files into pixels. The library is not a part of the system. An application that shows images has the line <code>uses: images</code> in its <a href="using.html#app-files">application file</a>, as <a href="desktop.html#photos">Photos</a> and the <a href="desktop.html#web">page viewer</a> have.</p>
+<p class="lead">The library <code>images</code> turns PNG, JPEG, GIF, BMP and ICO files into pixels. The library is not a part of the system. An application that shows images has the line <code>uses: images</code> in its <a href="using.html#app-files">application file</a>, as <a href="desktop.html#photos">Photos</a> and the <a href="desktop.html#web">page viewer</a> have.</p>
 
 <h2 id="use">Showing an image</h2>
 <pre>: get-photo ( -- pixels width height )
@@ -56,11 +56,22 @@ Parts that one can see through show <a href="source/libraries/images/image.fs.ht
 <p id="scale"><a href="source/libraries/images/scale.fs.html#scale-image"><code>scale-image</code></a> makes an image larger or smaller, or only a part of the result. In a smaller image, each pixel is the average of all the pixels that it stands for. In a larger one, pixels are repeated. <a href="source/libraries/images/scale.fs.html#step-for"><code>step-for</code></a> finds the scale with which
 an image fits into a space. All processors share the work.</p>
 
+<h3 id="moving">Images that move</h3>
+<p>A GIF can have several pictures. <code>decode-image</code> returns the first one. <a href="source/libraries/images/moving.fs.html#moving-image"><code>moving-image</code></a> needs the same file again, and the pixels from <code>decode-image</code>:</p>
+<pre class="output">text length pixels width height moving-image      \ 0 if there is only one picture
+moving move-on                                    \ whether the pixels have changed
+moving until-next                                 \ milliseconds and true, or false after the last picture
+moving end-moving                                 \ before free-image</pre>
+<p>A window calls <a href="source/libraries/images/moving.fs.html#move-on"><code>move-on</code></a> in each frame. If it is time for the next picture, <code>move-on</code> draws it into the same pixels. Then the window asks for a frame at the right moment with <a href="desktop.html#frames"><code>frame-in</code></a>. Only
+one picture is in memory, besides a copy of the file, as all pictures of a long animation would need far more. A picture usually covers just the part of the image that changes, so this takes less than a millisecond for most files.</p>
+<p>The file says how long each picture is shown, and how often all of them are repeated. Times below 20 milliseconds count as 100, as in web browsers. After an error in a later picture, the image stands still.</p>
+
 <h2 id="formats">The formats</h2>
 <table>
 <tr><th>Format</th><th>Supported</th><th>Missing</th></tr>
 <tr><td>PNG</td><td>All kinds of colours and numbers of bits, transparency, images in several passes</td><td>More than 8 bits for each colour are rounded down. Checksums and information about the exact colours are ignored</td></tr>
 <tr><td>JPEG</td><td>Baseline and progressive, grey, colours and the inks of printers, any size of the colour samples, and the orientation that cameras store</td><td>Arithmetic coding, 12 bits and files without loss, which are all rare</td></tr>
+<tr><td>GIF</td><td>Everything in files of today, such as transparency, rows in another order, and <a href="#moving">images that move</a></td><td>Texts, which are extremely rare</td></tr>
 <tr><td>BMP</td><td>1 to 32 bits, tables of colours, masks, packed rows</td><td>PNG or JPEG inside of a BMP</td></tr>
 <tr><td>ICO</td><td>The largest image in the file, as PNG or BMP, with its transparent parts</td><td></td></tr>
 </table>
@@ -82,6 +93,11 @@ Frequent bytes have short codes, and repeated texts are references to where they
 A file with several passes has the same rows for a coarse image first, and then for finer ones (<a href="source/libraries/images/png.fs.html#png-passes"><code>png-passes</code></a>).</p>
 <p><a href="source/libraries/images/pixels.fs.html"><code>libraries/images/pixels.fs</code></a> turns the numbers into pixels. For up to 8 bits, <a href="source/libraries/images/pixels.fs.html#numbers%3Epixels"><code>numbers&gt;pixels</code></a> looks each number up in a table of 256 pixels, which also takes care of transparency. For separate red, green and blue, <a href="source/libraries/images/pixels.fs.html#parts%3Epixels"><code>parts&gt;pixels</code></a> gets the places of these parts
 in <a href="source/libraries/images/pixels.fs.html#red-at"><code>red-at</code></a> and similar variables, and mixes the pixel with the background. BMP files use the same words.</p>
+
+<h2 id="gif">GIF</h2>
+<p>A GIF has at most 256 colours for each picture, and the numbers of these colours are packed with a method called LZW. Each code stands for a text of several numbers. The table of texts is not in the file, as it follows from the codes: each code adds the text before it, with one more
+number. <a href="source/libraries/images/gif.fs.html#unpack-strings"><code>unpack-strings</code></a> only notes where in the result such a text is, because it has already been written there.</p>
+<p>Before the next picture, the last one stays, or makes way for the background, or for what was there before (<a href="source/libraries/images/moving.fs.html#undo-picture"><code>undo-picture</code></a>).</p>
 
 <h2 id="jpeg">JPEG</h2>
 <p>A JPEG describes brightness and colour separately, in blocks of 8 by 8 samples. Each block is a sum of 64 patterns, and the file says how much of each one is needed. Most of these numbers are 0.</p>

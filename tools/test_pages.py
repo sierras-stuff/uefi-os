@@ -37,6 +37,8 @@ PAGES = {
 <img src=two.png width=50%>end"""),
     "/mixed": ("200 OK", "text/html", b"<p>mixed</p><img src=https://gate.test/album/two.png alt=safe><img src=http://gate.test/album/two.png alt=unsafe>"
                                       b"<img src=/album/two.png alt=same><a href=//gate.test/plain>other</a>"),
+    "/moving": ("200 OK", "text/html", b"<img src=moving.gif><img src=moving.gif width=40>"),
+    "/moving.gif": ("200 OK", "image/gif", (IMAGES / "moving.gif").read_bytes()),
     "/album/colours.png": ("200 OK", "image/png", (IMAGES / "colours.png").read_bytes()),
     "/album/half.jpg": ("200 OK", "text/plain", (IMAGES / "half.jpg").read_bytes()),
     "/album/hole.ico": ("200 OK", "image/x-icon", (IMAGES / "hole.ico").read_bytes()),

@@ -50,6 +50,13 @@ T{ s" sizes.ico" decoded -> 32 32 $b45eccdb }T
 T{ s" faded.ico" decoded -> 16 16 $97e5e623 }T
 T{ s" hole.ico" decoded -> 16 16 $e21cf804 }T
 
+T{ s" colours.gif" decoded -> 37 21 $6dd5d76 }T
+T{ s" two.gif" decoded -> 37 21 $bafa5725 }T
+T{ s" mixed.gif" decoded -> 37 21 $6dd5d76 }T
+T{ s" hidden.gif" decoded -> 37 21 $f1eee866 }T
+T{ s" noise.gif" decoded -> 150 101 $1bb83446 }T
+T{ s" moving.gif" decoded -> 20 12 $f7d5845 }T
+
 T{ s" colours.jpg" decoded -> 37 21 $f619248c }T
 T{ s" half.jpg" decoded -> 37 21 $8bf0d11c }T
 T{ s" odd.jpg" decoded -> 37 21 $3224adfb }T
@@ -65,9 +72,9 @@ T{ s" turned.jpg" decoded -> 21 37 $cde45930 }T
 : kind? ( name length kind length -- flag )
   2swap read-image { kind size text length }
   text length image-kind kind size text=  text length free-file ;
-T{ s" two.png" s" PNG" kind? s" half.jpg" s" JPEG" kind? s" two.bmp" s" BMP" kind? s" hole.ico" s" ICO" kind? -> true true true true }T
+T{ s" two.png" s" PNG" kind? s" half.jpg" s" JPEG" kind? s" two.bmp" s" BMP" kind? s" hole.ico" s" ICO" kind? s" two.gif" s" GIF" kind? -> true true true true true }T
 T{ s" some text" image-kind nip s" " image-kind nip -> 0 0 }T
-T{ s" some text" decode-image problem s" this is no PNG, JPEG, BMP or ICO file" text= -> 0 0 0 true }T
+T{ s" some text" decode-image problem s" this is no PNG, JPEG, GIF, BMP or ICO file" text= -> 0 0 0 true }T
 
 \ Another background for what one can see through. Such a part of this icon begins at column 2 of row 3.
 : corner ( name length -- pixel )
@@ -106,13 +113,49 @@ variable chance
 : damaged-others ( -- )
   s" colours.bmp" damaged-image s" table.bmp" damaged-image s" two.bmp" damaged-image s" packed.bmp" damaged-image
   s" halves.bmp" damaged-image s" faded.bmp" damaged-image s" sizes.ico" damaged-image s" faded.ico" damaged-image
-  s" hole.ico" damaged-image ;
+  s" hole.ico" damaged-image s" colours.gif" damaged-image s" two.gif" damaged-image s" mixed.gif" damaged-image
+  s" hidden.gif" damaged-image s" noise.gif" damaged-image ;
 : damaged-jpegs ( -- )
   s" colours.jpg" damaged-image s" half.jpg" damaged-image s" odd.jpg" damaged-image s" pieces.jpg" damaged-image
   s" grey.jpg" damaged-image s" red-green-blue.jpg" damaged-image s" progressive.jpg" damaged-image
   s" progressive-pieces.jpg" damaged-image s" inks.jpg" damaged-image s" turned.jpg" damaged-image ;
 T{ ' damaged-pngs leaves-memory? ' damaged-others leaves-memory? ' damaged-jpegs leaves-memory? -> true true true }T
 T{ work-count -> 0 }T
+
+\ Images that move. The pictures cover parts of the image, and leave the background or what was there before when they go. This file shows all of
+\ them twice. The time is turned forward here.
+0 value moves
+: open-moving ( name length -- ) \ in PIXELS
+  read-image { text length }  text length 2dup decode-image moving-image to moves  text length free-file ;
+: moving-sum ( -- sum ) pixels 20 12 * { p n } p n in-order  p n 4 * checksum  p n in-order ;
+: soon ( -- changed? ) 0 moves moving-due !  moves move-on ;
+s" moving.gif" open-moving
+T{ moves until-next swap 50 100 within moves move-on moving-sum -> true true false $f7d5845 }T
+T{ soon moving-sum moves moving-due @ uptime - 50 71 within -> true $7f518885 true }T
+T{ soon moving-sum soon moving-sum -> true $a136ea87 true $5bbb1391 }T
+T{ soon moving-sum soon moving-sum soon moving-sum -> true $f7d5845 true $7f518885 true $a136ea87 }T
+T{ soon moving-sum soon moving-sum moves until-next soon -> true $5bbb1391 false $5bbb1391 false false }T
+moves end-moving  pixels 20 12 free-image
+\ Files with one picture, or of another kind, do not move.
+: moves? ( name length -- flag ) open-moving  moves end-moving  pixels pixels-wide pixels-high free-image  moves 0<> ;
+T{ s" colours.gif" moves? s" colours.png" moves? s" moving.gif" moves? s" none" drop 0 0 0 0 moving-image -> false false true 0 }T
+\ A picture that is completely outside changes nothing, also when it goes. The place of the second one is at offset 255 of the file.
+: put-outside { text length place -- } 300 text place + w!  300 text place 2 + + w!  text length 2dup decode-image moving-image to moves ;
+s" moving.gif" read-image 2dup 255 put-outside free-file
+T{ soon moving-sum soon moving-sum -> true $f7d5845 true $38dfdc75 }T
+moves end-moving  pixels 20 12 free-image
+\ Damaged ones: whatever they do, all memory comes back.
+: move-damaged { text length | copy some p w h -- }
+  length bytes>pages pages to copy
+  200 0 do
+    text copy length move  copy length damage
+    length 4 random 0= if random then to some
+    copy some decode-image to h to w to p
+    copy some p w h moving-image to moves
+    moves if 12 0 do soon drop loop then  moves end-moving  p w h free-image
+  loop copy length bytes>pages free-pages ;
+: damaged-moving ( -- ) s" moving.gif" read-image 2dup move-damaged free-file ;
+T{ ' damaged-moving leaves-memory? work-count -> true 0 }T
 
 \ Another size. The step says how many pixels become one, in units of 1/65536.
 T{ 100 50 200 200 step-for 100 50 50 50 step-for 100 50 100 10 step-for -> 32768 131072 327680 }T

@@ -244,6 +244,14 @@ T{ 70 change-columns 1 place-size? web-top @ -> 74 42 10 }T
 T{ s" gate.test/plain" view-page image-count places-used 1 image-place place-scaled @ -> 0 0 0 }T
 \ An image can be a page of its own. The server calls this one a text.
 T{ s" gate.test/album/half.jpg" view-page page-kind line-count image-count web-status c@ -> image-page 2 1 0 }T
+\ An image that moves, in its own size and twice as large. Only the lines on the screen count.
+: pixels-of ( n -- address ) image-place shown-pixels drop ;
+T{ s" gate.test/moving" view-page settle-images image-count 0 web-image image-moves @ 0<> -> 1 true }T
+: both-pixels ( -- a b ) 0 pixels-of 20 2 * 3 + 4 * + l@  1 pixels-of 40 4 * 6 + 4 * + l@ ;
+: now-due ( -- ) 0 0 web-image image-moves @ moving-due ! ;
+T{ 0 web-top ! move-images both-pixels -> $ff0000 colour>pixel dup }T
+T{ now-due move-images both-pixels -> $a000 colour>pixel dup }T
+T{ now-due line-count web-top ! move-images both-pixels 0 web-top ! -> $a000 colour>pixel dup }T
 \ A new page ends the loading of images.
 T{ s" gate.test/album/" view-page check-loading fetched-image 0<> s" gate.test/plain" view-page fetched-image image-count -> true 0 0 }T
 

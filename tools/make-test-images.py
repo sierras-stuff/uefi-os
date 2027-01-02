@@ -63,6 +63,58 @@ def jpeg(name, image, *options):
     return packed, shown
 
 
+def moving(name):
+    """Prints what every picture of an animation shows, as Pillow sees it. ImageMagick has to agree."""
+    image = Image.open(FOLDER / name)
+    shown = []
+    for n in range(image.n_frames):
+        image.seek(n)
+        shown.append(image.convert("RGBA"))
+    white = lambda picture: Image.alpha_composite(Image.new("RGBA", picture.size, "white"), picture).convert("RGB")
+    raw = subprocess.run(["magick", FOLDER / name, "-coalesce", "-background", "white", "-alpha", "remove", "-depth", "8", "rgb:-"],
+                         capture_output=True, check=True).stdout
+    assert raw == b"".join(white(picture).tobytes() for picture in shown), name
+    sums = []
+    for picture in shown:
+        red, green, blue = white(picture).split()
+        sums.append(checksum(Image.merge("RGBA", (blue, green, red, Image.new("L", image.size))).tobytes()))
+    print(name, " ".join(f"${s:x}" for s in sums))
+
+
+def gifs(few, colours):
+    saved("colours.gif", few)
+    saved("two.gif", colours.convert("1"))
+    convert(FOLDER / "colours.gif", "mixed.gif", "-interlace", "GIF")
+    expect("mixed.gif", Image.open(FOLDER / "mixed.gif"))
+    saved("hidden.gif", few, transparency=3)
+    # Noise fills the table of texts several times.
+    chance = random.Random(2)
+    noise = Image.new("P", (150, 101))
+    noise.putpalette([chance.randrange(256) for _ in range(768)])
+    noise.putdata([chance.randrange(256) for _ in range(150 * 101)])
+    saved("noise.gif", noise)
+    # Pictures that cover parts, and every way to go on: staying, the background, and what was there before
+    head = b"GIF89a" + struct.pack("<HHBBB", 20, 12, 0x91, 0, 0) + bytes.fromhex("ffffff ff0000 00a000 0000ff")
+    repeat = b"!\xff\x0bNETSCAPE2.0\x03\x01" + struct.pack("<HB", 1, 0)
+
+    def part(left, top, wide, high, after, hundredths, numbers, hidden=None):
+        codes, bits, count, data = [4], 0, 0, b""
+        for number in numbers:           # A new table before every number keeps all codes at three bits.
+            codes += [number, 4]
+        for code in codes + [5]:
+            bits |= code << count
+            count += 3
+        data = bits.to_bytes((count + 7) // 8, "little")
+        pieces = b"".join(bytes([len(data[i:i + 255])]) + data[i:i + 255] for i in range(0, len(data), 255))
+        control = struct.pack("<BBBBHBB", 0x21, 0xf9, 4, after << 2 | (hidden is not None), hundredths, hidden or 0, 0)
+        return control + struct.pack("<BHHHHB", 0x2c, left, top, wide, high, 0) + b"\x02" + pieces + b"\0"
+
+    (FOLDER / "moving.gif").write_bytes(
+        head + repeat + part(0, 0, 20, 12, 1, 0, [1] * 240) + part(3, 2, 8, 5, 2, 7, [2] * 40)
+        + part(9, 4, 6, 6, 3, 30, [3, 0] * 18, 0) + part(5, 5, 10, 3, 1, 5, [0, 1, 2] * 10, 1) + b";")
+    moving("moving.gif")
+
+
 def main():
     FOLDER.mkdir(exist_ok=True)
     colours = sample()
@@ -103,6 +155,8 @@ def main():
     convert(FOLDER / "hole.png", "hole.ico", "-colors", "16")
     (FOLDER / "hole.png").unlink()
     expect("hole.ico", Image.open(FOLDER / "hole.ico"))
+
+    gifs(few, colours)
 
     packed, shown = jpeg("colours.jpg", colours, "-quality", "85", "-sample", "1x1")
     jpeg("half.jpg", colours, "-quality", "75", "-sample", "2x2")

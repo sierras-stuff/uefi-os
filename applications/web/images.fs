@@ -7,6 +7,8 @@ structure
   cell: image-source-length
   cell: image-state
   cell: image-pixels  cell: image-wide  cell: image-high
+  cell: image-moves                      \ for one that moves, or 0
+  cell: image-picture                    \ counts its pictures
 end-structure web-image-size
 32 web-image-size table: web-image
 0 value image-count
@@ -17,7 +19,8 @@ end-structure web-image-size
   loop
   image-count ['] web-image need-entry to entry  1 +to image-count
   entry web-image-size erase  text entry image-source !  length entry image-source-length !  entry ;
-: free-web-image { entry -- } entry image-pixels @ entry image-wide @ entry image-high @ free-image ;
+: free-web-image { entry -- }
+  entry image-moves @ end-moving  entry image-pixels @ entry image-wide @ entry image-high @ free-image ;
 
 \ The places of images in the page. The same image can be in several places, with different links and sizes. The places are found
 \ again each time that the lines are made, and keep what has been scaled if that is still right.
@@ -28,6 +31,7 @@ structure
   cell: place-step                       \ the scale, for SCALE-IMAGE
   cell: place-scaled                     \ the pixels in the size that is shown, or 0
   cell: place-scaled-wide  cell: place-scaled-high
+  cell: place-picture                    \ which picture of an image that moves that is
 end-structure image-place-size
 32 image-place-size table: image-place
 0 value place-count
@@ -67,10 +71,14 @@ end-structure image-place-size
 
 : scale-place { place | entry wide high address -- }
   place place-image @ to entry
-  place place-step @ same-size =  place place-scaled @ 0<> or if exit then
+  place place-step @ same-size = if exit then
+  place place-scaled @ if
+    place place-picture @ entry image-picture @ = if exit then  place free-scaled
+  then
   entry image-wide @ place place-step @ scaled to wide  entry image-high @ place place-step @ scaled to high
   wide high * 4 * bytes>pages pages to address  address 0= if exit then
   entry image-pixels @ entry image-wide @ entry image-high @  place place-step @ 0 0  address wide high  scale-image
+  entry image-picture @ place place-picture !
   address place place-scaled !  wide place place-scaled-wide !  high place place-scaled-high ! ;
 : shown-pixels { place | entry -- address row } \ The address is 0 if there is no memory for it.
   place scale-place  place place-image @ to entry

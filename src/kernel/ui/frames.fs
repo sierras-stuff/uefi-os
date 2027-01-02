@@ -50,8 +50,8 @@ false value frames-work                  \ whether one has been completed since 
   whole-process = if 0 to whole-process then ;
 ' frames-ended when-process-ends
 
-\ ---- When it is time for one: after every input, once more to show what the input changed, and ten times a second for
-\ interfaces that change by themselves.
+\ ---- When it is time for one: after every input, once more to show what the input changed, ten times a second for
+\ interfaces that change by themselves, and when one of them has asked for it with FRAME-IN.
 
 0 value keys-held-word                   \ whether the desktop has a window that is not ready for them (kernel/gui/desktop.fs)
 : keys-held? ( -- flag ) whole-process if false else keys-held-word dup if execute then then ;
@@ -63,10 +63,11 @@ false value frames-work                  \ whether one has been completed since 
 : frame-wanted? ( process -- flag )
   frames-from <> frames-stopped or if false exit then
   key-ready? mouse-changed? or if redraw-soon then
-  uptime last-frame - 100 >= if frame-soon then  frames-due 0<> ;
+  uptime last-frame - 100 >= if frame-soon then
+  frame-at if uptime frame-at >= if 0 to frame-at frame-soon then then  frames-due 0<> ;
 : next-input-for ( -- key x y buttons turned )
   caller frame-process = if caller take-frame then
-  caller frame-wanted? 0= if uptime 100 + caller process-quiet !  not-yet then
+  caller frame-wanted? 0= if uptime 100 + frame-at ?dup if min then caller process-quiet !  not-yet then
   -1 +to frames-due  uptime to last-frame
   key-ready? if take-typed else 0 then  mouse  mouse-wheel  caller give-frame ;
 0 5 ' next-input-for service-by next-input

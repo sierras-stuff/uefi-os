@@ -22,7 +22,7 @@ T{ to-next show-step s" grey.png" shows? to-next show-step s" half.jpg" shows? -
 T{ to-previous show-step s" grey.png" shows? to-first show-step s" colours.bmp" shows? -> true true }T
 T{ to-previous show-step s" colours.bmp" shows? photo-status c@ 0<> -> true true }T
 T{ to-last show-step s" two.png" shows? to-next show-step s" two.png" shows? -> true true }T
-T{ : count-steps 1 to-first show-step begin 0 photo-status c! to-next show-step photo-status c@ 0= while 1+ repeat ; count-steps -> 30 }T
+T{ : count-steps 1 to-first show-step begin 0 photo-status c! to-next show-step photo-status c@ 0= while 1+ repeat ; count-steps -> 36 }T
 
 \ A file that is no image can be passed. One that is missing is an error, and the last image stays.
 s" shared:b.png" s" shared:a.png" s" no image" 2swap write-file  s" two.png" in-images read-file 2over write-file 2drop
@@ -64,6 +64,11 @@ T{ describe-photo s" 37 x 21, PNG, 100%" text= title-text s" Photos: shared:imag
 T{ char + photo-key view-step char 1 photo-key view-step char - photo-key view-step -> 52428 65536 65536 }T
 T{ key-right photo-key s" deep.png" shows? key-left photo-key s" colours.png" shows? -> true true }T
 T{ make-view part-wide part-high view-pixels l@ photo l@ = char + photo-key make-view part-wide -> 37 21 true 46 }T
+\ An image that moves shows its next picture when it is time for that, and asks for a frame then.
+s" moving.gif" in-images open-photo
+T{ photo-moves 0<> next-picture frame-at uptime - 0 101 within make-view view-pixels 43 4 * + l@ -> true true $ff0000 colour>pixel }T
+T{ 0 photo-moves moving-due ! next-picture make-view view-pixels 43 4 * + l@ -> $a000 colour>pixel }T
+T{ s" colours.png" in-images open-photo photo-moves -> 0 }T
 drop-photo
 
 \ The window in its process, on the canvas. The image is in the middle, and dark pixels are around it.

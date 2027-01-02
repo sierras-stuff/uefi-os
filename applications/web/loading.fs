@@ -77,6 +77,7 @@ false value page-cut                     \ whether there is more of it
 \ The first image of the table is the page itself, if that is an image.
 : decode-web-image { text length entry -- }
   text length decode-image entry image-high ! entry image-wide ! entry image-pixels !
+  text length  entry image-pixels @ entry image-wide @ entry image-high @  moving-image entry image-moves !
   entry image-pixels @ if image-there else image-fails then entry image-state ! ;
 : show-page { kind | top -- }
   \ The address is remembered only now, as an error leaves everything as it was.

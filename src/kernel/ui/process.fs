@@ -49,6 +49,7 @@ shared-count constant system-values
 \ For a window that has more to do than to wait for the next input
 0 0 service frame-soon
 0 0 service redraw-soon
+1 0 service frame-in
 
 : draw-picture-of ( xt -- ) clear-picture execute  picture-full? if frame-soon then ;
 

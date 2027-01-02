@@ -122,6 +122,19 @@ items: web-go-items
   web-frame window-width @ 56 - char-size /  dup columns <> if change-columns else drop then
   web-frame window-height @ web-bar - bar-height - title-height - 44 - line-height / to web-rows  0 web-scroll ;
 
+\ Images that move: only those on the screen do, and all lines of one show the same picture.
+: move-images { | line entry -- }
+  line-count web-top @ web-rows + min  web-top @ ?do
+    i web-line to line
+    line image-line? if
+      line image-of place-image @ to entry
+      entry image-moves @ if
+        entry image-moves @ move-on if 1 entry image-picture +! then
+        entry image-moves @ until-next if frame-in then
+      then
+    then
+  loop ;
+
 : web-window ( -- )
   fit-web
   web-title c@ if web-title count else s" Web" then web-frame window
@@ -136,7 +149,7 @@ items: web-go-items
     fetching if stop-loading else ['] open-typed web-try then then
   wheel-here 3 * web-scroll
   web-top line-count web-rows columns text-width 28 + web-bar web-rows line-height * scrollbar
-  draw-page  web-frame tell-copies
+  move-images draw-page  web-frame tell-copies
   \ Where a link under the mouse leads to is more interesting.
   link-under if link-under link-says else
     selected? web-status c@ 0= and if s" Ctrl-C copies the selected text." else
