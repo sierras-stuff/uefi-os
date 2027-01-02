@@ -1,7 +1,11 @@
-\ Cryptography for connections that nobody else can read or change. So far, there is only what TLS 1.3 calculates its keys with.
+\ Cryptography for connections that nobody else can read or change. TLS 1.3 needs all of these
+\ calculations. Nothing here may take a different time for different secrets, because others could measure that.
 
 default-words
 part crypto-words
 
 include libraries/crypto/hash.fs
 include libraries/crypto/keys.fs
+include libraries/crypto/chacha20.fs
+include libraries/crypto/poly1305.fs
+include libraries/crypto/sealing.fs

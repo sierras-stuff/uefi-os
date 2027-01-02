@@ -41,7 +41,7 @@
 </nav>
 <main>
 <h1>Encryption</h1>
-<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has hashes and the derivation of keys. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
+<p class="lead">The library <code>crypto</code> contains the calculations that encrypted connections need. The library is not finished: so far, it has hashes, the derivation of keys, and the encryption of data. The page viewer therefore cannot open addresses with <code>https</code> yet.</p>
 
 <h2 id="tls">What an encrypted connection needs</h2>
 <p>Web sites with <code>https</code> use the protocol TLS. The goal is version 1.3 (RFC 8446), with one method for each task:</p>
@@ -49,7 +49,7 @@
 <tr><th>Task</th><th>Method</th><th>State</th></tr>
 <tr><td>Identify a text, and detect changes to the first messages</td><td>SHA-256</td><td>Done</td></tr>
 <tr><td>Make keys from a shared secret</td><td>HMAC and HKDF</td><td>Done</td></tr>
-<tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Missing</td></tr>
+<tr><td>Encrypt data, and detect changes to them</td><td>ChaCha20 and Poly1305</td><td>Done</td></tr>
 <tr><td>Agree on a secret although others listen</td><td>X25519</td><td>Missing</td></tr>
 <tr><td>Random numbers that nobody can guess</td><td>The instruction <code>rdrand</code></td><td>Missing</td></tr>
 <tr><td>The messages of TLS</td><td></td><td>Missing</td></tr>
@@ -67,6 +67,18 @@ result digest-size dump</pre>
 <h2 id="keys">Keys</h2>
 <p>HMAC is a hash of a text together with a key. Only those who know the key can calculate the hash, so a correct one proves that the text comes from one of them. The words are <a href="source/libraries/crypto/keys.fs.html#start-hmac"><code>start-hmac</code></a>, <a href="source/libraries/crypto/keys.fs.html#add-to-hmac"><code>add-to-hmac</code></a> and <a href="source/libraries/crypto/keys.fs.html#finish-hmac"><code>finish-hmac</code></a>.</p>
 <p>HKDF uses HMAC to make keys. <a href="source/libraries/crypto/keys.fs.html#extract-key"><code>extract-key</code></a> turns a secret into a key of 32 bytes. <a href="source/libraries/crypto/keys.fs.html#expand-key"><code>expand-key</code></a> turns this key into as many bytes as needed. A text says what the bytes are for, so that each direction of a connection gets a key of its own.</p>
+<h2 id="sealing">Sealing</h2>
+<p><a href="source/libraries/crypto/sealing.fs.html#seal"><code>seal</code></a> encrypts a text and writes a tag of 16 bytes after it. <a href="source/libraries/crypto/sealing.fs.html#unseal"><code>unseal</code></a> calculates the tag again and compares it. If anything has changed, it returns false and leaves the text encrypted. Otherwise it decrypts the text and returns true:</p>
+<pre>key nonce extra extra-length text length seal
+key nonce extra extra-length text length unseal</pre>
+<p>The key has 32 bytes. The nonce is a number of 12 bytes, which has to be a different one for each message with the same key. TLS counts the messages for this. The extra bytes are sent without encryption, but the tag protects them as well. In TLS, they are the header in front of the data.</p>
+<p>Two methods work together (RFC 8439):</p>
+<ul>
+<li><strong>ChaCha20</strong> (<a href="source/libraries/crypto/chacha20.fs.html#mix-with-cipher"><code>mix-with-cipher</code></a>) turns the key and the nonce into an endless row of bytes that look random, and combines them with the text by <code>xor</code>. Doing the same again restores the text.</li>
+<li><strong>Poly1305</strong> (<a href="source/libraries/crypto/poly1305.fs.html#add-pieces"><code>add-pieces</code></a>) calculates the tag. Each piece of 16 bytes is added to a sum, which is multiplied by a secret number, modulo 2<sup>130</sup> &minus; 5. The key for this comes from the first block of ChaCha20 and is only used for one message.</li>
+</ul>
+<p>The time that a calculation takes could tell others something about a secret. The code therefore has no jumps that depend on secret numbers, and <a href="source/libraries/crypto/sealing.fs.html#same-bytes?"><code>same-bytes?</code></a> always compares all bytes of a tag.</p>
+
 <p>The <a href="source/tests/crypto.fs.html">tests</a> compare the results with the examples of the standards.</p>
 </main>
 </body>

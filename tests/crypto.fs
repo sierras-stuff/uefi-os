@@ -66,3 +66,94 @@ answer 64 255 fill  made-key ramp 0 answer 33 expand-key
 T{ answer 33 + c@ -> 255 }T
 \ expect: error: too many bytes for one key
 made-key ramp 0 answer 8161 expand-key
+
+\ ---- ChaCha20, Poly1305 and both together
+
+\ Bytes that are written in hexadecimal go to BYTES-AT.
+variable bytes-at
+: value ( char -- n ) dup [char] a < if [char] 0 - else 87 - then ;
+: hex, { text length -- } length 2/ 0 do text i 2* + dup c@ value 16 * swap 1+ c@ value + bytes-at @ c! 1 bytes-at +! loop ;
+create nonce 12 allot  create extra 12 allot  create sealed 600 allot
+: into ( address -- ) bytes-at ! ;
+: start-of ( address -- ) answer 64 move ;
+
+\ The example in section 2.4.2 of RFC 8439, and the encryption of zeros, which shows the bytes of ChaCha20 themselves
+nonce into s" 000000000000004a00000000" hex,
+: sunscreen ( -- text length ) s" Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, " ;
+: put-sunscreen ( -- ) sunscreen sealed swap move  s" sunscreen would be it." sealed sunscreen nip + swap move ;
+114 constant sun-size
+ramp nonce 1 start-cipher  put-sunscreen  sealed sun-size mix-with-cipher
+T{ sealed start-of s" 6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0b" is-hex? -> true }T
+T{ sealed 64 + start-of s" 07ca0dbf500d6a6156a38e088a22b65e52bc514d16ccf806818ce91ab7793736" is-hex? -> true }T
+T{ sealed 98 + start-of s" 0bbf74a35be6b40b8eedf2785e42874d" is-hex? -> true }T
+\ The pieces may have other lengths than a block, if each but the last is a multiple of 64. No byte behind the end changes.
+sealed 600 erase  ramp nonce 0 start-cipher  sealed 128 mix-with-cipher  sealed 128 + 0 mix-with-cipher  sealed 128 + 71 mix-with-cipher
+T{ sealed 120 + start-of s" ea212c4cf07d41b769a6749f3f630f4122cafe28ec4dc47e26d4346d70b98c73" is-hex? sealed 190 + start-of s" c4edc8ed064c6e939d00000000000000" is-hex? -> true true }T
+T{ clear-cipher cipher cipher-key @ -> 0 }T
+
+\ Poly1305 alone: sums close to the limits of the calculation, as in appendix A.3 of RFC 8439
+create tag-test 32 allot
+: tagged ( length -- ) tag-test start-tag sealed swap add-to-tag answer finish-tag ;
+tag-test into s" 0200000000000000000000000000000000000000000000000000000000000000" hex,
+sealed into
+s" ffffffffffffffffffffffffffffffff" hex,
+T{ 16 tagged s" 03000000000000000000000000000000" is-hex? -> true }T
+tag-test into s" 02000000000000000000000000000000ffffffffffffffffffffffffffffffff" hex,
+sealed into
+s" 02000000000000000000000000000000" hex,
+T{ 16 tagged s" 03000000000000000000000000000000" is-hex? -> true }T
+tag-test into s" 0100000000000000000000000000000000000000000000000000000000000000" hex,
+sealed into
+s" fffffffffffffffffffffffffffffffff0ffffffffffffffffffffffffffffff11000000000000000000000000000000" hex,
+T{ 48 tagged s" 05000000000000000000000000000000" is-hex? -> true }T
+tag-test into s" 0100000000000000000000000000000000000000000000000000000000000000" hex,
+sealed into
+s" fffffffffffffffffffffffffffffffffbfefefefefefefefefefefefefefefe01010101010101010101010101010101" hex,
+T{ 48 tagged s" 00000000000000000000000000000000" is-hex? -> true }T
+tag-test into s" 0200000000000000000000000000000000000000000000000000000000000000" hex,
+sealed into
+s" fdffffffffffffffffffffffffffffff" hex,
+T{ 16 tagged s" faffffffffffffffffffffffffffffff" is-hex? -> true }T
+tag-test into s" 0100000000000000040000000000000000000000000000000000000000000000" hex,
+sealed into
+s" e33594d7505e43b900000000000000003394d7505e4379cd01000000000000000000000000000000000000000000000001000000000000000000000000000000" hex,
+T{ 64 tagged s" 14000000000000005500000000000000" is-hex? -> true }T
+tag-test into s" ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+sealed into
+s" ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+s" ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" hex,
+T{ 128 tagged s" f8aaa2240c6c4b3a9de57476ea806eb4" is-hex? -> true }T
+
+\ The example in section 2.8.2
+tag-test into s" 808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f" hex,
+nonce into s" 070000004041424344454647" hex,
+extra into s" 50515253c0c1c2c3c4c5c6c7" hex,
+: parts ( -- key nonce extra length text length ) tag-test nonce extra 12 sealed sun-size ;
+: is-sunscreen? ( -- flag ) answer 64 erase  sealed sunscreen nip sunscreen text=  sealed 92 + 22 s" sunscreen would be it." text= and ;
+put-sunscreen  T{ parts seal -> }T
+T{ sealed start-of s" d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d6" is-hex? -> true }T
+T{ sealed 98 + start-of s" def08e4b7a9de576d26586cec64b61161ae10b594f09e26a7e902ecbd0600691" is-hex? -> true }T
+T{ parts unseal is-sunscreen? -> true true }T
+
+\ Every changed bit of the text, the tag and the extra bytes is noticed, and the text then stays encrypted.
+: flip ( bit address -- ) over 3 rshift +  1 rot 7 and lshift  over c@ xor swap c! ;
+: unnoticed ( address bits -- n ) 0 -rot 0 do i over flip  parts unseal if swap 1+ swap then  i over flip loop drop ;
+put-sunscreen parts seal
+T{ sealed sun-size tag-size + 8 * unnoticed extra 96 unnoticed nonce 96 unnoticed tag-test 256 unnoticed -> 0 0 0 0 }T
+T{ sealed start-of s" d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d6" is-hex? parts unseal is-sunscreen? -> true true true }T
+
+\ Every length, compared with the sum of all sealed texts from Python
+: with-length ( n -- ) >r  ramp sealed r@ move  ramp nonce ramp r@ 2/ sealed r> seal ;
+variable check-sum
+: add-all ( n -- ) tag-size + 0 do check-sum @ 31 * sealed i + c@ + $ffffffff and check-sum ! loop ;
+: all-lengths ( -- sum ) 0 check-sum !  200 0 do i with-length i add-all loop check-sum @ ;
+T{ all-lengths -> 636161747 }T
+: open-all ( -- n ) 0 200 0 do i with-length  ramp nonce ramp i 2/ sealed i unseal  sealed i ramp i text= and 0= if 1+ then loop ;
+T{ open-all -> 0 }T
+
+\ The same in a process, which is where applications use the library
+put-sunscreen parts seal
+: open-there ( -- flag flag ) parts unseal is-sunscreen? ;
+process constant opener
+T{ 0 2 ' open-there opener in-process opener end-process -> true true }T
+T{ ramp ramp 9 same-bytes? ramp ramp 1+ 9 same-bytes? ramp ramp 1+ 0 same-bytes? -> true false true }T
